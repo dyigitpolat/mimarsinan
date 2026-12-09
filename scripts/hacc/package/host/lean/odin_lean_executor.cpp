@@ -304,7 +304,7 @@ public:
                 state = run_.state();
                 if (state != ERT_CMD_STATE_NEW && state != ERT_CMD_STATE_QUEUED &&
                     state != ERT_CMD_STATE_RUNNING && state != ERT_CMD_STATE_SUBMITTED) break;
-                if (ns_since(begun, Clock::now()) > 20'000'000'000LL) { state = run_.wait(); break; }
+                if (ns_since(begun, Clock::now()) > 2'000'000'000LL) { state = run_.wait(); break; }
             }
         } else {
             state = run_.wait();
@@ -521,7 +521,7 @@ public:
             const int k = int(i % 2);
             use(k);
             PassRecord& rec = recs[k];
-            finish_run(o_.wait_mode);
+            finish_run("wait");  // a queued run is waited for by blocking: see the queue benchmark
             auto t4 = Clock::now();
             cap_.sync(XCL_BO_SYNC_BO_FROM_DEVICE, 8, 0);
             uint32_t written = cap_map_[0];
@@ -736,7 +736,9 @@ int bench_device(const Options& o) {
         std::FILE* f = std::fopen((o.out_prefix + ".queue.tsv").c_str(), "w");
         std::fprintf(f, "mode\twait_cycles\truns\twall_ns\tdevice_cycles_per_run\n");
         const uint32_t waits[] = {0, 1000, 10000, 30000, 100000, 300000};
-        for (const char* mode : {"poll", "wait"}) {
+        // Only the blocking wait: a spin on a run's state while a second run is queued behind it never saw the
+        // first complete on the card (session 73034 hung there and was cancelled).
+        for (const char* mode : {"wait"}) {
             for (uint32_t k : waits) {
                 uint32_t words;
                 for (int set = 0; set < 2; ++set) {
