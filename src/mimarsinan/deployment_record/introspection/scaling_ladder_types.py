@@ -18,8 +18,8 @@ from mimarsinan.deployment_record.schema.provenance import Band
 
 
 class LadderGeometryError(ToolchainRefusal, ValueError):
-    """The census needs an on-chip softcore; the packed tile count needs one declared core shape and a
-    program that packs on unbounded cores."""
+    """The census needs an on-chip softcore; the packed tile count needs a program that packs on unbounded cores
+    of the declared shapes."""
 
 
 class LadderDeclarationError(ToolchainRefusal, ValueError):

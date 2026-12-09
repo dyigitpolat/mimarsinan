@@ -103,13 +103,13 @@ def packed_tiles(census: ShapeCensus, platform: Mapping[str, Any]) -> int:
     ceil(a / A) cores, as the hard-core packer does, and reports the instance as one used core, so a fused instance
     counts its member cores here (``LayoutCoreSnapshot.tiles``). Without it, nothing fuses and such a softcore does
     not pack (refused by name). [E-3] With the census's runs the pack is the builder's single pool (segment by
-    segment, each on cores of its own), so F is the footprint the builder's fit rule reads."""
+    segment, each on cores of its own), so F is the footprint the builder's fit rule reads. A chip of several core
+    shapes packs on all of them, and each used core counts its own physical members."""
     kwargs = ChipCapabilities.from_platform_constraints(platform).layout_kwargs()
     declared = core_types_from_declaration(platform["cores"])
     widths = {(t.max_axons, t.max_neurons) for t in declared}
-    if len(widths) != 1:
-        raise LadderGeometryError(f"x_packed counts fused cores by one declared core shape, got {sorted(widths)}")
-    width, neurons = widths.pop()
+    # The unbounded count of each type: enough for every softcore on the narrowest declared shape.
+    width, neurons = min(a for a, _ in widths), min(n for _, n in widths)
     bound = sum(-(-int(s.input_count) // width) * -(-int(s.output_count) // neurons) for s in census.softcores)
     unbounded = [LayoutHardCoreType(t.max_axons, t.max_neurons, bound) for t in declared]
     pack = pack_layout(softcores=census.softcores, core_types=unbounded,
@@ -117,7 +117,10 @@ def packed_tiles(census: ShapeCensus, platform: Mapping[str, Any]) -> int:
                        allow_coalescing=kwargs["allow_coalescing"], runs=getattr(census, "runs", None))
     if not pack.feasible:
         raise LadderGeometryError(f"the program does not pack even on unbounded cores: {pack.error}")
-    return sum(-(-int(s.axons_per_core) // width) for s in pack.used_core_snapshots or ())
+    if len(widths) == 1:
+        return sum(-(-int(s.axons_per_core) // width) for s in pack.used_core_snapshots or ())
+    # Several core shapes: each used core counts its own physical members (a fused core its member cores).
+    return sum(int(s.tiles) for s in pack.used_core_snapshots or ())
 
 
 def schedule_program(
