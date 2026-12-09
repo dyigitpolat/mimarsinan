@@ -147,9 +147,10 @@ if [[ ! -f "${CFG}" ]]; then
     echo "  scripts/hacc/odin_u55c.cfg and name it in scripts/hacc/cards.sh." >&2
     exit 2
 fi
-# N > 1: the card's config with its [connectivity] derived for N units, written
-# beside the build it describes; N = 1 links the card's config itself.
-if [[ "${CUS}" != "1" ]]; then
+# N > 1, or any unit placed by ODIN_CU_SLRS: the card's config with its
+# [connectivity] derived for N units (and their slr= lines), written beside the
+# build it describes; N = 1 without a placement links the card's config itself.
+if [[ "${CUS}" != "1" || -n "${ODIN_CU_SLRS:-}" ]]; then
     LINK_CFG="${BUILD}/link_cu${CUS}.cfg"
     if ! python3 scripts/hacc/gen_link_cfg.py --base "${CFG}" \
             --compute-units "${CUS}" --memory-banks "${CU_BANKS}" \
