@@ -72,6 +72,40 @@ build_suffix=_odin_wide_1024x256_mb16
 rtl_dir=hw/gen/chips/odin_wide_1024x256_mb16
 PROFILE
             ;;
+        odin_gen_1024x64_mb16)
+            cat <<'PROFILE'
+chip=odin_gen_1024x64_mb16
+core_kind=generated
+variant=gen_a1024n64_mb16w8_per_event
+max_axons=1024
+max_neurons=64
+physical_axon_rows=1024
+effective_max_axons=1023
+weight_bits=8
+weight_sign_granularity=per_synapse
+membrane_bits=16
+theta_ceiling=65535
+build_suffix=_odin_gen_1024x64_mb16
+rtl_dir=hw/gen/chips/odin_gen_1024x64_mb16
+PROFILE
+            ;;
+        odin_gen_1024x512_mb16)
+            cat <<'PROFILE'
+chip=odin_gen_1024x512_mb16
+core_kind=generated
+variant=gen_a1024n512_mb16w8_per_event
+max_axons=1024
+max_neurons=512
+physical_axon_rows=1024
+effective_max_axons=1023
+weight_bits=8
+weight_sign_granularity=per_synapse
+membrane_bits=16
+theta_ceiling=65535
+build_suffix=_odin_gen_1024x512_mb16
+rtl_dir=hw/gen/chips/odin_gen_1024x512_mb16
+PROFILE
+            ;;
         *)
             return 1
             ;;
@@ -84,7 +118,7 @@ odin_chip_field() {
     printf '%s' "${profile}" | sed -n "s/^${key}=//p" | head -1
 }
 
-odin_chip_names() { printf 'odin_stock_256x256 odin_wide_1024x256_mb16'; }
+odin_chip_names() { printf 'odin_stock_256x256 odin_wide_1024x256_mb16 odin_gen_1024x64_mb16 odin_gen_1024x512_mb16'; }
 
 # CORES PER COMPUTE UNIT (NC) is a parameter of every fabric: the kernel body
 # instantiates NC cores of the chip in its `core_gen` loop, each with its own SPI

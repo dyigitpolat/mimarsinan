@@ -113,15 +113,42 @@ PROVEN_VARIANTS: Tuple[NamedVariant, ...] = (
     ),
 )
 
+#: The GEOMETRY FAMILY of the wide chip: the same cell, the same register and
+#: the same law, with the neuron axis moved to both ends of the emitted envelope.
+#: 16 x 64, 4 x 256 and 2 x 512 neurons are the same 1,024 neurons in three core
+#: granularities, so one network deploys on all three and only the cost-only
+#: choices (core geometry, core count, pass count) differ. Cosimulated like the
+#: catalog above; their FPGA cost is measured by place and route (the Vivado
+#: core sweep of the strengthening campaign), not by the yosys compile-limits
+#: study, whose rows stay the catalog above.
+FAMILY_VARIANTS: Tuple[NamedVariant, ...] = (
+    NamedVariant(
+        name="gen_a1024n64_mb16w8_per_event",
+        spec=spec_for(per_event_law(16), axons=1024, neurons=64,
+                      weight_bits=8),
+        proven_by="tests/integration/test_odin_gen_geometry.py::family_variant",
+    ),
+    NamedVariant(
+        name="gen_a1024n512_mb16w8_per_event",
+        spec=spec_for(per_event_law(16), axons=1024, neurons=512,
+                      weight_bits=8),
+        proven_by="tests/integration/test_odin_gen_geometry.py::family_variant",
+    ),
+)
+
 #: The variant the WIDE chip configuration builds its fabric around.
 WIDE_CHIP_VARIANT = "gen_a1024n256_mb16w8_per_event"
+
+#: The variants the SMALL-core and LARGE-core chip configurations build around.
+SMALL_CHIP_VARIANT = "gen_a1024n64_mb16w8_per_event"
+LARGE_CHIP_VARIANT = "gen_a1024n512_mb16w8_per_event"
 
 
 def variant_named(name: str) -> NamedVariant:
     """The catalog entry of ``name``, refusing one the catalog does not carry."""
-    for variant in PROVEN_VARIANTS:
+    for variant in PROVEN_VARIANTS + FAMILY_VARIANTS:
         if variant.name == name:
             return variant
     raise KeyError(
         f"{name!r} is not a proven variant; the catalog carries "
-        f"{', '.join(v.name for v in PROVEN_VARIANTS)}")
+        f"{', '.join(v.name for v in PROVEN_VARIANTS + FAMILY_VARIANTS)}")

@@ -71,6 +71,17 @@ odin_card_resolve
 # CHIP / CHIP_CORE_KIND / CHIP_VARIANT / CHIP_SUFFIX / CHIP_RTL_DIR. A generated
 # fabric whose RTL is not in this tree refuses here too.
 odin_chip_resolve
+# N / M: the neurons per core and their address width. The Vitis wrapper passes
+# its own N and M down to the fabric, and a generated fabric refuses to elaborate
+# when they disagree with its core, so they are packaged as data from the chip
+# profile, exactly as NC is (the stock chip's 256 / 8 are the wrapper's defaults).
+KERNEL_N="$(odin_chip_field max_neurons "${CHIP}")"
+KERNEL_M=0
+while [ $((1 << KERNEL_M)) -lt "${KERNEL_N}" ]; do KERNEL_M=$((KERNEL_M + 1)); done
+if [ $((1 << KERNEL_M)) -ne "${KERNEL_N}" ]; then
+    echo "REFUSING: ${CHIP} declares max_neurons=${KERNEL_N}, not a power of two" >&2
+    exit 2
+fi
 # NC: how many cores each compute unit instantiates. A value the kernel cannot
 # address (not an integer from 1 to 256) refuses here too.
 if ! NC="$(odin_kernel_cores)"; then
@@ -290,6 +301,8 @@ abs_build="$(cd "${BUILD}" && pwd)"
     printf 'set kernel_xml "%s"\n' "${abs_build}/kernel.xml"
     printf 'set ip_dir "%s"\n' "${abs_build}/ip"
     printf 'set kernel_cores %s\n' "${NC}"
+    printf 'set kernel_neurons %s\n' "${KERNEL_N}"
+    printf 'set kernel_naddr %s\n' "${KERNEL_M}"
     printf 'create_project -force odin_pack "%s/pack_prj" -part %s\n' \
         "${abs_build}" "${PART}"
     for src in "${SOURCES[@]}"; do
@@ -333,6 +346,18 @@ foreach nc_param [list $nc_user $nc_hdl] {
     }
 }
 puts "ODIN_PACKAGED_NC [get_property value $nc_user] [get_property value $nc_hdl]"
+# N and M, the neurons per core and their address width, are data the same way.
+foreach {pname pvalue} [list N $kernel_neurons M $kernel_naddr] {
+    foreach param [list [ipx::get_user_parameters $pname -of_objects [ipx::current_core]] \
+                        [ipx::get_hdl_parameters $pname -of_objects [ipx::current_core]]] {
+        if {$param eq ""} { error "ODIN: the packaged core declares no $pname parameter" }
+        set_property value $pvalue $param
+        if {[get_property value $param] != $pvalue} {
+            error "ODIN: $pname reads back [get_property value $param], not $pvalue"
+        }
+    }
+}
+puts "ODIN_PACKAGED_NM $kernel_neurons $kernel_naddr"
 TCL
     if [[ -n "${SPI_XDC}" ]]; then
         cat <<'TCL'
@@ -390,6 +415,14 @@ if [[ "${packaged_nc}" != "${NC} ${NC}" ]]; then
     exit 2
 fi
 echo "[odin-build] packaged : NC ${NC} (user and HDL parameter, read back)"
+packaged_nm="$(sed -n 's/^ODIN_PACKAGED_NM \([0-9]*\) \([0-9]*\)$/\1 \2/p' \
+    "${BUILD}/pack_kernel.log" | tail -n 1)"
+if [[ "${packaged_nm}" != "${KERNEL_N} ${KERNEL_M}" ]]; then
+    echo "REFUSING: the packaging log confirms N M '${packaged_nm:-none}', not" >&2
+    echo "  '${KERNEL_N} ${KERNEL_M}'; read ${BUILD}/pack_kernel.log." >&2
+    exit 2
+fi
+echo "[odin-build] packaged : N ${KERNEL_N}, M ${KERNEL_M} (user and HDL parameters, read back)"
 # A vendored core's SPI constraints must be in the packaged core, for
 # implementation only and processed late, or the link would route an untimed
 # SPI domain for hours.

@@ -36,7 +36,8 @@ STUBS = HACC / "selftest" / "stubs" / "vitis_bin"
 
 #: Every variable a build reads from the environment, cleared per test.
 BUILD_ENV = ("ODIN_COMPUTE_UNITS", "ODIN_CHIP", "ODIN_CU_SLRS", "ODIN_CARD",
-             "ODIN_KERNEL_CORES", "ODIN_LOG", "ODIN_STUB_PACKAGED_NC")
+             "ODIN_KERNEL_CORES", "ODIN_LOG", "ODIN_STUB_PACKAGED_NC",
+             "ODIN_STUB_PACKAGED_NM")
 
 
 def _bash(script: str, env=None, cwd=REPO) -> subprocess.CompletedProcess:
@@ -213,6 +214,27 @@ class TestTheBuildPackagesNCores:
                         ODIN_STUB_PACKAGED_NC="1 1")
         assert result.returncode == 2, result.stdout + result.stderr
         assert "REFUSING" in result.stderr and "NC" in result.stderr
+        assert not (tmp_path / "vxx.trace").exists()
+
+    def test_the_neurons_per_core_are_packaged_as_data(self, tmp_path):
+        """The Vitis wrapper passes its own N and M to the fabric, and a generated
+        kernel of another neuron count refuses to elaborate, so the packaging sets
+        both from the chip profile (the stock chip's are the wrapper's defaults)."""
+        root = _stage_build_tree(tmp_path / "pkg")
+        result = _build(root, _stub_toolchain(tmp_path), ODIN_KERNEL_CORES="2")
+        assert result.returncode == 0, result.stdout + result.stderr
+        tcl = (root / "build" / "hacc" / "hw_nc2" / "pack_kernel.tcl").read_text()
+        assert "set kernel_neurons 256\n" in tcl and "set kernel_naddr 8\n" in tcl
+        assert "ODIN_PACKAGED_NM" in tcl
+        assert tcl.index("ODIN_PACKAGED_NM") < tcl.index("ipx::save_core")
+        assert "[odin-build] packaged : N 256, M 8" in result.stdout
+
+    def test_a_packaging_that_ignored_the_neurons_refuses_before_the_link(self, tmp_path):
+        root = _stage_build_tree(tmp_path / "pkg")
+        result = _build(root, _stub_toolchain(tmp_path), ODIN_KERNEL_CORES="2",
+                        ODIN_STUB_PACKAGED_NM="256 7")
+        assert result.returncode == 2, result.stdout + result.stderr
+        assert "REFUSING" in result.stderr and "N M" in result.stderr
         assert not (tmp_path / "vxx.trace").exists()
 
     def test_an_unaddressable_count_refuses_before_any_tool_runs(self, tmp_path):
