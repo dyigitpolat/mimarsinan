@@ -29,7 +29,7 @@ from mimarsinan.visualization.search_viz import (
 
 #: The declared names, kept in step with :data:`OPTIMIZER_IDS` by test.
 OptimizerType = Literal[
-    "nsga2", "agent_evolve", "compilagent", "random", "sobol", "exhaustive",
+    "nsga2", "agent_evolve", "agent_evolve_legacy", "compilagent", "random", "sobol", "exhaustive",
 ]
 
 
@@ -94,7 +94,8 @@ def _build_nsga2(request: OptimizerRequest):
     )
 
 
-def _build_agent_evolve(request: OptimizerRequest):
+def _build_agent_evolve_legacy(request: OptimizerRequest):
+    """The in-house LLM loop that produced the earlier records; a run reproduces one by naming it."""
     try:
         from mimarsinan.search.optimizers.agent_evolve import AgentEvolveOptimizer
     except ImportError as e:
@@ -162,7 +163,8 @@ def _build_exhaustive(request: OptimizerRequest):
 #: about which names exist.
 OPTIMIZER_BUILDERS: Dict[str, Callable[[OptimizerRequest], Any]] = {
     "nsga2": _build_nsga2,
-    "agent_evolve": _build_agent_evolve,
+    "agent_evolve": _build_agent_evolve_legacy,
+    "agent_evolve_legacy": _build_agent_evolve_legacy,
     "compilagent": _build_compilagent,
     "random": _build_random,
     "sobol": _build_sobol,

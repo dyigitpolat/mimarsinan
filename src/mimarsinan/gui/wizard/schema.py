@@ -84,6 +84,13 @@ def get_wizard_nas_schema() -> Dict[str, Any]:
             "max_failed_examples": {"type": "int", "default": 5, "min": 0, "max": 20, "doc": "Max failed examples"},
             "constraints_description": {"type": "textarea", "default": "", "doc": "Constraints for LLM"},
         },
+        "agent_evolve_legacy_fields": {
+            "agent_model": {"type": "str", "default": "deepseek:deepseek-chat", "doc": "LLM model (pydantic-ai format)"},
+            "candidates_per_batch": {"type": "int", "default": 5, "min": 1, "max": 20, "doc": "Candidates per batch"},
+            "max_regen_rounds": {"type": "int", "default": 10, "min": 1, "max": 50, "doc": "Max regen rounds"},
+            "max_failed_examples": {"type": "int", "default": 5, "min": 0, "max": 20, "doc": "Max failed examples"},
+            "constraints_description": {"type": "textarea", "default": "", "doc": "Constraints for LLM"},
+        },
         "compilagent_fields": {
             "model": {"type": "str", "default": "openai:gpt-4o", "doc": "LLM model id (provider:model)"},
             "harness": {"type": "str", "default": "pydantic_ai", "options": ["pydantic_ai", "claude_agent_sdk"], "doc": "Compilagent harness"},

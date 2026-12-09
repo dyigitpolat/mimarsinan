@@ -42,7 +42,7 @@
     "model_type": "mlp_mixer",
     "arch_search": {
       "_comment": "Agentic Evolution LLM-based multi-objective optimizer configuration",
-      "optimizer": "agent_evolve",
+      "optimizer": "agent_evolve_legacy",
       "agent_model": "deepseek:deepseek-chat",
       "pop_size": 8,
       "generations": 5,
