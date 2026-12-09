@@ -174,6 +174,7 @@ struct Options {
     uint64_t seed = 1;
     uint32_t batch = 1;  // samples per launch: their stimuli back to back in one run, tags numbering on
     std::vector<int> batches;  // per pass position, overriding batch
+    bool pipeline = false;  // two buffer sets: the next launch is prepared and queued while the current one runs
     uint32_t batch_of(uint32_t p) const {
         return std::max<uint32_t>(1, batches.empty() ? batch : uint32_t(batches.at(p)));
     }
@@ -230,14 +231,17 @@ public:
             std::memcpy(prog_.back().map<uint32_t*>(), q.program.data(), q.program.size() * 4);
             prog_.back().sync(XCL_BO_SYNC_BO_TO_DEVICE);
         }
-        stim_ = xrt::bo(dev, stim_bytes_, xrt::bo::flags::normal, kernel_.group_id(1));
-        cap_ = xrt::bo(dev, cap_bytes_, xrt::bo::flags::normal, kernel_.group_id(2));
-        stim_map_ = stim_.map<uint32_t*>();
-        cap_map_ = cap_.map<uint32_t*>();
-        run_ = xrt::run(kernel_);
-        run_.set_arg(1, stim_);
-        run_.set_arg(2, cap_);
-        run_.set_arg(5, o.capture_events);
+        for (int k = 0; k < (o.pipeline ? 2 : 1); ++k) {
+            st_[k] = xrt::bo(dev, stim_bytes_, xrt::bo::flags::normal, kernel_.group_id(1));
+            ca_[k] = xrt::bo(dev, cap_bytes_, xrt::bo::flags::normal, kernel_.group_id(2));
+            sm_[k] = st_[k].map<uint32_t*>();
+            cm_[k] = ca_[k].map<uint32_t*>();
+            ru_[k] = xrt::run(kernel_);
+            ru_[k].set_arg(1, st_[k]);
+            ru_[k].set_arg(2, ca_[k]);
+            ru_[k].set_arg(5, o.capture_events);
+        }
+        use(0);
         holds_.assign(plan.NC, -1);
         outputs_.assign(size_t(plan.S) * plan.sample_stride, 0);
         out_ = outputs_.data();
@@ -275,11 +279,24 @@ public:
 
     int group(int arg) { return kernel_.group_id(arg); }
 
-    void launch_mode(uint32_t pass, uint32_t program_words, uint32_t stimulus_words, const std::string& mode) {
+    // The buffer set (stimulus, capture, run) the next operations use: set 0, or set 1 in pipeline mode.
+    void use(int k) {
+        stim_ = st_[k]; cap_ = ca_[k]; run_ = ru_[k]; stim_map_ = sm_[k]; cap_map_ = cm_[k];
+    }
+
+    void start_run(uint32_t pass, uint32_t program_words, uint32_t stimulus_words) {
         run_.set_arg(0, prog_[pass]);
         run_.set_arg(3, program_words);
         run_.set_arg(4, stimulus_words);
         run_.start();
+    }
+
+    void launch_mode(uint32_t pass, uint32_t program_words, uint32_t stimulus_words, const std::string& mode) {
+        start_run(pass, program_words, stimulus_words);
+        finish_run(mode);
+    }
+
+    void finish_run(const std::string& mode) {
         ert_cmd_state state;
         if (mode == "poll") {
             auto begun = Clock::now();
@@ -448,6 +465,89 @@ public:
         *predicted = best;
     }
 
+    // What a finished launch of pass p (samples s .. s + nb - 1) adds to the unit's records and checks.
+    void account(uint32_t p, uint32_t s, uint32_t nb, const PassRecord& rec, const Census& census, bool checking,
+                 bool keep_records) {
+        const uint32_t P = plan_.P;
+        if (checking) {
+            result.check_cycles[size_t(s) * P + p] = rec.device_cycles;
+            result.check_events[size_t(s) * P + p] = rec.events;
+            result.check_census[size_t(s) * P + p] = census;
+            if (p == 0 && plan_.with_frozen && nb == 1) {
+                const auto& frozen = plan_.samples[s].frozen;
+                result.frozen_first_checked++;
+                if (frozen.size() != rec.words || std::memcmp(frozen.data(), stim_map_, size_t(rec.words) * 4) != 0)
+                    result.frozen_first_mismatch++;
+            }
+        } else if (!expected_cycles_.empty() && expected_cycles_[size_t(s) * P + p] != rec.device_cycles) {
+            result.cycle_mismatch++;
+        }
+        result.passes++;
+        result.device_cycles += rec.device_cycles;
+        if (keep_records && result.records.size() < o_.record_cap) result.records.push_back(rec);
+    }
+
+    // Pipeline mode: the launches of one pass over the samples on two buffer sets. Launch i + 1 is built, synced
+    // and queued on the unit while launch i runs; launch i is then waited for, read back and decoded. Within a pass
+    // the launches read only earlier passes' counts, so nothing a queued launch needs is still being written.
+    void pass_pipelined(uint32_t p, uint64_t number, bool checking, bool keep_records) {
+        const uint32_t S = plan_.S, B = o_.batch_of(p);
+        std::vector<std::pair<uint32_t, uint32_t>> chunks;
+        for (uint32_t s = 0; s < S; s += B) chunks.push_back({s, std::min(B, S - s)});
+        PassRecord recs[2];
+        Census cens[2];
+        Clock::time_point began[2], queued[2];
+        auto prep = [&](size_t i) {
+            const int k = int(i % 2);
+            use(k);
+            PassRecord& rec = recs[k];
+            rec = PassRecord{};
+            rec.unit = slot_; rec.campaign = uint32_t(number); rec.sample = chunks[i].first; rec.pass = p;
+            rec.batch = chunks[i].second;
+            auto t0 = Clock::now();
+            uint32_t words = build(p, chunks[i].first, checking ? &cens[k] : nullptr, chunks[i].second);
+            auto t1 = Clock::now();
+            stim_.sync(XCL_BO_SYNC_BO_TO_DEVICE, size_t(words) * 4, 0);
+            auto t2 = Clock::now();
+            cap_map_[0] = cap_map_[1] = NO_VERDICT;
+            cap_.sync(XCL_BO_SYNC_BO_TO_DEVICE, 8, 0);
+            auto t3 = Clock::now();
+            start_run(p, 1, words);
+            rec.words = words;
+            rec.t_build = ns_since(t0, t1); rec.t_sync_in = ns_since(t1, t2); rec.t_poison = ns_since(t2, t3);
+            began[k] = t0; queued[k] = t3;
+        };
+        auto finish = [&](size_t i) {
+            const int k = int(i % 2);
+            use(k);
+            PassRecord& rec = recs[k];
+            finish_run(o_.wait_mode);
+            auto t4 = Clock::now();
+            cap_.sync(XCL_BO_SYNC_BO_FROM_DEVICE, 8, 0);
+            uint32_t written = cap_map_[0];
+            if (written != NO_VERDICT && written > 0 && written < o_.capture_events)
+                cap_.sync(XCL_BO_SYNC_BO_FROM_DEVICE, size_t(written) * CAPTURE_RECORD_WORDS * 4, CAPTURE_HEADER_WORDS * 4);
+            auto t5 = Clock::now();
+            if (cap_map_[0] == NO_VERDICT && cap_map_[1] == NO_VERDICT)
+                throw std::runtime_error("the capture header still carries the no-verdict sentinel");
+            if (cap_map_[0] >= o_.capture_events)
+                throw std::runtime_error("capture truncated: " + std::to_string(cap_map_[0]) + " events");
+            uint32_t cycles = 0, anomalies = 0;
+            uint32_t events = decode(p, chunks[i].first, &cycles, &anomalies, chunks[i].second);
+            auto t6 = Clock::now();
+            rec.events = events; rec.device_cycles = cycles; rec.anomalies = anomalies;
+            rec.t_run = ns_since(queued[k], t4); rec.t_sync_out = ns_since(t4, t5); rec.t_decode = ns_since(t5, t6);
+            rec.t_total = ns_since(began[k], t6);
+            account(p, chunks[i].first, chunks[i].second, rec, cens[k], checking, keep_records);
+        };
+        prep(0);
+        for (size_t i = 0; i < chunks.size(); ++i) {
+            if (i + 1 < chunks.size()) prep(i + 1);
+            finish(i);
+        }
+        use(0);
+    }
+
     // One campaign: every pass over every sample, passes in order (a core is programmed when it does not hold
     // its pass), then the readouts. ``checking`` keeps every pass's counts, cycles, events and census.
     void campaign(uint64_t number, bool checking, bool keep_records, Barrier* levels = nullptr) {
@@ -458,6 +558,7 @@ public:
         for (uint32_t p = 0; p < P; ++p) {
             if (plan_.spread && (plan_.passes[p].slot != uint32_t(slot_) || plan_.passes[p].level != level)) continue;
             program(p);
+            if (o_.pipeline) { pass_pipelined(p, number, checking, keep_records); continue; }
             const uint32_t B = o_.batch_of(p);
             for (uint32_t s = 0; s < S; s += B) {
                 const uint32_t nb = std::min(B, S - s);
@@ -465,24 +566,7 @@ public:
                 rec.unit = slot_; rec.campaign = uint32_t(number); rec.sample = s; rec.pass = p;
                 Census census{};
                 one_pass(p, s, rec, checking ? &census : nullptr, nb);
-                if (checking) {
-                    result.check_cycles[size_t(s) * P + p] = rec.device_cycles;
-                    result.check_events[size_t(s) * P + p] = rec.events;
-                    result.check_census[size_t(s) * P + p] = census;
-                    if (p == 0 && plan_.with_frozen && nb == 1) {
-                        const auto& frozen = plan_.samples[s].frozen;
-                        result.frozen_first_checked++;
-                        if (frozen.size() != rec.words ||
-                            std::memcmp(frozen.data(), stim_map_, size_t(rec.words) * 4) != 0)
-                            result.frozen_first_mismatch++;
-                    }
-                } else if (!expected_cycles_.empty() &&
-                           expected_cycles_[size_t(s) * P + p] != rec.device_cycles) {
-                    result.cycle_mismatch++;
-                }
-                result.passes++;
-                result.device_cycles += rec.device_cycles;
-                if (keep_records && result.records.size() < o_.record_cap) result.records.push_back(rec);
+                account(p, s, nb, rec, census, checking, keep_records);
             }
         }
         }
@@ -529,6 +613,10 @@ private:
     xrt::kernel kernel_;
     std::vector<xrt::bo> prog_;
     xrt::bo stim_, cap_;
+    xrt::bo st_[2], ca_[2];
+    xrt::run ru_[2];
+    uint32_t* sm_[2] = {nullptr, nullptr};
+    uint32_t* cm_[2] = {nullptr, nullptr};
     uint32_t* stim_map_ = nullptr;
     uint32_t* cap_map_ = nullptr;
     size_t stim_bytes_ = 0, cap_bytes_ = 0;
@@ -636,12 +724,54 @@ int bench_device(const Options& o) {
     auto uuid = dev.load_xclbin(o.xclbin);
     Options opt = o;
     opt.named_units = true;
+    opt.pipeline = (o.bench == "queue");
     if (opt.unit_indices.empty()) opt.unit_indices = {0};
     pin(o.cpus.empty() ? -1 : o.cpus[0]);
     Unit u(plan, opt, dev, uuid, 0);
     uint32_t* stim = u.stimulus_map();
     uint32_t* cap = u.capture_map();
-    if (o.bench == "launch") {
+    if (o.bench == "queue") {
+        // Two runs of k WAIT cycles kept in flight on one unit: the period per run, against the device's k cycles,
+        // is what a pipelined pass pays per launch on the card side.
+        std::FILE* f = std::fopen((o.out_prefix + ".queue.tsv").c_str(), "w");
+        std::fprintf(f, "mode\twait_cycles\truns\twall_ns\tdevice_cycles_per_run\n");
+        const uint32_t waits[] = {0, 1000, 10000, 30000, 100000, 300000};
+        for (const char* mode : {"poll", "wait"}) {
+            for (uint32_t k : waits) {
+                uint32_t words;
+                for (int set = 0; set < 2; ++set) {
+                    u.use(set);
+                    uint32_t* st = u.stimulus_map();
+                    if (k == 0) { st[0] = OP_END; words = 1; }
+                    else { st[0] = OP_TAG; st[1] = 1; st[2] = OP_WAIT; st[3] = k; st[4] = OP_END; words = 5; }
+                    u.stimulus_bo().sync(XCL_BO_SYNC_BO_TO_DEVICE, words * 4, 0);
+                }
+                int runs = k >= 100000 ? 100 : 400;
+                uint32_t cycles = 0;
+                auto t0 = Clock::now();
+                u.use(0);
+                u.start_run(0, 1, words);
+                for (int r = 0; r < runs; ++r) {
+                    int cur = r % 2;
+                    if (r + 1 < runs) {
+                        u.use(1 - cur);
+                        uint32_t* cp = u.capture_map();
+                        cp[0] = cp[1] = NO_VERDICT;
+                        u.capture_bo().sync(XCL_BO_SYNC_BO_TO_DEVICE, 8, 0);
+                        u.start_run(0, 1, words);
+                    }
+                    u.use(cur);
+                    u.finish_run(mode);
+                    u.capture_bo().sync(XCL_BO_SYNC_BO_FROM_DEVICE, 8, 0);
+                    cycles = u.capture_map()[1];
+                }
+                auto t1 = Clock::now();
+                std::fprintf(f, "%s\t%u\t%d\t%lld\t%u\n", mode, k, runs, (long long)ns_since(t0, t1), cycles);
+            }
+        }
+        std::fclose(f);
+        std::printf("[bench] queue written to %s.queue.tsv\n", o.out_prefix.c_str());
+    } else if (o.bench == "launch") {
         std::FILE* f = std::fopen((o.out_prefix + ".launch.tsv").c_str(), "w");
         std::fprintf(f, "mode\twait_cycles\trep\trun_ns\tdevice_cycles\tsentinel_ns\theader_ns\n");
         const uint32_t waits[] = {0, 100, 1000, 10000, 30000, 100000, 300000, 1000000, 3000000};
@@ -718,10 +848,11 @@ int main(int argc, char** argv) {
         else if (a == "--bench") o.bench = val();
         else if (a == "--batch") o.batch = uint32_t(std::stoul(val()));
         else if (a == "--batches") o.batches = parse_list(val());
+        else if (a == "--pipeline") o.pipeline = true;
         else { std::fprintf(stderr, "unknown option %s\n", a.c_str()); return 2; }
     }
     if (o.bench == "ops") return bench_ops(o);
-    if (o.bench == "launch" || o.bench == "sync") return bench_device(o);
+    if (o.bench == "launch" || o.bench == "sync" || o.bench == "queue") return bench_device(o);
     if (o.xclbin.empty() || o.plan.empty() || o.out_prefix.empty()) {
         std::fprintf(stderr, "usage: --xclbin X --plan P --out PREFIX [--units 0,1,..] [--check] [--loop-s T] "
                              "[--wait wait|poll] [--capture-sync exact|full] [--cpus a,b,..]\n");
