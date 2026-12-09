@@ -540,6 +540,42 @@ def transcode_slots(
     return slots
 
 
+def token_census(tokens: Sequence[int], plan: Dict[str, Any], encoding_: Any) -> Dict[str, int]:
+    """What one pass's stimulus asks of the sequencer, by kind (``bundle.pass_stimulus_tokens``' grammar).
+
+    The CLEAR prefix is counted in words; after it, each cycle is TAG, AER deliveries (spikes, then the TREF
+    where the wording emits one), WAIT, and the stream ends with END. Recorded beside the measured cycles so a
+    timing model can price each kind by its own term.
+    """
+    prefix = len(plan["clear_prefix"])
+    census = {"clear_prefix_words": prefix, "tag_ops": 0, "aer_spikes": 0, "aer_trefs": 0,
+              "wait_ops": 0, "wait_cycles": 0, "end_ops": 0, "words": len(tokens)}
+    tref = getattr(encoding_, "tref_word", None) if getattr(encoding_, "emits_tref", False) else None
+    position = prefix
+    while position < len(tokens):
+        op = int(tokens[position])
+        if op == bundle.OP_TAG:
+            census["tag_ops"] += 1
+            position += 2
+        elif op == bundle.OP_AER:
+            if tref is not None and int(tokens[position + 2]) == int(tref):
+                census["aer_trefs"] += 1
+            else:
+                census["aer_spikes"] += 1
+            position += 3
+        elif op == bundle.OP_WAIT:
+            census["wait_ops"] += 1
+            census["wait_cycles"] += int(tokens[position + 1])
+            position += 2
+        elif op == bundle.OP_END:
+            census["end_ops"] += 1
+            position += 1
+        else:
+            raise OdinDeploymentRefusal(f"core {plan['core']}: op {op} at word {position} is not in the "
+                                        f"pass grammar the census reads")
+    return census
+
+
 def _run_dict(plan: Dict[str, Any], cycles: int, length: int) -> Dict[str, Any]:
     """The shape driver.fold_events/window_counts read a single-sample run in."""
     return {
@@ -683,6 +719,7 @@ class Campaign:
             "pass_total_s": time.perf_counter() - started,
         }
         row.update({key: value for key, value in walls.items()})
+        row["census"] = token_census(tokens, plan, self.encoding)
         self.pass_rows.append(row)
         if self.record_transfers:
             # Everything the pass spent that was not a transfer (the transcode,
