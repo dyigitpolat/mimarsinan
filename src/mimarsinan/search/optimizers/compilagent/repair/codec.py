@@ -94,11 +94,13 @@ RULES = (
     "- Allowed imports: torch (and its submodules), timm, torchvision, math, typing, collections, functools, "
     "itertools, operator, copy, types, dataclasses.\n"
     "- Forbidden: file, process or network access, eval/exec/compile/__import__/globals/vars, dunder attributes "
-    "other than __init__ and __name__, private attributes of torch/timm/torchvision, assigning into or patching a "
+    "that reach outside the module (__globals__, __builtins__, __subclasses__, __bases__, __mro__, __code__; "
+    "__class__, __dict__ and __get__ are allowed), private attributes of torch/timm/torchvision, assigning into or "
+    "patching a "
     "library module or class (change only the model's own instances: replace submodules, or define new nn.Module "
     "subclasses), calls that change global torch state (manual_seed, set_default_dtype, load, save).\n"
-    "- Keep the model's own parameters: reuse its submodules and tensors. Never bake weight values into constants, "
-    "never draw new random weights: the checker runs rewrite() again on the same model with other weights.\n"
+    "- Keep the model's own parameters: reuse its submodules and tensors, or derive new parameters from them inside rewrite() (folding a weight transform into a plain layer is allowed). Never hard-code values and never "
+    "draw new random weights: the checker runs rewrite() again on the same model with other weights.\n"
     "- Output exactly ONE fenced python code block with the full module, nothing else."
 )
 

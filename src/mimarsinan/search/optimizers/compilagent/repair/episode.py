@@ -43,7 +43,7 @@ from mimarsinan.search.optimizers.compilagent.repair import codec as repair_code
 from mimarsinan.torch_mapping.conversion_probe import guarded
 from mimarsinan.search.optimizers.compilagent.repair.backend import EpisodeTarget, MimarsinanSourceBackend
 from mimarsinan.search.optimizers.compilagent.repair.codec import BACKEND_ID, VERIFICATION
-from mimarsinan.search.optimizers.compilagent.repair.context import module_tree, source_excerpts, stop_summary
+from mimarsinan.search.optimizers.compilagent.repair.context import instance_attributes, module_tree, source_excerpts, stop_summary
 from mimarsinan.search.optimizers.compilagent.repair.llm import Ledger, OpenRouterChat
 from mimarsinan.search.optimizers.compilagent.repair.modes import HarnessConfig, RepairMode
 from mimarsinan.search.optimizers.compilagent.repair.sandbox import SandboxLimits
@@ -54,7 +54,7 @@ SYSTEM = ("You are an expert PyTorch engineer. You rewrite model code into an eq
 
 
 def task_text(target: RepairTarget, baseline: Dict[str, Any], tree: str, mode: RepairMode,
-              chip_words: Optional[str] = None) -> str:
+              chip_words: Optional[str] = None, instances: str = "") -> str:
     shape = ", ".join(str(v) for v in target.input_shape)
     lines = [
         f"Target model: {target.builder_call}, at random weights, eval mode. Input shape (batch, {shape}).",
@@ -64,6 +64,8 @@ def task_text(target: RepairTarget, baseline: Dict[str, Any], tree: str, mode: R
     ]
     if chip_words:
         lines.append(chip_words)
+    if instances:
+        lines += ["The instances at the stop (read these attributes, do not guess others):", instances]
     lines += ["The model's submodules (name: class), to two levels:", tree,
               VERIFICATION.format(cap=mode.host_share_cap)]
     return "\n".join(lines)
@@ -99,9 +101,10 @@ def run_episode(
     model = build_model(target)
     excerpts = source_excerpts(model, baseline)
     tree = module_tree(model)
+    instances = instance_attributes(model, baseline)
     del model
     reference_source = "\n\n".join(f"# --- {title}\n{text}" for title, text in excerpts)
-    description = task_text(target, baseline, tree, mode, chip_words)
+    description = task_text(target, baseline, tree, mode, chip_words, instances)
     workload_id = f"repair_{target.id}_{uuid.uuid4().hex[:8]}"
     spec = WorkloadSpec(
         id=workload_id, title=f"repair {target.id}", description=description, kind=WorkloadKind.FULL_MODEL,

@@ -32,6 +32,7 @@ import torch.nn as nn
 
 from mimarsinan.certification.repair.chip_gate import chip_verdict
 from mimarsinan.certification.repair.lint import lint_candidate
+from mimarsinan.certification.repair.sites import node_owners, refused_node_sites
 from mimarsinan.certification.repair.reference import (
     INPUT_SETS,
     changed_callables,
@@ -153,25 +154,27 @@ def apply_rewrite(verdict: Verdict, rewrite: Callable[[nn.Module], nn.Module], r
     return pair
 
 
-def trace_gate(verdict: Verdict, rewritten: nn.Module, shape: Tuple[int, ...]) -> Optional[int]:
+def trace_gate(verdict: Verdict, rewritten: nn.Module, shape: Tuple[int, ...]) -> Tuple[Optional[int], Dict]:
+    """The weight-layer depth (``None``: the tracer stops) and every traced node's owning module."""
     traced, exc = guarded(lambda: trace_model(faithful_copy(rewritten), shape, device="cpu"))
     if exc is not None:
         words = refusal_words(exc)
         verdict.add("traces", False, "the toolchain's tracer stops: " + (words.get("root_reason") or
                                                                            words["exception"]), **words)
-        return None
+        return None, {}
     depth = int(weight_layer_depth(traced))
     verdict.add("traces", True, f"the toolchain's tracer follows the model ({len(traced.graph.nodes)} nodes, "
                 f"weight-layer depth {depth})", weight_layer_depth=depth)
-    return depth
+    return depth, node_owners(traced)
 
 
-def conversion_gate(verdict: Verdict, rewritten: nn.Module, target: RepairTarget) -> bool:
+def conversion_gate(verdict: Verdict, rewritten: nn.Module, target: RepairTarget, owners: Optional[Dict] = None) -> bool:
     shape = tuple(target.input_shape)
     results, exc = guarded(lambda: probe_witness_conversion(faithful_copy(rewritten), shape, packaging=MVM_PACKAGING,
                                                             decompose_leaf_modules=target.decompose_leaf_modules))
     if exc is not None:
         words = refusal_words(exc)
+        words["sites"] = refused_node_sites(words, owners or {}) + list(words.get("sites") or [])
         head = words.get("refusal") or "an error that names no refusal"
         detail = words.get("root_reason") or words["exception"]
         ops = "; ".join(f"{o['op_type']} at {o['node']}: {o['reason']}" for o in words.get("unsupported_ops", [])[:6])
@@ -215,7 +218,7 @@ def run_gates(target: RepairTarget, candidate: Optional[Path], *, host_share_cap
                        "the library functions and the reference are untouched" if not changed else
                        f"the candidate changed library callables: {changed[:6]}"):
         return done("integrity")
-    depth = trace_gate(verdict, rewritten, shape)
+    depth, owners = trace_gate(verdict, rewritten, shape)
     bound = conversion_value_bound(depth) if depth is not None else EXACTNESS_ACCEPTANCE
     out["bound"] = bound
     equal = equality_gate(verdict, "equal to the original", rewritten, ref, bound)
@@ -225,7 +228,7 @@ def run_gates(target: RepairTarget, candidate: Optional[Path], *, host_share_cap
         return done("trace")
     if not (equal and equal_second):
         return done("equality")
-    if not conversion_gate(verdict, rewritten, target):
+    if not conversion_gate(verdict, rewritten, target, owners):
         return done("conversion test")
     flow, exc = guarded(lambda: trace_and_convert(faithful_copy(rewritten), shape, "cpu", packaging=MVM_PACKAGING,
                                                   decompose_leaf_modules=target.decompose_leaf_modules).flow.eval())

@@ -142,4 +142,37 @@ def module_tree(model: nn.Module, depth: int = 2, limit: int = 60) -> str:
     return "\n".join(rows)
 
 
-__all__ = ["module_tree", "source_excerpts", "stop_summary"]
+def _simple(value) -> bool:
+    return isinstance(value, (bool, int, float, str, tuple)) and len(repr(value)) <= 60
+
+
+def instance_attributes(model: nn.Module, verdict: Dict[str, Any], limit: int = 4) -> str:
+    """For each class at the stop's sites: the first instance in the model, its module path, its plain attributes
+    and its submodules (what a rewrite may read from it)."""
+    classes: List[str] = []
+    for gate in verdict.get("gates", []):
+        if gate.get("ok"):
+            continue
+        for site in gate.get("sites") or []:
+            match = re.search(r" in (\w+)\.forward", site) or re.search(r" in (\w+):", site)
+            if match and match.group(1) not in classes:
+                classes.append(match.group(1))
+        break
+    blocks = []
+    for cls_name in classes:
+        for path, module in model.named_modules():
+            if type(module).__name__ != cls_name:
+                continue
+            plain = {k: v for k, v in vars(module).items() if not k.startswith("_") and _simple(v)}
+            children = [f"{name}: {type(child).__name__}" for name, child in module.named_children()]
+            count = sum(1 for _, m in model.named_modules() if type(m).__name__ == cls_name)
+            blocks.append(f"{path or '(the model)'} is a {cls_name} ({count} instances in the model). Attributes: "
+                          + ", ".join(f"{k}={v!r}" for k, v in list(plain.items())[:24])
+                          + (". Submodules: " + ", ".join(children[:16]) if children else ""))
+            break
+        if len(blocks) >= limit:
+            break
+    return "\n".join(blocks)
+
+
+__all__ = ["instance_attributes", "module_tree", "source_excerpts", "stop_summary"]

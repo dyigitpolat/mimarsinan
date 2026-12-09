@@ -149,6 +149,10 @@ class OpenRouterChat:
         usage = answer.get("usage") or {}
         choice = (answer.get("choices") or [{}])[0]
         text = (choice.get("message") or {}).get("content") or ""
+        if choice.get("finish_reason") == "length" and text.count("```") % 2 == 1:
+            # Cut at the token limit inside the code block: close it, so the checker answers with the cut module's
+            # own error (a syntax error at its last line) instead of a reply with no module at all.
+            text += "\n```\n"
         row = {"time": _now(), "model": self.model, "provider_model": answer.get("model"),
                "generation_id": answer.get("id"), "tokens_in": int(usage.get("prompt_tokens") or 0),
                "tokens_out": int(usage.get("completion_tokens") or 0), "cost_usd": float(usage.get("cost") or 0.0),

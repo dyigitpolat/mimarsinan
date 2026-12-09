@@ -25,8 +25,12 @@ FORBIDDEN_NAMES: FrozenSet[str] = frozenset({
     "__builtins__", "help", "exit", "quit", "delattr",
 })
 
-#: Dunder attributes a candidate may still read or call.
-ALLOWED_DUNDERS: FrozenSet[str] = frozenset({"__init__", "__name__", "__qualname__"})
+#: Dunder attributes a candidate may still use: the model-surgery idioms (an instance's class swapped for a traceable
+#: subclass, its attribute dict copied into a replacement module, a function bound to one instance as its forward).
+#: The attributes that reach outside the module (``__globals__``, ``__builtins__``, ``__subclasses__``, ``__bases__``,
+#: ``__mro__``, ``__code__``, ``__closure__``, ``__import__``) stay refused.
+ALLOWED_DUNDERS: FrozenSet[str] = frozenset({"__init__", "__name__", "__qualname__", "__class__", "__dict__",
+                                             "__get__", "__module__", "__call__", "__doc__"})
 
 #: torch calls that change process-wide state the checker relies on.
 FORBIDDEN_TORCH_CALLS: FrozenSet[str] = frozenset({
