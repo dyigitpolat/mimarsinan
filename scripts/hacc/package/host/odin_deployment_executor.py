@@ -130,6 +130,10 @@ RESIDENT_PROGRAM_WORDS = 1
 #: N compute units (route D): the env var a board job may set, and how long a
 #: unit may take to open its session before the parent refuses the campaign.
 UNITS_ENV = "ODIN_COMPUTE_UNITS"
+#: Which of the xclbin's units the N slots of a campaign use, as a comma list of
+#: unit indices (``odin_<k>``); unset, slot k is unit k (the archived behaviour).
+#: A build whose units are not all exact runs its campaigns on the exact ones.
+UNIT_INDICES_ENV = "ODIN_CU_INDICES"
 UNIT_READY_TIMEOUT_S = 300.0
 UNIT_START_TIMEOUT_S = 600.0
 
@@ -1090,11 +1094,28 @@ def _wait_for_start(barrier: str, index: int) -> None:
         time.sleep(0.01)
 
 
+def unit_indices(units: int) -> List[int]:
+    """The xclbin unit index of each of the campaign's ``units`` slots."""
+    declared = os.environ.get(UNIT_INDICES_ENV, "").strip()
+    if not declared:
+        return list(range(int(units)))
+    indices = [int(part) for part in declared.split(",") if part.strip()]
+    if len(indices) < int(units) or len(set(indices)) != len(indices):
+        raise OdinDeploymentRefusal(
+            f"{UNIT_INDICES_ENV}={declared!r} names {len(indices)} distinct unit(s) for a "
+            f"campaign of {units}")
+    return indices[:int(units)]
+
+
+def unit_slot_name(slot: int, units: int) -> str:
+    return driver.compute_unit_name(unit_indices(units)[int(slot)])
+
+
 def mode_deploy(options: Any) -> int:
     if int(options.compute_units) > 1 and options.cu_index is None:
         return mode_units(options)
     if options.cu_index is not None:
-        options.cu = driver.compute_unit_name(options.cu_index)
+        options.cu = unit_slot_name(options.cu_index, options.compute_units)
     document = load_bundle(options.bundle)
     require_protocol_agrees(document, source=options.bundle)
     require_pass_order_is_causal(document)
@@ -1216,7 +1237,7 @@ def _unit_argv(options: Any, index: int, results: str, barrier: str) -> List[str
 def mode_units(options: Any) -> int:
     """N units at once: one load, N unit processes released together, one report."""
     units = int(options.compute_units)
-    names = driver.compute_unit_names(units)
+    names = [driver.compute_unit_name(index) for index in unit_indices(units)]
     document = load_bundle(options.bundle)
     require_protocol_agrees(document, source=options.bundle)
     require_pass_order_is_causal(document)
