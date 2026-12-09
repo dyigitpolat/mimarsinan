@@ -28,6 +28,14 @@ from mimarsinan.search.results import ObjectiveSpec
 MULTIPLEXING_KEY, MASK_KEY = "position_multiplexing", "multiplexed_layers"
 #: A layer's locus name: ``share_<perceptron index>``.
 LOCUS_PREFIX = "share_"
+#: The plan space's structure in a few sentences, after the caller's statement of the instance (an optimizer's card
+#: may keep only the first few hundred characters of the prose; the layer facts live in the loci's own cards).
+PLAN_STRUCTURE = (
+    "All plans give bit-identical outputs (cost-only, the toolchain's invariance theorem), so only cost differs. "
+    "Sharing a layer adds about its positions in passes (each pays a host launch and the chip's pass overheads) "
+    "and removes its weight rewrites. Unrolling a layer needs its unrolled cores, which the chip holds only in part: "
+    "the rest is rewritten every batch, a cost per inference that falls with the batch. Layers interact through the "
+    "chip's cores. The seeds are the old one-key settings: every layer unrolled, every layer shared.")
 
 
 @dataclass(frozen=True)
@@ -227,8 +235,8 @@ def plan_typed_space(layers: Sequence[LayerFacts], *, prose: str, evaluation: st
                      fixed: Optional[Mapping[str, Any]] = None):
     """The plan space as typed yes/no ladders for the AgentEvolve package backend: one locus per layer, described by
     its facts, the extra cost-only keys with their registry cards, the objectives' cards and the problem in prose
-    (the caller's chip, batch and host first, then the space's own structure). The seeds are both settings of the
-    one-key choice."""
+    (the caller's chip, batch and host first, then ``PLAN_STRUCTURE``). The seeds are both settings of the one-key
+    choice."""
     ladders = [Ladder(
         name=f.locus, values=(False, True),
         description=(f"Layer {f.layer} ({f.name}): kernel fan-in {f.fan_in} x fan-out {f.fan_out}, {f.positions} "
@@ -238,21 +246,9 @@ def plan_typed_space(layers: Sequence[LayerFacts], *, prose: str, evaluation: st
                      f"few passes, rewritten between passes where the chip cannot hold them."))
         for f in layers]
     ladders += [ladder_from_registry(key, (False, True)) for key in extra_keys]
-    table = "\n".join(
-        f"  layer {f.layer}: positions {f.positions}, fan-in {f.fan_in}, fan-out {f.fan_out}, "
-        f"cores per copy {f.tiles_per_copy}, cores unrolled {f.tiles_unrolled}" for f in layers)
-    structure = (
-        "Every plan is cost-only: the outputs of every plan equal the single-pass program's bit for bit (the "
-        "toolchain's invariance theorem; each built plan is labelled by its per-deployment check), so only time, "
-        "energy and writes differ. A shared layer costs about its positions in passes (each pass pays a host launch "
-        "and the chip's pass overheads) and writes none of its weights. An unrolled layer takes its cores-unrolled "
-        "count, which the chip holds only in part: the rest is rewritten every batch, so its write cost per "
-        "inference falls with the batch. The layers interact only through the chip's cores: unrolled layers that "
-        "fit beside each other share passes. The two corners (every layer unrolled, every layer shared) are the old "
-        "one-key settings and the seeds.\nLayer table (the shape-only layout on the chip's core geometry):\n" + table)
     space = TypedSpace(
         ladders=tuple(ladders),
         objectives=tuple(ObjectiveCard(name, "min", text) for name, text in objectives),
-        fixed=dict(fixed or {}), prose=f"{prose}\n\n{structure}", evaluation=evaluation,
+        fixed=dict(fixed or {}), prose=f"{prose} {PLAN_STRUCTURE}", evaluation=evaluation,
         seeds=corner_configs(layers, extra_keys))
     return space

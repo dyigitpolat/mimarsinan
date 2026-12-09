@@ -126,7 +126,7 @@ class TestTheTypedSpace:
         assert "3 output positions" in space.ladder("share_1").card()
         assert "Pipelined" in space.ladder("pipelined_multiplexing").card()
         spec = space.to_spec()
-        assert spec["prose"].startswith("A chip of 16 cores") and "positions 4" in spec["prose"]
+        assert spec["prose"].startswith("A chip of 16 cores") and "bit-identical" in spec["prose"]
 
 
 def test_the_layer_census_shares_a_written_pass_over_its_layers():
