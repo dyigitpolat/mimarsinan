@@ -9,9 +9,10 @@ import random
 import pytest
 
 from mimarsinan.pipelining.core.platform_constraints_resolver import build_platform_constraints_resolved
+from mimarsinan.search.optimizers.agent_evolve_package.ladder_codec import (
+    LadderCodec, LadderProblem, declared_platform_seed)
 from mimarsinan.search.optimizers.agent_evolve_package.toolchain_space import (
-    MAX_RUNGS, LadderCodec, LadderProblem, declared_platform_seed, ladder_rungs, run_fixed_values,
-    typed_space_from_description)
+    MAX_RUNGS, ladder_rungs, run_fixed_values, typed_space_from_description)
 from mimarsinan.search.option_axes import build_option_axes
 from mimarsinan.search.problems.joint.problem import JointArchHwProblem
 from mimarsinan.search.search_space_description import CORE_DIM_GRANULARITY, SearchSpaceDescription

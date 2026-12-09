@@ -112,6 +112,9 @@ ALLOWLIST = {
     "pipelining/pipeline_steps/mapping/hard_core_mapping_step.py",
     "pipelining/pipeline_steps/mapping/soft_core_mapping_step.py",
     "pipelining/pipeline_steps/mapping/soft_core_mapping_viz.py",
+    # [optional dep in another environment] the bridge's package side runs under the AgentEvolve package's own
+    # interpreter, and imports the package only there (the toolchain's environment does not hold it).
+    "search/optimizers/agent_evolve_package/runner.py",
     "search/optimizers/compilagent/backend/backend_tools.py",
     "search/optimizers/compilagent/guidance_blocks.py",
     "search/optimizers/compilagent/guided_toolset.py",

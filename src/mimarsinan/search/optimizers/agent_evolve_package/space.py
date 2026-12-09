@@ -16,6 +16,8 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
 
+from mimarsinan.config_schema.registry import REGISTRY
+
 LadderValue = Any
 
 
@@ -138,8 +140,6 @@ class TypedSpace:
 def registry_card(key: str) -> str:
     """A registry key's meaning as one paragraph: label, effect, doc, unit, decision class and its reason, and
     what an absent value means. Refuses by name a key the registry does not hold."""
-    from mimarsinan.config_schema.registry import REGISTRY
-
     try:
         entry = REGISTRY[key]
     except KeyError:
@@ -163,8 +163,6 @@ def registry_card(key: str) -> str:
 def ladder_from_registry(key: str, values: Sequence[LadderValue], *, name: Optional[str] = None,
                          relevant_when: Optional[Tuple[str, Tuple[LadderValue, ...]]] = None) -> Ladder:
     """A locus that sets a registry key, its card from the registry."""
-    from mimarsinan.config_schema.registry import REGISTRY
-
     entry = REGISTRY[key]
     return Ladder(name=name or key, values=tuple(values), registry_key=key, unit=entry.unit or "",
                   relevant_when=relevant_when)
