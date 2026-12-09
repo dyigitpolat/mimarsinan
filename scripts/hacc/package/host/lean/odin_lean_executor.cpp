@@ -149,7 +149,7 @@ Plan load_plan(const std::string& path) {
 
 // One pass occurrence's record: what the timed loop keeps (ns) and what the check run writes.
 struct PassRecord {
-    uint32_t unit, campaign, sample, pass, words, events, device_cycles, anomalies;
+    uint32_t unit, campaign, sample, pass, words, events, device_cycles, anomalies, batch, pad;
     int64_t t_build, t_sync_in, t_poison, t_run, t_sync_out, t_decode, t_total;
 };
 
@@ -172,6 +172,7 @@ struct Options {
     size_t record_cap = 600000;
     std::string bench;  // launch | sync | ops
     uint64_t seed = 1;
+    uint32_t batch = 1;  // samples per launch: their stimuli back to back in one run, tags numbering on
 };
 
 std::atomic<bool> g_abort{false};
@@ -217,7 +218,7 @@ public:
         kernel_ = xrt::kernel(dev, uuid, name, xrt::kernel::cu_access_mode::exclusive);
         size_t max_words = 1;
         for (auto& q : plan.passes) max_words = std::max<size_t>(max_words, q.max_words);
-        stim_bytes_ = max_words * 4;
+        stim_bytes_ = size_t(std::max<uint32_t>(1, o.batch)) * max_words * 4;
         cap_bytes_ = 4 * (CAPTURE_HEADER_WORDS + CAPTURE_RECORD_WORDS * size_t(o.capture_events));
         for (auto& q : plan.passes) {
             prog_.emplace_back(dev, q.program.size() * 4, xrt::bo::flags::normal, kernel_.group_id(0));
@@ -307,22 +308,27 @@ public:
         result.programming_ns += ns_since(t0, Clock::now());
     }
 
-    // The stimulus of pass p for sample s, worded straight into the mapped stimulus buffer. Returns its words.
-    uint32_t build(uint32_t p, uint32_t s, Census* census) {
+    // The stimulus of pass p for samples s0 .. s0 + nb - 1, worded straight into the mapped stimulus buffer: each
+    // sample's CLEAR prefix and cycles back to back (sample b's tags number from 1 + b x cycles, the bundle's own
+    // tag rule), one END. Returns its words.
+    uint32_t build(uint32_t p, uint32_t s0, Census* census, uint32_t nb = 1) {
         const Pass& q = plan_.passes[p];
-        const Sample& x = plan_.samples[s];
-        const uint32_t* out = out_ + size_t(s) * plan_.sample_stride;
         uint32_t* w = stim_map_;
         size_t cap = stim_bytes_ / 4, n = 0;
         auto put = [&](uint32_t v) {
             if (n >= cap) throw std::runtime_error("stimulus over its buffer");
             w[n++] = v;
         };
-        for (uint32_t v : q.clear) put(v);
         uint32_t spikes = 0, trefs = 0;
+        for (uint32_t b = 0; b < nb; ++b) {
+        const uint32_t s = s0 + b;
+        const Sample& x = plan_.samples[s];
+        const uint32_t* out = out_ + size_t(s) * plan_.sample_stride;
+        const size_t begun = n;
+        for (uint32_t v : q.clear) put(v);
         for (uint32_t c = 0; c < plan_.C; ++c) {
             put(OP_TAG);
-            put(1 + c);
+            put(1 + b * plan_.C + c);
             if (c >= q.latency) {
                 const uint32_t* raster = x.raster.data() + size_t(c) * plan_.NIN;
                 for (uint32_t slot = 0; slot < q.n_slots; ++slot) {
@@ -348,24 +354,25 @@ public:
             put(OP_WAIT);
             put(q.barrier);
         }
-        put(OP_END);
-        if (ceiling_ && n > q.max_words)
-            throw std::runtime_error("stimulus of " + std::to_string(n) + " words over the bundle's ceiling " +
+        if (ceiling_ && n - begun + 1 > q.max_words)
+            throw std::runtime_error("stimulus of " + std::to_string(n - begun + 1) + " words over the bundle's ceiling " +
                                      std::to_string(q.max_words) + " (pass " + std::to_string(p) + ")");
+        }
+        put(OP_END);
         if (census) {
-            *census = Census{uint32_t(q.clear.size()), plan_.C, spikes, trefs, plan_.C, plan_.C * q.barrier,
-                             uint32_t(n)};
+            *census = Census{uint32_t(q.clear.size()) * nb, plan_.C * nb, spikes, trefs, plan_.C * nb,
+                             plan_.C * q.barrier * nb, uint32_t(n)};
         }
         return uint32_t(n);
     }
 
     // Capture back into per-cycle counts of (sample s, pass p). Returns events; device cycles via *cycles.
-    uint32_t decode(uint32_t p, uint32_t s, uint32_t* cycles, uint32_t* anomalies) {
+    uint32_t decode(uint32_t p, uint32_t s0, uint32_t* cycles, uint32_t* anomalies, uint32_t nb = 1) {
         const Pass& q = plan_.passes[p];
         uint32_t written = cap_map_[0];
         *cycles = cap_map_[1];
-        uint32_t* rows = out_ + size_t(s) * plan_.sample_stride + q.out_offset;
-        std::memset(rows, 0, size_t(plan_.C) * q.neurons * 4);
+        for (uint32_t b = 0; b < nb; ++b)
+            std::memset(out_ + size_t(s0 + b) * plan_.sample_stride + q.out_offset, 0, size_t(plan_.C) * q.neurons * 4);
         uint32_t odd = 0;
         const uint32_t* rec = cap_map_ + CAPTURE_HEADER_WORDS;
         for (uint32_t e = 0; e < written; ++e, rec += CAPTURE_RECORD_WORDS) {
@@ -375,17 +382,21 @@ public:
                                          ", pass placed on " + std::to_string(q.fabric));
             // The certified executor folds by tag into (sample, cycle) and reads sample 0's rows of the pass's
             // neurons only; anything else is counted here, never folded.
-            if (tag >= 1 && tag - 1 < plan_.C && neuron < q.neurons) rows[size_t(tag - 1) * q.neurons + neuron]++;
-            else ++odd;
+            if (tag >= 1 && tag - 1 < plan_.C * nb && neuron < q.neurons) {
+                uint32_t b = (tag - 1) / plan_.C, c = (tag - 1) % plan_.C;
+                out_[size_t(s0 + b) * plan_.sample_stride + q.out_offset + size_t(c) * q.neurons + neuron]++;
+            } else {
+                ++odd;
+            }
         }
         *anomalies = odd;
         return written;
     }
 
     // One pass of one sample: build, sync in, sentinel, launch, sync out, decode. Times every stage.
-    void one_pass(uint32_t p, uint32_t s, PassRecord& rec, Census* census) {
+    void one_pass(uint32_t p, uint32_t s, PassRecord& rec, Census* census, uint32_t nb = 1) {
         auto t0 = Clock::now();
-        uint32_t words = build(p, s, census);
+        uint32_t words = build(p, s, census, nb);
         auto t1 = Clock::now();
         stim_.sync(XCL_BO_SYNC_BO_TO_DEVICE, size_t(words) * 4, 0);
         auto t2 = Clock::now();
@@ -409,8 +420,9 @@ public:
         if (cap_map_[0] >= o_.capture_events)
             throw std::runtime_error("capture truncated: " + std::to_string(cap_map_[0]) + " events");
         uint32_t cycles = 0, anomalies = 0;
-        uint32_t events = decode(p, s, &cycles, &anomalies);
+        uint32_t events = decode(p, s, &cycles, &anomalies, nb);
         auto t6 = Clock::now();
+        rec.batch = nb;
         rec.words = words; rec.events = events; rec.device_cycles = cycles; rec.anomalies = anomalies;
         rec.t_build = ns_since(t0, t1); rec.t_sync_in = ns_since(t1, t2); rec.t_poison = ns_since(t2, t3);
         rec.t_run = ns_since(t3, t4); rec.t_sync_out = ns_since(t4, t5); rec.t_decode = ns_since(t5, t6);
@@ -441,16 +453,18 @@ public:
         for (uint32_t p = 0; p < P; ++p) {
             if (plan_.spread && (plan_.passes[p].slot != uint32_t(slot_) || plan_.passes[p].level != level)) continue;
             program(p);
-            for (uint32_t s = 0; s < S; ++s) {
+            const uint32_t B = std::max<uint32_t>(1, o_.batch);
+            for (uint32_t s = 0; s < S; s += B) {
+                const uint32_t nb = std::min(B, S - s);
                 PassRecord rec{};
                 rec.unit = slot_; rec.campaign = uint32_t(number); rec.sample = s; rec.pass = p;
                 Census census{};
-                one_pass(p, s, rec, checking ? &census : nullptr);
+                one_pass(p, s, rec, checking ? &census : nullptr, nb);
                 if (checking) {
                     result.check_cycles[size_t(s) * P + p] = rec.device_cycles;
                     result.check_events[size_t(s) * P + p] = rec.events;
                     result.check_census[size_t(s) * P + p] = census;
-                    if (p == 0 && plan_.with_frozen) {
+                    if (p == 0 && plan_.with_frozen && nb == 1) {
                         const auto& frozen = plan_.samples[s].frozen;
                         result.frozen_first_checked++;
                         if (frozen.size() != rec.words ||
@@ -697,6 +711,7 @@ int main(int argc, char** argv) {
         else if (a == "--cpus") o.cpus = parse_list(val());
         else if (a == "--capture-events") o.capture_events = uint32_t(std::stoul(val()));
         else if (a == "--bench") o.bench = val();
+        else if (a == "--batch") o.batch = uint32_t(std::stoul(val()));
         else { std::fprintf(stderr, "unknown option %s\n", a.c_str()); return 2; }
     }
     if (o.bench == "ops") return bench_ops(o);
