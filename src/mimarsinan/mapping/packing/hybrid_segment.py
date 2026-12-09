@@ -20,7 +20,7 @@ from mimarsinan.mapping.packing.infeasibility_proofs import CoreCapacityRefusal
 
 from mimarsinan.mapping.packing.hybrid_segment_helpers import (
     _check_no_split_coalescing_groups,
-    _make_available_hardware_cores,
+    _scheduled_pass_pool,
     _remap_external_sources_to_segment_inputs,
 )
 
@@ -130,17 +130,18 @@ def _flush_neural_segment(
                 f"    id={sc.id} name={sc.name!r} axons={sc.get_input_count()} "
                 f"neurons={sc.get_output_count()} perc_idx={pi} tg={tg}"
             )
+        listed = isinstance(shared_pool, list)  # else an on-demand pool (``_scheduled_pass_pool``)
         hw_summary = ", ".join(
             f"{hc.axons_per_core}x{hc.neurons_per_core} count={hc.axons_per_core}"
             for hc in shared_pool[:3]
-        )
+        ) if listed else ", ".join(f"{a}x{n}" for a, n in shared_pool.keys())
         diag = (
             f"Hard-core packing failed in segment '{name}': {e}.\n"
             f"  Sub-segment softcores: {len(soft.cores)}\n"
             f"  Distinct residency classes: {len(group_ids)} "
             f"(basis: {sorted({getattr(sc, 'residency_basis', '?') for sc in soft.cores})}) "
             f"(most: {sorted(group_ids.items(), key=lambda kv: -kv[1])[:3]})\n"
-            f"  Pool size: {len(shared_pool)} (types head: {hw_summary})\n"
+            f"  Pool size: {len(shared_pool) if listed else shared_pool.total()} (types head: {hw_summary})\n"
             f"  Softcore heads:\n" + "\n".join(rows[:5])
         )
         reraise_packing_failure(e, diag)
@@ -221,7 +222,7 @@ def _flush_scheduled_segment(
             current_neural, cores_config, allow_neuron_splitting,
         )
 
-    shared_pool = _make_available_hardware_cores(cores_config)
+    shared_pool = _scheduled_pass_pool(cores_config)
     stage, seg_reindex_all = _flush_neural_segment(
         current_neural=current_neural,
         consumed_by=consumed_by,
