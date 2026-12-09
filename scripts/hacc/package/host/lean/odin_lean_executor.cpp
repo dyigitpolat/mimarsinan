@@ -173,6 +173,10 @@ struct Options {
     std::string bench;  // launch | sync | ops
     uint64_t seed = 1;
     uint32_t batch = 1;  // samples per launch: their stimuli back to back in one run, tags numbering on
+    std::vector<int> batches;  // per pass position, overriding batch
+    uint32_t batch_of(uint32_t p) const {
+        return std::max<uint32_t>(1, batches.empty() ? batch : uint32_t(batches.at(p)));
+    }
 };
 
 std::atomic<bool> g_abort{false};
@@ -217,8 +221,9 @@ public:
         if (o.named_units) name += ":{odin_" + std::to_string(o.unit_indices[slot]) + "}";
         kernel_ = xrt::kernel(dev, uuid, name, xrt::kernel::cu_access_mode::exclusive);
         size_t max_words = 1;
-        for (auto& q : plan.passes) max_words = std::max<size_t>(max_words, q.max_words);
-        stim_bytes_ = size_t(std::max<uint32_t>(1, o.batch)) * max_words * 4;
+        for (uint32_t p = 0; p < plan.P; ++p)
+            max_words = std::max<size_t>(max_words, size_t(o.batch_of(p)) * plan.passes[p].max_words);
+        stim_bytes_ = max_words * 4;
         cap_bytes_ = 4 * (CAPTURE_HEADER_WORDS + CAPTURE_RECORD_WORDS * size_t(o.capture_events));
         for (auto& q : plan.passes) {
             prog_.emplace_back(dev, q.program.size() * 4, xrt::bo::flags::normal, kernel_.group_id(0));
@@ -453,7 +458,7 @@ public:
         for (uint32_t p = 0; p < P; ++p) {
             if (plan_.spread && (plan_.passes[p].slot != uint32_t(slot_) || plan_.passes[p].level != level)) continue;
             program(p);
-            const uint32_t B = std::max<uint32_t>(1, o_.batch);
+            const uint32_t B = o_.batch_of(p);
             for (uint32_t s = 0; s < S; s += B) {
                 const uint32_t nb = std::min(B, S - s);
                 PassRecord rec{};
@@ -712,6 +717,7 @@ int main(int argc, char** argv) {
         else if (a == "--capture-events") o.capture_events = uint32_t(std::stoul(val()));
         else if (a == "--bench") o.bench = val();
         else if (a == "--batch") o.batch = uint32_t(std::stoul(val()));
+        else if (a == "--batches") o.batches = parse_list(val());
         else { std::fprintf(stderr, "unknown option %s\n", a.c_str()); return 2; }
     }
     if (o.bench == "ops") return bench_ops(o);
