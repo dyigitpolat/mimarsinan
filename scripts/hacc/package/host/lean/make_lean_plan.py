@@ -34,7 +34,7 @@ import odin_deployment_bundle as bundle  # noqa: E402
 import odin_deployment_encoding as encoding  # noqa: E402
 
 MAGIC = 0x31504E4C  # "LNP1"
-VERSION = 1
+VERSION = 2
 ROUTE_OFF, ROUTE_INPUT, ROUTE_ALWAYS_ON = -1, -2, -3
 
 
@@ -49,7 +49,26 @@ def _retarget_prefix(words, fabric_core, what):
     return list(struct.unpack(f"<{len(moved) // 4}I", moved))[:-1]
 
 
-def build_plan(document, *, cores, offset, samples, with_frozen):
+def spread_schedule(document, order, position, units):
+    """Each pass's level (its depth in the routing graph) and unit slot, as the spread executor deals them: a level's
+    passes round-robin over the units in pass order. Its fabric core is its index among its unit's passes."""
+    plans = {int(p["core"]): p for p in document["cores"]}
+    level = {}
+    for core in order:
+        producers = {int(r[0]) for r in plans[core]["routes"] if int(r[0]) >= 0}
+        level[core] = 1 + max((level[c] for c in producers), default=-1)
+    slot, local = {}, {}
+    count = [0] * int(units)
+    for L in range(max(level.values()) + 1):
+        cores = [c for c in order if level[c] == L]
+        for k, core in enumerate(cores):
+            slot[core] = k % int(units)
+            local[core] = count[slot[core]]
+            count[slot[core]] += 1
+    return level, slot, local
+
+
+def build_plan(document, *, cores, offset, samples, with_frozen, spread=0):
     aer = encoding.encoding_of_bundle(document)
     order = [int(c) for c in document["pass_order"]]
     position = {core: k for k, core in enumerate(order)}
@@ -68,11 +87,18 @@ def build_plan(document, *, cores, offset, samples, with_frozen):
             raise PlanRefusal(f"readout neuron {n} outside core {readout_core}")
     words = [MAGIC, VERSION, len(plans), cycles, length, len(shipped), inputs, int(aer.emits_tref),
              int(aer.tref_word), position[readout_core], len(readout_neurons), *readout_neurons,
-             int(with_frozen), int(cores), int(offset)]
-    placement = {}
+             int(with_frozen), int(cores), int(offset), int(spread)]
+    placement, slots, levels = {}, {}, {}
+    if spread:
+        level_of, slot_of, local_of = spread_schedule(document, order, position, spread)
     for k, plan in enumerate(plans):
         core = int(plan["core"])
-        fabric = (k + int(offset)) % int(cores)
+        if spread:
+            fabric = (local_of[core] + int(offset)) % int(cores)
+            slots[core], levels[core] = slot_of[core], level_of[core]
+        else:
+            fabric = (k + int(offset)) % int(cores)
+            slots[core], levels[core] = 0, 0
         placement[core] = fabric
         routes = plan["routes"]
         kinds, indices = [], []
@@ -103,7 +129,7 @@ def build_plan(document, *, cores, offset, samples, with_frozen):
             {bundle.PASS_CORE: fabric}, what=f"core {core}/program")
         program_words = list(struct.unpack(f"<{len(program) // 4}I", program))
         clear = _retarget_prefix(plan["clear_prefix"], fabric, f"core {core}/clear prefix")
-        words += [core, fabric, int(plan["neurons"]), int(plan["latency"]), int(plan["barrier_cycles"]),
+        words += [core, fabric, slots[core], levels[core], int(plan["neurons"]), int(plan["latency"]), int(plan["barrier_cycles"]),
                   int(plan["max_stimulus_words"]), len(routes)]
         words += [k & 0xFFFFFFFF for k in kinds] + indices
         words += [len(row_words)] + offsets + row_words
@@ -111,6 +137,8 @@ def build_plan(document, *, cores, offset, samples, with_frozen):
         words += [len(program_words)] + program_words
     frozen = {int(r["sample"]): r for r in document["expected"]["final"]}
     first = placement[order[0]]
+    if spread and slots[order[0]] != 0:
+        raise PlanRefusal("the first pass must sit on unit slot 0")
     for entry in shipped:
         index = int(entry["index"])
         want = frozen[index]
@@ -129,7 +157,8 @@ def build_plan(document, *, cores, offset, samples, with_frozen):
     meta = {"bundle": document["name"], "bundle_self_hash": document["self_hash"], "passes": order,
             "placement": placement, "cycles_per_sample": cycles, "simulation_length": length,
             "samples": [int(e["index"]) for e in shipped], "inputs": inputs, "aer": aer.as_dict(),
-            "readout": document["readout"], "cores": int(cores), "offset": int(offset),
+            "readout": document["readout"], "cores": int(cores), "offset": int(offset), "spread": int(spread),
+            "slots": slots, "levels": levels,
             "neurons": [neurons_of[c] for c in order],
             "program_words": {}, "with_frozen": bool(with_frozen)}
     return words, meta
@@ -142,11 +171,12 @@ def main(argv=None):
     parser.add_argument("--offset", type=int, default=0)
     parser.add_argument("--samples", type=int, default=64)
     parser.add_argument("--with-frozen", action="store_true")
+    parser.add_argument("--spread", type=int, default=0, help="spread the passes over this many units by level")
     parser.add_argument("--out", required=True)
     options = parser.parse_args(argv)
     document = bundle.load_bundle(options.bundle)
     words, meta = build_plan(document, cores=options.cores, offset=options.offset,
-                             samples=options.samples, with_frozen=options.with_frozen)
+                             samples=options.samples, with_frozen=options.with_frozen, spread=options.spread)
     data = struct.pack(f"<{len(words)}I", *words)
     with open(options.out, "wb") as handle:
         handle.write(data)

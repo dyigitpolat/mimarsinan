@@ -65,7 +65,7 @@ inline int64_t ns_since(Clock::time_point a, Clock::time_point b) {
 }
 
 struct Pass {
-    uint32_t logical, fabric, neurons, latency, barrier, max_words, n_slots;
+    uint32_t logical, fabric, slot, level, neurons, latency, barrier, max_words, n_slots;
     std::vector<int32_t> kind;
     std::vector<uint32_t> index, offsets, rowwords, clear, program;
     size_t out_offset = 0;  // offset of this pass's C x neurons block inside one sample's outputs
@@ -77,7 +77,7 @@ struct Sample {
 };
 
 struct Plan {
-    uint32_t P, C, L, S, NIN, emits_tref, tref, readout_pos, R, with_frozen, NC, offset;
+    uint32_t P, C, L, S, NIN, emits_tref, tref, readout_pos, R, with_frozen, NC, offset, spread, levels;
     std::vector<uint32_t> readout_neurons;
     std::vector<Pass> passes;
     std::vector<Sample> samples;
@@ -109,15 +109,18 @@ Plan load_plan(const std::string& path) {
     f.read(reinterpret_cast<char*>(r.w.data()), bytes);
     Plan p{};
     if (r.next() != MAGIC) throw std::runtime_error("not a lean plan");
-    if (r.next() != 1) throw std::runtime_error("plan version");
+    if (r.next() != 2) throw std::runtime_error("plan version");
     p.P = r.next(); p.C = r.next(); p.L = r.next(); p.S = r.next(); p.NIN = r.next();
     p.emits_tref = r.next(); p.tref = r.next(); p.readout_pos = r.next(); p.R = r.next();
     p.readout_neurons = r.take(p.R);
-    p.with_frozen = r.next(); p.NC = r.next(); p.offset = r.next();
+    p.with_frozen = r.next(); p.NC = r.next(); p.offset = r.next(); p.spread = r.next();
+    p.levels = 0;
     size_t stride = 0;
     for (uint32_t k = 0; k < p.P; ++k) {
         Pass q;
-        q.logical = r.next(); q.fabric = r.next(); q.neurons = r.next(); q.latency = r.next();
+        q.logical = r.next(); q.fabric = r.next(); q.slot = r.next(); q.level = r.next();
+        p.levels = std::max(p.levels, q.level + 1);
+        q.neurons = r.next(); q.latency = r.next();
         q.barrier = r.next(); q.max_words = r.next(); q.n_slots = r.next();
         auto kinds = r.take(q.n_slots);
         q.kind.assign(kinds.begin(), kinds.end());
@@ -171,6 +174,8 @@ struct Options {
     uint64_t seed = 1;
 };
 
+std::atomic<bool> g_abort{false};
+
 struct Barrier {
     std::mutex m;
     std::condition_variable cv;
@@ -180,7 +185,10 @@ struct Barrier {
         std::unique_lock<std::mutex> lock(m);
         int gen = generation;
         if (++count == total) { count = 0; ++generation; cv.notify_all(); return; }
-        cv.wait(lock, [&] { return gen != generation; });
+        while (gen == generation) {
+            cv.wait_for(lock, std::chrono::milliseconds(100));
+            if (g_abort.load()) throw std::runtime_error("another unit failed");
+        }
     }
 };
 
@@ -226,7 +234,11 @@ public:
         run_.set_arg(5, o.capture_events);
         holds_.assign(plan.NC, -1);
         outputs_.assign(size_t(plan.S) * plan.sample_stride, 0);
+        out_ = outputs_.data();
     }
+
+    // Spread: every unit reads and writes one shared table of per-cycle counts (each pass's block by one unit).
+    void share_outputs(uint32_t* shared) { out_ = shared; }
 
     // Host only (the operators' micro-benchmark): the stimulus and capture buffers in plain host memory.
     Unit(const Plan& plan, const Options& o) : plan_(plan), o_(o), slot_(0) {
@@ -239,6 +251,7 @@ public:
         stim_map_ = host_stim_.data();
         cap_map_ = host_cap_.data();
         outputs_.assign(size_t(plan.S) * plan.sample_stride, 0);
+        out_ = outputs_.data();
         ceiling_ = false;
     }
 
@@ -298,7 +311,7 @@ public:
     uint32_t build(uint32_t p, uint32_t s, Census* census) {
         const Pass& q = plan_.passes[p];
         const Sample& x = plan_.samples[s];
-        const uint32_t* out = outputs_.data() + size_t(s) * plan_.sample_stride;
+        const uint32_t* out = out_ + size_t(s) * plan_.sample_stride;
         uint32_t* w = stim_map_;
         size_t cap = stim_bytes_ / 4, n = 0;
         auto put = [&](uint32_t v) {
@@ -351,7 +364,7 @@ public:
         const Pass& q = plan_.passes[p];
         uint32_t written = cap_map_[0];
         *cycles = cap_map_[1];
-        uint32_t* rows = outputs_.data() + size_t(s) * plan_.sample_stride + q.out_offset;
+        uint32_t* rows = out_ + size_t(s) * plan_.sample_stride + q.out_offset;
         std::memset(rows, 0, size_t(plan_.C) * q.neurons * 4);
         uint32_t odd = 0;
         const uint32_t* rec = cap_map_ + CAPTURE_HEADER_WORDS;
@@ -407,7 +420,7 @@ public:
     // The readout of sample s: the readout pass's window at the readout neurons, argmax with the first max.
     void readout(uint32_t s, uint32_t* scores, uint32_t* predicted) {
         const Pass& q = plan_.passes[plan_.readout_pos];
-        const uint32_t* rows = outputs_.data() + size_t(s) * plan_.sample_stride + q.out_offset;
+        const uint32_t* rows = out_ + size_t(s) * plan_.sample_stride + q.out_offset;
         uint32_t best = 0;
         for (uint32_t i = 0; i < plan_.R; ++i) {
             uint32_t n = plan_.readout_neurons[i], sum = 0;
@@ -420,9 +433,13 @@ public:
 
     // One campaign: every pass over every sample, passes in order (a core is programmed when it does not hold
     // its pass), then the readouts. ``checking`` keeps every pass's counts, cycles, events and census.
-    void campaign(uint64_t number, bool checking, bool keep_records) {
+    void campaign(uint64_t number, bool checking, bool keep_records, Barrier* levels = nullptr) {
         const uint32_t S = plan_.S, P = plan_.P;
+        const uint32_t L = plan_.spread ? plan_.levels : 1;
+        for (uint32_t level = 0; level < L; ++level) {
+        if (plan_.spread && level > 0) levels->arrive();
         for (uint32_t p = 0; p < P; ++p) {
+            if (plan_.spread && (plan_.passes[p].slot != uint32_t(slot_) || plan_.passes[p].level != level)) continue;
             program(p);
             for (uint32_t s = 0; s < S; ++s) {
                 PassRecord rec{};
@@ -449,6 +466,11 @@ public:
                 if (keep_records && result.records.size() < o_.record_cap) result.records.push_back(rec);
             }
         }
+        }
+        if (plan_.spread) {
+            levels->arrive();  // every level done: the readout pass's counts are in the shared table
+            if (slot_ != 0) { result.campaigns++; return; }
+        }
         std::vector<uint32_t> scores(plan_.R);
         for (uint32_t s = 0; s < S; ++s) {
             uint32_t predicted = 0;
@@ -463,7 +485,7 @@ public:
                 result.check_predicted[s] = predicted;
             }
         }
-        if (checking) result.check_counts = outputs_;
+        if (checking) result.check_counts.assign(out_, out_ + size_t(S) * plan_.sample_stride);
         result.campaigns++;
         result.inferences += S;
     }
@@ -494,6 +516,7 @@ private:
     xrt::run run_;
     std::vector<int> holds_;
     std::vector<uint32_t> outputs_;
+    uint32_t* out_ = nullptr;
     std::vector<uint32_t> expected_cycles_;
     std::vector<uint32_t> host_stim_, host_cap_;
     bool ceiling_ = true;
@@ -701,7 +724,16 @@ int main(int argc, char** argv) {
                     o.plan.c_str(), plan.P, plan.C, plan.S, o.units, o.wait_mode.c_str(), o.capture_sync.c_str(),
                     ns_since(t_load0, t_load1) / 1e6, ns_since(t_load1, t_xclbin) / 1e6,
                     ns_since(t_xclbin, t_units) / 1e6);
-        Barrier ready(o.units);
+        Barrier ready(o.units), levels(o.units);
+        std::vector<uint32_t> shared;
+        if (plan.spread) {
+            if (int(plan.spread) != o.units)
+                throw std::runtime_error("the plan spreads over " + std::to_string(plan.spread) + " units, --units names " +
+                                         std::to_string(o.units));
+            shared.assign(size_t(plan.S) * plan.sample_stride, 0);
+            for (auto& u : units) u->share_outputs(shared.data());
+        }
+        std::atomic<bool> stop{false};
         std::vector<std::thread> threads;
         auto epoch = Clock::now();
         for (int k = 0; k < o.units; ++k) {
@@ -715,12 +747,12 @@ int main(int argc, char** argv) {
                         arrived = true;
                         ready.arrive();
                         u.result.t_start_ns = ns_since(epoch, Clock::now());
-                        u.campaign(0, true, true);
+                        u.campaign(0, true, true, &levels);
                         u.result.t_end_ns = ns_since(epoch, Clock::now());
                     } else {
                         // One warm campaign fixes every pass's device cycles; the loop then counts any change.
                         u.prepare_check();
-                        u.campaign(0, true, false);
+                        u.campaign(0, true, false, &levels);
                         u.expect_cycles(u.result.check_cycles);
                         u.result.campaigns = u.result.inferences = u.result.passes = 0;
                         u.result.readout_mismatch = u.result.correct = u.result.device_cycles = 0;
@@ -729,16 +761,27 @@ int main(int argc, char** argv) {
                         auto start = Clock::now();
                         u.result.t_start_ns = ns_since(epoch, start);
                         uint64_t n = 1;
-                        do {
-                            u.campaign(n++, false, true);
-                        } while (ns_since(start, Clock::now()) < int64_t(o.loop_s * 1e9));
+                        if (plan.spread) {
+                            // One campaign is all units together: unit 0 decides when the loop ends.
+                            while (true) {
+                                u.campaign(n++, false, true, &levels);
+                                if (k == 0 && ns_since(start, Clock::now()) >= int64_t(o.loop_s * 1e9)) stop = true;
+                                levels.arrive();
+                                if (stop.load()) break;
+                            }
+                        } else {
+                            do {
+                                u.campaign(n++, false, true);
+                            } while (ns_since(start, Clock::now()) < int64_t(o.loop_s * 1e9));
+                        }
                         auto end = Clock::now();
                         u.result.loop_ns = ns_since(start, end);
                         u.result.t_end_ns = ns_since(epoch, end);
                     }
                 } catch (const std::exception& e) {
                     u.result.error = e.what();
-                    if (!arrived) ready.arrive();
+                    g_abort = true;
+                    if (!arrived) { try { ready.arrive(); } catch (...) {} }
                 }
             });
         }
