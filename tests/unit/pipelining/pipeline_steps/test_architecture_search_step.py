@@ -169,6 +169,27 @@ class TestHardwareModeSmoke:
         model_config = pipeline.cache["ArchitectureSearch.model_config"]
         assert model_config == _hardware_search_config()["model_config"]
 
+    def test_a_winner_without_model_config_takes_the_runs_fixed_one(self, tmp_path, monkeypatch):
+        """A hardware-only backend whose candidates carry the chip only (the agent_evolve backends) completes: the
+        step adopts the run's fixed model config instead of failing with KeyError after the whole search."""
+        import mimarsinan.pipelining.pipeline_steps.config.architecture_search_step as step_mod
+
+        real = step_mod.create_optimizer
+
+        class ChipOnly:
+            def __init__(self, inner):
+                self.inner = inner
+
+            def optimize(self, problem, reporter=None):
+                result = self.inner.optimize(problem, reporter=reporter)
+                for cand in [result.best, *result.pareto_front, *result.all_candidates]:
+                    cand.configuration.pop("model_config", None)
+                return result
+
+        monkeypatch.setattr(step_mod, "create_optimizer", lambda **kw: ChipOnly(real(**kw)))
+        pipeline = _run_step(tmp_path)
+        assert pipeline.cache["ArchitectureSearch.model_config"] == _hardware_search_config()["model_config"]
+
     def test_best_objectives_are_not_penalties(self, tmp_path):
         pipeline = _run_step(tmp_path)
         result = pipeline.cache["ArchitectureSearch.architecture_search_result"]

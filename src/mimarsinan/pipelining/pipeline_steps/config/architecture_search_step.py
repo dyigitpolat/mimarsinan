@@ -145,7 +145,12 @@ class ArchitectureSearchStep(PipelineStep):
                 f"Consider increasing pop_size/generations or widening core bounds."
             )
 
-        model_config = best_cfg["model_config"]
+        model_config = best_cfg.get("model_config")
+        if model_config is None:
+            # A hardware-only candidate names no network (the agent_evolve backends' candidates carry the chip
+            # only): the network it was scored with is the run's fixed one, as ``encoding.decode`` fills it.
+            model_config = dict(getattr(problem, "fixed_model_config", None)
+                                or self.pipeline.config["model_config"])
         # The winning candidate's platform IS the deployed platform: it came out
         # of the same resolver this step would run on it, so there is nothing
         # left to merge, patch, or re-stamp here.
