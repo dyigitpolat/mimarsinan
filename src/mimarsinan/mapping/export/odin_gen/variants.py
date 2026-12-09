@@ -134,6 +134,16 @@ FAMILY_VARIANTS: Tuple[NamedVariant, ...] = (
                       weight_bits=8),
         proven_by="tests/integration/test_odin_gen_geometry.py::family_variant",
     ),
+    # The closed loop's choice (strengthening campaign, fpga/closed_loop): the
+    # same cell, register and law at 512 axons x 16 neurons, the geometry its
+    # resource and timing model ranks first for the wide MLP when many compute
+    # units run one layer's passes at the same time.
+    NamedVariant(
+        name="gen_a512n16_mb16w8_per_event",
+        spec=spec_for(per_event_law(16), axons=512, neurons=16,
+                      weight_bits=8),
+        proven_by="tests/integration/test_odin_gen_geometry.py::loop_variant",
+    ),
 )
 
 #: The variant the WIDE chip configuration builds its fabric around.
@@ -142,6 +152,7 @@ WIDE_CHIP_VARIANT = "gen_a1024n256_mb16w8_per_event"
 #: The variants the SMALL-core and LARGE-core chip configurations build around.
 SMALL_CHIP_VARIANT = "gen_a1024n64_mb16w8_per_event"
 LARGE_CHIP_VARIANT = "gen_a1024n512_mb16w8_per_event"
+LOOP_CHIP_VARIANT = "gen_a512n16_mb16w8_per_event"
 
 
 def variant_named(name: str) -> NamedVariant:

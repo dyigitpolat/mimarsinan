@@ -173,6 +173,11 @@ CHIP_CONFIGS = {
         "neurons_per_core": 512, "axon_slots_per_core": 1024,
         "weight_sign_granularity": "per_synapse",
     },
+    "odin_gen_512x16_mb16": {
+        "cores": 1, "capture_events": SHIPPED_CAPTURE_EVENTS,
+        "neurons_per_core": 16, "axon_slots_per_core": 512,
+        "weight_sign_granularity": "per_synapse",
+    },
 }
 
 SHIPPED_CAPACITY_PROVENANCE = (

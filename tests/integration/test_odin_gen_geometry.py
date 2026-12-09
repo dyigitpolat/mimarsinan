@@ -473,6 +473,82 @@ class TestTheGeometryFamilyReproducesTheFold:
         assert counts[spec.max_neurons - 1] == 1
 
 
+# ---------------------------------------------------------------------------
+# The closed loop's chip core: 512 axons x 16 neurons, the same cell, register
+# and law, below the MNIST width (so the family's rows 784 and 900 do not exist).
+# ---------------------------------------------------------------------------
+
+LOOP_VARIANTS = ("gen_a512n16_mb16w8_per_event",)
+
+
+def _loop_mapping(axons, neurons):
+    matrix = np.zeros((axons, neurons), dtype=np.float64)
+    for row in range(6):                      # two crossings in one cycle
+        matrix[row][0] = 100.0
+    for row in (axons - 4, axons - 3, axons - 2):  # rows at the top of the crossbar
+        matrix[row][1] = 100.0
+    matrix[axons - 1][1] = -128.0             # the extreme negative cell
+    for row in (axons // 2 - 1, axons // 2, axons // 2 + 1):
+        matrix[row][neurons - 1] = 100.0      # the last neuron address
+    for row in (10, 11):
+        matrix[row][2] = 127.0                # the top of the cell, short of theta
+    for row in (20, 21, 22):                  # a neuron in the middle of the sweep
+        matrix[row][neurons // 2] = 100.0
+    core = hard_core(
+        matrix, threshold=WIDE_CHIP_THETA,
+        sources=[SpikeSource(-2, i, is_input=True) for i in range(axons)],
+    )
+    return mapping_of([core], [SpikeSource(0, 0)])
+
+
+def _loop_raster(axons):
+    row = [0] * axons
+    driven = (list(range(6)) + [10, 11, 20, 21, 22] + [axons - 4, axons - 3, axons - 2]
+              + [axons // 2 - 1, axons // 2, axons // 2 + 1] + [axons - 1])
+    for index in driven:
+        row[index] = 1
+    return [list(row) for _ in range(WIDE_CHIP_S)]
+
+
+@pytest.fixture(scope="module", params=LOOP_VARIANTS)
+def loop_variant(request):
+    require_simulator()
+    spec = variant_named(request.param).spec
+    mapping = _loop_mapping(spec.max_axons, spec.max_neurons)
+    generated = generate_core(spec)
+    images = images_for(mapping, spec)
+    samples = traces_for(
+        mapping, [_loop_raster(spec.max_axons), _loop_raster(spec.max_axons)],
+        soma_law=spec.soma_law, simulation_length=WIDE_CHIP_S)
+    with timed(f"{spec.spec_key()} cosim"):
+        result = run_variant_cosim(
+            generated, images, [list(s.per_cycle) for s in samples],
+            latencies=samples[0].trace.latencies)
+    report(spec.spec_key(), result)
+    return spec, mapping, generated, samples, result
+
+
+class TestTheClosedLoopCoreReproducesTheFold:
+    """The closed loop's chosen core, proved like the family's."""
+
+    def test_no_cycle_of_any_sample_differs(self, loop_variant):
+        _spec, _map, _gen, samples, result = loop_variant
+        assert compare_cycle_counts(result, samples) == []
+
+    def test_the_generated_rtl_reports_the_spec_the_harness_believes(
+            self, loop_variant):
+        _spec, _map, _gen, _samples, result = loop_variant
+        assert result.capture.spec_failures == 0
+        assert result.capture.spec_checks == result.plan.n_cores
+
+    def test_the_first_middle_and_last_neurons_fire(self, loop_variant):
+        spec, _map, _gen, _samples, result = loop_variant
+        counts = result.cycle_counts(0, 0, 0, spec.max_neurons)
+        assert counts[0] == 2
+        assert counts[spec.max_neurons // 2] == 1
+        assert counts[spec.max_neurons - 1] == 1
+
+
 @requires_nevresim_policy(EVENT_SERIAL_INTEGRATE)  # [U-H] skipped by name where the tree lacks the fold
 class TestNevresimIsTheThirdArmOnTheSmallVariant:
     @pytest.mark.skipif(not have_cxx_compiler(), reason="C++ compiler unavailable")

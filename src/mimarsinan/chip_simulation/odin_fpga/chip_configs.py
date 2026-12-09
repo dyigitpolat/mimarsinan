@@ -37,6 +37,7 @@ from mimarsinan.mapping.export.odin_gen.render import core_filename
 from mimarsinan.mapping.export.odin_gen.spec import CoreSpec
 from mimarsinan.mapping.export.odin_gen.variants import (
     LARGE_CHIP_VARIANT,
+    LOOP_CHIP_VARIANT,
     SMALL_CHIP_VARIANT,
     WIDE_CHIP_VARIANT,
     variant_named,
@@ -46,6 +47,7 @@ STOCK_CHIP = "odin_stock_256x256"
 WIDE_CHIP = "odin_wide_1024x256_mb16"
 SMALL_CHIP = "odin_gen_1024x64_mb16"
 LARGE_CHIP = "odin_gen_1024x512_mb16"
+LOOP_CHIP = "odin_gen_512x16_mb16"
 
 CORE_KIND_VENDORED = "vendored"
 CORE_KIND_GENERATED = "generated"
@@ -277,7 +279,8 @@ def chip_configs() -> Tuple[ChipConfig, ...]:
     """Every configuration the build knows, the stock fabric first."""
     return (_stock_config(), _wide_config(),
             _family_config(SMALL_CHIP, SMALL_CHIP_VARIANT, "the small core"),
-            _family_config(LARGE_CHIP, LARGE_CHIP_VARIANT, "the large core"))
+            _family_config(LARGE_CHIP, LARGE_CHIP_VARIANT, "the large core"),
+            _family_config(LOOP_CHIP, LOOP_CHIP_VARIANT, "the closed loop's core"))
 
 
 def chip_config_named(name: str) -> ChipConfig:
