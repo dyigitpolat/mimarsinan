@@ -765,7 +765,7 @@ class TestTheDriverRunsTheRealEncoding:
         assert result.best.configuration["platform_constraints"]["cores"]
 
 
-ARCH_CFG: Dict[str, Any] = {"grid_cap": 64}
+ARCH_CFG: Dict[str, Any] = {"grid_cap": 64, "evaluation_budget": 6}
 
 
 def _create(name: str):

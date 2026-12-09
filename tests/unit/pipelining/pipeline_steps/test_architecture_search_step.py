@@ -6,6 +6,8 @@ model mode, every candidate died on ``KeyError: 'cores'``, and the step
 reported a misleading "no candidates" error).
 """
 
+import json
+import os
 import random
 
 import numpy as np
@@ -170,7 +172,7 @@ class TestHardwareModeSmoke:
         assert model_config == _hardware_search_config()["model_config"]
 
     def test_a_winner_without_model_config_takes_the_runs_fixed_one(self, tmp_path, monkeypatch):
-        """A hardware-only backend whose candidates carry the chip only (the agent_evolve backends) completes: the
+        """A hardware-only backend whose candidates carry the chip only (the agent_evolve_legacy loop) completes: the
         step adopts the run's fixed model config instead of failing with KeyError after the whole search."""
         import mimarsinan.pipelining.pipeline_steps.config.architecture_search_step as step_mod
 
@@ -284,3 +286,59 @@ class TestTheSearchDoesNotMoveTheRunsRngStream:
         unsearched = self._draw()
         assert stream_after(4, 2) == unsearched
         assert stream_after(8, 3) == unsearched
+
+
+_PKG_PY = os.environ.get("AGENT_EVOLVE_PYTHON", "/home/yigit/repos/research_stuff/agent_evolve/.venv/bin/python")
+_PKG_SRC = os.environ.get("AGENT_EVOLVE_SRC", "/home/yigit/repos/research_stuff/agent_evolve/src")
+
+
+@pytest.mark.skipif(not os.path.exists(_PKG_PY), reason="no environment with the agent_evolve package")
+class TestTheAgentEvolveBackendRunsAHardwareSearch:
+    """``optimizer: agent_evolve`` runs the AgentEvolve package over the run's ladders, end to end (agent off)."""
+
+    @staticmethod
+    def _config():
+        config = _hardware_search_config()
+        config["arch_search"] = {
+            **config["arch_search"], "optimizer": "agent_evolve", "evaluation_budget": 6,
+            "v100_config": {"agent": False, "authored": False},
+            "agent_evolve_python": _PKG_PY, "agent_evolve_src": _PKG_SRC,
+        }
+        return config
+
+    def test_the_step_deploys_the_packages_winner_within_the_budget(self, tmp_path):
+        pipeline = _run_step(tmp_path, self._config())
+        out = tmp_path / "search_step" / "agent_evolve"
+        rows = [json.loads(line) for line in (out / "journal.jsonl").read_text().splitlines()]
+        assert 1 <= len(rows) <= 6
+        designs = [json.dumps(r["design"], sort_keys=True) for r in rows]
+        assert len(set(designs)) == len(designs), "the budget counts distinct evaluations"
+        # The declared chip (256 x 256 x 64, on the ladders) is the first design charged.
+        assert rows[0]["design"] == {"core0_max_axons": 256, "core0_max_neurons": 256, "core0_count": 64}
+
+        spec = json.loads((out / "spec.json").read_text())
+        assert spec["fixed"]["weight_bits"] == 4, "the run's weight width, not a default"
+        assert spec["fixed"]["model_config"] == _hardware_search_config()["model_config"]
+        assert (out / "card.txt").read_text().strip()
+
+        cache = pipeline.cache
+        assert cache["ArchitectureSearch.model_config"] == _hardware_search_config()["model_config"]
+        pcfg = cache["ArchitectureSearch.platform_constraints_resolved"]
+        result = cache["ArchitectureSearch.architecture_search_result"]
+        winner = result["best"]["configuration"]
+        assert winner["model_config"] == _hardware_search_config()["model_config"]
+        assert pcfg == build_platform_constraints_resolved(
+            {**_hardware_search_config(), "cores": winner["platform_constraints"]["cores"],
+             "target_tq": winner["platform_constraints"]["target_tq"]})
+        point = result["best"]["metadata"]["ladder_point"]
+        core = pcfg["cores"][0]
+        assert (core["max_axons"], core["max_neurons"], core["count"]) == (
+            point["core0_max_axons"], point["core0_max_neurons"], point["core0_count"])
+        assert result["ledger"]["budget_limit"] == 6
+        assert 1 <= result["ledger"]["evaluations_distinct"] <= 6
+
+    def test_a_run_without_a_budget_is_refused_by_name(self, tmp_path):
+        config = self._config()
+        del config["arch_search"]["evaluation_budget"]
+        with pytest.raises(ValueError, match="evaluation_budget"):
+            _run_step(tmp_path, config)

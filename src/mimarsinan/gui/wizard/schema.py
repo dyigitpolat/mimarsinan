@@ -77,12 +77,12 @@ def get_wizard_nas_schema() -> Dict[str, Any]:
             "extrapolation_num_checkpoints": {"type": "int", "default": 5, "min": 1, "max": 20, "doc": "Extrapolation checkpoints"},
             "extrapolation_target_epochs": {"type": "int", "default": 10, "min": 1, "max": 100, "doc": "Extrapolation target epochs"},
         },
+        # AgentEvolve 1.0 (the package): it spends arch_search.evaluation_budget distinct evaluations (required).
         "agent_evolve_fields": {
-            "agent_model": {"type": "str", "default": "deepseek:deepseek-chat", "doc": "LLM model (pydantic-ai format)"},
-            "candidates_per_batch": {"type": "int", "default": 5, "min": 1, "max": 20, "doc": "Candidates per batch"},
-            "max_regen_rounds": {"type": "int", "default": 10, "min": 1, "max": 50, "doc": "Max regen rounds"},
-            "max_failed_examples": {"type": "int", "default": 5, "min": 0, "max": 20, "doc": "Max failed examples"},
-            "constraints_description": {"type": "textarea", "default": "", "doc": "Constraints for LLM"},
+            "agent_model": {"type": "str", "default": "", "doc": "LLM route (provider:model); empty = the package's default"},
+            "agent_evolve_python": {"type": "str", "default": "", "doc": "Interpreter of the package's environment; empty = env AGENT_EVOLVE_PYTHON"},
+            "agent_evolve_src": {"type": "str", "default": "", "doc": "The package's source folder; empty = env AGENT_EVOLVE_SRC"},
+            "dotenv": {"type": "str", "default": "", "doc": ".env file the package loads (API keys); empty = none"},
         },
         "agent_evolve_legacy_fields": {
             "agent_model": {"type": "str", "default": "deepseek:deepseek-chat", "doc": "LLM model (pydantic-ai format)"},

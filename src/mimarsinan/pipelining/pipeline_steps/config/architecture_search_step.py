@@ -111,6 +111,10 @@ class ArchitectureSearchStep(PipelineStep):
             generations=generations,
             target_tq=int(self.pipeline.config["target_tq"]),
             active_objective_names=active_objective_names,
+            # The weight width the run deploys (the resolved platform's), stated to the LLM backends as fixed.
+            weight_bits=(problem.fixed_platform_constraints or {}).get(
+                "weight_bits", self.pipeline.config.get("weight_bits")),
+            working_directory=self.pipeline.working_directory,
         )
 
         print(f"[ArchitectureSearchStep] model_type='{model_type}' | search_mode={search_mode} "
@@ -147,7 +151,7 @@ class ArchitectureSearchStep(PipelineStep):
 
         model_config = best_cfg.get("model_config")
         if model_config is None:
-            # A hardware-only candidate names no network (the agent_evolve backends' candidates carry the chip
+            # A hardware-only candidate names no network (the agent_evolve_legacy loop's candidates carry the chip
             # only): the network it was scored with is the run's fixed one, as ``encoding.decode`` fills it.
             model_config = dict(getattr(problem, "fixed_model_config", None)
                                 or self.pipeline.config["model_config"])

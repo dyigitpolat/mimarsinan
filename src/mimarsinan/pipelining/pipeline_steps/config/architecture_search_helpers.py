@@ -72,6 +72,7 @@ class OptimizerRequest:
     pop_size: int
     generations: int
     active_objective_names: Sequence[str] = ()
+    working_directory: Optional[str] = None  #: where a backend keeps its files (agent_evolve's journal)
 
     def declared(self, key: str, default: Any) -> Any:
         return self.arch_cfg.get(key, default)
@@ -122,6 +123,12 @@ def _build_agent_evolve_legacy(request: OptimizerRequest):
     )
 
 
+def _build_agent_evolve(request: OptimizerRequest):
+    from mimarsinan.search.optimizers.agent_evolve_package.toolchain_optimizer import from_request
+
+    return from_request(request, resolve_evaluation_budget(request.arch_cfg))
+
+
 def _build_compilagent(request: OptimizerRequest):
     from mimarsinan.search.optimizers.compilagent import CompilagentOptimizer
 
@@ -163,7 +170,7 @@ def _build_exhaustive(request: OptimizerRequest):
 #: about which names exist.
 OPTIMIZER_BUILDERS: Dict[str, Callable[[OptimizerRequest], Any]] = {
     "nsga2": _build_nsga2,
-    "agent_evolve": _build_agent_evolve_legacy,
+    "agent_evolve": _build_agent_evolve,
     "agent_evolve_legacy": _build_agent_evolve_legacy,
     "compilagent": _build_compilagent,
     "random": _build_random,
@@ -182,6 +189,8 @@ def create_optimizer(
     generations: int,
     target_tq: int,
     active_objective_names: Sequence[str] = (),
+    weight_bits: Optional[int] = None,
+    working_directory: Optional[str] = None,
 ):
     """The declared backend, built — or a refusal naming every choice there is."""
     builder = OPTIMIZER_BUILDERS.get(str(optimizer_type))
@@ -197,11 +206,13 @@ def create_optimizer(
             arch_options=arch_options,
             arch_cfg=arch_cfg,
             target_tq=target_tq,
+            **({} if weight_bits is None else {"weight_bits": int(weight_bits)}),
         ),
         seed=seed,
         pop_size=pop_size,
         generations=generations,
         active_objective_names=active_objective_names,
+        working_directory=working_directory,
     ))
 
 
