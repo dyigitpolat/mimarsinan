@@ -850,10 +850,23 @@ int main(int argc, char** argv) {
         else if (a == "--bench") o.bench = val();
         else if (a == "--batch") o.batch = uint32_t(std::stoul(val()));
         else if (a == "--batches") o.batches = parse_list(val());
-        else if (a == "--pipeline") o.pipeline = true;
+        else if (a == "--pipeline") {
+            // Two runs in flight on one unit hung on the card twice (sessions 73034 and 73035, XRT 2.18, this
+            // kernel): the second run's start while the first runs is not served. Kept for the fake card only.
+            if (!std::getenv("ODIN_LEAN_ALLOW_PIPELINE")) {
+                std::fprintf(stderr, "REFUSING --pipeline: two runs in flight on one unit hung on the card "
+                                     "(sessions 73034, 73035); set ODIN_LEAN_ALLOW_PIPELINE=1 on a fake card only\n");
+                return 2;
+            }
+            o.pipeline = true;
+        }
         else { std::fprintf(stderr, "unknown option %s\n", a.c_str()); return 2; }
     }
     if (o.bench == "ops") return bench_ops(o);
+    if (o.bench == "queue" && !std::getenv("ODIN_LEAN_ALLOW_PIPELINE")) {
+        std::fprintf(stderr, "REFUSING --bench queue: it hung on the card (sessions 73034, 73035)\n");
+        return 2;
+    }
     if (o.bench == "launch" || o.bench == "sync" || o.bench == "queue") return bench_device(o);
     if (o.xclbin.empty() || o.plan.empty() || o.out_prefix.empty()) {
         std::fprintf(stderr, "usage: --xclbin X --plan P --out PREFIX [--units 0,1,..] [--check] [--loop-s T] "
