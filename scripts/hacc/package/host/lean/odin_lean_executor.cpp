@@ -167,6 +167,8 @@ struct Options {
     std::vector<int> cpus;  // pin unit k's thread to cpus[k]
     uint32_t capture_events = 4095;
     size_t record_cap = 600000;
+    std::string bench;  // launch | sync | ops
+    uint64_t seed = 1;
 };
 
 struct Barrier {
@@ -226,14 +228,41 @@ public:
         outputs_.assign(size_t(plan.S) * plan.sample_stride, 0);
     }
 
+    // Host only (the operators' micro-benchmark): the stimulus and capture buffers in plain host memory.
+    Unit(const Plan& plan, const Options& o) : plan_(plan), o_(o), slot_(0) {
+        size_t max_words = 1;
+        for (auto& q : plan.passes) max_words = std::max<size_t>(max_words, q.max_words);
+        stim_bytes_ = 16 * max_words * 4;
+        cap_bytes_ = 4 * (CAPTURE_HEADER_WORDS + CAPTURE_RECORD_WORDS * size_t(o.capture_events));
+        host_stim_.assign(stim_bytes_ / 4, 0);
+        host_cap_.assign(cap_bytes_ / 4, 0);
+        stim_map_ = host_stim_.data();
+        cap_map_ = host_cap_.data();
+        outputs_.assign(size_t(plan.S) * plan.sample_stride, 0);
+        ceiling_ = false;
+    }
+
+    std::vector<uint32_t>& outputs() { return outputs_; }
+    uint32_t* capture_map() { return cap_map_; }
+    uint32_t* stimulus_map() { return stim_map_; }
+    xrt::bo& stimulus_bo() { return stim_; }
+    xrt::bo& capture_bo() { return cap_; }
+    size_t capture_bytes() const { return cap_bytes_; }
+
     // Launch and wait for one run of the kernel; the wait is the run object's blocking wait or a spin on its state.
     void launch(uint32_t pass, uint32_t program_words, uint32_t stimulus_words) {
+        launch_mode(pass, program_words, stimulus_words, o_.wait_mode);
+    }
+
+    int group(int arg) { return kernel_.group_id(arg); }
+
+    void launch_mode(uint32_t pass, uint32_t program_words, uint32_t stimulus_words, const std::string& mode) {
         run_.set_arg(0, prog_[pass]);
         run_.set_arg(3, program_words);
         run_.set_arg(4, stimulus_words);
         run_.start();
         ert_cmd_state state;
-        if (o_.wait_mode == "poll") {
+        if (mode == "poll") {
             auto begun = Clock::now();
             while (true) {
                 state = run_.state();
@@ -307,7 +336,7 @@ public:
             put(q.barrier);
         }
         put(OP_END);
-        if (n > q.max_words)
+        if (ceiling_ && n > q.max_words)
             throw std::runtime_error("stimulus of " + std::to_string(n) + " words over the bundle's ceiling " +
                                      std::to_string(q.max_words) + " (pass " + std::to_string(p) + ")");
         if (census) {
@@ -466,6 +495,8 @@ private:
     std::vector<int> holds_;
     std::vector<uint32_t> outputs_;
     std::vector<uint32_t> expected_cycles_;
+    std::vector<uint32_t> host_stim_, host_cap_;
+    bool ceiling_ = true;
 };
 
 std::vector<int> parse_list(const std::string& s) {
@@ -495,6 +526,132 @@ void write_vec(std::ofstream& f, const std::vector<T>& v) {
     if (n) f.write(reinterpret_cast<const char*>(v.data()), n * sizeof(T));
 }
 
+
+// ---------------------------------------------------------------------------------------------------------------
+// Micro-benchmarks: each host term of a pass in isolation, for the lean executor's host description.
+// ---------------------------------------------------------------------------------------------------------------
+
+// The operators alone (no card): the transcode and the decode on synthetic activity at several spike rates.
+int bench_ops(const Options& o) {
+    Plan plan = load_plan(o.plan);
+    Unit u(plan, o);
+    std::FILE* f = std::fopen((o.out_prefix + ".ops.tsv").c_str(), "w");
+    std::fprintf(f, "rate\tpass\tsample\tslots\tactive_slots\tcycles\tlatency\twords\tevents\tneurons\tbuild_ns\tdecode_ns\n");
+    uint64_t x = o.seed * 0x9E3779B97F4A7C15ULL + 1;
+    auto rnd = [&]() { x ^= x << 13; x ^= x >> 7; x ^= x << 17; return x; };
+    const double rates[] = {0.0, 0.02, 0.05, 0.1, 0.2, 0.4};
+    uint32_t S = std::min<uint32_t>(plan.S, 16);
+    for (double rate : rates) {
+        uint64_t threshold = uint64_t(rate * 18446744073709551615.0);
+        auto& out = u.outputs();
+        for (auto& v : out) v = (rate > 0 && rnd() < threshold) ? 1u : 0u;
+        for (int rep = 0; rep < 3; ++rep) {
+            for (uint32_t p = 0; p < plan.P; ++p) {
+                const Pass& q = plan.passes[p];
+                uint32_t active = 0;
+                for (uint32_t k = 0; k < q.n_slots; ++k) active += q.kind[k] != -1;
+                for (uint32_t s = 0; s < S; ++s) {
+                    auto t0 = Clock::now();
+                    uint32_t words = u.build(p, s, nullptr);
+                    auto t1 = Clock::now();
+                    // a synthetic capture of this pass at the same rate, in tag order
+                    uint32_t* cap = u.capture_map();
+                    uint32_t events = 0;
+                    for (uint32_t c = 0; c < plan.C; ++c)
+                        for (uint32_t n = 0; n < q.neurons; ++n)
+                            if (rate > 0 && rnd() < threshold && events + 1 < o.capture_events) {
+                                uint32_t* r = cap + CAPTURE_HEADER_WORDS + size_t(events) * CAPTURE_RECORD_WORDS;
+                                r[0] = 1 + c; r[1] = c; r[2] = q.fabric; r[3] = n;
+                                ++events;
+                            }
+                    cap[0] = events;
+                    cap[1] = 0;
+                    std::vector<uint32_t> keep(out.begin() + size_t(s) * plan.sample_stride + q.out_offset,
+                                               out.begin() + size_t(s) * plan.sample_stride + q.out_offset + size_t(plan.C) * q.neurons);
+                    uint32_t cycles = 0, odd = 0;
+                    auto t2 = Clock::now();
+                    u.decode(p, s, &cycles, &odd);
+                    auto t3 = Clock::now();
+                    std::copy(keep.begin(), keep.end(), out.begin() + size_t(s) * plan.sample_stride + q.out_offset);
+                    if (rep > 0)
+                        std::fprintf(f, "%.3f\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%lld\t%lld\n", rate, p, s, q.n_slots,
+                                     active, plan.C, q.latency, words, events, q.neurons, (long long)ns_since(t0, t1),
+                                     (long long)ns_since(t2, t3));
+                }
+            }
+        }
+    }
+    std::fclose(f);
+    std::printf("[bench] ops written to %s.ops.tsv\n", o.out_prefix.c_str());
+    return 0;
+}
+
+// The card's terms: the launch of a pass of k WAIT cycles inside the pass skeleton (sentinel, launch, header back),
+// by wait mode; and the transfers alone by size and direction.
+int bench_device(const Options& o) {
+    Plan plan = load_plan(o.plan);
+    xrt::device dev(o.device);
+    auto uuid = dev.load_xclbin(o.xclbin);
+    Options opt = o;
+    opt.named_units = true;
+    if (opt.unit_indices.empty()) opt.unit_indices = {0};
+    pin(o.cpus.empty() ? -1 : o.cpus[0]);
+    Unit u(plan, opt, dev, uuid, 0);
+    uint32_t* stim = u.stimulus_map();
+    uint32_t* cap = u.capture_map();
+    if (o.bench == "launch") {
+        std::FILE* f = std::fopen((o.out_prefix + ".launch.tsv").c_str(), "w");
+        std::fprintf(f, "mode\twait_cycles\trep\trun_ns\tdevice_cycles\tsentinel_ns\theader_ns\n");
+        const uint32_t waits[] = {0, 100, 1000, 10000, 30000, 100000, 300000, 1000000, 3000000};
+        for (const char* mode : {"poll", "wait"}) {
+            opt.wait_mode = mode;
+            for (uint32_t k : waits) {
+                uint32_t words;
+                if (k == 0) { stim[0] = OP_END; words = 1; }
+                else { stim[0] = OP_TAG; stim[1] = 1; stim[2] = OP_WAIT; stim[3] = k; stim[4] = OP_END; words = 5; }
+                u.stimulus_bo().sync(XCL_BO_SYNC_BO_TO_DEVICE, words * 4, 0);
+                int reps = k >= 1000000 ? 40 : (k >= 100000 ? 120 : 400);
+                for (int r = 0; r < reps; ++r) {
+                    auto t0 = Clock::now();
+                    cap[0] = cap[1] = NO_VERDICT;
+                    u.capture_bo().sync(XCL_BO_SYNC_BO_TO_DEVICE, 8, 0);
+                    auto t1 = Clock::now();
+                    u.launch_mode(0, 1, words, mode);
+                    auto t2 = Clock::now();
+                    u.capture_bo().sync(XCL_BO_SYNC_BO_FROM_DEVICE, 8, 0);
+                    auto t3 = Clock::now();
+                    std::fprintf(f, "%s\t%u\t%d\t%lld\t%u\t%lld\t%lld\n", mode, k, r, (long long)ns_since(t1, t2), cap[1],
+                                 (long long)ns_since(t0, t1), (long long)ns_since(t2, t3));
+                }
+            }
+        }
+        std::fclose(f);
+        std::printf("[bench] launch written to %s.launch.tsv\n", o.out_prefix.c_str());
+    } else {
+        std::FILE* f = std::fopen((o.out_prefix + ".sync.tsv").c_str(), "w");
+        std::fprintf(f, "direction\tbytes\trep\tns\n");
+        size_t big = 4u << 20;
+        xrt::bo bo(dev, big, xrt::bo::flags::normal, u.group(1));
+        uint32_t* m = bo.map<uint32_t*>();
+        std::memset(m, 0x5A, big);
+        const size_t sizes[] = {8, 64, 512, 4096, 16384, 65536, 262144, 1048576, 4194304};
+        for (int dir = 0; dir < 2; ++dir)
+            for (size_t b : sizes) {
+                int reps = b >= 1048576 ? 50 : 300;
+                for (int r = 0; r < reps; ++r) {
+                    auto t0 = Clock::now();
+                    bo.sync(dir == 0 ? XCL_BO_SYNC_BO_TO_DEVICE : XCL_BO_SYNC_BO_FROM_DEVICE, b, 0);
+                    auto t1 = Clock::now();
+                    std::fprintf(f, "%s\t%zu\t%d\t%lld\n", dir == 0 ? "to_device" : "from_device", b, r,
+                                 (long long)ns_since(t0, t1));
+                }
+            }
+        std::fclose(f);
+        std::printf("[bench] sync written to %s.sync.tsv\n", o.out_prefix.c_str());
+    }
+    return 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -516,8 +673,11 @@ int main(int argc, char** argv) {
         else if (a == "--capture-sync") o.capture_sync = val();
         else if (a == "--cpus") o.cpus = parse_list(val());
         else if (a == "--capture-events") o.capture_events = uint32_t(std::stoul(val()));
+        else if (a == "--bench") o.bench = val();
         else { std::fprintf(stderr, "unknown option %s\n", a.c_str()); return 2; }
     }
+    if (o.bench == "ops") return bench_ops(o);
+    if (o.bench == "launch" || o.bench == "sync") return bench_device(o);
     if (o.xclbin.empty() || o.plan.empty() || o.out_prefix.empty()) {
         std::fprintf(stderr, "usage: --xclbin X --plan P --out PREFIX [--units 0,1,..] [--check] [--loop-s T] "
                              "[--wait wait|poll] [--capture-sync exact|full] [--cpus a,b,..]\n");
