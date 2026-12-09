@@ -126,9 +126,10 @@ def compute_mapping_stats(
     used_axons_total = used_neurons_total = 0
     all_feasible = True
     packs = {}
-    for index in sorted(range(len(plan.pass_lists)), key=lambda q: len(plan.pass_lists[q]), reverse=True):
+    pass_lists = plan.pass_lists  # a property that joins every segment's passes: read once, not per pass
+    for index in sorted(range(len(pass_lists)), key=lambda q: len(pass_lists[q]), reverse=True):
         pr = packs[index] = pack_layout(
-            softcores=plan.pass_lists[index],
+            softcores=pass_lists[index],
             core_types=core_types,
             allow_neuron_splitting=allow_neuron_splitting,
             allow_coalescing=allow_coalescing,

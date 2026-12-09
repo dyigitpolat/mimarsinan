@@ -26,7 +26,7 @@ from mimarsinan.deployment_record.schema import SegmentCoreRecord, SegmentRecord
 from mimarsinan.deployment_record.schema.schedule import ResidencyPlanRecord
 from mimarsinan.mapping.crossbar_utilization import CoreOccupancy
 from mimarsinan.mapping.noc.fragments import delayed_carry_wires, execution_stage_latencies, spec_segments
-from mimarsinan.mapping.noc.stages import execution_stage_depths
+from mimarsinan.mapping.noc.stages import execution_stage_depths, program_stage_wiring
 from mimarsinan.mapping.packing.residency_tiles import declared_tiles, expand_to_tiles, tile_rows
 from mimarsinan.mapping.support.period_census import (
     SCHEDULE_RESIDENCY_PLAN, SCHEDULE_RESIDENT_CORES, resident_core_indices,
@@ -143,6 +143,7 @@ def candidate_program_passes(softcores: Sequence[Any], noc: Any, *, semantics: A
         return None
     runs = getattr(noc, "runs", None)
     segment_of = spec_segments(softcores, runs)
+    wiring = None if noc.census is None else program_stage_wiring(softcores, noc.census, runs)  # once, not per pass
     rows: List[PassRow] = []
     position: Dict[Tuple[int, int], int] = {}
     for index, (placements, program) in enumerate(zip(noc.pass_placements, noc.pass_programs)):
@@ -161,9 +162,10 @@ def candidate_program_passes(softcores: Sequence[Any], noc: Any, *, semantics: A
             cores = sorted(h for h, s in owner.items() if s == segment)
             own = [[pl for pl in placements if segment_of[pl[0]] == segment]]
             wave, retimed = (bool(getattr(program, "wavefront", False)),), bool(semantics.retimed)
-            latencies = execution_stage_latencies(softcores, own, retimed=retimed, runs=runs, transparent=wave)
+            latencies = execution_stage_latencies(softcores, own, retimed=retimed, runs=runs, transparent=wave,
+                                                  segment_of=segment_of)
             depths = execution_stage_depths(softcores, own, retimed=retimed, census=noc.census, runs=runs,
-                                            transparent=wave)  # [U-LIF2 W11] each stage's depth from the wiring
+                                            transparent=wave, program=wiring)  # [U-LIF2 W11] depth from the wiring
             position[(index, segment)] = len(rows)
             tiles = [split[h] if split else (program.core_cells[h],) for h in cores]
             first = [sum(len(t) for t in tiles[:i]) for i in range(len(cores))]
