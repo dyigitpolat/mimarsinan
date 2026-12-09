@@ -76,7 +76,7 @@ def _resolve(short: str) -> Optional[str]:
     """A site's path as the worker shortens it (relative to site-packages) back to a file."""
     if Path(short).is_file():
         return short
-    for root in {str(Path(p).parent) for p in map(lambda m: getattr(m, "__file__", "") or "", _libraries()) if p}:
+    for root in {str(Path(m.__file__).resolve().parent.parent) for m in _libraries()}:  # the site-packages folder
         candidate = Path(root) / short
         if candidate.is_file():
             return str(candidate)
@@ -98,7 +98,8 @@ def _modules_of_nodes(model: nn.Module, nodes: List[str]) -> List[nn.Module]:
 
 
 def source_excerpts(model: nn.Module, verdict: Dict[str, Any]) -> List[Tuple[str, str]]:
-    """The model's class, then the definitions at the stop's sites, then the classes of refused operations' modules."""
+    """The definitions at the stop's sites (innermost first), the classes of refused operations' modules, then the
+    model's own class, within a size budget."""
     excerpts: List[Tuple[str, str]] = []
     seen: set = set()
 
@@ -107,7 +108,6 @@ def source_excerpts(model: nn.Module, verdict: Dict[str, Any]) -> List[Tuple[str
             seen.add(title)
             excerpts.append((title, text))
 
-    add(f"class {type(model).__name__} (the model)", _class_source(type(model)))
     for gate in verdict.get("gates", []):
         if gate.get("ok"):
             continue
@@ -120,6 +120,7 @@ def source_excerpts(model: nn.Module, verdict: Dict[str, Any]) -> List[Tuple[str
         for module in _modules_of_nodes(model, nodes):
             add(f"class {type(module).__name__} (owns a refused operation)", _class_source(type(module)))
         break
+    add(f"class {type(model).__name__} (the model)", _class_source(type(model)))  # last: the stop's code comes first
     total, kept = 0, []
     for title, text in excerpts:
         if total + len(text) > MAX_EXCERPT_CHARS and kept:
