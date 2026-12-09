@@ -67,6 +67,7 @@
   "max_axons",
   "max_neurons",
   "max_schedule_passes",
+  "multiplexed_layers",
   "onchip_arithmetic.lane_block",
   "onchip_arithmetic.lanes_per_core",
   "pipelined_multiplexing",
@@ -175,6 +176,19 @@
    "H8"
   ],
   "reduction_core_banks": [
+   "H5-collapse",
+   "H5-skew",
+   "R3",
+   "H9",
+   "H10",
+   "R6",
+   "R1",
+   "R2",
+   "R4",
+   "R5",
+   "H8"
+  ],
+  "multiplexed_layers": [
    "H5-collapse",
    "H5-skew",
    "R3",

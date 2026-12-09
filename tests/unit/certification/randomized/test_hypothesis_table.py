@@ -59,7 +59,10 @@ TABLE = ROOT / "tests" / "fixtures" / "theorem_box" / "hypothesis_table.json"
 #: sorted position in ``cost_only`` and its ``cost_only_hypotheses`` row after pipelined_multiplexing's, nothing else
 #: changed (RA/11_wave2/integration8/ul2/fixture_union_check.txt), 38 cost-only rows; RA/10_wave1/thm/ is
 #: regenerated from the fixture.
-TABLE_SHA256 = "ef954b700c0acbad5dbcabd2b6e09d8bbd143448052e61761ef6597b4b8c4a4f"
+#: Re-pin (deploy-opt): ``multiplexed_layers`` (position multiplexing's per-layer mask) joins the cost-only list in
+#: sorted position (X3a ``DEFERRED``), its ``cost_only_hypotheses`` row position_multiplexing's after
+#: reduction_core_banks', nothing else changed, 39 cost-only rows.
+TABLE_SHA256 = "421bc8f207b732916dd0433844887c86c2c25faea1e304519d17b7f0e63b3e72"
 #: The twelve arms of D17 (RA/04_experiment_portfolio.md:580, :1304).
 D17 = ("H1-theta", "H1-latency", "H2", "H3", "H4", "H5-collapse", "H5-skew", "H6", "H7", "H8", "H9", "H10")
 
@@ -75,7 +78,7 @@ def test_the_fixture_is_the_pinned_one():
 
 def test_the_class_list_is_the_registry_cost_only_set(table):
     assert set(table["cost_only"]) == cost_only_set()
-    assert len(table["cost_only"]) == len(set(table["cost_only"])) == 38  # [U-L2] reduction_core_banks
+    assert len(table["cost_only"]) == len(set(table["cost_only"])) == 39  # multiplexed_layers
 
 
 #: The proof check's split (PC1): conditions on the two deployments, and conditions on every run (the

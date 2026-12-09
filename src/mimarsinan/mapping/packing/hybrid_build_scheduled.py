@@ -78,6 +78,7 @@ def _flush_scheduled_subsegments(
     planned_chunks: "Sequence[Sequence[NeuralCore]] | None" = None,
     position_multiplexing: "bool | None" = None,
     pipelined_multiplexing: "bool | None" = None,
+    multiplexed_layers: "Sequence[int] | None" = None,
 ) -> int:
     """Flush one IR segment as the planner's passes of one shared budget.
 
@@ -114,7 +115,7 @@ def _flush_scheduled_subsegments(
     if planned_chunks is not None:
         chunks = [list(chunk) for chunk in planned_chunks]
     else:
-        shares = multiplexing_shares(cores, ir_graph, segment_label_base, position_multiplexing)
+        shares = multiplexing_shares(cores, ir_graph, segment_label_base, position_multiplexing, multiplexed_layers)
         specs, spec_to_core, coalescing_group_ids = segment_specs_for(cores_config)(
             cores, ir_graph=ir_graph, hardware_bias=hardware_bias,
         )
@@ -223,6 +224,7 @@ def _build_scheduled(
     residency_plan: "Mapping[str, Any] | None" = None,
     position_multiplexing: "bool | None" = None,
     pipelined_multiplexing: "bool | None" = None,
+    multiplexed_layers: "Sequence[int] | None" = None,
 ) -> "tuple[ResidencySegmentPlan, ...] | None":
     """Scheduled compilation: the planner's passes of one shared budget per segment.
 
@@ -276,6 +278,7 @@ def _build_scheduled(
                 planned_chunks=planned,
                 position_multiplexing=position_multiplexing,
                 pipelined_multiplexing=pipelined_multiplexing,
+                multiplexed_layers=multiplexed_layers,
             )
         else:
             node = segment.compute_op

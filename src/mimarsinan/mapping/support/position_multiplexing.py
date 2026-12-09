@@ -12,15 +12,15 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Collection, Dict, List, Optional, Sequence, Tuple
 
 from mimarsinan.mapping.layout.layout_packer import pack_layout
 from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
 from mimarsinan.mapping.platform.mapping_structure import PositionMultiplexingError
 from mimarsinan.mapping.support.schedule.schedule_partitioner import estimate_passes_for_layout_validated
 
-__all__ = ["CopyKey", "MultiplexedPasses", "PositionMultiplexingError", "copy_keys", "multiplexed_segment_passes",
-           "shares_a_bank"]
+__all__ = ["CopyKey", "MultiplexedPasses", "PositionMultiplexingError", "copy_keys", "layer_shares",
+           "multiplexed_segment_passes", "shares_a_bank"]
 
 #: An instance's copy key: instances of one bank with one extent share one copy.
 CopyKey = Tuple[int, int, int]
@@ -33,6 +33,17 @@ class MultiplexedPasses:
     pass_lists: Tuple[Tuple[LayoutSoftCoreSpec, ...], ...]
     run_heads: Tuple[bool, ...]
     feasible: bool
+
+
+def layer_shares(items: Sequence[object], layers: Optional[Collection[int]],
+                 shares: Optional[Sequence[bool]] = None) -> Optional[List[bool]]:
+    """``shares`` narrowed by a declared ``multiplexed_layers``: an instance (a layout spec or an IR core) reads its
+    bank's copy only when its perceptron is listed; ``None`` (every instance) when neither is declared."""
+    if layers is None:
+        return None if shares is None else list(shares)
+    listed = frozenset(int(i) for i in layers)
+    mask = [getattr(item, "perceptron_index", None) in listed for item in items]
+    return mask if shares is None else [bool(s) and m for s, m in zip(shares, mask)]
 
 
 def copy_keys(specs: Sequence[LayoutSoftCoreSpec], shares: Optional[Sequence[bool]]) -> List[Optional[CopyKey]]:

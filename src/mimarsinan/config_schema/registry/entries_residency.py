@@ -94,6 +94,19 @@ ENTRIES = (
        passthrough=True, relevant=R.when_true("position_multiplexing"),
        legal_values=lambda cfg: _reduction_banks_legal(cfg),
        empty_means="every window group of a pool lane its own core, the lane fusion byte for byte"),
+    _E("multiplexed_layers", section="platform_constraints", group="mapping_strategy",
+       owner="mapping/support/position_multiplexing", type=T.INT_LIST,
+       category=Category.ADVANCED, exposure="user", label="Multiplexed Layers",
+       effect="Only the listed layers' weight banks share one copy over passes; every other bank keeps a copy per "
+              "position",
+       doc="Mapping decision under position multiplexing: the perceptron indices (the IR's layer identity, "
+           "perceptron_index) whose shared weight banks hold one copy that serves their output positions in turn "
+           "over passes; the instances of every other bank keep one copy per position, rewritten between passes "
+           "where the chip does not hold them. A per-layer choice between passes and written cells, which the "
+           "batch and the chip's write cost decide. An empty list multiplexes no bank. Outputs are unchanged.",
+       value_schema=ValueSchema(kind=T.INT_LIST, item=ValueSchema(kind=T.INT, low=0)),
+       passthrough=True, relevant=R.when_true("position_multiplexing"),
+       empty_means="every shared bank multiplexed, the planner byte for byte"),
 )
 
 #: Declarations whose cores the shape-only plane cannot see: IR elimination compacts bank instances into owned cores

@@ -80,6 +80,7 @@ def collect_noc_fragments(
     declared_cores: Sequence[Mapping[str, Any]] = (),
     position_multiplexing: Optional[bool] = None,
     pipelined_multiplexing: Optional[bool] = None,
+    multiplexed_layers: Optional[Sequence[int]] = None,
 ) -> LayoutNocFragments:
     """Place every pass of the candidate program and seal the placements.
 
@@ -126,6 +127,7 @@ def collect_noc_fragments(
             position_multiplexing=position_multiplexing,
             pipelined_multiplexing=pipelined_multiplexing,
             producers=census_producers(census, len(softcores)) if pipelined_multiplexing else None,
+            multiplexed_layers=multiplexed_layers,
         )
         residency = plan.residency
         if not plan.feasible:  # [W04] the capacity refusal both planes name

@@ -171,6 +171,8 @@ KEY_CLASSES: Mapping[str, Tuple[str, str]] = {
     "carry_buffer_bytes": (_AB, "an on-chip carry buffer: a wavefront group whose live carry exceeds it is refused"),
     "reduction_core_banks": (_CO, "a pool lane's window groups of one matrix share one bank copy: the pass "
                                   "partition, latency, carry and programmed cells only"),
+    "multiplexed_layers": (_CO, "which layers' banks share one copy under position multiplexing: the pass "
+                                "partition, latency, carry and programmed cells only"),
     # [U-H] The FPGA backend's keys (the ODIN port), each the class of what its consumers do.
     "membrane_bits": (_FB, "a fixed-width membrane register: the soma law saturates at its rails, so counts move"),
     "membrane_signed": (_FB, "the saturating register's rails (two's complement, or a floor at zero)"),

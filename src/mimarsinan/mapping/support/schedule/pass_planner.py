@@ -23,7 +23,7 @@ from mimarsinan.mapping.layout.layout_types import (
 )
 from mimarsinan.mapping.support.pipelined_multiplexing import (
     WavefrontPlan, pipelined_segment_passes, segment_producers)
-from mimarsinan.mapping.support.position_multiplexing import multiplexed_segment_passes, shares_a_bank
+from mimarsinan.mapping.support.position_multiplexing import layer_shares, multiplexed_segment_passes, shares_a_bank
 from mimarsinan.mapping.support.schedule.bank_clustered_law import (
     BankInstance,
     compose_bank_clustered_passes,
@@ -250,12 +250,14 @@ def plan_program_passes(
     position_multiplexing: Optional[bool] = None,
     pipelined_multiplexing: Optional[bool] = None,
     producers: Optional[Sequence[Collection[int]]] = None,
+    multiplexed_layers: Optional[Collection[int]] = None,
 ) -> ProgramPassPlan:
     """Group by the specs' own ``segment_id`` and plan each segment. [U1 W9] ``runs`` (aligned with *softcores*: the
     walk's IR-run segment of each spec, ``residency_rules.spec_runs``) groups them by the builder's segments
     (``partition_ir_graph``), each planned as the builder plans it (``plan_segment_passes`` over the segment's specs,
     whose capacity split cuts at their ``segment_id``), so the plane's passes and pass counts are the builder's.
-    [U-F4] ``producers``: per spec, the program indices of the specs it reads (each segment reads its own)."""
+    [U-F4] ``producers``: per spec, the program indices of the specs it reads (each segment reads its own).
+    ``multiplexed_layers``: under position multiplexing only the banks of these perceptrons share one copy."""
     if residency is not None:  # [E85] one residency composition over the whole program, the builder's refusal rules
         comp = compose_shape_only_program(softcores, core_types, residency, allow_coalescing=allow_coalescing,
                                           allow_splitting=allow_splitting, max_schedule_passes=max_schedule_passes)
@@ -286,6 +288,7 @@ def plan_program_passes(
                     max_schedule_passes=max_schedule_passes,
                     position_multiplexing=position_multiplexing, pipelined_multiplexing=pipelined_multiplexing,
                     producers=segment_producers(producers, seg_members[sid]),
+                    shares=layer_shares(seg_softcores[sid], multiplexed_layers),
                 ),
             )
             for sid in sorted(seg_softcores.keys())

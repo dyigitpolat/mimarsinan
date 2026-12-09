@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from mimarsinan.mapping.packing.softcore import eliminated_core_extent
 from mimarsinan.mapping.platform.mapping_structure import PositionMultiplexingError
+from mimarsinan.mapping.support.position_multiplexing import layer_shares
 from mimarsinan.mapping.support.schedule.pass_planner import resident_passes
 
 
@@ -128,8 +129,9 @@ def mark_multiplexed_residency(pass_stages: list, run_heads) -> None:
         stage.schedule_weights_resident = True
 
 
-def multiplexing_shares(cores: list, ir_graph, label: str, position_multiplexing) -> list:
-    """[W02] Per IR core whether it shares its bank's one copy (a bank instance IR elimination left whole), for the
+def multiplexing_shares(cores: list, ir_graph, label: str, position_multiplexing, multiplexed_layers=None) -> list:
+    """[W02] Per IR core whether it shares its bank's one copy (a bank instance IR elimination left whole, of a layer
+    ``multiplexed_layers`` lists when declared), for the
     pass planner; under ``position_multiplexing`` an IR without the layout walk's record, or a compacted bank instance,
     refuses by name (moved from ``hybrid_build_scheduled``). [U-L] A core the lane fusion inserted carries a record of
     its own (its level in the fused program), so a pool lane's cores pass; a core inserted without one does not."""
@@ -144,4 +146,5 @@ def multiplexing_shares(cores: list, ir_graph, label: str, position_multiplexing
             f"position_multiplexing: IR elimination compacted bank instances of {label!r} into owned "
             "cores, which the shape-only plane plans as sharing their bank's copy; the planes would price two "
             "programs (declare it without pruning)")
-    return shares
+    masked = layer_shares(cores, multiplexed_layers, shares)
+    return shares if masked is None else masked

@@ -30,6 +30,7 @@ def compute_mapping_stats(
     census: Optional[Any] = None,
     program: Optional[Any] = None,
     pipelined_multiplexing: Optional[bool] = None,
+    multiplexed_layers: Optional[Sequence[int]] = None,
 ) -> Tuple[LayoutVerificationStats, Optional[str]]:
     """Pack softcores and compute verification statistics with scheduling support.
 
@@ -103,6 +104,7 @@ def compute_mapping_stats(
         position_multiplexing=position_multiplexing,
         pipelined_multiplexing=pipelined_multiplexing,
         producers=census_producers(census, len(softcores)) if pipelined_multiplexing else None,
+        multiplexed_layers=multiplexed_layers,
     )
 
     if not plan.feasible:
