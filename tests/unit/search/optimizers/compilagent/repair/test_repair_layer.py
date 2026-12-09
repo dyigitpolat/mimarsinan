@@ -157,3 +157,24 @@ def test_ledger_sums_costs(tmp_path):
     ledger.append({"cost_usd": 0.25})
     ledger.append({"cost_usd": 0.5})
     assert ledger.spent() == pytest.approx(0.75)
+
+
+def test_run_config_refuses_unknown_keys_and_a_plain_loop(tmp_path):
+    from mimarsinan.search.optimizers.compilagent.repair.run import run_config
+
+    with pytest.raises(ValueError, match="unknown keys"):
+        run_config({"harness": {"archetype": "cascade"}, "targets": [], "turns": 3}, tmp_path)
+    with pytest.raises(ValueError, match="validated"):
+        run_config({"harness": {"archetype": "pydantic_ai"}, "targets": []}, tmp_path)
+    with pytest.raises(ValueError, match="needs a chip"):
+        run_config({"mode": "deployability", "harness": {"archetype": "cascade"}, "targets": []}, tmp_path)
+
+
+def test_example_configuration_parses():
+    import json
+
+    from mimarsinan.search.optimizers.compilagent.repair.modes import HarnessConfig
+
+    example = Path(__file__).resolve().parents[6] / "examples" / "repair_conversion_reach_compilagent.json"
+    config = json.loads(example.read_text())
+    assert HarnessConfig.from_config(config["harness"]).archetype == "cascade"
