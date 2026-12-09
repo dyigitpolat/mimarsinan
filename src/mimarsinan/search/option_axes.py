@@ -129,6 +129,8 @@ def _registry_shape(key: str) -> Tuple[Tuple[Any, ...], Optional[Tuple[float, fl
     options = entry.resolved_options()
     if options:
         return tuple(options), None
+    if entry.type is FieldType.BOOL:  # a yes/no key: its two values are its choices
+        return (False, True), None
     if entry.type in _NUMERIC_TYPES and entry.bounds is not None:
         low, high = entry.bounds
         if low is None or high is None:
