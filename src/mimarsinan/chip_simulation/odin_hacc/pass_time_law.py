@@ -8,7 +8,8 @@ then END. The kernel spends, per kind:
 - each output spike the core emits: a fixed capture cost;
 - each CLEAR write: the write port's cost (one SPI transaction on the published core);
 - the WAIT barrier: exactly its declared cycles;
-- per pass: the constant ops (TAG, WAIT and END fetches);
+- per time step: the TAG and WAIT handling;
+- per pass: the remaining constant ops;
 - a pass that streams its program (as run): the core's programming run.
 
 The constants are measured, not fitted to the points they are tested on: they were solved once on the TCAD card
@@ -17,7 +18,11 @@ widened core, every pass reproduced to the cycle with integer constants), and th
 passes on other bitstreams, bundles and core splits to the cycle (strengthening campaign, card_existing,
 2026-12-10). The published core's CLEAR write cost equals its programming run's cost per SPI write (6,345,255
 cycles over 36,864 writes). The widened core's CLEAR always writes all of its physical neurons, so its CLEAR and
-its per-pass ops are one term.
+its per-pass ops are one term. The published core's per-time-step cost (12 cycles) was invisible in the
+calibration records, which all had 18 time steps: a network at S = 8 (10 steps) measured 96 cycles under the law
+on every pass, which identifies it, and a network at S = 4 (6 steps), predicted from its bundles before it ran,
+matched on all 3,072 passes. The widened core's per-pass constant is measured at 19 time steps only and refuses
+another window.
 
 The locked timing model it replaces priced every stimulus word as a third of an event: that turns the CLEAR
 prefix and the control words into phantom sweeps (up to +381% on the widened core's resident passes) and omits
@@ -27,7 +32,7 @@ the output spikes and the per-event delivery cost.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Mapping, Sequence
+from typing import Any, Dict, Mapping, Optional, Sequence
 
 #: The stimulus grammar's op codes (``odin_deployment_bundle``: OP_END, OP_AER, OP_WAIT, OP_TAG) and the words each
 #: op occupies after the CLEAR prefix.
@@ -50,25 +55,34 @@ class PassTimeLaw:
     per_pass: int
     program_stream: int
     source: str
+    #: Cycles per time step (TAG and WAIT handling); None where only one window was measured, which then binds.
+    per_time_step: Optional[int] = None
+    measured_time_steps: Optional[int] = None
 
     def cycles(self, *, input_events: int, output_spikes: int, clear_writes: int, barrier_cycles: int,
-               streams_program: bool = False) -> int:
+               time_steps: int, streams_program: bool = False) -> int:
         """Device cycles of one pass."""
+        if self.per_time_step is None and int(time_steps) != int(self.measured_time_steps or -1):
+            raise PassTimeLawError(
+                f"this law's per-pass constant was measured at {self.measured_time_steps} time steps only; a pass "
+                f"of {time_steps} needs the per-time-step cost measured on this core")
+        steps = 0 if self.per_time_step is None else int(time_steps) * self.per_time_step
         return (int(input_events) * (self.sweep_cycles + self.per_input_event)
                 + int(output_spikes) * self.per_output_spike
                 + int(clear_writes) * self.per_clear_write
-                + int(barrier_cycles) + self.per_pass
+                + int(barrier_cycles) + self.per_pass + steps
                 + (self.program_stream if streams_program else 0))
 
 
 LAWS: Dict[str, PassTimeLaw] = {
     "odin_stock_256x256": PassTimeLaw(
-        sweep_cycles=512, per_input_event=7, per_output_spike=12, per_clear_write=172, per_pass=219,
-        program_stream=6_345_252,
-        source="TCAD session 3 (Slurm 71348), 7,680 resident and 7,680 as-run passes, residual 0 cycles"),
+        sweep_cycles=512, per_input_event=7, per_output_spike=12, per_clear_write=172, per_pass=3,
+        per_time_step=12, program_stream=6_345_252,
+        source="TCAD session 3 (Slurm 71348), 7,680 resident and 7,680 as-run passes at 18 time steps, residual 0; "
+               "per time step from Slurm 73009 (S = 8), tested before the run on Slurm 73010 (S = 4)"),
     "odin_wide_1024x256_mb16": PassTimeLaw(
         sweep_cycles=256, per_input_event=14, per_output_spike=8, per_clear_write=0, per_pass=1_904,
-        program_stream=460_558,
+        program_stream=460_558, measured_time_steps=19,
         source="TCAD session 3 (Slurm 71352), 3,840 resident passes, residual 0 cycles; the CLEAR (1,290 words, "
                "every physical neuron) is in per_pass"),
 }
@@ -120,4 +134,4 @@ def pass_cycles(chip: str, census: Mapping[str, int], *, output_spikes: int,
     return law_for(chip).cycles(
         input_events=int(census["aer_spikes"]) + int(census["aer_trefs"]), output_spikes=int(output_spikes),
         clear_writes=int(census["clear_writes"]), barrier_cycles=int(census["wait_cycles"]),
-        streams_program=streams_program)
+        time_steps=int(census["tag_ops"]), streams_program=streams_program)

@@ -14,23 +14,33 @@ from mimarsinan.chip_simulation.odin_hacc.pass_time_law import (
     stimulus_census,
 )
 
-#: (chip, input events, output spikes, CLEAR prefix words, barrier cycles, streams program, measured device cycles):
-#: passes the card ran after the law's constants were fixed (Slurm 72983 published core odin_1 alone, sample 0
-#: passes of cores 0 and 1; Slurm 72997 widened core, the 40-core mapping, resident and as run).
+#: (chip, input events, output spikes, CLEAR prefix words, time steps, barrier cycles, streams program, measured
+#: device cycles): passes the card ran (Slurm 72983 published core odin_1 alone, S = 16; Slurm 73009, S = 8;
+#: Slurm 73010, S = 4, predicted before it ran; Slurm 72997 widened core, the 40-core mapping).
 MEASURED = [
-    ("odin_stock_256x256", 675, 855, 1448, 2_704_446, False, 3_127_514),
-    ("odin_stock_256x256", 1646, 58, 128, 2_443_824, False, 3_304_517),
-    ("odin_wide_1024x256_mb16", 314, 11, 1290, 152, False, 86_924),
-    ("odin_wide_1024x256_mb16", 1352, 22, 1290, 152, False, 367_272),
-    ("odin_wide_1024x256_mb16", 356, 12, 1290, 152, True, 558_830),
+    ("odin_stock_256x256", 675, 855, 1448, 18, 2_704_446, False, 3_127_514),
+    ("odin_stock_256x256", 1646, 58, 128, 18, 2_443_824, False, 3_304_517),
+    ("odin_stock_256x256", 364, 71, 152, 10, 1_330_580, False, 1_527_007),
+    ("odin_stock_256x256", 803, 29, 128, 6, 836_490, False, 1_259_174),
+    ("odin_stock_256x256", 126, 567, 1448, 6, 882_744, True, 7_362_533),
+    ("odin_wide_1024x256_mb16", 314, 11, 1290, 19, 152, False, 86_924),
+    ("odin_wide_1024x256_mb16", 1352, 22, 1290, 19, 152, False, 367_272),
+    ("odin_wide_1024x256_mb16", 356, 12, 1290, 19, 152, True, 558_830),
 ]
 
 
-@pytest.mark.parametrize("chip,e_in,e_out,clear_words,barrier,streams,measured", MEASURED)
-def test_the_law_reproduces_measured_passes_to_the_cycle(chip, e_in, e_out, clear_words, barrier, streams,
+@pytest.mark.parametrize("chip,e_in,e_out,clear_words,steps,barrier,streams,measured", MEASURED)
+def test_the_law_reproduces_measured_passes_to_the_cycle(chip, e_in, e_out, clear_words, steps, barrier, streams,
                                                          measured):
-    census = {"aer_spikes": e_in, "aer_trefs": 0, "clear_writes": clear_words // 4, "wait_cycles": barrier}
+    census = {"aer_spikes": e_in, "aer_trefs": 0, "clear_writes": clear_words // 4, "wait_cycles": barrier,
+              "tag_ops": steps}
     assert pass_cycles(chip, census, output_spikes=e_out, streams_program=streams) == measured
+
+
+def test_a_window_the_widened_core_was_not_measured_at_refuses():
+    census = {"aer_spikes": 1, "aer_trefs": 0, "clear_writes": 0, "wait_cycles": 8, "tag_ops": 10}
+    with pytest.raises(PassTimeLawError):
+        pass_cycles("odin_wide_1024x256_mb16", census, output_spikes=0)
 
 
 def test_the_census_counts_each_kind_of_word():
