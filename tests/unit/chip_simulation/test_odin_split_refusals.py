@@ -10,7 +10,8 @@ runs where the executor is built, and the static check reads the program under t
   on the FPGA back end's own declaration of the core (``STOCK_FABRIC``) the bundle freezer's cycle-accurate twin
   reproduces its HCM reference record exactly.
 - Two weight blocks on one core are refused by the guard and flagged by the check.
-- A readout layer split across cores is refused when the bundle is frozen (``program_freeze.readout_core_of``).
+- A readout layer split across cores is refused when the bundle is frozen (``program_freeze.readout_core_of``), and
+  so is a program of two neural segments (``ProgramFreezer._require_one_neural_stage``).
 - A wide fan-in is refused by name by the mapper under ODIN's ``allow_coalescing: false``; built with coalescing
   declared, or mutated into an ODIN program, a fan-in fragment is refused by the guard and flagged by the check.
 """
@@ -33,6 +34,7 @@ from mimarsinan.chip_simulation.odin_hacc.program_freeze import (
 )
 from mimarsinan.chip_simulation.soma_law import SomaLaw
 from mimarsinan.mapping.export.odin_gen.passthrough import STOCK_FABRIC
+from mimarsinan.mapping.packing.hybrid_build_pool import build_hybrid_hard_core_mapping
 from mimarsinan.mapping.platform.mapping_structure import WideFanInUnsupportedError
 from mimarsinan.mapping.platform.platform_constraints import resolve_platform_mapping_params
 from mimarsinan.mapping.platform.target_bundles import get_target_bundle
@@ -103,6 +105,33 @@ def test_a_hidden_layer_split_across_odin_cores_runs_and_is_established(odin_pro
     assert len(torch.unique(a, dim=0)) > 8, "the vehicle's outputs must vary with the input"
 
 
+def _freezer(program, *, max_neurons: int) -> ProgramFreezer:
+    """The bundle freezer of the stock fabric's point (the export step's, ``OdinHaccDeploymentStep``)."""
+    contract = SpikingDeploymentContract.from_pipeline_config({
+        "device": "cpu", "simulation_steps": PV.T, "spiking_family": "lif", "spiking_variant": "streamed",
+        "spiking_mode": "lif", "firing_mode": "Novena", "thresholding_mode": "<=", "spike_generation_mode": "Uniform",
+        "firing_granularity": "per_event", "membrane_bits": 8, "membrane_arithmetic": "saturating_unsigned",
+        "weight_sign_granularity": "per_axon", "weight_bits": STOCK_FABRIC.weight_bits})
+    params = resolve_platform_mapping_params(list(STOCK_FABRIC.cores), allow_coalescing=False)
+    return ProgramFreezer(program, contract=contract, timesteps=PV.T, weight_bits=STOCK_FABRIC.weight_bits,
+                          effective_max_axons=params.effective_max_axons, max_neurons=max_neurons, membrane_init=0,
+                          weight_sign_granularity="per_axon")
+
+
+def test_a_program_of_two_neural_segments_is_refused_at_freeze():
+    """The bundle freezes one neural segment's cores; the chain built with one segment per hop has two."""
+    fabric = dict(STOCK_FABRIC.cores[0], count=8)
+    params = resolve_platform_mapping_params([fabric], allow_coalescing=False)
+    ir = PV.integer_ir(PV.chain(WIDTHS), max_axons=params.effective_max_axons, max_neurons=256,
+                       bits=STOCK_FABRIC.weight_bits)
+    one = build_hybrid_hard_core_mapping(ir_graph=ir, cores_config=[fabric])
+    two = build_hybrid_hard_core_mapping(ir_graph=ir, cores_config=[fabric], per_hop_neural_segments=True)
+    assert sum(s.kind == "neural" for s in one.stages) == 1 and sum(s.kind == "neural" for s in two.stages) == 2
+    _freezer(one, max_neurons=256)
+    with pytest.raises(OdinHaccExportRefusal, match="carries 2 neural segment"):
+        _freezer(two, max_neurons=256)
+
+
 def test_the_bundle_freezer_runs_a_split_hidden_layer_on_the_stock_fabric():
     """The FPGA back end's own declaration of the core (``STOCK_FABRIC``: logical slots, each a row pair the exporter
     places): the hidden layer split by the packer over cores of 32 neurons is frozen sample by sample, and the ODIN
@@ -114,14 +143,7 @@ def test_the_bundle_freezer_runs_a_split_hidden_layer_on_the_stock_fabric():
     program = PV.pack(ir, (fabric,), splitting=True)
     assert any(r.get("split_group_id") is not None for _, _, r in PV.placements(program))
     assert odin_check(program, ir, (fabric,)).established("theorem1")
-    contract = SpikingDeploymentContract.from_pipeline_config({
-        "device": "cpu", "simulation_steps": PV.T, "spiking_family": "lif", "spiking_variant": "streamed",
-        "spiking_mode": "lif", "firing_mode": "Novena", "thresholding_mode": "<=", "spike_generation_mode": "Uniform",
-        "firing_granularity": "per_event", "membrane_bits": 8, "membrane_arithmetic": "saturating_unsigned",
-        "weight_sign_granularity": "per_axon", "weight_bits": STOCK_FABRIC.weight_bits})
-    freezer = ProgramFreezer(program, contract=contract, timesteps=PV.T, weight_bits=STOCK_FABRIC.weight_bits,
-                             effective_max_axons=params.effective_max_axons, max_neurons=32, membrane_init=0,
-                             weight_sign_granularity="per_axon")
+    freezer = _freezer(program, max_neurons=32)
     flow = PV.flow(program, LAW)
     assert readout_core_of(program, _segment(program), classes=WIDTHS[-1]) >= 0
     torch.manual_seed(7)
