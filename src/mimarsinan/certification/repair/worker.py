@@ -44,7 +44,7 @@ from mimarsinan.certification.repair.reference import (
 from mimarsinan.certification.repair.targets import RepairTarget
 from mimarsinan.certification.repair.words import first_line, model_frames, refusal_words
 from mimarsinan.mapping.map_model_to_ir import map_model_to_ir
-from mimarsinan.mapping.platform.packaging_contract import MVM_PACKAGING
+from mimarsinan.mapping.platform.packaging_contract import MVM_PACKAGING, DeployedConversion
 from mimarsinan.mapping.verification.onchip_fraction import estimate_onchip_fraction
 from mimarsinan.mapping.verification.onchip_majority import count_host_ops
 from mimarsinan.torch_mapping.conversion_probe import guarded
@@ -114,7 +114,9 @@ def mac_census(model: nn.Module, target: RepairTarget) -> Dict[str, Any]:
         ir = map_model_to_ir(mapper_repr)
     finally:
         mapper_repr.clear_ir_caches()
-    estimate = estimate_onchip_fraction(flow, shape, int(target.num_classes or 1000), metric="macs")
+    estimate = estimate_onchip_fraction(
+        flow, shape, int(target.num_classes or 1000), metric="macs",
+        conversion=DeployedConversion(packaging=MVM_PACKAGING, decompose_leaf_modules=target.decompose_leaf_modules))
     ir_host = int(count_host_ops(ir))
     agree = ir_host == int(estimate.host)
     host = ir_host if agree else max(ir_host, int(estimate.host))

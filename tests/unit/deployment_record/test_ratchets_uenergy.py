@@ -57,6 +57,8 @@ TIME_RULES = {
     "certification/program_check/report.py:compile_wall_s": NOT_CHIP,
     "certification/program_check/report.py:wall_s": NOT_CHIP,
     "certification/randomized/screen.py:median_wall_s": NOT_CHIP,
+    "certification/repair/worker.py:t_s": NOT_CHIP,
+    "certification/repair/worker.py:wall_s": NOT_CHIP,
     "chip_simulation/cost_extraction.py:wall_s": NOT_CHIP,
     "chip_simulation/ledger_schema.py:wall_s": NOT_CHIP,
     "chip_simulation/odin_fpga/records.py:execution_s": NOT_CHIP,
@@ -123,7 +125,10 @@ TIME_RULES = {
         "execution_s", "host_ops_s", "programming_s", "segment_boundary_init_s")},
     "pipelining/pipeline_steps/verification/sanafe_simulation_step.py:max_sim_time_s": NOT_CHIP,
     "quantity:host_ops_s": NOT_CHIP,  # [composition: U-HOST] a diagnostic no pricer reads
+    "search/optimizers/agent_evolve_package/optimizer.py:wall_s": NOT_CHIP,
     "search/optimizers/budget.py:wall_s": NOT_CHIP,
+    **{f"search/optimizers/compilagent/repair/{f}": NOT_CHIP for f in (
+        "backend.py:wall_s", "episode.py:check_wall_s", "episode.py:wall_s", "llm.py:wall_s")},
     "tuning/orchestration/ft_pass_wall.py:wall_s": NOT_CHIP,
     "tuning/orchestration/run_instrumentation.py:max_ft_pass_wall_s": NOT_CHIP,
     "tuning/orchestration/run_instrumentation.py:wall_s": NOT_CHIP,

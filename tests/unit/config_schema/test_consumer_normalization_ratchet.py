@@ -179,6 +179,22 @@ CLASSIFIED = {
     ("spiking/theta_cotrain.py", "emit_theta_install_witness"): (OTHER, {"lower": 1}),
     ("visualization/graphviz/common.py", "try_render_dot"): (OTHER, {"lower": 1, "strip": 1}),
     ("visualization/search_viz/html/sections_table.py", "render_table_section"): (OTHER, {"lower": 1}),
+    # The repair layer and the AgentEvolve package bridge: source lines, a refusal's first line, frame lines, a
+    # census row's model name, a model reply's code block, gate lines, git output, ledger and key-file lines,
+    # and the registry's documentation text on a ladder's card. None reads a declared registry value.
+    ("certification/repair/sites.py", "_line_of"): (OTHER, {"strip": 3}),
+    ("certification/repair/targets.py", "targets_from_census"): (OTHER, {"strip": 1}),
+    ("certification/repair/words.py", "first_line"): (OTHER, {"strip": 1}),
+    ("certification/repair/words.py", "model_frames"): (OTHER, {"strip": 1}),
+    ("search/optimizers/agent_evolve_package/space.py", "Ladder.card"): (OTHER, {"strip": 2}),
+    ("search/optimizers/agent_evolve_package/space.py", "registry_card"): (OTHER, {"rstrip": 2}),
+    ("search/optimizers/compilagent/repair/backend.py", "MimarsinanSourceBackend.validate_intervention"):
+        (OTHER, {"strip": 1}),
+    ("search/optimizers/compilagent/repair/codec.py", "_gate_lines"): (OTHER, {"strip": 1}),
+    ("search/optimizers/compilagent/repair/codec.py", "extract_code"): (OTHER, {"strip": 1}),
+    ("search/optimizers/compilagent/repair/episode.py", "_git_head"): (OTHER, {"strip": 1}),
+    ("search/optimizers/compilagent/repair/llm.py", "Ledger.spent"): (OTHER, {"strip": 1}),
+    ("search/optimizers/compilagent/repair/llm.py", "read_key"): (OTHER, {"strip": 2}),
 }
 
 
