@@ -153,6 +153,16 @@ def test_sanitize_strips_paths():
     assert "cand_01.py" in clean and "timm/models/vit.py" in clean
 
 
+def test_read_key_takes_the_environment_then_the_named_file(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "from-env")
+    assert repair_llm.read_key(None) == "from-env"
+    monkeypatch.delenv("OPENROUTER_API_KEY")
+    keys = tmp_path / "keys.env"
+    keys.write_text("OTHER=1\nOPENROUTER_API_KEY='from-file'\n")
+    assert repair_llm.read_key(keys) == "from-file"
+    assert repair_llm.read_key(None) == ""
+
+
 def test_ledger_sums_costs(tmp_path):
     ledger = repair_llm.Ledger(Path(tmp_path) / "l.jsonl", limit_usd=1.0, context={"run": "t"})
     ledger.append({"cost_usd": 0.25})

@@ -1,4 +1,4 @@
-"""Single source of truth for MIMARSINAN_* (and IMAGENET_ROOT, AGENT_EVOLVE_*) environment variables; every accessor reads ``os.environ`` at call time so tests can monkeypatch it."""
+"""Single source of truth for MIMARSINAN_* (and IMAGENET_ROOT, AGENT_EVOLVE_*, OPENROUTER_API_KEY) environment variables; every accessor reads ``os.environ`` at call time so tests can monkeypatch it."""
 
 from __future__ import annotations
 
@@ -30,6 +30,7 @@ NEVRESIM_ROOT_VAR = "MIMARSINAN_NEVRESIM_ROOT"
 IMAGENET_ROOT_VAR = "IMAGENET_ROOT"
 AGENT_EVOLVE_PYTHON_VAR = "AGENT_EVOLVE_PYTHON"
 AGENT_EVOLVE_SRC_VAR = "AGENT_EVOLVE_SRC"
+OPENROUTER_API_KEY_VAR = "OPENROUTER_API_KEY"
 
 #: Where the RTL simulators (iverilog, vvp, verilator) live when the operator
 #: has not said otherwise. The suite ships none of them: the RTL gates skip
@@ -232,6 +233,11 @@ def agent_evolve_python() -> str | None:
 def agent_evolve_src() -> str | None:
     """The AgentEvolve package's source folder (put on the package process's PYTHONPATH); None when unset or blank."""
     return os.environ.get(AGENT_EVOLVE_SRC_VAR, "").strip() or None
+
+
+def openrouter_api_key() -> str:
+    """The model provider's key the repair layer's chat client sends, stripped; empty string when unset."""
+    return os.environ.get(OPENROUTER_API_KEY_VAR, "").strip()
 
 
 def set_cohort_token(token: str) -> None:

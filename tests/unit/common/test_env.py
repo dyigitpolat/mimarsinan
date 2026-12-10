@@ -237,6 +237,20 @@ class TestAgentEvolvePackageLocation:
         assert accessor() == "/opt/pkg/y"
 
 
+class TestOpenRouterKey:
+    """The model provider's key for the repair layer: read at call time, never a default."""
+
+    def test_unset_or_blank_is_empty(self, monkeypatch):
+        monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+        assert env.openrouter_api_key() == ""
+        monkeypatch.setenv("OPENROUTER_API_KEY", "  ")
+        assert env.openrouter_api_key() == ""
+
+    def test_set_is_the_stripped_value(self, monkeypatch):
+        monkeypatch.setenv("OPENROUTER_API_KEY", " k-1 ")
+        assert env.openrouter_api_key() == "k-1"
+
+
 ALLOWED_DIRECT_READERS = {
     Path("common/env.py"),
     Path("pipelining/core/pipelines/deployment_pipeline.py"),

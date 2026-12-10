@@ -73,6 +73,8 @@ CLASSIFIED = {
     # The AgentEvolve package's interpreter and source folder (AGENT_EVOLVE_PYTHON, AGENT_EVOLVE_SRC).
     ("common/env.py", "agent_evolve_python"): (OTHER, {"strip": 1}),
     ("common/env.py", "agent_evolve_src"): (OTHER, {"strip": 1}),
+    # The repair layer's model-provider key (OPENROUTER_API_KEY).
+    ("common/env.py", "openrouter_api_key"): (OTHER, {"strip": 1}),
     # IR op types and activation-type strings.
     ("mapping/pruning/boundary_policy.py", "_computeop_relays_deadness"): (OTHER, {"lower": 1}),
     ("mapping/pruning/certificate/dyadic_grid.py", "_op_preserves_dyadic_grid"): (OTHER, {"lower": 1}),

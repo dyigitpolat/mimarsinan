@@ -11,7 +11,6 @@ from __future__ import annotations
 import asyncio
 import fcntl
 import json
-import os
 import re
 import time
 from dataclasses import dataclass, field
@@ -19,6 +18,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import httpx
+
+from mimarsinan.common.env import OPENROUTER_API_KEY_VAR, openrouter_api_key
 
 URL = "https://openrouter.ai/api/v1/chat/completions"
 _PATH = re.compile(r"(?:/[\w.\-]+)+/([\w.\-]+\.py)")
@@ -46,11 +47,11 @@ def sanitize(text: str) -> str:
 
 
 def read_key(env_file: Optional[Path] = None) -> str:
-    key = os.environ.get("OPENROUTER_API_KEY", "")
+    key = openrouter_api_key()
     if key or env_file is None:
         return key
     for line in Path(env_file).read_text().splitlines():
-        if line.startswith("OPENROUTER_API_KEY="):
+        if line.startswith(OPENROUTER_API_KEY_VAR + "="):
             return line.split("=", 1)[1].strip().strip("'\"")
     return ""
 
