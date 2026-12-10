@@ -8,7 +8,10 @@ import pytest
 import torch
 import torch.nn as nn
 
-from mimarsinan.certification.repair import reference as worker_reference, worker
+pytest.importorskip("timm", reason="timm is not installed: the repair layer builds timm targets (an undeclared dependency)")
+
+import mimarsinan.certification.repair.reference as worker_reference  # noqa: E402
+import mimarsinan.certification.repair.worker as worker  # noqa: E402
 
 
 class Net(nn.Module):

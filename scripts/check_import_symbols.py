@@ -17,8 +17,11 @@ SKIP_SUBSTR = "mimarsinan-baseline-test"
 # when the package is absent from the environment.
 # pyxrt ships with the Xilinx Runtime (never pip): the ODIN board transport
 # imports it lazily, so a module reaching it is skipped, not broken, off-cluster.
+# timm is the model source of compilagent's repair layer (certification/repair,
+# search/optimizers/compilagent/repair) and of no other module; it is not a
+# declared dependency, so the repair modules are skipped where it is absent.
 OPTIONAL_TOP_LEVEL_DEPS = {
-    "ffcv", "lava", "sanafe", "compilagent", "torchsummary", "pyxrt"}
+    "ffcv", "lava", "sanafe", "compilagent", "torchsummary", "pyxrt", "timm"}
 
 
 def _scan_paths() -> list[Path]:

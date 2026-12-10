@@ -13,6 +13,8 @@ from mimarsinan.certification.repair.lint import lint_candidate
 from mimarsinan.search.optimizers.compilagent.repair.modes import HarnessConfig, get_mode, modes
 from mimarsinan.search.optimizers.compilagent.repair.sandbox import verdict_words
 
+TIMM_REASON = "timm is not installed: the repair layer builds timm targets (an undeclared dependency)"
+
 GOOD = '''
 import torch
 import torch.nn as nn
@@ -171,6 +173,7 @@ def test_ledger_sums_costs(tmp_path):
 
 
 def test_run_config_refuses_unknown_keys_and_a_plain_loop(tmp_path):
+    pytest.importorskip("timm", reason=TIMM_REASON)
     from mimarsinan.search.optimizers.compilagent.repair.run import run_config
 
     with pytest.raises(ValueError, match="unknown keys"):
@@ -192,6 +195,7 @@ def test_example_configuration_parses():
 
 
 def test_the_deployability_mode_is_refused_as_not_implemented_before_any_model_call(tmp_path, monkeypatch):
+    pytest.importorskip("timm", reason=TIMM_REASON)
     from mimarsinan.certification.repair.chip_gate import ChipGateNotImplementedError
     import mimarsinan.search.optimizers.compilagent.repair.run as repair_run
     from mimarsinan.search.optimizers.compilagent.repair.modes import chip_for
@@ -213,6 +217,7 @@ def test_the_deployability_mode_is_refused_as_not_implemented_before_any_model_c
 
 
 def test_an_episode_with_a_chip_is_refused_before_the_model_is_built(tmp_path, monkeypatch):
+    pytest.importorskip("timm", reason=TIMM_REASON)
     from mimarsinan.certification.repair.chip_gate import ChipGateNotImplementedError
     import mimarsinan.search.optimizers.compilagent.repair.episode as episode
 
