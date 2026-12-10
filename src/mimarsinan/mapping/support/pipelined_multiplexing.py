@@ -280,8 +280,9 @@ def _replicate_stepwise(specs, keys, members, order: Sequence[CopyKey], template
     return tuple(copies[k] for k in order)
 
 
-def allotted_copies(specs: Sequence[LayoutSoftCoreSpec], keys, members: Sequence[int], order: Sequence[CopyKey],
-                    template: Sequence[int], allotment: Mapping[int, int]) -> Tuple[int, ...]:
+def allotted_copies(specs: Sequence[LayoutSoftCoreSpec], keys, members: Sequence[int],
+                    order: Sequence[Optional[CopyKey]], template: Sequence[int], allotment: Mapping[int, int]
+                    ) -> Tuple[int, ...]:
     """[resident] Per key of ``order``, its allotted copies: the allotment of its layer (the template spec's
     ``perceptron_index``; 1 where the allotment names none), at most one per instance of the key in the group."""
     count = {k: 0 for k in order}
