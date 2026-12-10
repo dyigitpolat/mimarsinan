@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-import timm
+import timm  # pyright: ignore[reportMissingImports]  # optional: the repair layer's model source, not a declared dependency
 import torch.nn as nn
 import torchvision
 
@@ -76,7 +76,7 @@ def _resolve(short: str) -> Optional[str]:
     """A site's path as the worker shortens it (relative to site-packages) back to a file."""
     if Path(short).is_file():
         return short
-    for root in {str(Path(m.__file__).resolve().parent.parent) for m in _libraries()}:  # the site-packages folder
+    for root in {str(Path(m.__file__).resolve().parent.parent) for m in _libraries() if m.__file__}:  # the site-packages folder
         candidate = Path(root) / short
         if candidate.is_file():
             return str(candidate)

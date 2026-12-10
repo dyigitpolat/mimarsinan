@@ -47,7 +47,7 @@ def run_candidate(
     limits: SandboxLimits = SandboxLimits(),
     host_share_cap: float = 0.55,
     chip_json: Optional[Path] = None,
-    trusted_digest: Optional[Dict[str, str]] = None,
+    trusted_digest: Optional[Dict[str, Optional[str]]] = None,
     python: str = sys.executable,
 ) -> Dict[str, Any]:
     """The verdict of one candidate (``None``: the unmodified model) as the checker process reports it."""

@@ -8,7 +8,7 @@ from typing import Any, Literal, Mapping, Optional, Tuple
 from mimarsinan.common.refusal import ToolchainRefusal
 from mimarsinan.mapping.platform.platform_constraints import resolve_platform_mapping_params
 from mimarsinan.mapping.support.plan_declarations import (  # noqa: F401  (re-exported: the plan keys' refusals)
-    PoolAdmissionError, PositionMultiplexingError, ResidencyPlanError, multiplexed_layers_declaration,
+    PoolAdmissionError as PoolAdmissionError, PositionMultiplexingError, ResidencyPlanError, multiplexed_layers_declaration,
     residency_declaration)
 
 #: Field metadata of a capability served only when declared, so an undeclared one leaves every dict unchanged.

@@ -13,6 +13,7 @@ from mimarsinan.mapping.packing.softcore import (
     deployed_row_counts,
 )
 from mimarsinan.mapping.packing.softcore.sign_split import apply_sign_split
+from mimarsinan.mapping.packing.greedy.pool import LazyCorePool
 from mimarsinan.mapping.packing.hybrid_types import HybridStage, SegmentIOSlice
 from mimarsinan.mapping.platform.platform_constraints import PER_SYNAPSE, pool_sign_granularity
 from mimarsinan.common.refusal import ToolchainRefusal
@@ -41,7 +42,7 @@ def _flush_neural_segment(
     *,
     current_neural: list[NeuralCore],
     consumed_by: dict[int, set[int]],
-    shared_pool: list[HardCore],
+    shared_pool: list[HardCore] | LazyCorePool,
     weight_banks: dict,
     name: str,
     allow_neuron_splitting: bool = False,

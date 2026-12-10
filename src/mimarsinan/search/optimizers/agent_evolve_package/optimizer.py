@@ -21,13 +21,13 @@ import os
 import subprocess
 import time
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Mapping, Optional
+from typing import Any, Dict, List, Mapping, Optional, cast
 
 from mimarsinan.common.env import AGENT_EVOLVE_PYTHON_VAR, agent_evolve_python, agent_evolve_src
 from mimarsinan.search.optimizers.agent_evolve_package.space import TypedSpace
 from mimarsinan.search.optimizers.base import SearchOptimizer
 from mimarsinan.search.problem import CandidateInfeasibleError, SearchProblem
-from mimarsinan.search.results import Candidate, ObjectiveSpec, SearchResult, nondominated_front
+from mimarsinan.search.results import Candidate, Goal, ObjectiveSpec, SearchResult, nondominated_front
 
 ConfigT = Dict[str, Any]
 RUNNER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "runner.py")
@@ -104,7 +104,7 @@ class AgentEvolvePackageOptimizer(SearchOptimizer[ConfigT]):
         reply["violation"] = max(0.0, violation)
         terms = getattr(problem, "violation_terms", None)
         if callable(terms):
-            reply["violation_terms"] = {k: float(v) for k, v in (terms(config) or {}).items()}
+            reply["violation_terms"] = {k: float(v) for k, v in cast(Mapping[str, float], terms(config) or {}).items()}
         return reply
 
     def _journal(self, row: Dict[str, Any]) -> None:
@@ -124,6 +124,7 @@ class AgentEvolvePackageOptimizer(SearchOptimizer[ConfigT]):
         proc = subprocess.Popen(self._command(spec_path, write_fd), stdin=subprocess.PIPE, stdout=log,
                                 stderr=subprocess.STDOUT, env=self._env(), pass_fds=(write_fd,), text=True)
         os.close(write_fd)
+        assert proc.stdin is not None, "stdin=PIPE gives the runner a pipe"
         requests = os.fdopen(read_fd, "r")
         rows: List[Candidate[ConfigT]] = []
         history: List[Dict[str, Any]] = []
@@ -175,7 +176,7 @@ class AgentEvolvePackageOptimizer(SearchOptimizer[ConfigT]):
             raise BridgeError(f"the package side ended (exit {code}) before it reported a result; see "
                               f"{os.path.join(self.out_dir, 'runner.log')}")
         summary = json.load(open(result_path))
-        objectives = [ObjectiveSpec(o.name, o.goal) for o in self.space.objectives]
+        objectives = [ObjectiveSpec(o.name, cast(Goal, o.goal)) for o in self.space.objectives]
         feasible = [c for c in rows if not c.metadata.get("violation")]
         front = [feasible[i] for i in nondominated_front([c.objectives for c in feasible], objectives)]
         best = front[0] if front else (rows[0] if rows else Candidate(configuration={}, objectives={}))

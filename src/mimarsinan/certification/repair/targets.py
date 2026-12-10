@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
-import timm
+import timm  # pyright: ignore[reportMissingImports]  # optional: the repair layer's model source, not a declared dependency
 import torch
 import torch.nn as nn
 import torchvision.models as tvm

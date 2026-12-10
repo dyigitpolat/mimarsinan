@@ -10,7 +10,6 @@ evaluation cap of the episode is enforced here, for every harness alike. Every c
 from __future__ import annotations
 
 import hashlib
-import json
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -45,7 +44,7 @@ class EpisodeTarget:
 
     target_json: Path
     workdir: Path
-    trusted_digest: Dict[str, str]
+    trusted_digest: Dict[str, Optional[str]]
     max_evaluations: int = 8
     host_share_cap: float = 0.55
     chip_json: Optional[Path] = None

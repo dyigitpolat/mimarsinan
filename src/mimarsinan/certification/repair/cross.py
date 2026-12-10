@@ -40,7 +40,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ref, exc = guarded(lambda: trusted_reference(target))
     for candidate in args.candidates:
         out = outdir / f"{Path(candidate).stem}.verdict.json"
-        if ref is None:
+        if exc is not None:
             verdict = {"target": target.id, "ok": False, "checker_error": first_line(exc), "gates": []}
         else:
             verdict, failure = guarded(lambda: run_gates(target, Path(candidate), host_share_cap=args.host_share_cap,
@@ -49,6 +49,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 verdict = {"target": target.id, "ok": False, "checker_error": first_line(failure), "gates": [],
                            "traceback": "".join(traceback.format_exception(type(failure), failure,
                                                                            failure.__traceback__))[-2000:]}
+        assert verdict is not None, "run_gates returns a verdict or raises"
         out.write_text(json.dumps(verdict, indent=1, default=str))
         print(f"{Path(candidate).stem}: ok={verdict.get('ok')} stage={verdict.get('stage_reached')}", flush=True)
     return 0

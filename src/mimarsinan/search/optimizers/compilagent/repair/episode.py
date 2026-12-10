@@ -36,7 +36,7 @@ from compilagent import (
 )
 
 import compilagent
-import compilagent.integrations.archetype_harnesses  # noqa: F401 - registers the archetype harnesses
+import compilagent.integrations.archetype_harnesses  # noqa: F401  # pyright: ignore[reportUnusedImport] — registers the archetype harnesses
 
 from mimarsinan.common.best_effort import best_effort
 from mimarsinan.search.optimizers.compilagent.repair import codec as repair_codec
@@ -135,7 +135,7 @@ def run_episode(
                                       workspace=OptimizationWorkspace(session_cwd=workdir / "session"),
                                       backend=backend, max_candidates=1)
         agent = harness_registry.get(harness.archetype)
-        agent._generate_override = chat.generate  # the archetypes' generation seam
+        setattr(agent, "_generate_override", chat.generate)  # the archetypes' generation seam
         request = HarnessRunRequest(toolset=session.toolset, system_instructions=SYSTEM,
                                     user_prompt="Repair the model.", model_id=harness.model,
                                     max_turns=int(harness.evaluations), max_tokens=int(harness.max_tokens),

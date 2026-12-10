@@ -10,7 +10,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from time import perf_counter
-from typing import Any, Dict, Mapping, Optional, Sequence
+from typing import Any, Dict, Mapping, Optional, Sequence, cast
 
 from mimarsinan.search.optimizers.agent_evolve_package.ladder_codec import (
     LadderCodec, LadderProblem, declared_platform_seed)
@@ -70,7 +70,7 @@ class ToolchainAgentEvolveOptimizer(SearchOptimizer[ConfigT]):
     def optimize(self, problem: Any, reporter=None) -> SearchResult[ConfigT]:
         package, ladder_problem = self.bridge(problem)
         started = perf_counter()
-        flat = package.optimize(ladder_problem, reporter=reporter)
+        flat = package.optimize(cast(Any, ladder_problem), reporter=reporter)  # the problem asked about ladder points
         wall_s = perf_counter() - started
         structured: Dict[int, Candidate[ConfigT]] = {}
 
@@ -98,7 +98,7 @@ def from_request(request: Any, budget: Optional[EvaluationBudget]) -> ToolchainA
     loads, absent = none), ``v100_config`` (the package's configuration, absent = its default) and ``option_axes``.
     The spec, card, log, result and journal go to ``<working directory>/agent_evolve``.
     """
-    if budget is None:
+    if budget is None or budget.limit is None:
         raise ValueError("arch_search.optimizer 'agent_evolve' spends a declared number of distinct evaluations: "
                          "declare arch_search.evaluation_budget (or name agent_evolve_legacy for the in-house loop)")
     declared = request.arch_cfg.get

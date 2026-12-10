@@ -66,8 +66,8 @@ def candidate_model(spec: Dict[str, Any]):
 
 
 def build_problem(spec: Dict[str, Any], channel: Channel, model: Any):
-    from agent_evolve import ObjectiveSpec, ValidationOutcome
-    from agent_evolve.session.evaluate import charge_origin
+    from agent_evolve import ObjectiveSpec, ValidationOutcome  # pyright: ignore[reportImplicitRelativeImport, reportAttributeAccessIssue, reportMissingImports]  # the AgentEvolve package, importable only under its own interpreter
+    from agent_evolve.session.evaluate import charge_origin  # pyright: ignore[reportImplicitRelativeImport, reportAttributeAccessIssue, reportMissingImports]  # the AgentEvolve package, importable only under its own interpreter
 
     ladders = spec["ladders"]
     by_name = {lad["name"]: lad for lad in ladders}
@@ -137,8 +137,10 @@ def build_problem(spec: Dict[str, Any], channel: Channel, model: Any):
 def load_arm(name: str):
     path, _, func = name.rpartition(":")
     mod_spec = importlib.util.spec_from_file_location("bridge_arm", path)
+    if mod_spec is None or mod_spec.loader is None:
+        raise ValueError(f"comparison arm {name!r}: no module can be loaded from {path!r}")
     mod = importlib.util.module_from_spec(mod_spec)
-    mod_spec.loader.exec_module(mod)  # type: ignore[union-attr]
+    mod_spec.loader.exec_module(mod)
     return getattr(mod, func)
 
 
@@ -165,8 +167,8 @@ def main(argv: Optional[list] = None) -> int:
     started = time.time()
     summary: Dict[str, Any] = {"arm": a.arm, "seed": a.seed, "budget": a.budget}
     if a.arm == "agent_evolve":
-        from agent_evolve import optimize, __version__
-        from agent_evolve.policies.semantics import domain_card
+        from agent_evolve import optimize, __version__  # pyright: ignore[reportImplicitRelativeImport, reportAttributeAccessIssue, reportMissingImports]  # the AgentEvolve package, importable only under its own interpreter
+        from agent_evolve.policies.semantics import domain_card  # pyright: ignore[reportImplicitRelativeImport, reportAttributeAccessIssue, reportMissingImports]  # the AgentEvolve package, importable only under its own interpreter
 
         with open(os.path.join(a.out, "card.txt"), "w") as fh:
             fh.write(domain_card(problem))

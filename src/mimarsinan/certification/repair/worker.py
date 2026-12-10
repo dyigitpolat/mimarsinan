@@ -74,6 +74,7 @@ def compare(got_raw: Any, want: torch.Tensor, bound: float) -> Tuple[bool, Dict[
     got, exc = guarded(lambda: select_output(got_raw))
     if exc is not None:
         return False, {"why": str(exc)}
+    assert got is not None, "guarded returns a result or an exception"
     if tuple(got.shape) != tuple(want.shape):
         return False, {"why": f"output shape {tuple(got.shape)} differs from the original's {tuple(want.shape)}"}
     delta = relative_error(got.detach().double(), want)
@@ -162,6 +163,7 @@ def trace_gate(verdict: Verdict, rewritten: nn.Module, shape: Tuple[int, ...]) -
         verdict.add("traces", False, "the toolchain's tracer stops: " + (words.get("root_reason") or
                                                                            words["exception"]), **words)
         return None, {}
+    assert traced is not None, "guarded returns a result or an exception"
     depth = int(weight_layer_depth(traced))
     verdict.add("traces", True, f"the toolchain's tracer follows the model ({len(traced.graph.nodes)} nodes, "
                 f"weight-layer depth {depth})", weight_layer_depth=depth)
@@ -180,6 +182,7 @@ def conversion_gate(verdict: Verdict, rewritten: nn.Module, target: RepairTarget
         ops = "; ".join(f"{o['op_type']} at {o['node']}: {o['reason']}" for o in words.get("unsupported_ops", [])[:6])
         return verdict.add("conversion test", False, f"the conversion refuses ({head}): {detail}"
                            + (f" | unsupported operations: {ops}" if ops else ""), **words)
+    assert results is not None, "guarded returns a result or an exception"
     stages = [{"stage": r.stage, "ok": bool(r.ok), "relative_error": r.relative_error, "bound": r.bound,
                "compared_on": r.compared_on} for r in results]
     ok = all(s["ok"] for s in stages)
@@ -238,6 +241,7 @@ def run_gates(target: RepairTarget, candidate: Optional[Path], *, host_share_cap
         verdict.add("converted equals the original", False, f"the conversion failed: {first_line(exc)}",
                     **refusal_words(exc))
         return done("converted equality")
+    assert flow is not None, "guarded returns a result or an exception"
     if not equality_gate(verdict, "converted equals the original", flow, ref, bound):
         return done("converted equality")
     del flow
@@ -245,6 +249,7 @@ def run_gates(target: RepairTarget, candidate: Optional[Path], *, host_share_cap
     if exc is not None:
         verdict.add("host share", False, f"the MAC census failed: {first_line(exc)}", **refusal_words(exc))
         return done("host share")
+    assert census is not None, "guarded returns a result or an exception"
     share = census["host_mac_share"]
     ok = share is not None and share <= host_share_cap
     if not verdict.add("host share", ok, f"host MAC share {share if share is None else round(share, 4)} "

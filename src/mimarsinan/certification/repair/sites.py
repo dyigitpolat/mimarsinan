@@ -64,9 +64,11 @@ def refused_node_sites(words: Dict[str, Any], owners: Dict[str, Tuple[str, Optio
     described: Dict[Tuple[str, int], str] = {}
     for name in dict.fromkeys(names):
         owner = owners.get(name)
-        if owner is None or owner[1] is None:
+        if owner is None:
             continue
         path, cls = owner
+        if cls is None:
+            continue
         try:
             short, line, code = _line_of(cls, _operation(name))
         except (OSError, TypeError):
