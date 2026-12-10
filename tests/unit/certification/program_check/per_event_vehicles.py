@@ -30,17 +30,25 @@ WIDTHS = (8, 12, 10, 6)
 
 
 def chain(widths: Sequence[int] = WIDTHS, *, theta: float = 3.0, seed: int = 11) -> ModelRepresentation:
-    """An integer-grid LIF chain: the first layer encodes on the host, every later one runs on chip."""
+    """An integer-grid LIF chain: the first layer encodes on the host, every later one runs on chip with integer
+    weights in [-3, 3] and an activation scale ``max(theta, fan_in / 4)`` times its input's, so its threshold grows
+    with its fan-in and its counts stay inside an 8-bit count currency."""
     torch.manual_seed(seed)
     mapper: Any = InputMapper((widths[0],))
+    scales = [1.0]
+    for fan_in in widths[1:-1]:
+        scales.append(scales[-1] * max(float(theta), fan_in / 4.0))
     for k, (fan_in, fan_out) in enumerate(zip(widths[:-1], widths[1:])):
         p = Perceptron(fan_out, fan_in, normalization=nn.Identity())
         p.is_encoding_layer = k == 0
-        p.set_activation_scale(1.0 if k == 0 else theta)
+        p.set_activation_scale(scales[k])
         if k:
-            p.per_input_scales = torch.full((fan_in,), 1.0 if k == 1 else float(theta))
-        with torch.no_grad():
-            p.layer.weight.copy_((p.layer.weight * 3).round())
+            p.per_input_scales = torch.full((fan_in,), scales[k - 1])
+        with torch.no_grad():   # the host encoder near its unit scale; on chip integer weights in [-3, 3]
+            if k == 0:
+                p.layer.weight.copy_((p.layer.weight * 3).round())
+            else:
+                p.layer.weight.copy_(torch.randint(-3, 4, tuple(p.layer.weight.shape)).to(p.layer.weight.dtype))
             if p.layer.bias is not None:
                 p.layer.bias.copy_((p.layer.bias * 3).round())
         lif = LIFActivation(T=T, activation_scale=p.activation_scale)

@@ -6,7 +6,10 @@ coalescing), with more cores of that type where a split needs them (the bundle's
 the core count). The IR is mapped at the declared geometry and packed by the toolchain's packer, the per-event guard
 runs where the executor is built, and the static check reads the program under the declaration the bundle gives.
 
-- A hidden layer split by the packer (output tiles) passes the guard and the check, and runs the unsplit outputs.
+- A hidden layer split by the packer (output tiles) passes the guard and the check, and runs the unsplit outputs;
+  on the FPGA back end's own declaration of the core (``STOCK_FABRIC``) the bundle freezer's cycle-accurate twin
+  reproduces its HCM reference record exactly.
+- Two weight blocks on one core are refused by the guard and flagged by the check.
 - A readout layer split across cores is refused when the bundle is frozen (``program_freeze.readout_core_of``).
 - A wide fan-in is refused by name by the mapper under ODIN's ``allow_coalescing: false``; built with coalescing
   declared, or mutated into an ODIN program, a fan-in fragment is refused by the guard and flagged by the check.
@@ -22,12 +25,19 @@ import torch
 from mimarsinan.certification.program_check import check_deployment
 from mimarsinan.certification.program_check.declaration import declaration_from_config
 from mimarsinan.certification.program_check.report import ESTABLISHED, FAILED
-from mimarsinan.chip_simulation.odin_hacc.program_freeze import OdinHaccExportRefusal, readout_core_of
+from mimarsinan.certification.record_certificates import certify_run_records
+from mimarsinan.chip_simulation.deployment_contract import SpikingDeploymentContract
+from mimarsinan.chip_simulation.odin_fpga.records import BACKEND_NAME
+from mimarsinan.chip_simulation.odin_hacc.program_freeze import (
+    OdinHaccExportRefusal, ProgramFreezer, readout_core_of,
+)
 from mimarsinan.chip_simulation.soma_law import SomaLaw
+from mimarsinan.mapping.export.odin_gen.passthrough import STOCK_FABRIC
 from mimarsinan.mapping.platform.mapping_structure import WideFanInUnsupportedError
 from mimarsinan.mapping.platform.platform_constraints import resolve_platform_mapping_params
 from mimarsinan.mapping.platform.target_bundles import get_target_bundle
 from mimarsinan.models.spiking.serial import MappingTransformRefusalError
+from mimarsinan.pipelining.core.simulation_factory import assert_spike_parity_or_raise
 
 from unit.certification.program_check import per_event_vehicles as PV
 
@@ -88,7 +98,39 @@ def test_a_hidden_layer_split_across_odin_cores_runs_and_is_established(odin_pro
         assert readout_core_of(program, _segment(program), classes=WIDTHS[-1]) >= 0
     torch.manual_seed(5)
     x = torch.rand(128, WIDTHS[0])
-    assert torch.equal(PV.outputs(whole, LAW, x), PV.outputs(split, LAW, x))
+    a = PV.outputs(whole, LAW, x)
+    assert torch.equal(a, PV.outputs(split, LAW, x))
+    assert len(torch.unique(a, dim=0)) > 8, "the vehicle's outputs must vary with the input"
+
+
+def test_the_bundle_freezer_runs_a_split_hidden_layer_on_the_stock_fabric():
+    """The FPGA back end's own declaration of the core (``STOCK_FABRIC``: logical slots, each a row pair the exporter
+    places): the hidden layer split by the packer over cores of 32 neurons is frozen sample by sample, and the ODIN
+    cycle-accurate twin reproduces the HCM reference record exactly, as the export step gates it."""
+    fabric = dict(STOCK_FABRIC.cores[0], count=8, max_neurons=32)
+    params = resolve_platform_mapping_params([fabric], allow_coalescing=False)
+    ir = PV.integer_ir(PV.chain(WIDTHS), max_axons=params.effective_max_axons, max_neurons=256,
+                       bits=STOCK_FABRIC.weight_bits)
+    program = PV.pack(ir, (fabric,), splitting=True)
+    assert any(r.get("split_group_id") is not None for _, _, r in PV.placements(program))
+    assert odin_check(program, ir, (fabric,)).established("theorem1")
+    contract = SpikingDeploymentContract.from_pipeline_config({
+        "device": "cpu", "simulation_steps": PV.T, "spiking_family": "lif", "spiking_variant": "streamed",
+        "spiking_mode": "lif", "firing_mode": "Novena", "thresholding_mode": "<=", "spike_generation_mode": "Uniform",
+        "firing_granularity": "per_event", "membrane_bits": 8, "membrane_arithmetic": "saturating_unsigned",
+        "weight_sign_granularity": "per_axon", "weight_bits": STOCK_FABRIC.weight_bits})
+    freezer = ProgramFreezer(program, contract=contract, timesteps=PV.T, weight_bits=STOCK_FABRIC.weight_bits,
+                             effective_max_axons=params.effective_max_axons, max_neurons=32, membrane_init=0,
+                             weight_sign_granularity="per_axon")
+    flow = PV.flow(program, LAW)
+    assert readout_core_of(program, _segment(program), classes=WIDTHS[-1]) >= 0
+    torch.manual_seed(7)
+    for index, sample in enumerate(torch.rand(4, 1, WIDTHS[0])):
+        with torch.no_grad():
+            _, reference = flow.forward_with_recording(sample, sample_index=index)
+        frozen = freezer.freeze(sample.numpy(), sample_index=index, label=0)
+        assert_spike_parity_or_raise(reference, frozen.record)
+        assert certify_run_records(reference, frozen.record, backend=BACKEND_NAME).passed
 
 
 def test_a_readout_split_across_odin_cores_is_refused_at_freeze(odin_programs):
