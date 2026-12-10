@@ -161,6 +161,26 @@ class TestValueExactness:
         codes, steps = run_golden(slotted, x)
         assert_exact(torch.as_tensor(codes * steps), want)
 
+    @pytest.mark.parametrize("b", SLOTS)
+    def test_the_twin_certificate_compares_every_input_s_rows(self, block, built, b):
+        """[portfolio] The value twin certificate of a slotted program (the Hard Core Mapping step's K5 edge): the
+        stage recorder hears each node over the whole batch in batch order, so the certificate compares every
+        input's rows with the identity program's and passes at atol 0 (it compared one slot's rows with the whole
+        batch's and raised a shape error before)."""
+        from mimarsinan.certification.value_certificate import certify_twin_flow_values, exposed_nodes
+        from mimarsinan.chip_simulation.value_run import ValueHybridCoreFlow
+        from mimarsinan.torch_mapping.value_parity.value_program import fp64_identity_program
+
+        program = built[(3, True, b)]
+        for k in (b, 2 * b + 1, 12):
+            x = integer_inputs(block, k, seed=200 + k).double()
+            # the gate's reference: the identity program writing out every node the backend's stages write
+            reference = fp64_identity_program(block.ir, exposed=exposed_nodes(program))
+            backend = ValueHybridCoreFlow(program, dtype=torch.float64, device="cpu")
+            certificate, _ = certify_twin_flow_values(reference, backend, x, atol=0.0)
+            assert certificate.samples == k
+            assert certificate.passed, certificate.summary()
+
     def test_the_retained_state_holds_every_input_s_rows(self, block, built):
         """run_retaining_state's buffer holds, per node, every input's row as the one-input program's buffer does."""
         from mimarsinan.chip_simulation.value_run import ValueHybridCoreFlow
