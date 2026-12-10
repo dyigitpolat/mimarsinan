@@ -23,6 +23,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Mapping, Optional
 
+from mimarsinan.common.env import AGENT_EVOLVE_PYTHON_VAR, agent_evolve_python, agent_evolve_src
 from mimarsinan.search.optimizers.agent_evolve_package.space import TypedSpace
 from mimarsinan.search.optimizers.base import SearchOptimizer
 from mimarsinan.search.problem import CandidateInfeasibleError, SearchProblem
@@ -30,8 +31,6 @@ from mimarsinan.search.results import Candidate, ObjectiveSpec, SearchResult, no
 
 ConfigT = Dict[str, Any]
 RUNNER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "runner.py")
-#: The environment variables that name the package's interpreter and source (``python`` and ``package_src``).
-PYTHON_ENV, SRC_ENV = "AGENT_EVOLVE_PYTHON", "AGENT_EVOLVE_SRC"
 
 
 class BridgeError(RuntimeError):
@@ -61,9 +60,10 @@ class AgentEvolvePackageOptimizer(SearchOptimizer[ConfigT]):
     verbose: bool = True
 
     def _command(self, spec_path: str, req_fd: int) -> List[str]:
-        python = self.python or os.environ.get(PYTHON_ENV)
+        python = self.python or agent_evolve_python()
         if not python:
-            raise BridgeError(f"no interpreter for the package: pass python= or set {PYTHON_ENV}")
+            raise BridgeError(f"no interpreter for the package: pass python= or set "
+                              f"{AGENT_EVOLVE_PYTHON_VAR}")
         cmd = [python, RUNNER, "--spec", spec_path, "--out", self.out_dir, "--budget", str(int(self.budget)),
                "--seed", str(int(self.seed)), "--req-fd", str(req_fd), "--arm", self.arm]
         if self.model:
@@ -74,7 +74,7 @@ class AgentEvolvePackageOptimizer(SearchOptimizer[ConfigT]):
 
     def _env(self) -> Dict[str, str]:
         env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "VIRTUAL_ENV")}
-        src = self.package_src or os.environ.get(SRC_ENV)
+        src = self.package_src or agent_evolve_src()
         if src:
             env["PYTHONPATH"] = src
         if self.dotenv:

@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import json
-import os
 
 import pytest
 
 from mimarsinan.search.optimizers.agent_evolve_package import (
     AgentEvolvePackageOptimizer, Ladder, ObjectiveCard, TypedSpace, ladder_from_registry, registry_card)
+from mimarsinan.search.optimizers.agent_evolve_package.optimizer import BridgeError
 from mimarsinan.search.problem import CandidateInfeasibleError, ValidationResult
 
 
@@ -85,17 +85,27 @@ class ToyProblem:
         return {"terms": {"a": c["a"]}}
 
 
-PKG_PY = os.environ.get("AGENT_EVOLVE_PYTHON", "/home/yigit/repos/research_stuff/agent_evolve/.venv/bin/python")
-PKG_SRC = os.environ.get("AGENT_EVOLVE_SRC", "/home/yigit/repos/research_stuff/agent_evolve/src")
+def test_the_interpreter_and_source_default_to_the_environment(monkeypatch, tmp_path):
+    opt = AgentEvolvePackageOptimizer(space=_space(), budget=1, out_dir=str(tmp_path))
+    monkeypatch.delenv("AGENT_EVOLVE_PYTHON", raising=False)
+    with pytest.raises(BridgeError, match="AGENT_EVOLVE_PYTHON"):
+        opt._command("spec.json", 3)
+    monkeypatch.setenv("AGENT_EVOLVE_PYTHON", "/opt/pkg/bin/python")
+    monkeypatch.setenv("AGENT_EVOLVE_SRC", "/opt/pkg/src")
+    assert opt._command("spec.json", 3)[0] == "/opt/pkg/bin/python"
+    assert opt._env()["PYTHONPATH"] == "/opt/pkg/src"
+    named = AgentEvolvePackageOptimizer(space=_space(), budget=1, out_dir=str(tmp_path), python="/named/python",
+                                        package_src="/named/src")
+    assert named._command("spec.json", 3)[0] == "/named/python" and named._env()["PYTHONPATH"] == "/named/src"
 
 
-@pytest.mark.skipif(not os.path.exists(PKG_PY), reason="no environment with the agent_evolve package")
-def test_bridge_runs_the_package_and_charges_distinct_evaluations(tmp_path):
+def test_bridge_runs_the_package_and_charges_distinct_evaluations(tmp_path, agent_evolve_package):
+    python, package_src = agent_evolve_package
     problem = ToyProblem()
     journal = tmp_path / "journal.jsonl"
     opt = AgentEvolvePackageOptimizer(
         space=_space(seeds=({"a": 1, "mode": False, "b": 8},)), budget=6, out_dir=str(tmp_path / "run"),
-        seed=0, python=PKG_PY, package_src=PKG_SRC, v100_config={"agent": False, "authored": False},
+        seed=0, python=python, package_src=package_src, v100_config={"agent": False, "authored": False},
         journal_path=str(journal), verbose=False)
     result = opt.optimize(problem)
     rows = [json.loads(x) for x in journal.read_text().splitlines()]

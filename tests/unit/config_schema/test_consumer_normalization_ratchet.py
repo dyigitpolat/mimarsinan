@@ -70,6 +70,9 @@ CLASSIFIED = {
     ("common/env.py", "simulation_step_timeout_override"): (OTHER, {"strip": 1}),
     # [U-H] the RTL simulator suite's directory (MIMARSINAN_HW_SIM_BIN), blank meaning the vendored default.
     ("common/env.py", "hw_sim_bin_dir"): (OTHER, {"strip": 1}),
+    # The AgentEvolve package's interpreter and source folder (AGENT_EVOLVE_PYTHON, AGENT_EVOLVE_SRC).
+    ("common/env.py", "agent_evolve_python"): (OTHER, {"strip": 1}),
+    ("common/env.py", "agent_evolve_src"): (OTHER, {"strip": 1}),
     # IR op types and activation-type strings.
     ("mapping/pruning/boundary_policy.py", "_computeop_relays_deadness"): (OTHER, {"lower": 1}),
     ("mapping/pruning/certificate/dyadic_grid.py", "_op_preserves_dyadic_grid"): (OTHER, {"lower": 1}),

@@ -217,6 +217,26 @@ class TestNevresimRoot:
         assert env.nevresim_root() == here
         assert Path(here) == SRC_ROOT.parents[1] / "nevresim"
 
+class TestAgentEvolvePackageLocation:
+    """The AgentEvolve package's interpreter and source folder: named by the operator, never a site default."""
+
+    @pytest.mark.parametrize("accessor,var", [(env.agent_evolve_python, "AGENT_EVOLVE_PYTHON"),
+                                              (env.agent_evolve_src, "AGENT_EVOLVE_SRC")])
+    def test_unset_or_blank_is_none(self, monkeypatch, accessor, var):
+        monkeypatch.delenv(var, raising=False)
+        assert accessor() is None
+        monkeypatch.setenv(var, "  ")
+        assert accessor() is None
+
+    @pytest.mark.parametrize("accessor,var", [(env.agent_evolve_python, "AGENT_EVOLVE_PYTHON"),
+                                              (env.agent_evolve_src, "AGENT_EVOLVE_SRC")])
+    def test_set_is_the_stripped_value_read_at_call_time(self, monkeypatch, accessor, var):
+        monkeypatch.setenv(var, " /opt/pkg/x ")
+        assert accessor() == "/opt/pkg/x"
+        monkeypatch.setenv(var, "/opt/pkg/y")
+        assert accessor() == "/opt/pkg/y"
+
+
 ALLOWED_DIRECT_READERS = {
     Path("common/env.py"),
     Path("pipelining/core/pipelines/deployment_pipeline.py"),

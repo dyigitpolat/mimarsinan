@@ -7,7 +7,6 @@ reported a misleading "no candidates" error).
 """
 
 import json
-import os
 import random
 
 import numpy as np
@@ -288,26 +287,22 @@ class TestTheSearchDoesNotMoveTheRunsRngStream:
         assert stream_after(8, 3) == unsearched
 
 
-_PKG_PY = os.environ.get("AGENT_EVOLVE_PYTHON", "/home/yigit/repos/research_stuff/agent_evolve/.venv/bin/python")
-_PKG_SRC = os.environ.get("AGENT_EVOLVE_SRC", "/home/yigit/repos/research_stuff/agent_evolve/src")
-
-
-@pytest.mark.skipif(not os.path.exists(_PKG_PY), reason="no environment with the agent_evolve package")
 class TestTheAgentEvolveBackendRunsAHardwareSearch:
     """``optimizer: agent_evolve`` runs the AgentEvolve package over the run's ladders, end to end (agent off)."""
 
     @staticmethod
-    def _config():
+    def _config(agent_evolve_package):
+        python, package_src = agent_evolve_package
         config = _hardware_search_config()
         config["arch_search"] = {
             **config["arch_search"], "optimizer": "agent_evolve", "evaluation_budget": 6,
             "v100_config": {"agent": False, "authored": False},
-            "agent_evolve_python": _PKG_PY, "agent_evolve_src": _PKG_SRC,
+            "agent_evolve_python": python, "agent_evolve_src": package_src or "",
         }
         return config
 
-    def test_the_step_deploys_the_packages_winner_within_the_budget(self, tmp_path):
-        pipeline = _run_step(tmp_path, self._config())
+    def test_the_step_deploys_the_packages_winner_within_the_budget(self, tmp_path, agent_evolve_package):
+        pipeline = _run_step(tmp_path, self._config(agent_evolve_package))
         out = tmp_path / "search_step" / "agent_evolve"
         rows = [json.loads(line) for line in (out / "journal.jsonl").read_text().splitlines()]
         assert 1 <= len(rows) <= 6
@@ -337,8 +332,8 @@ class TestTheAgentEvolveBackendRunsAHardwareSearch:
         assert result["ledger"]["budget_limit"] == 6
         assert 1 <= result["ledger"]["evaluations_distinct"] <= 6
 
-    def test_a_run_without_a_budget_is_refused_by_name(self, tmp_path):
-        config = self._config()
+    def test_a_run_without_a_budget_is_refused_by_name(self, tmp_path, agent_evolve_package):
+        config = self._config(agent_evolve_package)
         del config["arch_search"]["evaluation_budget"]
         with pytest.raises(ValueError, match="evaluation_budget"):
             _run_step(tmp_path, config)
