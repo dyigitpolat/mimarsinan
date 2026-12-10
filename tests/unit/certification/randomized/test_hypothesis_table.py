@@ -72,7 +72,10 @@ TABLE = ROOT / "tests" / "fixtures" / "theorem_box" / "hypothesis_table.json"
 #: [merge] Re-pin (strengthen-thru-merge): the union of both re-pins, the four keys in sorted position in the cost-only
 #: list and their four rows after reduction_core_banks' (multiplexed_layers, then the throughput branch's three),
 #: nothing else changed (a key-by-key JSON diff against the base: only these four rows and the list), 42 rows.
-TABLE_SHA256 = "692bd4e19540eded798d10be8317feb63c8c72a6d1ab9583ed5998c65c784078"
+#: [resident] Re-pin (strengthen-resident-copies): ``layer_copies`` (the layer copies' allocation and allotment) joins
+#: the cost-only list in sorted position (X3a ``DEFERRED``), with the ``cost_only_hypotheses`` row of
+#: layer_replication before it, nothing else changed (a key-by-key JSON diff against the base), 43 rows.
+TABLE_SHA256 = "8a4f15cc5e6590cb1247c6a0cff38497ce051c5e7e082cd63f9efa9a84e881c4"
 #: The twelve arms of D17 (RA/04_experiment_portfolio.md:580, :1304).
 D17 = ("H1-theta", "H1-latency", "H2", "H3", "H4", "H5-collapse", "H5-skew", "H6", "H7", "H8", "H9", "H10")
 
@@ -88,7 +91,7 @@ def test_the_fixture_is_the_pinned_one():
 
 def test_the_class_list_is_the_registry_cost_only_set(table):
     assert set(table["cost_only"]) == cost_only_set()
-    assert len(table["cost_only"]) == len(set(table["cost_only"])) == 42  # [merge] both branches' keys
+    assert len(table["cost_only"]) == len(set(table["cost_only"])) == 43  # [merge] both branches' keys, [resident]
 
 
 #: The proof check's split (PC1): conditions on the two deployments, and conditions on every run (the

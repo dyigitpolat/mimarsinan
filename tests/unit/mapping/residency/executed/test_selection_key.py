@@ -75,7 +75,7 @@ class TestTheKeyIsDeclaredOnly:
         # per-layer mask, [thru:k] the layer copies' two keys, [thru:w2] and the batch pipeline's two
         assert declared_only == ["residency_plan", "position_multiplexing", "pipelined_multiplexing",
                                  "multiplexed_layers", "layer_replication", "wavefront_group_cores",
-                                 "batch_pipeline_slots", "carry_input_slots"]
+                                 "batch_pipeline_slots", "carry_input_slots", "layer_copies"]
         for method in (ChipCapabilities.declared_fields, ChipCapabilities.capability_bits,
                        ChipCapabilities.layout_kwargs):
             assert "residency" not in inspect.getsource(method)

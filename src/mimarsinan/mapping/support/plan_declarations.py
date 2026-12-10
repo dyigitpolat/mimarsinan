@@ -1,5 +1,5 @@
 """The declaration rules of the pass plan's keys (``residency_plan``, ``multiplexed_layers``, [thru:w2] the batch
-pipeline's) and the refusals of the plans they declare: read where a key enters (``ChipCapabilities``) and where a plan is selected; re-exported by
+pipeline's, [resident] ``layer_copies``) and the refusals of the plans they declare: read where a key enters (``ChipCapabilities``) and where a plan is selected; re-exported by
 ``mapping.platform.mapping_structure``."""
 
 from __future__ import annotations
@@ -70,6 +70,47 @@ def refuse_layers_with_copies(multiplexed_layers: Any, layer_replication: Any, b
         raise BatchPipelineError("multiplexed_layers and batch_pipeline_slots are declared together: their joint "
                                  "program is not tested on this tree, so the combination is refused; declare one "
                                  "of them")
+
+
+#: [resident] The two allocations of the layer copies: each wavefront group's copies take the chip's free cores with
+#: the group alone on it, a reload per group (the owner's rule, the default); or every group's layout, copies
+#: included, stays on the chip together for the whole inference.
+COPIES_GROUP = "group"
+COPIES_RESIDENT = "resident"
+COPIES_ALLOCATIONS = (COPIES_GROUP, COPIES_RESIDENT)
+
+
+def layer_copies_declaration(value: Any) -> dict:
+    """[resident] The one rule judging a declared ``layer_copies`` (``{allocation, copies}``): ``allocation`` is
+    ``group`` or ``resident``, ``copies`` (optional) the declared allotment, per perceptron index the copies of each
+    of that layer's banks (an integer >= 1, a layer it names not holding fewer). Returns ``{"allocation": str,
+    "copies": {int: int} or None}``, or a refusal by name."""
+    if not isinstance(value, Mapping) or set(value) - {"allocation", "copies"} or "allocation" not in value:
+        raise PositionMultiplexingError(f"layer_copies must be a mapping {{allocation, copies}}, got {value!r}")
+    allocation = value["allocation"]
+    if allocation not in COPIES_ALLOCATIONS:
+        raise PositionMultiplexingError(f"layer_copies allocation {allocation!r} is not one of "
+                                        f"{list(COPIES_ALLOCATIONS)}")
+    copies = value.get("copies")
+    if copies is None:
+        return {"allocation": str(allocation), "copies": None}
+    if not isinstance(copies, Mapping):
+        raise PositionMultiplexingError(f"layer_copies copies must map perceptron indices to copies, got {copies!r}")
+    out: dict = {}
+    for layer, count in copies.items():
+        try:
+            index = int(layer)
+        except (TypeError, ValueError):
+            index = -1
+        if isinstance(layer, bool) or index < 0 or str(index) != str(layer).strip():
+            raise PositionMultiplexingError(f"layer_copies copies names {layer!r}, not a perceptron index")
+        if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+            raise PositionMultiplexingError(f"layer_copies copies of layer {index} must be an integer >= 1, "
+                                            f"got {count!r}")
+        if index in out:
+            raise PositionMultiplexingError(f"layer_copies copies names layer {index} twice")
+        out[index] = int(count)
+    return {"allocation": str(allocation), "copies": dict(sorted(out.items()))}
 
 
 def residency_declaration(value: Any) -> Tuple[str, Optional[int]]:

@@ -65,6 +65,7 @@
   "cores_per_tile",
   "event_census_samples",
   "inference_batch_K",
+  "layer_copies",
   "layer_replication",
   "max_axons",
   "max_neurons",
@@ -192,6 +193,19 @@
    "H8"
   ],
   "multiplexed_layers": [
+   "H5-collapse",
+   "H5-skew",
+   "R3",
+   "H9",
+   "H10",
+   "R6",
+   "R1",
+   "R2",
+   "R4",
+   "R5",
+   "H8"
+  ],
+  "layer_copies": [
    "H5-collapse",
    "H5-skew",
    "R3",

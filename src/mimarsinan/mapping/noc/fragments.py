@@ -88,6 +88,7 @@ def collect_noc_fragments(
     wavefront_group_cores: Optional[int] = None,
     batch_pipeline_slots: Optional[int] = None,
     carry_input_slots: Optional[int] = None,
+    layer_copies: Optional[Mapping[str, Any]] = None,
 ) -> LayoutNocFragments:
     """Place every pass of the candidate program and seal the placements.
 
@@ -138,6 +139,7 @@ def collect_noc_fragments(
             multiplexed_layers=multiplexed_layers,
             layer_replication=layer_replication, wavefront_group_cores=wavefront_group_cores,
             batch_pipeline_slots=batch_pipeline_slots, carry_input_slots=carry_input_slots,
+            layer_copies=layer_copies,
         )
         residency = plan.residency
         if not plan.feasible:  # [W04] the capacity refusal both planes name

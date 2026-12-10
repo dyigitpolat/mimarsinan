@@ -53,7 +53,7 @@ LANE_FIELDS = frozenset({"onchip_arithmetic.lane_block", "onchip_arithmetic.lane
 LATER = frozenset({"cores.weight_sign_granularity", "cores.operand.write_source", "cores.write_physics",
                    "position_multiplexing", "cores.compute_physics", "event_census_samples",
                    "pipelined_multiplexing", "reduction_core_banks", "layer_replication", "wavefront_group_cores",
-                   "batch_pipeline_slots"})
+                   "batch_pipeline_slots", "layer_copies"})
 #: [U-C4] The cells per stored weight (B3 intake open item 4): two pricing-only core-type fields, recorded in
 #: RA/11_wave2/final_units/uc4/report.md.
 WEIGHT_CELLS = frozenset({"cores.cells_per_weight", "cores.weight_cell_rows"})
@@ -81,7 +81,7 @@ class TestCostOnlySet:
 
     def test_the_tree_s_set_is_the_confirmed_28_and_the_later_amendments(self):
         assert _cost_only() == S0_SET | LANE_FIELDS | LATER | WEIGHT_CELLS | LAYER_MASK
-        assert len(_cost_only()) == 42
+        assert len(_cost_only()) == 43  # [resident] layer_copies
 
 
 ONE_GEOMETRY = [{"max_axons": 64, "max_neurons": 64, "count": 6, "has_bias": True},

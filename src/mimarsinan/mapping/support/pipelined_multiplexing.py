@@ -15,6 +15,12 @@ cores; an instance runs on its key's copy that is free earliest. ``wavefront_gro
 tiles) one copy of a group's keys may take, so a group closes earlier and leaves more cores to copies; a bound below
 one copy of a level is refused by name. Undeclared or false, one copy per key, byte for byte.
 
+[resident] A declared allotment (``layer_copies``, resolved by ``resident_copies.resolve_layer_copies``: per perceptron
+index, the copies of each of that layer's banks) replaces the fill rule: each key of a group takes its layer's allotted
+copies, at most one per instance, and the group's layout must pack on the declared cores, else it is refused by name.
+The program-level rule that partitions the chip's cores among the groups so that every group's layout stays loaded
+together is ``resident_copies.resident_allotment``. Undeclared, the fill rule above, byte for byte.
+
 [thru:w2] The batch pipeline (declared ``batch_pipeline_slots`` B): a run of the program serves B inputs. The instances
 of input 1, then input 2, and so on share each wavefront group's passes, each in the first pass after its own input's
 producers, on its key's copy that is free earliest (a copy computes one instance per pass, of whichever input), so a
@@ -29,15 +35,16 @@ by name (``refuse_batch_slots``). Undeclared, one input per run, byte for byte.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import Collection, Dict, List, Optional, Sequence, Tuple
+from typing import Collection, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from mimarsinan.mapping.layout.layout_packer import pack_layout
 from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
 from mimarsinan.mapping.platform.mapping_structure import PositionMultiplexingError, refuse_batch_slots
 from mimarsinan.mapping.support.position_multiplexing import CopyKey, copy_keys, multiplexed_segment_passes
 
-__all__ = ["WavefrontGroup", "WavefrontPlan", "census_producers", "layout_specs", "pipelined_segment_passes",
-           "refuse_layer_copies", "refuse_without_wire_census", "segment_producers", "slot_turns"]
+__all__ = ["WavefrontGroup", "WavefrontPlan", "allotted_copies", "census_producers", "layout_specs",
+           "pipelined_segment_passes", "refuse_layer_copies", "refuse_without_wire_census", "segment_producers",
+           "slot_turns"]
 
 
 @dataclass(frozen=True)
@@ -114,10 +121,14 @@ def refuse_without_wire_census(caller: str, pipelined: Optional[bool]) -> None:
 
 
 def refuse_layer_copies(layer_replication: Optional[bool], wavefront_group_cores: Optional[int],
-                        pipelined_multiplexing: Optional[bool] = None) -> None:
+                        pipelined_multiplexing: Optional[bool] = None, layer_copies: Optional[object] = None) -> None:
     """[thru:k, thru:w1] The layer copies' keys reach the one planner on both planes, which plans the copies of a
     declared ``layer_replication`` in every wavefront group; a declaration the planner cannot serve refuses by name: a
-    group limit without ``layer_replication``, and ``layer_replication`` without the wavefront it copies."""
+    group limit without ``layer_replication``, and ``layer_replication`` without the wavefront it copies. [resident]
+    An allocation or allotment (``layer_copies``) without ``layer_replication`` likewise."""
+    if layer_copies is not None and not layer_replication:
+        raise PositionMultiplexingError("layer_copies allots the copies of layer_replication's wavefront groups: it "
+                                        "needs layer_replication")
     if wavefront_group_cores is not None and not layer_replication:
         raise PositionMultiplexingError("wavefront_group_cores bounds the cores one copy of a wavefront group takes so "
                                         "that the rest hold copies: it needs layer_replication")
@@ -269,6 +280,17 @@ def _replicate_stepwise(specs, keys, members, order: Sequence[CopyKey], template
     return tuple(copies[k] for k in order)
 
 
+def allotted_copies(specs: Sequence[LayoutSoftCoreSpec], keys, members: Sequence[int], order: Sequence[CopyKey],
+                    template: Sequence[int], allotment: Mapping[int, int]) -> Tuple[int, ...]:
+    """[resident] Per key of ``order``, its allotted copies: the allotment of its layer (the template spec's
+    ``perceptron_index``; 1 where the allotment names none), at most one per instance of the key in the group."""
+    count = {k: 0 for k in order}
+    for i in members:
+        count[keys[i]] += 1
+    return tuple(max(1, min(int(allotment.get(specs[t].perceptron_index, 1)), count[k]))  # type: ignore[arg-type]
+                 for k, t in zip(order, template))
+
+
 Entry = Tuple[int, int]   # [thru:w2] (input slot, member): one instance of one input
 
 
@@ -339,13 +361,15 @@ def pipelined_segment_passes(
     wavefront_group_cores: Optional[int] = None,
     batch_pipeline_slots: Optional[int] = None,
     carry_input_slots: Optional[int] = None,
+    layer_copies: Optional[Mapping[int, int]] = None,
 ) -> WavefrontPlan:
     """The segment's groups in level order, each a wavefront (or W02's runs), the passes numbered across groups.
     [thru:w1] Under ``layer_replication`` each wavefront group's free cores hold copies of its keys
     (``wavefront_group_cores``: the cores one copy of a group may take). [thru:w2] Under ``batch_pipeline_slots`` B
     the run serves B inputs: they share each wavefront group's passes, and [thru:w5] each pass of a W02 group serves
-    them in turn under one load (``slot_turns``)."""
-    refuse_layer_copies(layer_replication, wavefront_group_cores, True)
+    them in turn under one load (``slot_turns``). [resident] ``layer_copies``: the resolved allotment (per perceptron
+    index, the copies of each of its banks), which replaces the fill rule (``allotted_copies``)."""
+    refuse_layer_copies(layer_replication, wavefront_group_cores, True, layer_copies)
     refuse_batch_slots(batch_pipeline_slots, carry_input_slots, True)
     inputs = 1 if batch_pipeline_slots is None else int(batch_pipeline_slots)
     keys = copy_keys(specs, shares)
@@ -380,8 +404,15 @@ def pipelined_segment_passes(
         order = list(dict.fromkeys(keys[i] for i in members))
         first = {k: next(i for i in members if keys[i] == k) for k in order}
         template = tuple(first[k] for k in order)
-        copies = _replicate(specs, keys, members, order, template, core_types, allow_coalescing,
-                            allow_splitting) if layer_replication else None
+        if layer_replication and layer_copies is not None:
+            copies = allotted_copies(specs, keys, members, order, template, layer_copies)
+            if not _packs(layout_specs(specs, template, copies), core_types, allow_coalescing, allow_splitting):
+                raise PositionMultiplexingError(
+                    f"layer_copies: the group of levels {list(group_levels)} in {label} with its allotted copies "
+                    f"{list(copies)} does not pack on the declared cores; allot fewer copies to its layers")
+        else:
+            copies = _replicate(specs, keys, members, order, template, core_types, allow_coalescing,
+                                allow_splitting) if layer_replication else None
         t, copied = _wavefront(members, keys, producers, start, coalescing_group_ids, label,
                                None if copies is None else dict(zip(order, copies)), inputs)
         copy_of.update(copied)

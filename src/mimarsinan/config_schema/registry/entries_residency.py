@@ -87,6 +87,22 @@ ENTRIES = (
            "unchanged.",
        passthrough=True, relevant=R.when_true("layer_replication"), bounds=(1, None),
        empty_means="every declared core"),
+    _E("layer_copies", section="platform_constraints", group="mapping_strategy",
+       owner="mapping/support/resident_copies", type=T.JSON,
+       category=Category.ADVANCED, exposure="user", label="Layer Copies",
+       effect="The layer copies' allocation (each wavefront group alone, or every group resident together) and the "
+              "copies of each layer",
+       doc="Mapping decision under layer replication: allocation 'group' lets each wavefront group's copies take the "
+           "chip's free cores with the group alone on it, reloaded per group (the fill rule); 'resident' partitions "
+           "the chip's cores among the groups so that every group's layout, copies included, stays loaded for the "
+           "whole inference and the program writes its weights once. copies (optional) states the allotment: per "
+           "perceptron index, the copies of each of that layer's banks (at most one per instance), which replaces "
+           "the planner's rule; under 'resident' without it, the planner allots the cores left after one copy of "
+           "every group step by step to the group whose passes drop most per added core, while every loading pass "
+           "fits the chip side by side. The value is judged by one rule (plan_declarations.layer_copies_declaration), "
+           "which refuses a malformed one by name. Outputs are unchanged.",
+       passthrough=True, relevant=R.when_true("layer_replication"),
+       empty_means="each wavefront group's copies fill the chip alone, the planner byte for byte"),
     _E("batch_pipeline_slots", section="platform_constraints", group="mapping_strategy",
        owner="mapping/support/pipelined_multiplexing", type=T.INT,
        category=Category.ADVANCED, exposure="user", label="Batch Pipeline Slots",

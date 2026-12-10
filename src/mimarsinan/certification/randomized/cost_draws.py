@@ -32,7 +32,7 @@ DRAWN_BY_FIELDS: Tuple[str, ...] = ("residency_plan",)
 #: keys, [thru:w2] and its batch pipeline (drawn by the throughput branch's own arm, PL/thru/design.md (d)).
 DEFERRED: Tuple[str, ...] = ("position_multiplexing", "pipelined_multiplexing", "reduction_core_banks",
                              "multiplexed_layers", "layer_replication", "wavefront_group_cores",
-                             "batch_pipeline_slots")
+                             "batch_pipeline_slots", "layer_copies")
 #: Why each deferred key (by its root) is not drawn.
 DEFERRED_REASONS: Mapping[str, str] = {
     "position_multiplexing": "W02's decision, added after the declared draw space; not drawn on this tree (a later "
@@ -54,6 +54,9 @@ DEFERRED_REASONS: Mapping[str, str] = {
     "batch_pipeline_slots": "the throughput branch's batch pipeline (B inputs per run sharing the wavefront groups' "
                             "passes), added after the declared draw space; not drawn on this tree (drawn with "
                             "pipelined_multiplexing by the branch's own randomized arm)",
+    "layer_copies": "the layer copies' allocation and allotment (each group alone, or every group resident; copies "
+                    "per layer), added after the declared draw space; not drawn on this tree (certified at atol 0 by "
+                    "its own suite)",
 }
 #: Cost-only paths no program reads: pricing constants, the priced floorplan, the write law, the lane block
 #: (W08: its constants and lane count price the lane rows only) and the event census's sample count (U-S: a

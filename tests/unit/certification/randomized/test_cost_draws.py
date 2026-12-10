@@ -23,8 +23,8 @@ class TestPartition:
         # cores.cells_per_weight and cores.weight_cell_rows (pricing-only); U-L2: reduction_core_banks (deferred
         # by name); position multiplexing's per-layer mask: multiplexed_layers (deferred by name); thru:k:
         # layer_replication and wavefront_group_cores (deferred by name); thru:w2: batch_pipeline_slots (deferred by
-        # name)
-        assert len(cd.cost_only_set()) == 42
+        # name); resident: layer_copies (deferred by name)
+        assert len(cd.cost_only_set()) == 43
         assert {"cores.cells_per_weight", "cores.weight_cell_rows"} <= set(cd.PRICING_ONLY)
 
     @pytest.mark.parametrize("change", ["add", "drop"])
@@ -86,7 +86,7 @@ class TestDraws:
         # its banked reduction cores, the per-layer mask multiplexed_layers, [thru:k] the layer copies' two keys and
         # [thru:w2] the batch pipeline's slots stay deferred by name
         deferred = {"position_multiplexing", "pipelined_multiplexing", "reduction_core_banks", "multiplexed_layers",
-                    "layer_replication", "wavefront_group_cores", "batch_pipeline_slots"}
+                    "layer_replication", "wavefront_group_cores", "batch_pipeline_slots", "layer_copies"}
         assert set(report["deferred_to_cl1"]) == deferred
         assert set(report["deferred_to_cl1"].values()) == {cd.DEFERRED_REASONS[key] for key in deferred}
 

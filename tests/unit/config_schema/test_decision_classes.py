@@ -143,6 +143,7 @@ FROZEN_COST_ONLY = frozenset({
     "reduction_core_banks",  # [U-L2]
     "multiplexed_layers",  # position multiplexing's per-layer mask (deploy-opt)
     "layer_replication", "wavefront_group_cores",  # [thru:k] the layer copies of pipelined multiplexing
+    "layer_copies",  # [resident] the layer copies' allocation and allotment
     "batch_pipeline_slots",  # [thru:w2] the batch pipeline of pipelined multiplexing
     "tile_grid_cols", "tile_grid_rows",
     "write_overlap", "write_overlap.mode", "write_overlap.shadow_capacity_fraction", "write_ports",
@@ -213,8 +214,9 @@ class TestPlanClasses:
         # pricing fields (lanes) + E-6's compute_physics + U-S's event_census_samples (the event census) + U-F4's
         # pipelined_multiplexing + U-C4's two weight-cell fields (cells_per_weight, weight_cell_rows) + U-L2's
         # reduction_core_banks + position multiplexing's per-layer mask (multiplexed_layers) + the throughput branch's
-        # two layer-copy keys (thru:k) + its batch pipeline's slots (thru:w2)
-        assert len(FROZEN_COST_ONLY) == 42
+        # two layer-copy keys (thru:k) + its batch pipeline's slots (thru:w2) + the layer copies' allocation
+        # (resident)
+        assert len(FROZEN_COST_ONLY) == 43
         assert cost_only == FROZEN_COST_ONLY, (
             sorted(cost_only - FROZEN_COST_ONLY), sorted(FROZEN_COST_ONLY - cost_only))
 

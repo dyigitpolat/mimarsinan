@@ -13,7 +13,7 @@ law's floor) and its sync cost priced where schedules are priced.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import Collection, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Collection, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from mimarsinan.mapping.packing.canonical import OPERAND_ROLE
 from mimarsinan.mapping.platform.mapping_structure import (
@@ -25,6 +25,7 @@ from mimarsinan.mapping.layout.layout_types import (
 from mimarsinan.mapping.support.pipelined_multiplexing import (
     WavefrontPlan, pipelined_segment_passes, refuse_layer_copies, segment_producers, slot_turns)
 from mimarsinan.mapping.support.position_multiplexing import layer_shares, multiplexed_segment_passes, shares_a_bank
+from mimarsinan.mapping.support.resident_copies import resolve_layer_copies
 from mimarsinan.mapping.support.schedule.bank_clustered_law import (
     BankInstance,
     compose_bank_clustered_passes,
@@ -146,6 +147,7 @@ def plan_segment_passes(
     wavefront_group_cores: Optional[int] = None,
     batch_pipeline_slots: Optional[int] = None,
     carry_input_slots: Optional[int] = None,
+    layer_copies: Optional[Mapping[int, int]] = None,
 ) -> SegmentPassPlan:
     """One segment's passes: the residency composition whenever the law
     composes one and every chunk packs, else the validated capacity split.
@@ -157,6 +159,8 @@ def plan_segment_passes(
     [thru:w2] With ``batch_pipeline_slots`` B a run serves B inputs: they share each wavefront group's passes, and
     [thru:w5] every pass outside the wavefront serves them in turn under one load (``_slot_turns``), the pass budget
     counted per run; a B the chip cannot serve (``carry_input_slots``) refuses by name (``refuse_batch_slots``).
+    [resident] ``layer_copies``: the resolved allotment of the layer copies (per perceptron index, the copies of each
+    of its banks; ``resident_copies.resolve_layer_copies``), which replaces the fill rule in every wavefront group.
 
     A composition that cannot pack is not the program deployment runs;
     it is declined rather than reported as an infeasible layout.
@@ -165,7 +169,7 @@ def plan_segment_passes(
     specs' own groups (``coalescing_group_id``), so both planes keep them alike. A segment holding a dynamic
     operand bank's instances takes the capacity split (N2) and refuses a declared ``position_multiplexing``.
     """
-    refuse_layer_copies(layer_replication, wavefront_group_cores, pipelined_multiplexing)
+    refuse_layer_copies(layer_replication, wavefront_group_cores, pipelined_multiplexing, layer_copies)
     refuse_batch_slots(batch_pipeline_slots, carry_input_slots, pipelined_multiplexing)
     if coalescing_group_ids is None and any(getattr(s, "coalescing_group_id", None) is not None for s in softcores):
         coalescing_group_ids = [getattr(s, "coalescing_group_id", None) for s in softcores]
@@ -184,7 +188,7 @@ def plan_segment_passes(
             allow_splitting=allow_splitting, max_schedule_passes=max_schedule_passes, shares=shares,
             coalescing_group_ids=coalescing_group_ids, layer_replication=layer_replication,
             wavefront_group_cores=wavefront_group_cores, batch_pipeline_slots=batch_pipeline_slots,
-            carry_input_slots=carry_input_slots)
+            carry_input_slots=carry_input_slots, layer_copies=layer_copies)
         return SegmentPassPlan(wave.pass_lists, wave.feasible, False, run_heads=wave.run_heads, wavefront=wave,
                                slots=wave.slots, input_slots=wave.entry_slots)
     once = (lambda plan: _slot_turns(plan, batch_pipeline_slots, max_schedule_passes))
@@ -243,6 +247,9 @@ class ProgramPassPlan:
     segments: Tuple[Tuple[int, SegmentPassPlan], ...]
     budget: int
     residency: Optional[ResidencyComposition] = None  # [E85] set under a declared residency_plan
+    #: [resident] The allotment of the layer copies the program was planned with (per perceptron index, the copies of
+    #: each of its banks), under a declared ``layer_copies``; None undeclared.
+    copies: Optional[Dict[int, int]] = None
 
     @property
     def feasible(self) -> bool:
@@ -295,6 +302,7 @@ def plan_program_passes(
     wavefront_group_cores: Optional[int] = None,
     batch_pipeline_slots: Optional[int] = None,
     carry_input_slots: Optional[int] = None,
+    layer_copies: Optional[Mapping[str, Any]] = None,
 ) -> ProgramPassPlan:
     """Group by the specs' own ``segment_id`` and plan each segment. [U1 W9] ``runs`` (aligned with *softcores*: the
     walk's IR-run segment of each spec, ``residency_rules.spec_runs``) groups them by the builder's segments
@@ -303,8 +311,11 @@ def plan_program_passes(
     [U-F4] ``producers``: per spec, the program indices of the specs it reads (each segment reads its own).
     ``multiplexed_layers``: under position multiplexing only the banks of these perceptrons share one copy. [thru:k]
     The layer copies' keys reach every segment's plan (``plan_segment_passes``), [thru:w2] as do the batch
-    pipeline's. [merge] ``multiplexed_layers`` beside either is refused by name (``refuse_layers_with_copies``)."""
-    refuse_layer_copies(layer_replication, wavefront_group_cores, pipelined_multiplexing)
+    pipeline's. [merge] ``multiplexed_layers`` beside either is refused by name (``refuse_layers_with_copies``).
+    [resident] ``layer_copies`` (declared ``{allocation, copies}``) is resolved once over every segment's plan
+    (``resolve_layer_copies``: the declared allotment, or under ``resident`` the default that keeps every group's
+    layout loaded together) and every segment is planned with it."""
+    refuse_layer_copies(layer_replication, wavefront_group_cores, pipelined_multiplexing, layer_copies)
     refuse_batch_slots(batch_pipeline_slots, carry_input_slots, pipelined_multiplexing)
     refuse_layers_with_copies(multiplexed_layers, layer_replication, batch_pipeline_slots)
     if residency is not None:  # [E85] one residency composition over the whole program, the builder's refusal rules
@@ -325,24 +336,28 @@ def plan_program_passes(
         seg_softcores.setdefault(sid, []).append(sc)
         seg_members.setdefault(sid, []).append(index)
 
-    return ProgramPassPlan(
-        segments=tuple(
-            (
-                sid,
-                plan_segment_passes(
-                    seg_softcores[sid], budget,
-                    core_types=core_types,
-                    allow_coalescing=allow_coalescing,
-                    allow_splitting=allow_splitting,
-                    max_schedule_passes=max_schedule_passes,
-                    position_multiplexing=position_multiplexing, pipelined_multiplexing=pipelined_multiplexing,
-                    producers=segment_producers(producers, seg_members[sid]),
-                    shares=layer_shares(seg_softcores[sid], multiplexed_layers),
-                    layer_replication=layer_replication, wavefront_group_cores=wavefront_group_cores,
-                    batch_pipeline_slots=batch_pipeline_slots, carry_input_slots=carry_input_slots,
-                ),
+    def plan_all(copies: Optional[Mapping[int, int]]) -> List[SegmentPassPlan]:
+        return [
+            plan_segment_passes(
+                seg_softcores[sid], budget,
+                core_types=core_types,
+                allow_coalescing=allow_coalescing,
+                allow_splitting=allow_splitting,
+                max_schedule_passes=max_schedule_passes,
+                position_multiplexing=position_multiplexing, pipelined_multiplexing=pipelined_multiplexing,
+                producers=segment_producers(producers, seg_members[sid]),
+                shares=layer_shares(seg_softcores[sid], multiplexed_layers),
+                layer_replication=layer_replication, wavefront_group_cores=wavefront_group_cores,
+                batch_pipeline_slots=batch_pipeline_slots, carry_input_slots=carry_input_slots,
+                layer_copies=copies,
             )
             for sid in sorted(seg_softcores.keys())
-        ),
+        ]
+
+    copies = resolve_layer_copies(layer_copies, plan_all, core_types, allow_coalescing=allow_coalescing,
+                                  allow_splitting=allow_splitting)
+    return ProgramPassPlan(
+        segments=tuple(zip(sorted(seg_softcores.keys()), plan_all(copies))),
         budget=budget,
+        copies=copies,
     )
