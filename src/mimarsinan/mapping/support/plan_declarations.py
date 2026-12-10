@@ -1,5 +1,5 @@
-"""The declaration rules of the pass plan's keys (``residency_plan``, ``multiplexed_layers``) and the refusals of the
-plans they declare: read where a key enters (``ChipCapabilities``) and where a plan is selected; re-exported by
+"""The declaration rules of the pass plan's keys (``residency_plan``, ``multiplexed_layers``, [thru:w2] the batch
+pipeline's) and the refusals of the plans they declare: read where a key enters (``ChipCapabilities``) and where a plan is selected; re-exported by
 ``mapping.platform.mapping_structure``."""
 
 from __future__ import annotations
@@ -21,6 +21,55 @@ class PoolAdmissionError(ResidencyPlanError):
 
 class PositionMultiplexingError(ToolchainRefusal, ValueError):
     """A declared ``position_multiplexing`` the toolchain cannot plan or execute exactly; the message names why."""
+
+
+class BatchPipelineError(PositionMultiplexingError):
+    """[thru:w2] A declared ``batch_pipeline_slots`` the chip or the toolchain cannot serve; the message names why."""
+
+
+def _whole(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def refuse_batch_slots(batch_pipeline_slots: Any, carry_input_slots: Any, pipelined_multiplexing: Any) -> None:
+    """[thru:w2] The one rule of the batch pipeline's keys, read by the capability and by the one pass planner: B
+    inputs share the passes of pipelined multiplexing's wavefront groups, so B needs ``pipelined_multiplexing``, and
+    the chip states how many inputs' carried values it holds at once (``carry_input_slots``): a chip that states none
+    refuses B by name, and a B above it is refused by name. The chip's statement alone changes nothing."""
+    if carry_input_slots is not None and not (_whole(carry_input_slots) and carry_input_slots >= 1):
+        raise BatchPipelineError(f"carry_input_slots must be an integer >= 1, got {carry_input_slots!r}")
+    if batch_pipeline_slots is None:
+        return
+    if not (_whole(batch_pipeline_slots) and batch_pipeline_slots >= 2):
+        raise BatchPipelineError(f"batch_pipeline_slots must be an integer >= 2, got {batch_pipeline_slots!r}")
+    if not pipelined_multiplexing:
+        raise BatchPipelineError("batch_pipeline_slots streams B inputs through the wavefront groups of "
+                                 "pipelined_multiplexing: it needs pipelined_multiplexing")
+    if carry_input_slots is None:
+        raise BatchPipelineError(f"batch_pipeline_slots {batch_pipeline_slots}: the chip states no carry_input_slots "
+                                 "(how many inputs' carried values it holds at once), so the batch pipeline is refused")
+    if batch_pipeline_slots > carry_input_slots:
+        raise BatchPipelineError(f"batch_pipeline_slots {batch_pipeline_slots} is above the chip's carry_input_slots "
+                                 f"{carry_input_slots} (the inputs whose carried values it holds at once): refused")
+
+
+def refuse_layers_with_copies(multiplexed_layers: Any, layer_replication: Any, batch_pipeline_slots: Any = None
+                              ) -> None:
+    """[merge] The per-layer mask ``multiplexed_layers`` (deploy-opt) and the throughput branch's layer copies
+    (``layer_replication``) and batch pipeline (``batch_pipeline_slots``) were each planned, built and certified
+    without the other. Their joint program (a wavefront group's copies beside levels of one copy per position, a slot
+    turn of an unshared level) has no exactness test on either branch, so a declaration of both is refused by name
+    until one is written; either alone plans as on its own branch."""
+    if multiplexed_layers is None:
+        return
+    if layer_replication:
+        raise PositionMultiplexingError("multiplexed_layers and layer_replication are declared together: their joint "
+                                        "program is not tested on this tree, so the combination is refused; declare "
+                                        "one of them")
+    if batch_pipeline_slots is not None:
+        raise BatchPipelineError("multiplexed_layers and batch_pipeline_slots are declared together: their joint "
+                                 "program is not tested on this tree, so the combination is refused; declare one "
+                                 "of them")
 
 
 def residency_declaration(value: Any) -> Tuple[str, Optional[int]]:

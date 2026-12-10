@@ -62,7 +62,17 @@ TABLE = ROOT / "tests" / "fixtures" / "theorem_box" / "hypothesis_table.json"
 #: Re-pin (deploy-opt): ``multiplexed_layers`` (position multiplexing's per-layer mask) joins the cost-only list in
 #: sorted position (X3a ``DEFERRED``), its ``cost_only_hypotheses`` row position_multiplexing's after
 #: reduction_core_banks', nothing else changed, 39 cost-only rows.
-TABLE_SHA256 = "421bc8f207b732916dd0433844887c86c2c25faea1e304519d17b7f0e63b3e72"
+#: [thru:k] re-pin on the throughput branch: ``layer_replication`` and ``wavefront_group_cores`` (the layer copies of
+#: pipelined multiplexing, PL/thru/design.md (b)) join the cost-only list in sorted position (X3a ``DEFERRED``), each
+#: with the ``cost_only_hypotheses`` row of pipelined_multiplexing after reduction_core_banks's, nothing else changed,
+#: 40 rows. The paper version's RA/10_wave1/thm/ is not regenerated from the branch.
+#: [thru:w2] re-pin on the throughput branch: ``batch_pipeline_slots`` (the batch pipeline of pipelined multiplexing,
+#: PL/thru/design.md (b)) joins the cost-only list in sorted position (X3a ``DEFERRED``), with the
+#: ``cost_only_hypotheses`` row of pipelined_multiplexing after wavefront_group_cores's, nothing else changed, 41 rows.
+#: [merge] Re-pin (strengthen-thru-merge): the union of both re-pins, the four keys in sorted position in the cost-only
+#: list and their four rows after reduction_core_banks' (multiplexed_layers, then the throughput branch's three),
+#: nothing else changed (a key-by-key JSON diff against the base: only these four rows and the list), 42 rows.
+TABLE_SHA256 = "692bd4e19540eded798d10be8317feb63c8c72a6d1ab9583ed5998c65c784078"
 #: The twelve arms of D17 (RA/04_experiment_portfolio.md:580, :1304).
 D17 = ("H1-theta", "H1-latency", "H2", "H3", "H4", "H5-collapse", "H5-skew", "H6", "H7", "H8", "H9", "H10")
 
@@ -78,7 +88,7 @@ def test_the_fixture_is_the_pinned_one():
 
 def test_the_class_list_is_the_registry_cost_only_set(table):
     assert set(table["cost_only"]) == cost_only_set()
-    assert len(table["cost_only"]) == len(set(table["cost_only"])) == 39  # multiplexed_layers
+    assert len(table["cost_only"]) == len(set(table["cost_only"])) == 42  # [merge] both branches' keys
 
 
 #: The proof check's split (PC1): conditions on the two deployments, and conditions on every run (the
