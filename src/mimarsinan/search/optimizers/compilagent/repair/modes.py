@@ -9,7 +9,9 @@ the source-rewrite backend and the equality gates; the deployability mode adds t
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, Mapping, Optional, Tuple
+from typing import Any, Dict, Mapping, Optional, Tuple, TypeVar
+
+from mimarsinan.certification.repair.chip_gate import require_chip_gate
 
 #: compilagent's archetype harnesses validated by its ICCD record (the plain ``pydantic_ai`` loop is not one).
 VALIDATED_ARCHETYPES: Tuple[str, ...] = ("archetype_sr", "archetype_bon", "archetype_evo", "archetype_band",
@@ -101,10 +103,17 @@ register_mode(RepairMode(
 ))
 
 
-def chip_for(mode: RepairMode, chip: Optional[Mapping[str, Any]]) -> Optional[Mapping[str, Any]]:
+ChipT = TypeVar("ChipT")
+
+
+def chip_for(mode: RepairMode, chip: Optional[ChipT]) -> Optional[ChipT]:
+    """The chip a mode checks against (``None`` for a mode without the chip gate); the chip gate is not implemented,
+    so a mode that needs one is refused by name before any model call."""
     if mode.needs_chip and chip is None:
         raise ValueError(f"repair mode {mode.name!r} needs a chip description")
-    return chip if mode.needs_chip else None
+    if mode.needs_chip:
+        require_chip_gate()
+    return None
 
 
 __all__ = ["DEFAULT_MODEL", "EQUALITY_GATES", "HarnessConfig", "RepairMode", "VALIDATED_ARCHETYPES", "chip_for",

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import OrderedDict
 
+import pytest
 import torch
 import torch.nn as nn
 
@@ -91,3 +92,19 @@ def test_library_fingerprint_sees_a_patch():
     finally:
         torch.nn.functional.relu = original
     assert not worker_reference.changed_callables(before, worker_reference.library_fingerprint())
+
+
+def test_the_chip_gate_is_not_implemented_and_refuses_before_any_candidate_runs(monkeypatch):
+    from types import SimpleNamespace
+
+    from mimarsinan.certification.repair import chip_gate
+
+    with pytest.raises(chip_gate.ChipGateNotImplementedError, match="not implemented"):
+        chip_gate.chip_verdict(Net(), SimpleNamespace(input_shape=(4,)), {"cores": []})
+
+    def no_reference(*_args, **_kwargs):
+        raise AssertionError("the reference is built only after the chip gate is admitted")
+
+    monkeypatch.setattr(worker, "trusted_reference", no_reference)
+    with pytest.raises(chip_gate.ChipGateNotImplementedError, match="not implemented"):
+        worker.run_gates(SimpleNamespace(id="t", input_shape=(4,)), None, host_share_cap=0.55, chip={"cores": []})

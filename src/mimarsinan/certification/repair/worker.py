@@ -30,7 +30,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 import torch
 import torch.nn as nn
 
-from mimarsinan.certification.repair.chip_gate import chip_verdict
+from mimarsinan.certification.repair.chip_gate import chip_verdict, require_chip_gate
 from mimarsinan.certification.repair.lint import lint_candidate
 from mimarsinan.certification.repair.sites import node_owners, refused_node_sites
 from mimarsinan.certification.repair.reference import (
@@ -192,6 +192,8 @@ def conversion_gate(verdict: Verdict, rewritten: nn.Module, target: RepairTarget
 def run_gates(target: RepairTarget, candidate: Optional[Path], *, host_share_cap: float,
               chip: Optional[Dict[str, Any]] = None, ref: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Every gate on one candidate; ``ref``: a trusted reference built before (one per target for many candidates)."""
+    if chip is not None:
+        require_chip_gate()
     verdict = Verdict()
     shape = tuple(target.input_shape)
     ref = trusted_reference(target) if ref is None else ref

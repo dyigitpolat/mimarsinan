@@ -45,7 +45,7 @@ from mimarsinan.search.optimizers.compilagent.repair.backend import EpisodeTarge
 from mimarsinan.search.optimizers.compilagent.repair.codec import BACKEND_ID, VERIFICATION
 from mimarsinan.search.optimizers.compilagent.repair.context import instance_attributes, module_tree, source_excerpts, stop_summary
 from mimarsinan.search.optimizers.compilagent.repair.llm import Ledger, OpenRouterChat
-from mimarsinan.search.optimizers.compilagent.repair.modes import HarnessConfig, RepairMode
+from mimarsinan.search.optimizers.compilagent.repair.modes import HarnessConfig, RepairMode, chip_for
 from mimarsinan.search.optimizers.compilagent.repair.sandbox import SandboxLimits
 from mimarsinan.certification.repair.targets import RepairTarget, build_model
 
@@ -94,6 +94,7 @@ def run_episode(
     chip_words: Optional[str] = None,
     limits: SandboxLimits = SandboxLimits(),
 ) -> Dict[str, Any]:
+    chip_json = chip_for(mode, chip_json)
     workdir = Path(workdir)
     workdir.mkdir(parents=True, exist_ok=True)
     started = time.time()

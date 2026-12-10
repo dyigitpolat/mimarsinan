@@ -1,19 +1,25 @@
-"""The chip's mapping verdict for the deployability mode: the toolchain's estimate path on a declared chip.
-
-Filled in for the deployability mode (Mode A); until then a chip description is refused by name.
-"""
+"""The chip's mapping verdict for the deployability mode: not implemented, so a named chip is refused by name."""
 
 from __future__ import annotations
 
-from typing import Any, Dict, Tuple
+from typing import Any, Dict, NoReturn, Tuple
 
 import torch.nn as nn
 
-from mimarsinan.certification.repair.targets import RepairTarget
+NOT_IMPLEMENTED = ("the deployability mode's chip gate is not implemented: no candidate can be checked against a "
+                   "chip description yet, so a run that names a chip is refused (the conversion_reach mode needs none)")
 
 
-def chip_verdict(model: nn.Module, target: RepairTarget, chip: Dict[str, Any]) -> Tuple[bool, str, Dict[str, Any]]:
-    raise NotImplementedError("the chip gate is not wired yet")
+class ChipGateNotImplementedError(NotImplementedError):
+    """The chip gate has no verdict to give: every caller that names a chip stops here, never with a pass."""
 
 
-__all__ = ["chip_verdict"]
+def require_chip_gate() -> NoReturn:
+    raise ChipGateNotImplementedError(NOT_IMPLEMENTED)
+
+
+def chip_verdict(model: nn.Module, target: Any, chip: Dict[str, Any]) -> Tuple[bool, str, Dict[str, Any]]:
+    require_chip_gate()
+
+
+__all__ = ["ChipGateNotImplementedError", "NOT_IMPLEMENTED", "chip_verdict", "require_chip_gate"]

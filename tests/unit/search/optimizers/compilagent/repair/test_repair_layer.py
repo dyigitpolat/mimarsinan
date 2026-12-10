@@ -189,3 +189,38 @@ def test_example_configuration_parses():
     example = Path(__file__).resolve().parents[6] / "examples" / "repair_conversion_reach_compilagent.json"
     config = json.loads(example.read_text())
     assert HarnessConfig.from_config(config["harness"]).archetype == "cascade"
+
+
+def test_the_deployability_mode_is_refused_as_not_implemented_before_any_model_call(tmp_path, monkeypatch):
+    from mimarsinan.certification.repair.chip_gate import ChipGateNotImplementedError
+    import mimarsinan.search.optimizers.compilagent.repair.run as repair_run
+    from mimarsinan.search.optimizers.compilagent.repair.modes import chip_for
+
+    assert issubclass(ChipGateNotImplementedError, NotImplementedError)
+    with pytest.raises(ChipGateNotImplementedError, match="not implemented"):
+        chip_for(get_mode("deployability"), {"cores": []})
+    with pytest.raises(ValueError, match="needs a chip"):
+        chip_for(get_mode("deployability"), None)
+    assert chip_for(get_mode("conversion_reach"), {"cores": []}) is None
+
+    def no_key(*_args, **_kwargs):
+        raise AssertionError("the model key is read only after the mode is admitted")
+
+    monkeypatch.setattr(repair_run, "read_key", no_key)
+    with pytest.raises(ChipGateNotImplementedError, match="not implemented"):
+        repair_run.run_config({"mode": "deployability", "harness": {"archetype": "cascade"}, "chip": "chip.json",
+                               "targets": []}, tmp_path)
+
+
+def test_an_episode_with_a_chip_is_refused_before_the_model_is_built(tmp_path, monkeypatch):
+    from mimarsinan.certification.repair.chip_gate import ChipGateNotImplementedError
+    import mimarsinan.search.optimizers.compilagent.repair.episode as episode
+
+    def no_build(*_args, **_kwargs):
+        raise AssertionError("the model is built only after the mode is admitted")
+
+    monkeypatch.setattr(episode, "build_model", no_build)
+    with pytest.raises(ChipGateNotImplementedError, match="not implemented"):
+        episode.run_episode(target=None, target_json=tmp_path / "target.json", baseline={},
+                            mode=get_mode("deployability"), harness=HarnessConfig(archetype="cascade"), seed=0,
+                            workdir=tmp_path / "episode", ledger=None, key="", chip_json=tmp_path / "chip.json")

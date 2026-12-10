@@ -29,7 +29,7 @@ from typing import Any, Dict, List, Mapping, Optional
 from mimarsinan.certification.repair.targets import RepairTarget
 from mimarsinan.search.optimizers.compilagent.repair.episode import run_episode
 from mimarsinan.search.optimizers.compilagent.repair.llm import Ledger, read_key
-from mimarsinan.search.optimizers.compilagent.repair.modes import HarnessConfig, get_mode
+from mimarsinan.search.optimizers.compilagent.repair.modes import HarnessConfig, chip_for, get_mode
 
 KNOWN = {"mode", "harness", "seed", "targets", "chip", "chip_words", "ledger", "limit_usd", "outdir", "key_file"}
 
@@ -40,9 +40,7 @@ def run_config(config: Mapping[str, Any], base: Path) -> List[Dict[str, Any]]:
         raise ValueError(f"unknown keys in the repair configuration: {unknown}")
     mode = get_mode(str(config.get("mode", "conversion_reach")))
     harness = HarnessConfig.from_config(config["harness"])
-    chip: Optional[Path] = (base / config["chip"]) if config.get("chip") else None
-    if mode.needs_chip and chip is None:
-        raise ValueError(f"repair mode {mode.name!r} needs a chip description")
+    chip: Optional[Path] = chip_for(mode, (base / config["chip"]) if config.get("chip") else None)
     ledger = Ledger(base / config.get("ledger", "ledger.jsonl"), limit_usd=float(config.get("limit_usd", 10.0)),
                     context={"run": "repair", "mode": mode.name, "archetype": harness.archetype})
     key = read_key(Path(config["key_file"]) if config.get("key_file") else None)
