@@ -1,7 +1,8 @@
 """[W15] The executor conditions a built program fixes statically: semantics fidelity (H0, with the level-unit rules
-of R5 and the level flag the executors read), the discipline-matched carry per wire (H5-collapse), per-event order
-(H7), the accumulation and upload bounds (H8), dependency order (H9) and dependency-ordered walks (R6). Each reads the
-program as every executor's stage loop reads it; the code clauses these rest on are ``report.ASSUMED``."""
+of R5 and the level flag the executors read), the discipline-matched carry per wire (H5-collapse), the accumulation
+and upload bounds (H8), dependency order (H9) and dependency-ordered walks (R6); per-event order (H7) is
+``unit_forms.per_event``. Each reads the program as every executor's stage loop reads it; the code clauses these rest
+on are ``report.ASSUMED``."""
 
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ from typing import Any, Dict, List, Set
 import numpy as np
 
 from mimarsinan.certification.program_check.declaration import (
-    EXACT_INTEGER_REACH, PER_EVENT, REQUIRED_TRANSFER, SYNCHRONIZED_TTFS, VALUE_INTEGER, WINDOWED_LIF,
+    EXACT_INTEGER_REACH, REQUIRED_TRANSFER, SYNCHRONIZED_TTFS, VALUE_INTEGER, WINDOWED_LIF,
     CheckDeclaration,
 )
 from mimarsinan.certification.program_check.report import ConditionResult, Violation
@@ -186,24 +187,6 @@ def check_transfer(program: Any, delta: ProgramView, facts: SweepFacts, deliveri
                 h5c.add(Violation("H5-collapse", "wire_delivery", f"{where} slice {d.index}", f"carried node "
                                   f"{d.node} is delivered as {d.kind}; {decl.semantics} owes "
                                   f"{'its raster' if want == VERBATIM else 'a count re-encode'}"))
-
-
-def check_per_event(delta: ProgramView, decl: CheckDeclaration, h7: ConditionResult) -> None:
-    """H7 on a declared per-event core: no co-residency, no split neuron, no fused fan-in, no level unit."""
-    if decl.firing_granularity != PER_EVENT:
-        return
-    for unit in delta.units:
-        if unit.level:
-            h7.add(Violation("H7", "level_unit", f"unit {unit.index}", "a level unit re-encodes per-event counts"))
-        for h, cv in enumerate(unit.cores):
-            h7.checked += 1
-            where = f"unit {unit.index} ({unit.stage.name}) core {h}"
-            if len(cv.placements) > 1:
-                h7.add(Violation("H7", "co_residency", where, f"{len(cv.placements)} soft cores share a per-event core"))
-            if any(p.record.get("split_group_id") is not None for p in cv.placements):
-                h7.add(Violation("H7", "split_neuron", where, "a split fragment re-thresholds a partial sum"))
-            if getattr(cv.core, "fused_component_axons", None) is not None:
-                h7.add(Violation("H7", "fused_fan_in", where, "a per-event neuron's fan-in is fused across cores"))
 
 
 def check_accumulation(delta: ProgramView, facts: SweepFacts, decl: CheckDeclaration, h8: ConditionResult,

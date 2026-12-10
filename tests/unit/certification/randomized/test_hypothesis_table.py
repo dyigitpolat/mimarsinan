@@ -62,7 +62,10 @@ TABLE = ROOT / "tests" / "fixtures" / "theorem_box" / "hypothesis_table.json"
 #: Re-pin (deploy-opt): ``multiplexed_layers`` (position multiplexing's per-layer mask) joins the cost-only list in
 #: sorted position (X3a ``DEFERRED``), its ``cost_only_hypotheses`` row position_multiplexing's after
 #: reduction_core_banks', nothing else changed, 39 cost-only rows.
-TABLE_SHA256 = "421bc8f207b732916dd0433844887c86c2c25faea1e304519d17b7f0e63b3e72"
+#: Re-pin (strengthen-split-check): H7's statement and its FPGA guard site name the narrowed refusal (co-residency and
+#: fan-in fragments; a neuron split's output tiles pass, 127338fd and the static check's per_event rule), nothing else
+#: changed, 39 cost-only rows; RA/10_wave1/thm/ is regenerated from the fixture at integration.
+TABLE_SHA256 = "2063163ba6969f201da7442ef2a83c0e40f7ebd395978ae4bca55e993a479853"
 #: The twelve arms of D17 (RA/04_experiment_portfolio.md:580, :1304).
 D17 = ("H1-theta", "H1-latency", "H2", "H3", "H4", "H5-collapse", "H5-skew", "H6", "H7", "H8", "H9", "H10")
 
