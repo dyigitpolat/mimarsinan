@@ -273,7 +273,7 @@ the call sums over, its operand shapes read through the adapter's own argument t
 
 `ir/`: `IRSource` is a slotted dataclass (W9, 48 B per object instead of 152 B); a legacy instance-dict pickle still
 loads (`__setstate__`). A materialised view's sources share one int object per index value
-(`layout/layout_source_view.shared_indices`), and a gather plan (`gather_plan.py`) holds int64 index columns built in
+(`layout/layout_source_view.shared_indices`). A deferred `LayoutSourceView` runs its one program of structural operations in either of two encodings (`CellEncoding`): `IRSource` objects, or int64 cell codes (`ir/source.cell_codes`, `node_id * 2**32 + index`) that the view keeps once made, so the wire census (`noc/wire_census.source_cells`) reads a view's cells without objects and pays for each producer's outputs once, however many of its slices the walk reads. A gather plan (`gather_plan.py`) holds int64 index columns built in
 one vectorized pass. `packing/`: the identity build (`build_identity_hybrid_mapping`, `_flush_neural_segment(identity=
 True)`) builds every soft core's axon sources and the segment's output sources columnar
 (`neural_segment_to_soft_core_mapping(columnar=True)`, `neural_core_to_soft_core(columnar=True)`); compaction

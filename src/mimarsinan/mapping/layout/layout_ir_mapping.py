@@ -37,9 +37,9 @@ class LayoutIRMapping(_LayoutIRMappingFinalize, _LayoutIRMappingFC, _LayoutIRMap
     allow_coalescing: bool = False
     hardware_bias: bool = False
     onchip_residual_merge: bool = False
-    # Wire-census collection MATERIALISES every deferred input view (the very
-    # cost LayoutSourceView defers), so it is opt-in: only a walk whose caller
-    # needs NoC traffic pays it.
+    # Wire-census collection reads every deferred input view's cells (as cell
+    # codes, kept per view: ``LayoutSourceView.cell_codes``), so it is opt-in:
+    # only a walk whose caller needs NoC traffic pays it.
     collect_wire_census: bool = False
     # Rows per logical input (2 under per-axon sign): the tiler's plan, and the rows of a walk that reads no weights.
     rows_per_input: int = 1

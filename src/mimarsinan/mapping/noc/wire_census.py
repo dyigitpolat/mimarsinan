@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import Dict, Mapping, Optional, Tuple
+from functools import lru_cache
+from typing import Dict, Iterable, Mapping, Optional, Tuple
 
 import numpy as np
 
 from mimarsinan.mapping.ir import IRSource
+from mimarsinan.mapping.ir.source import cell_code_indices, cell_code_nodes
+from mimarsinan.mapping.layout.layout_source_view import LayoutSourceView
 from mimarsinan.mapping.layout.layout_source_view_ops import total_size
 from mimarsinan.mapping.support.residency_rules import spec_runs
 
@@ -46,25 +49,55 @@ def source_cell_census(input_sources) -> NodeCellCensus:
     """
     if input_sources is None:
         return {}, 0, 0
-    arr = np.asarray(input_sources, dtype=object).ravel()
+    return census_of_cells(source_cells(input_sources))
+
+
+def source_cells(input_sources) -> Iterable[Tuple[int, int]]:
+    """A consumer's cells as ``(node, index)`` pairs, in flat order: a deferred
+    view's decoded from its cell codes (made by the view's own program, never
+    as ``IRSource`` objects, so a read pays for the cells it reads and not for
+    its producers' whole outputs); any other array's ``IRSource`` entries (an
+    entry of another type is no cell)."""
+    if isinstance(input_sources, LayoutSourceView):
+        codes = input_sources.cell_codes().ravel()
+        return zip(cell_code_nodes(codes).tolist(), cell_code_indices(codes).tolist())
+    return ((src.node_id, src.index) for src in np.asarray(input_sources, dtype=object).ravel()
+            if isinstance(src, IRSource))
+
+
+def census_of_cells(cells: Iterable[Tuple[int, int]]) -> NodeCellCensus:
+    """The census of ``(node, index)`` cells: per real producer (node >= 0)
+    its distinct cells, keyed in the order of its first cell; the distinct
+    network-input cells; the distinct always-on cells (``IRSource``'s own
+    tests name the sentinels). A cell of any other node counts nowhere."""
     seen: set = set()
     pairs: Dict[int, int] = {}
     input_cells = 0
     on_cells = 0
-    for src in arr:
-        if not isinstance(src, IRSource):
-            continue
-        key = (src.node_id, src.index)
+    for key in cells:
         if key in seen:
             continue
         seen.add(key)
-        if src.node_id >= 0:
-            pairs[src.node_id] = pairs.get(src.node_id, 0) + 1
-        elif src.is_input():
+        node = key[0]
+        if node >= 0:
+            pairs[node] = pairs.get(node, 0) + 1
+            continue
+        kind = _sentinel_kind(node)
+        if kind == "input":
             input_cells += 1
-        elif src.is_always_on():
+        elif kind == "always-on":
             on_cells += 1
     return pairs, input_cells, on_cells
+
+
+@lru_cache(maxsize=None)
+def _sentinel_kind(node: int) -> Optional[str]:
+    sentinel = IRSource(node, 0)
+    if sentinel.is_input():
+        return "input"
+    if sentinel.is_always_on():
+        return "always-on"
+    return None
 
 
 def census_of_walk(mapping) -> "LayoutWireCensus":

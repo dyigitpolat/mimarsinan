@@ -5,7 +5,7 @@ from typing import Sequence
 import numpy as np
 
 from mimarsinan.mapping.ir import IRSource
-from mimarsinan.mapping.layout.layout_source_view import LayoutSourceView
+from mimarsinan.mapping.layout.layout_source_view import CellEncoding, LayoutSourceView
 
 def node_ids_of(input_sources) -> set[int]:
     """Set of real producer node ids feeding ``input_sources``; skips
@@ -55,10 +55,10 @@ def stack_source_views(
     for v in inputs:
         new_node_ids.update(v._node_ids)
 
-    materialisers = [v._materialiser for v in inputs]
+    views = list(inputs)
 
-    def _materialise() -> np.ndarray:
-        return np.stack([m() for m in materialisers], axis=axis)
+    def _materialise(cells: CellEncoding) -> np.ndarray:
+        return np.stack([cells.of(v) for v in views], axis=axis)
 
     return LayoutSourceView(new_shape_t, new_node_ids, _materialise)
 
@@ -97,9 +97,9 @@ def concat_source_views(
     for v in inputs:
         new_node_ids.update(v._node_ids)
 
-    materialisers = [v._materialiser for v in inputs]
+    views = list(inputs)
 
-    def _materialise() -> np.ndarray:
-        return np.concatenate([m() for m in materialisers], axis=axis)
+    def _materialise(cells: CellEncoding) -> np.ndarray:
+        return np.concatenate([cells.of(v) for v in views], axis=axis)
 
     return LayoutSourceView(new_shape_t, new_node_ids, _materialise)
