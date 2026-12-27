@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Iterable, List, Tuple
+from typing import Any, Callable, Iterable, List, Tuple
 
 import numpy as np
 import torch
@@ -199,3 +199,72 @@ def law_magnitude_bound(acc_bound, m0, bias, adc_shift) -> int:
         (abs(int(m)) * (int(a) + (1 << int(t))) + abs(int(b)) for a, m, b, t in columns),
         default=0,
     )
+
+
+#: ``(codes, weight) -> accumulator``, on the device that holds its operands.
+Product = Callable[[torch.Tensor, torch.Tensor], torch.Tensor]
+
+
+def integral_accumulator(codes: torch.Tensor, weight: torch.Tensor, product: Product, *, where: str) -> torch.Tensor:
+    """``product(codes, weight)`` in fp64, every value an integer; else ``IntegerLawRangeError`` with
+    ``non_integral_report``. Integer codes times integer weights sum exactly while every partial sum stays below 2^53,
+    in any order and on any device, so a value off the integers comes from an operand that is not integral (or not
+    finite), a partial sum past 2^53, or a product that the device computed wrongly. No value is rounded and no
+    tolerance is admitted."""
+    acc = product(codes, weight)
+    if not bool(torch.equal(acc, torch.round(acc))):
+        raise IntegerLawRangeError(f"{where}: the fp64 accumulator is not integral: "
+                                   f"{non_integral_report(acc, codes, weight, product)}")
+    return acc
+
+
+def non_integral_report(acc: torch.Tensor, codes: torch.Tensor, weight: torch.Tensor, product: Product) -> str:
+    """What identifies the cause of a non-integral ``acc``: its values, where it was computed, its magnitude against
+    2^53, its operands, and the same product computed again on the same device and on the CPU."""
+    size = acc[torch.isfinite(acc)].abs()
+    largest = f"{float(size.max()):.17g}" if size.numel() else "none finite"
+    return "; ".join((
+        _integrality(acc),
+        f"computed on {_device_text(acc.device)} as {acc.dtype}, shape {tuple(acc.shape)}",
+        f"largest |accumulator| {largest}, largest sum of |products| {_reach(codes, weight, product)}, against 2^53 = "
+        f"{FP64_EXACT_BOUND}",
+        f"input codes {codes.dtype}: {_integrality(codes)}",
+        f"weights {weight.dtype}: {_integrality(weight)}",
+        f"again on the same device: {_again(acc, codes, weight, product)}",
+        f"again on the CPU: {_again(acc, codes.cpu(), weight.cpu(), product)}",
+    ))
+
+
+def _integrality(values: torch.Tensor) -> str:
+    finite = torch.isfinite(values)
+    distance = (values - torch.round(values)).abs()[finite]
+    off = int((distance != 0).sum())
+    text = "every finite value integral" if off == 0 else (
+        f"{off} of {values.numel()} values not integral, largest distance from an integer {float(distance.max()):.3e}")
+    lost = int((~finite).sum())
+    return f"{text}, {lost} of {values.numel()} not finite" if lost else text
+
+
+def _device_text(device: torch.device) -> str:
+    if device.type != "cuda":
+        return str(device)
+    card = torch.cuda.get_device_properties(device)
+    return (f"{device} ({card.name}, PCI bus {card.pci_bus_id:02x}, CUDA {torch.version.cuda}, "
+            f"{torch.cuda.device_count()} device(s) visible)")
+
+
+def _reach(codes: torch.Tensor, weight: torch.Tensor, product: Product) -> str:
+    """The largest sum of absolute products, which bounds every partial sum; computed on the CPU."""
+    try:
+        return f"{float(product(codes.cpu().abs(), weight.cpu().abs()).max()):.17g}"
+    except RuntimeError as exc:
+        return f"not computed ({str(exc)[:120]})"
+
+
+def _again(first: torch.Tensor, codes: torch.Tensor, weight: torch.Tensor, product: Product) -> str:
+    try:
+        acc = product(codes, weight)
+    except RuntimeError as exc:
+        return f"not computed ({str(exc)[:120]})"
+    differ = int((acc.cpu() != first.cpu()).sum())
+    return f"{_integrality(acc)}, {differ} of {acc.numel()} values differ from the refused ones"
