@@ -28,6 +28,7 @@ from mimarsinan.config_schema.registry.decision_classes import (
     NOT_A_DECISION,
     DecisionClassError,
     join,
+    merged,
 )
 from mimarsinan.config_schema.registry.groups import VALID_GROUP_IDS
 from mimarsinan.config_schema.registry.value_schema import nested_schemas
@@ -72,6 +73,13 @@ class TestCoverage:
 
     def test_key_table_names_only_registry_keys(self):
         assert set(KEY_CLASSES) <= set(REGISTRY)
+
+    def test_a_key_that_two_topics_classify_refuses_by_name(self):
+        rows = {"write_ports": (COST_ONLY, "write time only")}
+        assert merged([rows, {"seed": (FUNCTION_BEARING, "seeds training")}]) == {
+            **rows, "seed": (FUNCTION_BEARING, "seeds training")}
+        with pytest.raises(ValueError, match=r"two topics classify the same keys: \['write_ports'\]"):
+            merged([rows, {"write_ports": (FUNCTION_BEARING, "another class")}])
 
     def test_hardware_and_mapping_strategy_keys_are_classified_explicitly(self):
         keys = {k for k, e in REGISTRY.items() if e.group in _EXPLICIT_GROUPS}

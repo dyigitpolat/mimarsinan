@@ -57,11 +57,11 @@ from mimarsinan.config_schema.registry import (
     parse_deployment_document,
     retired_key_errors,
 )
-from mimarsinan.config_schema.registry import build as build_module
 from mimarsinan.config_schema.registry import declaration_judge, entries_platform
 from mimarsinan.config_schema.registry.consumer_reading import read_like_consumers
 from mimarsinan.config_schema.registry.declaration_judge import document_declaration_errors
 from mimarsinan.config_schema.registry.entries_write import INJECTED_DECLARATIONS
+from mimarsinan.config_schema.registry.entry_tables import ALL_ENTRIES
 from mimarsinan.config_schema.resolve import resolve_draft
 from mimarsinan.gui.wizard.emit import emit_deployment_config
 from mimarsinan.config_schema.runtime import DerivationRefusal
@@ -1134,11 +1134,7 @@ class TestNestedFieldConsumersAgree:
 
 
 def _raw_entries():
-    return {entry.flat_key: entry for entry in (
-        build_module._RUN + build_module._MODEL + build_module._SEMANTICS + build_module._CONVERSION
-        + build_module._PRUNING + build_module._TUNING + build_module._ENDPOINT + build_module._EXECUTION
-        + build_module._PLATFORM + build_module._PHYSICS + build_module._LOWERING + build_module._TARGET
-        + build_module._WRITE + build_module._READOUT + build_module._RESIDENCY)}
+    return {entry.flat_key: entry for entry in ALL_ENTRIES}
 
 
 class TestNoDeadDeclaration:

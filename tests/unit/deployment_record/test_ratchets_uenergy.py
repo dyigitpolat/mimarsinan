@@ -67,7 +67,7 @@ TIME_RULES = {
     "chip_simulation/sanafe/stats.py:max_sim_time_s": NOT_CHIP,
     "chip_simulation/sanafe/stats.py:sim_time_s": NOT_CHIP,
     "config_schema/defaults.py:allow_per_layer_s": NOT_CHIP,
-    "config_schema/registry/decision_classes.py:allow_per_layer_s": NOT_CHIP,
+    "config_schema/registry/key_classes/chip_keys.py:allow_per_layer_s": NOT_CHIP,
     DR + "cost/absolute/context.py:PricingContext.term:name [unit unit]": WRITER,
     DR + "cost/absolute/metrics.py:latency_host_s": SUMMAND,
     DR + "cost/absolute/metrics.py:price_latency:LATENCY_HEADLINE": E2E,
