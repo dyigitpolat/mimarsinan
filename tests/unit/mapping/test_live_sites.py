@@ -47,6 +47,11 @@ SITES = {
 
 #: Readers of an axon's marks or a core's weights in the schedule's closure that decide no axon's liveness, each read.
 OUTSIDE = {
+    "mimarsinan.certification.program_check.unbounded.identity_ir:_check_core":
+        "compares a core's fan-in with its IR node's, source by source and weight by weight; every axon is compared",
+    "mimarsinan.certification.program_check.unbounded.identity_ir:check_identity_ir":
+        "compares the host ops' and the program's sources with the IR's; the start steps it compares are "
+        "identity_timing's (listed)",
     "mimarsinan.chip_simulation.odin_hacc.pass_build:pass_mapping":
         "builds a pass's hard-core mapping (its sources and weights); its schedule is ChipLatency's",
     "mimarsinan.chip_simulation.odin_rtl.reference:route_of_source": "routes a source's events by its kind",
@@ -133,6 +138,9 @@ MARK_RETURNS_REVIEWED = {
     "absorb": "a lane walk's absorbed op: returns its output sources (off windows dropped), not marks",
     "block": "the program check's canonical fan-in of a node by source code (two IRs compared for the certificate); "
              "by name it would be every model's block",
+    "ir_source_codes": "the static check's source codes of IR sources, compared with the single-pass plan's; no schedule",
+    "host_reads": "the names run's expected host input: values standing for sources, compared with the executor's gather",
+    "_read_by_the_output_alone": "the names run's outputs whose node no stage and no host op reads (the membrane decode)",
     "of": "builds a source sequence's columnar form; its marks are read back through source_arrays (listed)",
 }
 

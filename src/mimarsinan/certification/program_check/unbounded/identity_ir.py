@@ -46,7 +46,7 @@ class _Reference:
             renumbered[cols] = np.arange(len(cols))
             self.columns[nid] = renumbered
 
-    def codes(self, sources: Any) -> np.ndarray:
+    def ir_source_codes(self, sources: Any) -> np.ndarray:
         """One program source code per IR source, ``OFF`` for an off axon and for a dropped column."""
         nodes, index = source_pairs(np.asarray(sources, dtype=object).flatten().tolist())
         out = np.full(len(nodes), OFF, dtype=np.int64)
@@ -70,7 +70,7 @@ def _operand_sources(law: Any, codes: np.ndarray) -> Any:
 
 def _check_core(ref: _Reference, node: NeuralCore, cv: CoreView, lo: int, hi: int, fail: Any) -> None:
     rows, cols = ref.keep[int(node.id)]
-    codes = ref.codes(node.input_sources)
+    codes = ref.ir_source_codes(node.input_sources)
     width = len(ref.columns[int(node.id)])
     bias, held = (neuron_entries(node, "hardware_bias", cols, width=width),
                   placement_value(cv.core, "hardware_bias", lo, hi))
@@ -109,7 +109,7 @@ def _check_payload(ref: _Reference, node: NeuralCore, iota: ProgramView, placed:
     if binding_of(node, ref.graph) is None:
         return
     rows, cols = ref.keep[int(node.id)]
-    codes = ref.codes(node.input_sources)
+    codes = ref.ir_source_codes(node.input_sources)
     first = int((getattr(node, "weight_row_slice", None) or (0, 0))[0])
     reads = tuple(sorted((int(codes[r]), int(r)) for r in rows.tolist() if codes[r] != OFF))
     want = {k: (int(node.weight_bank_id or 0), first + int(c), reads) for k, c in enumerate(cols.tolist())}
@@ -165,12 +165,12 @@ def check_identity_ir(ir_graph: Any, identity: Any, iota: ProgramView, ident: Id
         got = np.where(nodes == -1, OFF, np.where(nodes == -3, ON, (nodes + 16) << 32 | np.maximum(index, 0)))
         params = set(mine.params) == set(theirs.params) and all(_same_value(mine.params[k], theirs.params[k])
                                                                 for k in mine.params)
-        if not (np.array_equal(got, ref.codes(theirs.input_sources)) and params and type(mine) is type(theirs)):
+        if not (np.array_equal(got, ref.ir_source_codes(theirs.input_sources)) and params and type(mine) is type(theirs)):
             fail("host_op", "its sources, module or parameters are not the IR's")
     result.checked += 1
     nodes, index = source_pairs(np.asarray(identity.output_sources, dtype=object).flatten().tolist())
     got = np.where(nodes == -1, OFF, np.where(nodes == -3, ON, (nodes + 16) << 32 | np.maximum(index, 0)))
-    if not np.array_equal(got, ref.codes(ir_graph.output_sources)):
+    if not np.array_equal(got, ref.ir_source_codes(ir_graph.output_sources)):
         fail_at("the plan")("program_outputs", "the program reads other neurons than the IR's outputs")
     tables = {name: compute(ir_graph) for name, compute in NODE_MAPS}
     shifts = {nid: getattr(op, "_negative_shift", None) for nid, op in wanted.items()}

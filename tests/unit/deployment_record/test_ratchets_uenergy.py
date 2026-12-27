@@ -54,8 +54,8 @@ _PRESETS = ("axon_in", "axon_out", "dendrite", "soma_access", "soma_spike_out", 
 #: them, keyed by module now that the scan covers every package, and the end-to-end summands).
 TIME_RULES = {
     **{f"chip_simulation/sanafe/presets.py:{p}_latency_s": NOT_CHIP for p in _PRESETS},
-    "certification/program_check/report.py:compile_wall_s": NOT_CHIP,
-    "certification/program_check/report.py:wall_s": NOT_CHIP,
+    "certification/program_check/report/__init__.py:compile_wall_s": NOT_CHIP,
+    "certification/program_check/report/__init__.py:wall_s": NOT_CHIP,
     "certification/randomized/screen.py:median_wall_s": NOT_CHIP,
     "certification/repair/worker.py:t_s": NOT_CHIP,
     "certification/repair/worker.py:wall_s": NOT_CHIP,
