@@ -53,6 +53,23 @@ def refuse_batch_slots(batch_pipeline_slots: Any, carry_input_slots: Any, pipeli
                                  f"{carry_input_slots} (the inputs whose carried values it holds at once): refused")
 
 
+def refuse_slots_beside_operands(batch_pipeline_slots: Any) -> None:
+    """A batch pipeline runs every input of a run on one load, and a dynamic operand bank's payload is another matrix
+    for every input: a program with operand cores refuses ``batch_pipeline_slots`` by name (both doors, the planner)."""
+    if batch_pipeline_slots is not None:
+        raise BatchPipelineError(f"batch_pipeline_slots {batch_pipeline_slots}: the inputs of a run share one load of "
+                                 "each pass, and a dynamic operand bank's payload is written anew for every input: "
+                                 "refused beside operand cores")
+
+
+def refuse_resident_copies_on_role_pools(allocation: Any, separate_pools: bool) -> None:
+    """The resident allotment spends the chip's cores as one pool, so a chip whose operand cores are apart from its
+    static ones refuses ``layer_copies`` allocation ``resident`` by name (both doors, the allotment)."""
+    if allocation == COPIES_RESIDENT and separate_pools:
+        raise PositionMultiplexingError("layer_copies resident spends one pool of cores, and this chip declares operand "
+                                        "cores apart from its static cores: refused (declare allocation 'group')")
+
+
 def refuse_layers_with_copies(multiplexed_layers: Any, layer_replication: Any, batch_pipeline_slots: Any = None
                               ) -> None:
     """[merge] The per-layer mask ``multiplexed_layers`` (deploy-opt) and the throughput branch's layer copies

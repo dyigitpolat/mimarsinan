@@ -1,11 +1,9 @@
 """Seams of the pack unit (W02 position multiplexing, the fix round's physical tiles) with N2's operand core types and
 the closure's per-axon weight sign, on the integrated tree.
 
-1. An operand bank's payload is rewritten every pass (N2 design §2.7), so no run of passes serves one copy of it, and
-   the shape-only plane keeps a product as a host op where the executed plane lowers it onto operand cores. Declared
-   ``position_multiplexing`` beside an operand core type is refused by name at every door (its legal set admits only
-   false, as beside pruning and relays) and by the one pass planner on a segment holding operand banks; before, the
-   doors admitted it and the planner silently gave such a segment the capacity split.
+1. An operand bank's payload is rewritten every pass (N2 design §2.7), so no run of passes serves one copy of it: a
+   segment that holds one takes the capacity split, and every other segment of the program shares its kernels
+   (``test_dynamic_weight_cores.py``).
 2. Under per-axon weight sign no instance is its bank's region on either plane (the closure's split owns its rows),
    so position multiplexing composes nothing there: both planes plan the replicated program (pinned, no change).
 3. A fused core of k per-axon physical cores carries one sign register per member: each tile signs the used rows it
@@ -58,42 +56,18 @@ class _Semantics:
 
 
 class TestPositionMultiplexingBesideAnOperandCoreType:
-    def test_the_declaration_admits_only_false_beside_an_operand_core_type(self):
-        entry = REGISTRY["position_multiplexing"]
-        state = {"allow_scheduling": True, "lif_depth_balancing_relays": False}  # relays off (carried minor N1)
-        assert tuple(entry.legal_values({**state, "cores": [STATIC, OPERAND]})) == (False,)
-        assert tuple(entry.legal_values({**state, "cores": [STATIC]})) == (False, True)
-
-    def test_every_door_refuses_it_by_name(self, tmp_path):
-        doc = _document([{**STATIC, **SYNAPSE}, OPERAND])
-        doc[PC] = {**doc[PC], "allow_scheduling": True, "position_multiplexing": True}
-        _refused_by_name(doc, tmp_path, "position_multiplexing")
+    """What the seam decides is ``test_dynamic_weight_cores.py``'s; here, the undeclared forms stay as they were."""
 
     def test_an_operand_chip_declaring_it_false_passes_every_door(self, tmp_path):
         doc = _document([{**STATIC, **SYNAPSE}, OPERAND])
         doc[PC] = {**doc[PC], "allow_scheduling": True, "position_multiplexing": False}
         assert _verdicts(doc, tmp_path) == ([], [], None)
 
-    def _operand_specs(self):
-        return [LayoutSoftCoreSpec(8, 8, latency_tag=0, segment_id=0, bank_id=7, core_role=OPERAND_ROLE,
-                                   name=f"o{i}") for i in range(3)]
-
-    def test_the_planner_refuses_it_on_a_segment_holding_operand_banks(self):
-        with pytest.raises(PositionMultiplexingError, match="operand bank"):
-            plan_segment_passes(self._operand_specs(), 4, core_types=[LayoutHardCoreType(16, 16, 4)],
-                                position_multiplexing=True)
-
     def test_undeclared_an_operand_segment_takes_the_capacity_split_as_before(self):
-        plan = plan_segment_passes(self._operand_specs(), 4, core_types=[LayoutHardCoreType(16, 16, 4)])
+        specs = [LayoutSoftCoreSpec(8, 8, latency_tag=0, segment_id=0, bank_id=7, core_role=OPERAND_ROLE,
+                                    name=f"o{i}") for i in range(3)]
+        plan = plan_segment_passes(specs, 4, core_types=[LayoutHardCoreType(16, 16, 4)])
         assert plan.feasible and not plan.residency_applied and plan.run_heads is None
-
-    def test_a_direct_build_of_an_operand_program_refuses_it_by_name(self):
-        program = attention_program("softmax")
-        caps = ChipCapabilities(allow_neuron_splitting=True, allow_coalescing=False, allow_scheduling=True,
-                                max_schedule_passes=128, position_multiplexing=True)
-        with pytest.raises(PositionMultiplexingError, match="operand bank"):
-            build_hybrid_hard_core_mapping(ir_graph=program.ir, cores_config=[dict(STATIC), dict(OPERAND)],
-                                           strategy=MappingStrategy.resolve(caps), max_schedule_passes=128)
 
 
 class TestPositionMultiplexingOnAPerAxonPool:

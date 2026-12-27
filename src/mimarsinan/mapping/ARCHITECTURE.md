@@ -318,9 +318,12 @@ passes of identical shape multisets, the first programs the copies (`run_heads`)
 `packing/schedule_bank_clustered.mark_multiplexed_residency` verifies, per physical core, that a pass after its run's
 first holds exactly the first pass's bank regions before marking it weight-resident. Refused by name
 (`platform/mapping_structure.PositionMultiplexingError`): more passes than `max_schedule_passes`, a copy that packs on
-no declared core, a declaration without `allow_scheduling` or with a `residency_plan`, a segment whose bank instances
-IR elimination compacted into owned cores, and a segment holding a dynamic operand bank's instances (the pass planner,
-at the pack integration: an operand bank's payload is rewritten every pass, so no run of passes serves one copy of it).
+no declared core, a declaration without `allow_scheduling` or with a `residency_plan`, and a segment whose bank
+instances IR elimination compacted into owned cores. The decision is per segment: one that holds a dynamic operand
+bank's instances takes the capacity split, as undeclared (an operand bank's payload is written anew for every input, so
+no run of passes serves one copy of it), and every other segment shares its kernels. For the same reason a batch
+pipeline is refused beside operand cores (`plan_declarations.refuse_slots_beside_operands`), and resident layer copies
+where the operand cores are a pool of their own (`refuse_resident_copies_on_role_pools`).
 `ChipCapabilities.position_multiplexing` is declared-only.
 
 **Plane parity (W04).** `layout/`: `pack_layout` is the hard-core packer on shapes: it runs the one greedy engine with

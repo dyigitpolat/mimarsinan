@@ -22,7 +22,7 @@ from mimarsinan.mapping.layout.layout_packer import pack_layout
 from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
 from mimarsinan.mapping.support.pipelined_multiplexing import layout_specs
 from mimarsinan.mapping.support.plan_declarations import (
-    COPIES_RESIDENT, PositionMultiplexingError, layer_copies_declaration)
+    COPIES_RESIDENT, PositionMultiplexingError, layer_copies_declaration, refuse_resident_copies_on_role_pools)
 
 __all__ = ["greedy_allotment", "loading_tiles", "resident_allotment", "resolve_layer_copies"]
 
@@ -149,6 +149,7 @@ def resident_allotment(plan_all: Callable[[Mapping[int, int]], Sequence[Any]],
     whose planned program, packed, fits the chip side by side (copies may share a core, so the packed program can
     take fewer cores than the budget states), to ``1 / BISECTION_PARTS`` of the chip's spare cores. A program whose
     one-copy loading passes do not fit the chip side by side holds no resident allocation and is refused by name."""
+    refuse_resident_copies_on_role_pools(COPIES_RESIDENT, any(ct.accepted_roles is not None for ct in core_types))
     cores = sum(int(ct.count) for ct in core_types)
 
     def used(plans) -> Optional[int]:

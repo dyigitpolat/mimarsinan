@@ -3,7 +3,6 @@ copies and its batch pipeline, and its banked reduction cores."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Any
 
 from mimarsinan.chip_simulation.activation_semantics import resolve_activation_semantics
@@ -191,14 +190,13 @@ def _run_value(cfg, key: str) -> Any:
 def _multiplexing_legal(cfg):
     """Only false where the run changes the executed cores the shape-only plane plans: both planes refuse it. Each
     such key is judged as the run reads it (``_run_value``; carried minor N1 of the pack verify: a LIF document that
-    leaves the relays undeclared runs them). An operand core type (N2) is one too: the shape-only plane keeps a product
-    as a host op that the executed plane lowers onto operand cores, whose payload is rewritten every pass, so no run of
-    passes serves one copy of it. [U-L] Executed pool lanes (WI-5e, class P) are admitted: every core the lane fusion
-    inserts carries a layout record of its own (``lanes/ir/layout_records.py``), which the multiplexing planner orders
-    by its level in the fused program, and the shape-only plane walks the same fused program."""
-    operand = any(isinstance(c, Mapping) and c.get("operand") is not None for c in cfg.get("cores") or ())
+    leaves the relays undeclared runs them). An operand core type (N2) is admitted: the planner decides per segment,
+    and a segment holding a dynamic operand bank takes the capacity split. [U-L] Executed pool lanes (WI-5e, class P)
+    are admitted: every core the lane fusion inserts carries a layout record of its own
+    (``lanes/ir/layout_records.py``), which the multiplexing planner orders by its level in the fused program, and the
+    shape-only plane walks the same fused program."""
     unseen = any(_run_value(cfg, key) for key in _UNSEEN_BY_THE_SHAPE_ONLY_PLANE)
-    return (False,) if operand or unseen else (False, True)
+    return (False,) if unseen else (False, True)
 
 
 def _pipelined_legal(cfg):

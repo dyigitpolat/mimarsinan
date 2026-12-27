@@ -10,6 +10,9 @@ from mimarsinan.mapping.platform.platform_constraints import (
     PER_AXON, PER_SYNAPSE, SIGN_GRANULARITY_FIELD, SignGranularityError, operand_sign_conflict, pool_sign_granularity,
 )
 from mimarsinan.mapping.platform.weight_cells import weight_cell_errors
+from mimarsinan.mapping.support.plan_declarations import (
+    PositionMultiplexingError, refuse_resident_copies_on_role_pools, refuse_slots_beside_operands,
+)
 
 
 def platform_sign_errors(config: Mapping[str, Any]) -> List[str]:
@@ -31,6 +34,26 @@ def platform_lane_errors(config: Mapping[str, Any]) -> List[str]:
     """Why executed lanes refuse beside the chip's core types, else [] (both doors, beside the per-axon rule): an
     operand core type is not composed with lanes on the integer path (``lane_operand_conflict``)."""
     return [c for c in (lane_operand_conflict(config),) if c is not None]
+
+
+def platform_operand_plan_errors(config: Mapping[str, Any]) -> List[str]:
+    """Why a declared plan refuses beside the chip's operand core types, else [] (both doors): a batch pipeline
+    (``refuse_slots_beside_operands``), and resident layer copies where the operand cores are a pool of their own
+    (``refuse_resident_copies_on_role_pools``)."""
+    cores = declared if isinstance(declared := config.get("cores"), (list, tuple)) else ()
+    operand = [isinstance(core, Mapping) and core.get("operand") is not None for core in cores]
+    if not any(operand):
+        return []
+    copies = config.get("layer_copies")
+    errors: List[str] = []
+    for rule in (lambda: refuse_slots_beside_operands(config.get("batch_pipeline_slots")),
+                 lambda: refuse_resident_copies_on_role_pools(
+                     copies.get("allocation") if isinstance(copies, Mapping) else None, not all(operand))):
+        try:
+            rule()
+        except PositionMultiplexingError as refusal:
+            errors.append(str(refusal))
+    return errors
 
 
 def platform_residency_errors(config: Mapping[str, Any]) -> List[str]:

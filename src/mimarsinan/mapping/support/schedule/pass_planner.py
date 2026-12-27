@@ -17,7 +17,8 @@ from typing import Any, Collection, Dict, List, Mapping, Optional, Sequence, Tup
 
 from mimarsinan.mapping.packing.canonical import OPERAND_ROLE
 from mimarsinan.mapping.platform.mapping_structure import (
-    BatchPipelineError, PositionMultiplexingError, refuse_batch_slots, refuse_layers_with_copies)
+    BatchPipelineError, PositionMultiplexingError, refuse_batch_slots, refuse_layers_with_copies,
+    refuse_slots_beside_operands)
 from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
 from mimarsinan.mapping.support.pipelined_multiplexing import (
     WavefrontPlan, pipelined_segment_passes, refuse_layer_copies, segment_producers, slot_turns)
@@ -100,19 +101,20 @@ def plan_segment_passes(
     ``coalescing_group_ids`` (aligned with *softcores*) keeps a coalesced
     wide-fan-in's fragments in ONE pass on the capacity path; [W04] absent, the
     specs' own groups (``coalescing_group_id``), so both planes keep them alike. A segment holding a dynamic
-    operand bank's instances takes the capacity split (N2) and refuses a declared ``position_multiplexing``.
+    operand bank's instances takes the capacity split (N2) whatever is declared: the shared copies are decided per
+    segment. Its payload is another for every input, so ``batch_pipeline_slots`` refuses it by name.
     """
     refuse_layer_copies(layer_replication, wavefront_group_cores, pipelined_multiplexing, layer_copies)
     refuse_batch_slots(batch_pipeline_slots, carry_input_slots, pipelined_multiplexing)
     if coalescing_group_ids is None and any(getattr(s, "coalescing_group_id", None) is not None for s in softcores):
         coalescing_group_ids = [getattr(s, "coalescing_group_id", None) for s in softcores]
-    # N2: an operand bank's payload is rewritten every pass (design §2.7), so residency never composes over one, and
-    # neither does W02's one copy serving positions in turn (a run's later passes are weight-resident): refused.
+    # N2: an operand bank's payload is rewritten every pass (design §2.7), so neither the residency composition nor
+    # W02's one copy (whose later passes are weight-resident) holds one: its segment takes the capacity split.
     operand = any(getattr(s, "core_role", None) == OPERAND_ROLE for s in softcores)
-    if position_multiplexing and operand:
-        raise PositionMultiplexingError("position_multiplexing serves one copy of a bank over passes, and a dynamic "
-                                        "operand bank's payload is rewritten every pass (N2): refused beside one")
-    if position_multiplexing and pipelined_multiplexing and shares_a_bank(softcores, shares):
+    if operand:
+        refuse_slots_beside_operands(batch_pipeline_slots)
+    shared = bool(position_multiplexing) and not operand and shares_a_bank(softcores, shares)
+    if shared and pipelined_multiplexing:
         if producers is None:
             raise PositionMultiplexingError("pipelined_multiplexing orders a segment's instances by the instances "
                                             "they read, and this plan was given no producers")
@@ -125,7 +127,7 @@ def plan_segment_passes(
         return SegmentPassPlan(wave.pass_lists, wave.feasible, False, run_heads=wave.run_heads, wavefront=wave,
                                slots=wave.slots, input_slots=wave.entry_slots)
     once = (lambda plan: _slot_turns(plan, batch_pipeline_slots, max_schedule_passes))
-    if position_multiplexing and shares_a_bank(softcores, shares):
+    if shared:
         mux = multiplexed_segment_passes(
             softcores, core_types, budget=budget, allow_coalescing=allow_coalescing, allow_splitting=allow_splitting,
             max_schedule_passes=max_schedule_passes, shares=shares, coalescing_group_ids=coalescing_group_ids)
