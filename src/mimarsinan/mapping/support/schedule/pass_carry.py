@@ -57,7 +57,8 @@ def boundary_transfer_bytes(*, width: int, timesteps: int) -> int:
     return raster_bytes(int(width), int(timesteps))
 
 
-def carried_wire_spans(stages: Sequence) -> Tuple[Tuple[int, int, int, int], ...]:
+def carried_wire_spans(stages: Sequence, groups: Optional[Sequence[Optional[int]]] = None
+                       ) -> Tuple[Tuple[int, int, int, int], ...]:
     """``(node_id, width, produced_in, last_consumed_in)`` per carried wire.
 
     The census twin of :func:`carried_outputs_by_stage`, over the same reader map:
@@ -65,7 +66,8 @@ def carried_wire_spans(stages: Sequence) -> Tuple[Tuple[int, int, int, int], ...
     size the program already states. [thru:w3] Under the batch pipeline a wire is one
     input's: a stage of one input slot reads only its slot's values, so a producer's
     readers are the later stages of its own input (``same_input``), one span per input
-    slot and node.
+    slot and node. ``groups`` (per stage, its wavefront group or None): only the reads
+    inside the producer's own group.
     """
     reads = _stage_reads(stages)
     spans = []
@@ -79,6 +81,7 @@ def carried_wire_spans(stages: Sequence) -> Tuple[Tuple[int, int, int, int], ...
                 reader for reader in reads.get(node_id, ())
                 if reader > index and _segment_of(stages[reader]) == segment
                 and same_input(stage, stages[reader])
+                and (groups is None or (groups[index] is not None and groups[index] == groups[reader]))
             ]
             if later:
                 spans.append((node_id, int(slice_.size), index, max(later)))
@@ -117,6 +120,7 @@ def carry_census_from_spans(
     transfer: str,
     extra_in: Sequence[Tuple[int, int, int]] = (),
     groups: Optional[Sequence[Optional[int]]] = None,
+    own_reads: Optional[Sequence[Tuple[int, int, int, int]]] = None,
 ) -> Dict[str, int]:
     """The carry census of ANY pass structure that can state its spans.
 
@@ -131,7 +135,10 @@ def carry_census_from_spans(
     ``delayed_carry_wires``), each one more boundary-in crossing of the buffered raster. [U-F4] ``groups`` (per
     boundary position, its wavefront group or None) adds the share of the census held inside one group
     (``onchip_*``), which a declared on-chip carry buffer keeps off the boundary; its live peak is stated in carried
-    values too (``onchip_peak_live_elements``), so each domain sizes it at its own grid.
+    values too (``onchip_peak_live_elements``), so each domain sizes it at its own grid. ``own_reads``: the spans up to
+    the last read inside the producing group. A value that a later group reads too crosses the boundary, and it also
+    takes room in the buffer until its own group has read it, so the peak counts it; without them the peak counts the
+    values read by one group alone.
     """
     total = sum(carried_wire_bytes(w, timesteps, transfer) for _, w, _, _ in spans)
     peak = 0
@@ -156,7 +163,7 @@ def carry_census_from_spans(
         "boundary_in_bytes": crossing + replayed,
     }
     if groups is not None and any(g is not None for g in groups):
-        census.update(_onchip_share(spans, extra_in, groups, timesteps=timesteps, transfer=transfer))
+        census.update(_onchip_share(spans, extra_in, groups, own_reads, timesteps=timesteps, transfer=transfer))
     return census
 
 
@@ -169,14 +176,16 @@ def group_held(spans, extra_in, groups) -> Tuple[list, list]:
     return inside, [(n, w, reader) for n, w, reader in extra_in if n in held and groups[reader] == held[n]]
 
 
-def _onchip_share(spans, extra_in, groups, *, timesteps: int, transfer: str) -> Dict[str, int]:
+def _onchip_share(spans, extra_in, groups, own_reads, *, timesteps: int, transfer: str) -> Dict[str, int]:
     """[U-F4] The census of the wires one wavefront group produces and reads: its crossings (out, and in with the
     group's own replays) and the peak live carry over its pass boundaries, in the transfer's buffered bytes and in
-    carried values (every wire's bytes are its width times one per-value size, so one boundary holds both peaks)."""
+    carried values (every wire's bytes are its width times one per-value size, so one boundary holds both peaks). The
+    peak reads ``own_reads``, which hold the values that a later group reads too."""
     inside, replays = group_held(spans, extra_in, groups)
     out = sum(boundary_transfer_bytes(width=w, timesteps=timesteps) for _, w, _, _ in inside)
     again = sum(boundary_transfer_bytes(width=w, timesteps=timesteps) for _n, w, _reader in replays)
-    live = [[w for _, w, a, b in inside if a <= boundary < b] for boundary in range(len(groups))]
+    live = [[w for _, w, a, b in (inside if own_reads is None else own_reads) if a <= boundary < b]
+            for boundary in range(len(groups))]
     peak = max((sum(carried_wire_bytes(w, timesteps, transfer) for w in wires) for wires in live), default=0)
     return {"onchip_out_bytes": out, "onchip_in_bytes": out + again, "onchip_peak_live_bytes": peak,
             "onchip_peak_live_elements": max((sum(wires) for wires in live), default=0)}
@@ -190,10 +199,11 @@ def pass_carry_census(
     the stages of one pass, one per input slot, run as one pass, so a span lives over passes, as the candidate plane
     counts it."""
     spans, extra = carried_wire_spans(stages), delayed_input_slices(stages)
+    own = None if groups is None else carried_wire_spans(stages, groups)
     positions = pass_positions(stages)
     if positions is None:
         return carry_census_from_spans(spans, boundary_count=len(stages), timesteps=timesteps, transfer=transfer,
-                                       extra_in=extra, groups=groups)
+                                       extra_in=extra, groups=groups, own_reads=own)
     at = list(positions)
     placed: List[Optional[int]] = [None] * (max(at, default=-1) + 1)
     for index, group in enumerate(groups or ()):
@@ -203,6 +213,7 @@ def pass_carry_census(
         [(n, w, at[a], at[b]) for n, w, a, b in spans], boundary_count=len(placed), timesteps=timesteps,
         transfer=transfer, extra_in=[(n, w, at[r]) for n, w, r in extra],
         groups=None if groups is None else placed,
+        own_reads=None if own is None else [(n, w, at[a], at[b]) for n, w, a, b in own],
     )
 
 
