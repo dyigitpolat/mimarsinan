@@ -50,6 +50,7 @@ from mimarsinan.models.nn.activations.ttfs_spiking import refresh_perceptron_bia
 from mimarsinan.mapping.platform.packaging_contract import packaging_contract_for
 from mimarsinan.mapping.support.bias_drive import install_bias_row_drives
 from mimarsinan.mapping.support.boundary_grids import install_boundary_grids
+from mimarsinan.mapping.support.wide_layers import WideLayerSplit
 from mimarsinan.spiking.scale_aware_boundaries import propagate_boundary_input_scales
 from mimarsinan.transformations.pruning.committed_masks import (
     commit_perceptron_pruning,
@@ -391,6 +392,7 @@ class SoftCoreMappingStep(PipelineStep):
             max_neurons=resolved_max_neurons,
             allow_coalescing=resolved_allow_coalescing,
             hardware_bias=resolved_hardware_bias,
+            wide_layers=WideLayerSplit.of(platform_constraints),
         )
 
         mapper_repr = model.get_mapper_repr()

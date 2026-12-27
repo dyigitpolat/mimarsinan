@@ -47,6 +47,8 @@ class LayoutIRMapping(_LayoutIRMappingFinalize, _LayoutIRMappingFC, _LayoutIRMap
     # caller from the declared weight grid): each core's rows read from its weights on the build's grid (1 + mixed per
     # row, the build's rule); None: two per input, an upper bound. ``physical_rows`` states which, by name.
     sign_rows: Any = None
+    # The declared cut of kernels no pass holds (``support/wide_layers.WideLayerSplit``); None: every kernel whole.
+    wide_layers: Any = None
     # [U-E2 H-1] The declared lane plan applied as the walk goes (``lanes.shape_walk.LaneWalk``); None: lane-free.
     lane_walk: Any = None
 

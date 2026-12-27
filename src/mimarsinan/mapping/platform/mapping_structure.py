@@ -9,7 +9,8 @@ from mimarsinan.mapping.platform.platform_constraints import resolve_platform_ma
 from mimarsinan.mapping.support.plan_declarations import (  # noqa: F401  (re-exported: the plan keys' refusals)
     BatchPipelineError as BatchPipelineError, PoolAdmissionError as PoolAdmissionError, PositionMultiplexingError,
     ResidencyPlanError, layer_copies_declaration, multiplexed_layers_declaration, refuse_batch_slots,
-    refuse_layers_with_copies, refuse_slots_beside_operands as refuse_slots_beside_operands, residency_declaration)
+    refuse_layers_with_copies, refuse_slots_beside_operands as refuse_slots_beside_operands, refuse_wide_layer_split,
+    residency_declaration)
 from mimarsinan.mapping.support.tiling_mode import (
     compute_core_input_count as compute_core_input_count,
     TilingMode as TilingMode,
@@ -19,6 +20,8 @@ from mimarsinan.mapping.support.tiling_mode import (
 
 #: Field metadata of a capability served only when declared, so an undeclared one leaves every dict unchanged.
 DECLARED_ONLY = {"declared_only": True}
+#: A declared-only capability the mapping walk reads: the pass planner takes the walk's cores and never the key.
+WALK_ONLY = {**DECLARED_ONLY, "walk_only": True}
 
 
 @dataclass(frozen=True)
@@ -58,6 +61,8 @@ class ChipCapabilities:
     # [resident] Under layer replication, the copies' allocation and allotment ({allocation, copies}); None =
     # undeclared (each wavefront group's copies fill the chip alone, the owner's rule).
     layer_copies: Optional[Mapping[str, Any]] = field(default=None, hash=False, metadata=DECLARED_ONLY)
+    # A kernel no pass holds is cut along its outputs (``support/wide_layers.py``); None = undeclared (it is refused).
+    split_wide_layers: Optional[bool] = field(default=None, metadata=WALK_ONLY)
 
     def __post_init__(self) -> None:
         if self.residency_plan is not None:
@@ -100,6 +105,7 @@ class ChipCapabilities:
             if not self.layer_replication:
                 raise PositionMultiplexingError("layer_copies allots the copies of layer_replication's wavefront "
                                                 "groups: it needs layer_replication")
+        refuse_wide_layer_split(self.split_wide_layers, self.allow_scheduling)
 
     @classmethod
     def from_platform_constraints(
@@ -144,6 +150,7 @@ class ChipCapabilities:
             batch_pipeline_slots=constraints.get("batch_pipeline_slots"),
             carry_input_slots=constraints.get("carry_input_slots"),
             layer_copies=constraints.get("layer_copies"),
+            split_wide_layers=constraints.get("split_wide_layers"),
         )
 
     def declared_fields(self) -> dict[str, Any]:
@@ -190,7 +197,7 @@ class ChipCapabilities:
             **self.permission_kwargs(),
             "max_schedule_passes": self.max_schedule_passes,
             **{f.name: declared[f.name] for f in fields(self)
-               if f.metadata.get("declared_only") and f.name in declared},
+               if f.metadata.get("declared_only") and f.name in declared and not f.metadata.get("walk_only")},
         }
 
 

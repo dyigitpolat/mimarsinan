@@ -81,6 +81,7 @@
   "residency_plan",
   "residency_plan.index",
   "residency_plan.step",
+  "split_wide_layers",
   "tile_grid_cols",
   "tile_grid_rows",
   "wavefront_group_cores",
@@ -333,6 +334,21 @@
   ],
   "core_value_granularity": [
    "H1-theta"
+  ],
+  "split_wide_layers": [
+   "H1-theta",
+   "H1-latency",
+   "H7",
+   "R4",
+   "R6",
+   "H5-collapse",
+   "H5-skew",
+   "R3",
+   "H9",
+   "R1",
+   "R2",
+   "R5",
+   "H8"
   ]
  },
  "findings_on_classes": [

@@ -1,5 +1,6 @@
 """The declaration rules of the pass plan's keys (``residency_plan``, ``multiplexed_layers``, [thru:w2] the batch
-pipeline's, [resident] ``layer_copies``) and the refusals of the plans they declare: read where a key enters (``ChipCapabilities``) and where a plan is selected; re-exported by
+pipeline's, [resident] ``layer_copies``), of the mapping walk's ``split_wide_layers``, and the refusals of the plans they
+declare: read where a key enters (``ChipCapabilities``) and where a plan is selected; re-exported by
 ``mapping.platform.mapping_structure``."""
 
 from __future__ import annotations
@@ -25,6 +26,30 @@ class PositionMultiplexingError(ToolchainRefusal, ValueError):
 
 class BatchPipelineError(PositionMultiplexingError):
     """[thru:w2] A declared ``batch_pipeline_slots`` the chip or the toolchain cannot serve; the message names why."""
+
+
+class WideLayerSplitError(ToolchainRefusal, ValueError):
+    """A declared ``split_wide_layers`` the toolchain cannot map; the message names why."""
+
+
+#: The cut of a layer too wide for the chip (``support/wide_layers.py``), and the layer-to-core-type rule it refuses:
+#: the walk cuts by the whole pool, and the rule binds a layer to some of its core types.
+SPLIT_WIDE_LAYERS_KEY, CORE_TYPE_RULE_KEY = "split_wide_layers", "layer_core_types"
+
+
+def refuse_wide_layer_split(value: Any, allow_scheduling: Any, layer_core_types: Any = None) -> None:
+    """The one rule of ``split_wide_layers``: a yes or no, on a chip that runs several passes, without a layer-to-type
+    rule."""
+    if value is None:
+        return
+    if not isinstance(value, bool):
+        raise WideLayerSplitError(f"{SPLIT_WIDE_LAYERS_KEY} must be a bool, got {value!r}")
+    if value and not allow_scheduling:
+        raise WideLayerSplitError(f"{SPLIT_WIDE_LAYERS_KEY} runs the parts of one layer in different passes: it needs "
+                                  "allow_scheduling")
+    if value and layer_core_types is not None:
+        raise WideLayerSplitError(f"{SPLIT_WIDE_LAYERS_KEY} cuts a layer by the cores of the whole chip, and "
+                                  f"{CORE_TYPE_RULE_KEY} binds layers to some of its core types: refused together")
 
 
 def _whole(value: Any) -> bool:

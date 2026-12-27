@@ -33,4 +33,6 @@ KEY_CLASSES: Mapping[str, Tuple[str, str]] = {
                                  "partition, latency, carry and programmed cells only"),
     "multiplexed_layers": (CO, "which layers' banks share one copy under position multiplexing: the pass "
                                "partition, latency, carry and programmed cells only"),
+    "split_wide_layers": (CO, "a kernel no pass holds runs in parts along its outputs, each on the whole fan-in and "
+                              "the layer's one readout range: the tiling, the pass partition and programmed cells only"),
 }

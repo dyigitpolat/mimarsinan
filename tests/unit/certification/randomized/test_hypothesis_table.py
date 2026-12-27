@@ -80,7 +80,10 @@ TABLE = ROOT / "tests" / "fixtures" / "theorem_box" / "hypothesis_table.json"
 #: changed, 39 cost-only rows; RA/10_wave1/thm/ is regenerated from the fixture at integration.
 #: Re-pin (integration of strengthen-split-check with the throughput line): both re-pins hold, 43 cost-only rows and H7's
 #: narrowed statement, nothing else changed.
-TABLE_SHA256 = "9676d4812b5e63217760d1b360898d681120e2469286249ae7c722bc946826bc"
+#: Re-pin: ``split_wide_layers`` (a kernel no pass holds, cut along its outputs) joins the cost-only list in sorted
+#: position (X3a ``DEFERRED``), its ``cost_only_hypotheses`` row the union of allow_neuron_splitting's (the tiling) and
+#: allow_scheduling's (its parts in several passes), nothing else changed, 44 cost-only rows.
+TABLE_SHA256 = "43c85c2508deecf668767016e2590486043302aa5f80e69dd360425ef85eb4d8"
 #: The twelve arms of D17 (RA/04_experiment_portfolio.md:580, :1304).
 D17 = ("H1-theta", "H1-latency", "H2", "H3", "H4", "H5-collapse", "H5-skew", "H6", "H7", "H8", "H9", "H10")
 
@@ -96,7 +99,7 @@ def test_the_fixture_is_the_pinned_one():
 
 def test_the_class_list_is_the_registry_cost_only_set(table):
     assert set(table["cost_only"]) == cost_only_set()
-    assert len(table["cost_only"]) == len(set(table["cost_only"])) == 43  # [merge] both branches' keys, [resident]
+    assert len(table["cost_only"]) == len(set(table["cost_only"])) == 44  # the last one split_wide_layers
 
 
 #: The proof check's split (PC1): conditions on the two deployments, and conditions on every run (the
@@ -310,6 +313,13 @@ def test_the_sign_granularity_rests_on_the_packing_hypotheses_and_exact_accumula
     labels = table["cost_only_hypotheses"]["cores.weight_sign_granularity"]
     assert labels == table["cost_only_hypotheses"]["cores.max_axons"]
     assert {"H8", "H7"} <= set(labels)
+
+
+def test_the_cut_of_a_wide_layer_rests_on_the_output_tiling_and_on_the_pass_cut(table):
+    """The lemma on neuron split and output tiling covers the parts, and pass transparency the passes they run in."""
+    labels = set(table["cost_only_hypotheses"]["split_wide_layers"])
+    assert labels == set(table["cost_only_hypotheses"]["allow_neuron_splitting"]) | set(
+        table["cost_only_hypotheses"]["allow_scheduling"])
 
 
 def test_every_cost_only_path_names_known_hypotheses(table):

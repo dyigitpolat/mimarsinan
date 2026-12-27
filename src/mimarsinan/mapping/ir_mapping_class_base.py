@@ -33,6 +33,7 @@ class IRMappingCore(LayoutIRMapping):
         allow_coalescing: bool = False,
         hardware_bias: bool = False,
         onchip_residual_merge: bool = False,
+        wide_layers: Any = None,
     ):
         super().__init__(
             max_axons=max_axons,
@@ -40,6 +41,7 @@ class IRMappingCore(LayoutIRMapping):
             allow_coalescing=allow_coalescing,
             hardware_bias=hardware_bias,
             onchip_residual_merge=onchip_residual_merge,
+            wide_layers=wide_layers,
         )
 
         assert firing_mode in ("Default", "Novena", "TTFS"), \

@@ -15,14 +15,9 @@ from mimarsinan.transformations.perceptron.position_fold import (
     PER_INPUT, ROW_AXIS, effective_weight_rows, holds_positions, outputs_first)
 
 
-def _chunk_sizes(total: int, chunk: int):
+def _chunk_ranges(total: int, chunk: int) -> list[tuple[int, int]]:
     assert chunk > 0
-    sizes = []
-    remaining = int(total)
-    while remaining > 0:
-        sizes.append(min(chunk, remaining))
-        remaining -= sizes[-1]
-    return sizes
+    return [(start, min(start + chunk, int(total))) for start in range(0, int(total), chunk)]
 
 
 def pad_source_grid(
@@ -182,19 +177,17 @@ def map_shared_weight_conv(
     activation_type = resolve_activation_type(perceptron)
     perceptron_index = getattr(mapper, "perceptron_index", None)
 
+    bias_scale = getattr(perceptron, "bias_scale", None)
     if mapper.max_neurons is None:
-        group_sizes = [out_channels]
+        bank_channel_ranges = ir_mapping.kernel_parts(
+            *bank_inputs[0], parameter_scale=perceptron.parameter_scale, bias_scale=bias_scale, name=mapper.name)
     else:
-        group_sizes = _chunk_sizes(out_channels, int(mapper.max_neurons))
+        bank_channel_ranges = _chunk_ranges(out_channels, int(mapper.max_neurons))
 
     bank_sets: list[list[int]] = []
-    bank_channel_ranges: list[tuple[int, int]] = []
     for full_w, full_b in bank_inputs:
         bank_ids: list[int] = []
-        bank_channel_ranges = []
-        start_idx = 0
-        for g in group_sizes:
-            end_idx = start_idx + g
+        for start_idx, end_idx in bank_channel_ranges:
             bank_ids.append(ir_mapping.register_weight_bank(
                 weights=full_w[start_idx:end_idx, :],
                 biases=full_b[start_idx:end_idx] if has_bias else None,
@@ -202,10 +195,8 @@ def map_shared_weight_conv(
                 parameter_scale=perceptron.parameter_scale,
                 input_activation_scale=perceptron.input_activation_scale,
                 perceptron_index=perceptron_index,
-                bias_scale=getattr(perceptron, "bias_scale", None),
+                bias_scale=bias_scale,
             ))
-            bank_channel_ranges.append((start_idx, end_idx))
-            start_idx = end_idx
         bank_sets.append(bank_ids)
 
     patches = gather_conv_patches(input_sources, kernel_size, stride, dilation, out_size)

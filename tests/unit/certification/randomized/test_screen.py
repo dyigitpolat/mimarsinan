@@ -182,7 +182,7 @@ def test_the_coverage_reports_every_declared_variable():
     # pipeline's slots
     assert set(cov["deferred_to_cl1"]) == {"position_multiplexing", "pipelined_multiplexing", "reduction_core_banks",
                                            "multiplexed_layers", "layer_replication", "wavefront_group_cores",
-                                           "batch_pipeline_slots", "layer_copies"}
+                                           "batch_pipeline_slots", "layer_copies", "split_wide_layers"}
     assert cov["declared"]["residency_plan"] == {'{"step": "floor"}': 1}
     declared = cov["declared"]
     assert declared["max_axons"] == {"17-32": 1} and declared["count"] == {"1-8": 1}
