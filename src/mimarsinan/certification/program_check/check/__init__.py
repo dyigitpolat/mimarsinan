@@ -13,9 +13,7 @@ from mimarsinan.certification.program_check import executor as E
 from mimarsinan.certification.program_check import network as N
 from mimarsinan.certification.program_check import reads as RD
 from mimarsinan.certification.program_check import timing as TM
-from mimarsinan.certification.program_check.declaration import (
-    CASCADED_TTFS, OUTSIDE_SCOPE, CheckDeclaration,
-)
+from mimarsinan.certification.program_check.declaration import OUTSIDE_SCOPE, CheckDeclaration
 from mimarsinan.certification.program_check.forms import run_form_predicates, scan_forms
 from mimarsinan.certification.program_check.report import (
     ESTABLISHED, VACUOUS, ConditionResult, StaticCheckReport,
@@ -24,6 +22,7 @@ from mimarsinan.certification.program_check.residency import check_residency
 from mimarsinan.certification.program_check.slots import check_slotted
 from mimarsinan.certification.program_check.tiles import sweep, wiring
 from mimarsinan.certification.program_check.unbounded import check_ir_tiling
+from mimarsinan.certification.program_check.unit_forms.leaks import check_leak_lattice
 from mimarsinan.certification.program_check.unit_forms.payloads import check_bindings, check_payloads
 from mimarsinan.certification.program_check.unit_forms.per_event import check_per_event
 from mimarsinan.certification.program_check.unit_forms.pruned_rows import check_dropped_offset_rows
@@ -124,6 +123,7 @@ def check_program(program: Any, *, ir_graph: Any, declaration: CheckDeclaration,
         results["H7"].status, results["H7"].note = VACUOUS, "no core type declares per-event firing"
     E.check_accumulation(delta, facts, decl, results["H8"], results["laws"], counts)
     check_cell_widths({"deployment": delta, "identity": iota}, results["H8"], counts)
+    check_leak_lattice({"deployment": delta, "identity": iota}, decl, results["H8"])
     if residency:
         check_residency(program, delta, decl, results["H10"])
     N.check_staircase(facts, results["H8-staircase"])
@@ -151,8 +151,7 @@ def check_program(program: Any, *, ir_graph: Any, declaration: CheckDeclaration,
                                unread_forms=[v for v in forms if v.condition == "forms_unread"],
                                compile_wall_s=compile_wall_s if compile_source == "built" else None, counts=counts,
                                dithered_encode=decl.dithered_encode, identity_facts=facts,
-                               operand_banks=bool(delta.bindings))
+                               operand_banks=bool(delta.bindings), membrane_leak=decl.leak is not None)
     report.wall_s = time.perf_counter() - start
-    if decl.semantics == CASCADED_TTFS:
-        report.proposition2_note = "not claimed: cascaded TTFS is in Theorem 1 only (its greedy schedule is lossy)"
+    report.proposition2_note = N.proposition2_outside(decl)
     return report
