@@ -29,7 +29,8 @@ CONDITION_MAP: Tuple[ConditionSpec, ...] = (
     ConditionSpec("R2", T1, "program", "every carried slice is replayed at the fused delay L_c - 1 - L_p, and no "
                   "other slice is read late"),
     ConditionSpec("H5-skew", T1, "program", "R1 and R2"),
-    ConditionSpec("H6", T1, "program", "a fused core's neurons carry their whole fan-in in one dot product"),
+    ConditionSpec("H6", T1, "program", "a fused core's neurons carry their whole fan-in in one dot product, and a "
+                  "fan-in split over physical cores has a converter that holds its whole sum"),
     ConditionSpec("H10", T1, "program", "a resident pass holds what its programming pass wrote; pinned cores fit "
                   "beside every pass on the declared pool, a wholly resident pass on its programming pass's cores, "
                   "every core of a declared type"),
@@ -90,7 +91,7 @@ RULES: Dict[str, Tuple[str, ...]] = {
     "H5-collapse": ("transfer", "wire_delivery", "shifted_count"),
     "R1": ("pin_count", "pinned_latency"),
     "R2": ("delivery_delay", "delay_on_encoded_slice"),
-    "H6": ("partial_sums",),
+    "H6": ("partial_sums", "split_conversion"),
     "H10": ("resident_content", "no_programming_pass", "pinned_slot_overwritten", "pin_out_of_range",
             "undeclared_pool", "undeclared_core", "wavefront_layout", "wavefront_dark_core"),
     "R3": ("carry_scope", "mixed_segments", "boundary_edge_in_unit", "stale_memo"),

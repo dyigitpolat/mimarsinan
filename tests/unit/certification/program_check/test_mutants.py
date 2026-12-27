@@ -53,6 +53,7 @@ MUTANTS = {
                                            "test_a_reader_whose_value_zero_is_no_code_of_its_grid"),
     ("H6", "partial_sums"): ("test_a_dropped_partial_sum", "test_a_duplicated_partial_sum",
                              "test_a_permuted_coalescing_wire"),
+    ("H6", "split_conversion"): ("test_a_converter_one_bit_narrower_than_a_split_sum",),
     ("R2", "delivery_delay"): ("test_a_carry_delay_off_by_one",),
     ("R2", "delay_on_encoded_slice"): ("test_a_delivery_delay_on_a_host_encoded_slice",),
     ("R1", "pinned_latency"): ("test_a_wrong_pinned_latency",),

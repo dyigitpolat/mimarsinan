@@ -28,6 +28,7 @@ from mimarsinan.pipelining.core.gates.value_gates import (
     run_value_twin_certificate_gate,
 )
 from mimarsinan.pipelining.core.gates.static_program_gate import run_static_program_check
+from mimarsinan.certification.program_check.unit_forms.conversions import require_whole_conversions
 from mimarsinan.certification.program_check.unit_forms.window_sum import require_window_sum_held
 from mimarsinan.chip_simulation.spiking_semantics import lif_membrane_init
 from mimarsinan.pipelining.core.gates.host_condition_gate import host_condition_records, host_kernel_replay
@@ -143,13 +144,15 @@ class HardCoreMappingStep(PipelineStep):
         # [E1 open item 1] against Soft Core Mapping's IR at unbounded geometry, so ir-tiling is established.
         reference = self.get_entry("ir_graph_unbounded") or {}
         with phase_profiler(_HCM, "static_program_check"):
-            _, static_certificates = run_static_program_check(
+            static_report, static_certificates = run_static_program_check(
                 self.pipeline, ir_graph, hybrid_mapping,
                 cores=platform_constraints.get("cores"), compile_wall_s=compile_wall_s,
                 compile_source=compile_source, unbounded_ir=reference.get("ir"),
                 unbounded_note=reference.get("note", "absent from the cache"),
             )
         del reference
+        # A converter narrower than a split fan-in's sum rounds each core's part: no bit-exact claim holds for the plan.
+        require_whole_conversions(static_report, platform_constraints)
 
         # [wsm V0'] the weight-programming boundary, measured on every run.
         with phase_profiler(_HCM, "reports"):
