@@ -16,6 +16,10 @@ import tempfile
 if os.environ.get("MIMARSINAN_TEST_CUDA") != "1":
     os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
 
+# A Lava wave starts one runtime (about 40 processes and threads) per wave worker, and the default is one worker per
+# CPU: on a 128-CPU host one test reached 517 tasks, past a task cap that other tests share.
+os.environ.setdefault("MIMARSINAN_LOIHI_WAVE_WORKERS", "2")
+
 import pytest
 import torch
 import torch.nn as nn

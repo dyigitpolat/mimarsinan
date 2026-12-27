@@ -128,11 +128,12 @@ class TestLava:
         )
 
     def test_the_process_model_stays_discoverable(self):
-        """Lava discovers ProcessModels by ``__module__``; it must be a top-level module."""
+        """Lava discovers ProcessModels by ``__module__``; it must be a top-level module (imported behind the
+        start-method guard, as the executor does: an earlier test of this worker may have set a context)."""
         _require("lava-nc", "loihi")
-        from mimarsinan.chip_simulation.subtractive_lif import SubtractiveLIFReset
+        from mimarsinan.chip_simulation.lava_loihi.core_lava import _subtractive_lif_cls
 
-        assert SubtractiveLIFReset.__module__ == "mimarsinan.chip_simulation.subtractive_lif"
+        assert _subtractive_lif_cls().__module__ == "mimarsinan.chip_simulation.subtractive_lif"
 
 
 class TestSpikingjelly:
