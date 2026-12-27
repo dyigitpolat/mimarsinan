@@ -45,6 +45,8 @@ CLASSIFIED = {
     ("model_training/training_recipe.py", "build_scheduler"): (NESTED, {"lower": 1}),
     ("data_handling/preprocessing.py", "_resolve_normalize"): (NESTED, {"lower": 1}),
     ("data_handling/ffcv/spec_builder.py", "_PILResize.__init__"): (JUDGED, {"lower": 1}),
+    # [resident] layer_copies' copies map: a perceptron index key as spelled, one rule at the chip door and the planner.
+    ("mapping/support/plan_declarations.py", "layer_copies_declaration"): (JUDGED, {"strip": 1}),
     # spiking_mode: retired as a document key, written canonical by fold_spiking_axes.
     ("mapping/pruning/liveness_semantics.py", "bias_can_activate"): (DERIVED, {"lower": 1}),
     ("mapping/pruning/liveness_transfer/constant_policy.py", "domain_admits_nonzero_constants"):
