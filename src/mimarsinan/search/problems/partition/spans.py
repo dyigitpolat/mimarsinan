@@ -13,7 +13,7 @@ from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
-from mimarsinan.search.problems.partition.instance import ChipCores, Layer, PlanTimes, Unit
+from mimarsinan.search.problems.partition.instance import ChipCores, Layer, OwnedPasses, PlanTimes, Unit
 
 __all__ = ["Span", "Spans"]
 
@@ -33,7 +33,7 @@ class Span:
     #: Per option, its passes per run: a lower bound until ``counted``.
     passes: np.ndarray
     counted: np.ndarray
-    #: ns per run every option pays: the values later groups read, out and in again.
+    #: ns per run every option pays: the values that cross the chip boundary, out and in again.
     crossing: float
 
     @property
@@ -82,9 +82,18 @@ class Spans:
         copies, tiles, size = copies[::-1], tiles[::-1], size[::-1]
         bound = [unit.wave.lower_bound(first, end - 1, self._per_key(unit, layers, held), self.inputs)
                  for held in copies]
-        width = sum(w for level in unit.values[first:end] for w, last in level if last >= end)
+        width = sum(w for level in unit.values[first:end] for w, last in level
+                    if last >= end or not self.chip.carry_buffer)
         return Span(u, first, end, layers, copies, np.array(tiles), np.array(size), np.array(bound),
-                    np.zeros(len(copies), dtype=bool), 2 * width * self.inputs * self.times.crossing_per_value)
+                    np.zeros(len(copies), dtype=bool), self.crossing(width))
+
+    def crossing(self, width: int) -> float:
+        """ns per run of ``width`` values per input that leave the chip and come back."""
+        return 2 * width * self.inputs * self.times.crossing_per_value
+
+    def beside_passes(self, ran: OwnedPasses) -> float:
+        """ns per run that a unit without a wavefront takes beside its writes and its passes."""
+        return self.crossing(ran.crossing) + ran.levels * self.inputs * self.times.per_level
 
     @staticmethod
     def _per_key(unit: Unit, layers: Tuple[Layer, ...], held: Tuple[int, ...]) -> Dict:

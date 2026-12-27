@@ -406,6 +406,10 @@ layers stay on the chip, and states the answer as the platform keys `wavefront_g
 between levels, take a group's copies from one rule (every layer holds `ceil(instances / passes)` copies, at the number
 of passes of least time, `spans.Spans.best`) and share the caller's times (`PlanTimes`: a programmed byte, a pass with
 its barrier, a value that crosses the chip boundary). So two plans differ in the partition alone.
+`PlanTimes.of(physics, value_bits=)` reads the times as the pricer does: a store of declared memory devices, or the
+host's memory over its link, gives a carried value its time per byte (`t_store_per_byte`, the link's stage) and bounds
+the write port. A store over a link with a time per transfer is refused by name, because the planners count no
+transfers. `ChipCores.carry_buffer` states whether an on-chip buffer keeps a group's own values.
 
 - `instance.py`: the program as units of levels, and the cores and bytes of a layer's copies, read off the packer. A
   chip of several core types and a layer of two levels are refused by name.
@@ -414,7 +418,8 @@ its barrier, a value that crosses the chip boundary). So two plans differ in the
 - `exact.py`: a dynamic program over the cut positions. For a fixed number of cores held by stationary layers the
   groups' times add, so each number is one program, and `solve` counts passes only where a best plan uses them. `exact`
   takes the program without stationary layers and the one loaded once; `stationary` takes every number of cores.
-- `plan.py`: the plan's time by the toolchain's rules (a program whose layouts fit side by side is written once).
+- `plan.py`: the plan's time by the toolchain's rules (a program whose layouts fit side by side is written once). It is
+  the pricer's time of the declared plan (`tests/unit/search/partition/test_planner_and_pricer.py`).
 
 The exact plan is never slower than another planner's at the same cut positions, copies rule and times
 (`tests/unit/search/partition/test_planners.py`, against brute force on small programs).

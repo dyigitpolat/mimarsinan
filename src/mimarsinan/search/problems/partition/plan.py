@@ -26,6 +26,8 @@ class Group:
     passes: int
     #: The bytes one run programs (its stationary layers' excluded).
     written_bytes: float
+    #: The ns one run takes beside its writes and its passes: the values that cross the chip boundary, and in a unit
+    #: without a wavefront the further levels its passes hold.
     crossing: float
 
 
@@ -63,7 +65,8 @@ class PartitionPlan:
 
 def priced(spans: Spans, groups: Sequence[Group]) -> PartitionPlan:
     """The plan's time per run by the toolchain's rules: a program whose layouts fit the chip side by side is written
-    once (the fit rule), any other writes each group's free layers every run."""
+    once (the fit rule), any other writes each group's free layers every run, and a segment's last pass ends without a
+    barrier."""
     units: List[Unit] = spans.units
     load = sum(g.tiles for g in groups)
     kept = sum(g.kept_tiles for g in groups)
@@ -72,7 +75,7 @@ def priced(spans: Spans, groups: Sequence[Group]) -> PartitionPlan:
     resident = load <= spans.chip.count
     time = sum(g.passes * spans.times.per_pass + g.crossing + (0.0 if resident else
                                                               g.written_bytes * spans.times.write_per_byte)
-               for g in groups)
+               for g in groups) - len({u.segment for u in units}) * spans.times.barrier
     last = {u.segment: u.first_level + len(u.levels) for u in units}
     ends = tuple(at - 1 for g in groups for at in (units[g.unit].first_level + g.end,)
                  if at != last[units[g.unit].segment])

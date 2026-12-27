@@ -121,10 +121,12 @@ class ExactPartition:
         return (count, None) if stay == RESIDENT else (stay, count - stay)
 
     def _program(self, stay: int) -> Tuple[float, List[Step]]:
-        """One dynamic program: ``stay`` cores for stationary layers, the rest for the groups in turn."""
+        """One dynamic program: ``stay`` cores for stationary layers, every one of them taken, the rest for the groups
+        in turn (cores that no layer takes would be free on the chip, and other passes would run on them)."""
         self.solved += 1
         held, free = self._split(stay)
         best = np.zeros(held + 1)
+        best[1:] = 0.0 if free is None else np.inf
         path: List[Tuple[int, List[Tuple[np.ndarray, np.ndarray]]]] = []
         for u, unit in enumerate(self.units):
             values, choices = [best], [(np.zeros(0), np.zeros(0))]
@@ -180,13 +182,15 @@ class ExactPartition:
         got, kept = np.full(len(before), np.inf), np.zeros(len(before), dtype=int)
         alone = unit.owned_passes(free) if free else None
         if alone is not None:
-            got = before + size * times.write_per_byte + alone[0] * inputs * times.per_pass
+            got = (before + size * times.write_per_byte + alone.passes * inputs * times.per_pass
+                   + self.spans.beside_passes(alone))
         named = all(layer.index is not None for level in unit.levels for layer in level)
         room = None
         if tiles < len(before):
             room = unit.owned_passes(self.spans.chip.count if free is None else free + tiles)
-        if (named or free is None) and room is not None and room[1] == 1:
-            trial = before[:len(before) - tiles] + room[0] * inputs * times.per_pass
+        if (named or free is None) and room is not None and room.loads == 1:
+            trial = (before[:len(before) - tiles] + room.passes * inputs * times.per_pass
+                     + self.spans.beside_passes(room))
             better = trial < got[tiles:]
             got[tiles:][better], kept[tiles:][better] = trial[better], tiles
         return got, kept
@@ -201,7 +205,8 @@ class ExactPartition:
             ran = unit.owned_passes(self.spans.chip.count if free is None else free + kept)
             assert ran is not None
             return Group(u, first, end, {}, layers if kept and free is not None else frozenset(), tiles,
-                         0 if free is None else kept, ran[0] * self.spans.inputs, 0.0 if kept else size, 0.0)
+                         0 if free is None else kept, ran.passes * self.spans.inputs, 0.0 if kept else size,
+                         self.spans.beside_passes(ran))
         table = self._table(u, first, end)
         assert table is not None
         chosen = [] if free is None else table.layers_at(option, kept)

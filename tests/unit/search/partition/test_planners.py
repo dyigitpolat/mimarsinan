@@ -13,13 +13,12 @@ import pytest
 from mimarsinan.deployment_record.build.write_census import period_census
 from mimarsinan.deployment_record.platform_physics import get_platform_physics
 from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
-from mimarsinan.mapping.noc import collect_noc_fragments
 from mimarsinan.mapping.support.schedule.pass_planner import plan_program_passes
-from mimarsinan.search.problems.joint.candidate_fragments import StageSemantics, candidate_program_facts
 from mimarsinan.search.problems.partition import PLANNERS, ChipCores, PartitionError, PartitionProblem, PlanTimes
 from mimarsinan.search.problems.partition.genetic import GeneticSearch
+from mimarsinan.search.problems.partition.instance import OwnedPasses
 
-from .vehicles import AXONS, NEURONS, chip, problem
+from .vehicles import AXONS, NEURONS, candidate_facts, chip, problem
 
 EPS = 1e-9
 
@@ -63,7 +62,7 @@ class TestTheExactPlan:
         for u, unit in enumerate(made.spans.units):
             if unit.wave is None:
                 (tiles, size), ran = made.chip.load(unit.specs), unit.owned_passes(count)
-                per_unit.append([[(tiles, size, ran[0] * made.times.per_pass)]])
+                per_unit.append([[(tiles, size, ran.passes * made.times.per_pass)]])
                 continue
             choices = []
             for cuts in _partitions(len(unit.levels)):
@@ -114,15 +113,16 @@ def _merge(pairs) -> dict:
 
 
 class TestTheStationaryPlan:
+    @pytest.mark.parametrize("crossing", [0.0, 2.0])
     @pytest.mark.parametrize("seed,count", _solvable(range(60, 90), (7, 12), segments=1, levels=3))
-    def test_it_is_the_best_of_every_partition_and_kept_set(self, seed, count):
-        made = problem(seed, count, segments=1, levels=3)
+    def test_it_is_the_best_of_every_partition_and_kept_set(self, seed, count, crossing):
+        made = problem(seed, count, segments=1, levels=3, crossing=crossing)
         times, best = made.times, PLANNERS["exact"](made).time_ns_per_run
         groups_of = []
         for u, unit in enumerate(made.spans.units):
             if unit.wave is None:
                 tiles, size = made.chip.load(unit.specs)
-                groups_of.append([[[(tiles, size, 0, 0), (tiles, 0.0, tiles, 1)]]])
+                groups_of.append([[[(tiles, size, 0, 0, 0.0), (tiles, 0.0, tiles, 1, 0.0)]]])
                 continue
             choices = []
             for cuts in _partitions(len(unit.levels)):
@@ -139,11 +139,12 @@ class TestTheStationaryPlan:
                 for x, unit in zip(pick, [u for u, part in enumerate(partition) for _ in part]):
                     owned = made.spans.units[unit] if made.spans.units[unit].wave is None else None
                     room = count - held + x[2]
-                    ran = (x[3], 1) if owned is None else owned.owned_passes(room) if room > 0 else None
-                    if ran is None or (owned is None and x[0] > room) or (x[2] and ran[1] > 1):
+                    ran = OwnedPasses(x[3], 1, 0, 0) if owned is None else owned.owned_passes(room) if room > 0 else None
+                    if ran is None or (owned is None and x[0] > room) or (x[2] and ran.loads > 1):
                         cost = math.inf  # a wavefront group needs its layout at once, an owned unit may take passes
                         break
-                    cost += x[1] * times.write_per_byte + ran[0] * times.per_pass
+                    cost += x[1] * times.write_per_byte + ran.passes * times.per_pass + x[4] + (
+                        made.spans.beside_passes(ran))
                 best = min(best, cost)
         assert PLANNERS["stationary"](made).time_ns_per_run == pytest.approx(best, rel=EPS)
 
@@ -161,25 +162,15 @@ def _kept(span, option: int, stay) -> tuple:
     tiles = int(span.total_tiles[option])
     held = sum(int(span.tiles[option, k]) for k, s in enumerate(stay) if s)
     size = float(sum(span.size[option, k] for k, s in enumerate(stay) if not s))
-    return tiles, size, held, int(span.passes[option])
+    return tiles, size, held, int(span.passes[option]), span.crossing
 
 
 def _planned(made: PartitionProblem, plan, count: int):
-    """The candidate plane's program of a plan's declaration: its fragments and its period census."""
-    from types import SimpleNamespace
-    reads, runs, specs = made.producers, made.runs, list(made.softcores)
-    census = SimpleNamespace(pair_wires={(p, c): int(specs[p].output_count) for c, ps in enumerate(reads)
-                                         for p in sorted(ps)}, spec_runs=tuple(runs))
-    keys = dict(position_multiplexing=True, pipelined_multiplexing=True, **plan.declaration())
-    if made.inputs > 1:
-        keys.update(batch_pipeline_slots=made.inputs, carry_input_slots=made.inputs)
-    cores = [LayoutHardCoreType(AXONS, NEURONS, count)]
-    program = plan_program_passes(specs, cores, allow_coalescing=True, allow_splitting=True,
-                                  max_schedule_passes=1 << 20, runs=runs, producers=reads, **keys)
-    noc = collect_noc_fragments(softcores=specs, core_types=cores, census=census, allow_scheduling=True,
-                                allow_neuron_splitting=True, allow_coalescing=True, max_schedule_passes=1 << 20,
-                                runs=runs, **keys)
-    facts = candidate_program_facts(specs, noc, StageSemantics(), timesteps=1, weight_bits=4, pass_transfer="collapse")
+    """The candidate plane's program of a plan's declaration: its passes and its period census."""
+    keys, facts = candidate_facts(made, plan, count)
+    program = plan_program_passes(list(made.softcores), [LayoutHardCoreType(AXONS, NEURONS, count)],
+                                  allow_coalescing=True, allow_splitting=True, max_schedule_passes=1 << 20,
+                                  runs=made.runs, producers=made.producers, **keys)
     return program, period_census(facts.passes, weight_bits=4, capacity={(AXONS, NEURONS): count}).census
 
 

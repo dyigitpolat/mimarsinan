@@ -52,7 +52,8 @@ class PartitionProblem:
                 if ran is None:
                     raise PartitionError(f"segment {unit.segment} packs on no pass of the chip's "
                                          f"{self.chip.count} cores")
-                groups.append(Group(u, 0, len(unit.levels), {}, frozenset(), tiles, 0, ran[0] * self.inputs, size, 0.0))
+                groups.append(Group(u, 0, len(unit.levels), {}, frozenset(), tiles, 0, ran.passes * self.inputs,
+                                    size, self.spans.beside_passes(ran)))
                 continue
             for first, end in zip(cuts[u], cuts[u][1:]):
                 best, span = self.spans.best(u, first, end), self.spans.span(u, first, end)
