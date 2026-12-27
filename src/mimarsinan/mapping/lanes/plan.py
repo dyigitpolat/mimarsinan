@@ -11,20 +11,23 @@ its entry grid, which a core-fed operand row does not share, so its add stays on
 constant-zero pad over an on-chip value is on-chip wiring (``forms.zero_pad_form``): its padded elements are off
 sources, which add 0, so an add whose operand is a zero-padded on-chip value takes its on-chip addition and its sum is
 rounded once (branch tcad/residual-sum-rounding). An add class E would put on chip that stays on the host is noted
-with its holder and why (``host_adds``), for the declared state's refusal (``declared_lanes``). Every decision reads
-the graph and the declaration only, so Boundary Quantization, Readout Law and Soft Core Mapping recompute the same
+with its holder and why (``host_adds``), for the declared state's refusal (``declared_lanes``). A perceptron whose
+output the declared state leaves unrounded (``unrounded_readouts``: training gives it no grid) ends its lane at once and
+is no on-chip value to a reader, so the add or clamp that reads it stays on the host, exact, as training computes it.
+Every decision reads the graph and the declarations only, so Boundary Quantization, Readout Law and Soft Core Mapping recompute the same
 plan.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, FrozenSet, List, Optional, Tuple
+from typing import Any, Collection, Dict, FrozenSet, List, Mapping, Optional, Tuple
 
 from mimarsinan.mapping.export.output_law import WIRING_MAPPERS
-from mimarsinan.mapping.lanes.declaration import ADD, CLAMP, POOL, LaneDeclaration
+from mimarsinan.mapping.lanes.declaration import ADD, CLAMP, POOL, LaneDeclaration, lanes_executed
 from mimarsinan.mapping.lanes.forms import is_add_form, is_clamp_form, is_pool_form, pool_form, zero_pad_form
 from mimarsinan.mapping.mappers.compute_op_mapper import ComputeOpMapper
+from mimarsinan.mapping.support.quantizer_state import load_quantizer_state, owner_fx_name
 
 
 @dataclass
@@ -104,9 +107,21 @@ def _shapes(node: ComputeOpMapper) -> Tuple:
     return tuple(shapes) if shapes is not None and len(shapes) == len(node.sources) else (None,) * len(node.sources)
 
 
-def plan_lanes(model_repr, declaration: LaneDeclaration) -> LanePlan:
+def unrounded_readouts(config: Mapping[str, Any]) -> FrozenSet[str]:
+    """The perceptrons (by FX node name) whose output the declared quantizer state leaves unrounded."""
+    state = load_quantizer_state(config.get("quantizer_state"))
+    return frozenset() if state is None else frozenset(state.unrounded)
+
+
+def planned_lanes(model_repr, config: Mapping[str, Any]) -> Optional[LanePlan]:
+    """The lane plan a config or resolved platform declares on ``model_repr``; ``None`` where no lane runs."""
+    declaration = lanes_executed(config)
+    return None if declaration is None else plan_lanes(model_repr, declaration, unrounded_readouts(config))
+
+
+def plan_lanes(model_repr, declaration: LaneDeclaration, unrounded: Collection[str] = frozenset()) -> LanePlan:
     """The lane plan of ``model_repr`` under ``declaration`` (an add or pool matched with the traced input shapes
-    its mapper records; fusion checks them again on the IR)."""
+    its mapper records; fusion checks them again on the IR); ``unrounded``: the perceptrons whose output has no grid."""
     order, deps, _ = model_repr._ensure_exec_graph()
     readers = model_repr.consumer_map()
     plan = LanePlan(declaration)
@@ -127,6 +142,8 @@ def plan_lanes(model_repr, declaration: LaneDeclaration) -> LanePlan:
         if is_holder(node):
             lane = PerceptronLane(node)
             plan.perceptron_lanes.append(lane)
+            if owner_fx_name(node) in unrounded:
+                continue
             open_lane[id(node)] = lane
             on_chip.add(id(node))
             continue

@@ -6,16 +6,16 @@ from typing import Any, Dict, Mapping, Optional, Tuple
 
 from mimarsinan.mapping.export.law_rules import ReadoutLawSpec, refuse_stale_fixed_range
 from mimarsinan.mapping.export.law_stamp import readout_quantizers_by_perceptron
-from mimarsinan.mapping.export.output_law import identity_output_indices
+from mimarsinan.mapping.export.output_law import identity_indices
 from mimarsinan.mapping.ir import NeuralCore
 from mimarsinan.mapping.lanes.declaration import LaneDeclaration
 from mimarsinan.mapping.lanes.ir.fusion import LANE_REPORT, fuse_ir_lanes
 from mimarsinan.mapping.lanes.ir.reduction_banks import declared_reduction_banks, refuse_split_bank_laws
 from mimarsinan.mapping.lanes.law.lane_grids import LaneGrid
-from mimarsinan.mapping.lanes.plan import plan_lanes
+from mimarsinan.mapping.lanes.plan import plan_lanes, unrounded_readouts
 from mimarsinan.mapping.lanes.law.solve import solve_lane_laws
 from mimarsinan.mapping.lanes.law.stamp import lane_channel_keys, stamp_lane_laws
-from mimarsinan.mapping.support.grid_declarations import ParameterGrids, identity_output_law
+from mimarsinan.mapping.support.grid_declarations import ParameterGrids
 
 def lanes_report(ir_graph) -> Optional[Dict[str, Any]]:
     """The fusion report of an IR whose lanes were fused (``None`` otherwise)."""
@@ -39,7 +39,7 @@ def install_lane_laws(ir_graph, model, platform: Mapping[str, Any], spec: Readou
     """Fuse ``declaration``'s lanes into ``ir_graph``, solve every core's lane law and stamp IR and model."""
     readout_law = platform["readout_law"]
     repr_ = model.get_mapper_repr()
-    plan = plan_lanes(repr_, declaration)
+    plan = plan_lanes(repr_, declaration, unrounded_readouts(platform))
     quantizers = readout_quantizers_by_perceptron(repr_)
     first_owner = len(list(repr_.get_perceptrons()))
     max_axons, max_neurons = lane_core_geometry(platform)
@@ -48,8 +48,7 @@ def install_lane_laws(ir_graph, model, platform: Mapping[str, Any], spec: Readou
     owners: Dict[int, LaneGrid] = {index: _grid(entry[2]) for index, entry in quantizers.items()}
     for k, lane in enumerate(plan.pool_lanes):
         owners[first_owner + k] = _grid(lane.pool.module.quantizer)
-    identity = frozenset(identity_output_indices(ir_graph, repr_, quantizers)
-                         if identity_output_law(readout_law) else ())
+    identity = identity_indices(ir_graph, repr_, quantizers, platform)
     refuse_stale_fixed_range(quantizers, readout_law.get("range_value"), skip=identity)
     laws = solve_lane_laws(ir_graph, owners, spec, real_bias=ParameterGrids.from_config(platform).law_bias,
                            identity_outputs=identity,

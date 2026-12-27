@@ -84,7 +84,13 @@ mapper's FX node; `verify_declared_state`, called by `install_boundary_grids`, r
 ranges are not exactly the declared map's (stale or unread, `QuantizerStateError`); [U-BRANGE2 (d)] its schema and
 loader are `support/quantizer_state_schema.py` (every site the toolchain calibrates has a key, the checkpoint's
 trained-grid inventory refused by name where a grid has no site) and the operand banks' and consumer groups' sites
-`support/quantizer_state_banks.py`. [U-BRANGE2] The range rule's sources, search, per-call arithmetic and signed
+`support/quantizer_state_banks.py`. A perceptron whose output training does not round is declared `unrounded` (alone:
+no range, offset or groups): its quantizer is inert, its cores write their exact accumulators under the identity law,
+the lane plan leaves the add or clamp that reads it on the host, and a core that reads it refuses by name
+(`export/output_law.declare_unrounded_readouts`, `identity_indices`). `support/trained_state.py` writes the map of a
+network trained with one grid per lane from the trained grids and the lane plan: each grid where its lane ends, a pool
+lane's offset with its range, and every value unrounded that a host operation reads before training rounds it.
+[U-BRANGE2] The range rule's sources, search, per-call arithmetic and signed
 bounds are `support/range_rule.py`, `range_search.py`, `range_calls.py` and `range_bounds.py`; the drive site's rule
 `support/drive_rule.py`; the grid each reader reads and the unions read together `support/reader_grids.py`.
 `export/entry_offsets.py`

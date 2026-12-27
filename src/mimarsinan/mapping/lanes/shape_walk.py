@@ -22,7 +22,6 @@ from typing import Any, Dict, List, Mapping, Optional, Set, Tuple
 import numpy as np
 
 from mimarsinan.mapping.ir import IRSource
-from mimarsinan.mapping.lanes.declaration import lanes_executed
 from mimarsinan.mapping.lanes.forms import pool_form, zero_pad_form
 from mimarsinan.mapping.lanes.install import lane_core_geometry
 from mimarsinan.mapping.lanes.ir.call_sites import PAD, planned_call_sites
@@ -31,7 +30,7 @@ from mimarsinan.mapping.lanes.shape_walk_finalize import drop_reduced, refuse_sp
 from mimarsinan.mapping.lanes.ir.pool_cores import PoolLaneError, pool_windows, window_rows
 from mimarsinan.mapping.lanes.ir.reduction_banks import WalkBanks, declared_reduction_banks
 from mimarsinan.mapping.lanes.ir.refusal import LaneFusionError
-from mimarsinan.mapping.lanes.plan import LanePlan, plan_lanes
+from mimarsinan.mapping.lanes.plan import LanePlan, planned_lanes
 from mimarsinan.mapping.layout.layout_source_view_ops import node_ids_of, total_size
 from mimarsinan.mapping.noc.wire_census import record_emission_census
 
@@ -67,11 +66,11 @@ class LaneWalk:
     @classmethod
     def of(cls, model_repr: Any, platform: Mapping[str, Any]) -> Optional["LaneWalk"]:
         """The walk of the lanes ``platform`` runs on ``model_repr`` (``lanes_executed``), else None."""
-        declaration = lanes_executed(platform)
-        if declaration is None:
+        plan = planned_lanes(model_repr, platform)
+        if plan is None:
             return None
         max_axons, max_neurons = lane_core_geometry(platform)
-        walk = cls(plan_lanes(model_repr, declaration), first_owner=len(list(model_repr.get_perceptrons())),
+        walk = cls(plan, first_owner=len(list(model_repr.get_perceptrons())),
                    max_axons=max_axons, max_neurons=max_neurons, reduction_banks=declared_reduction_banks(platform))
         order, _, _ = model_repr._ensure_exec_graph()
         walk._keep = {int(n.perceptron_index) for n in order

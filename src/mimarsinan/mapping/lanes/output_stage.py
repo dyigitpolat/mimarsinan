@@ -18,7 +18,7 @@ from mimarsinan.mapping.ir.lane_law import operand_axons
 from mimarsinan.mapping.lanes.declaration import LaneDeclaration, lane_declaration, lanes_executed
 from mimarsinan.mapping.lanes.forms import pool_form
 from mimarsinan.mapping.lanes.ir.fusion import LANE_REPORT
-from mimarsinan.mapping.lanes.plan import plan_lanes
+from mimarsinan.mapping.lanes.plan import planned_lanes
 
 EXECUTED, ESTIMATED = "executed", "estimated"
 #: [W08] The fused adds' operand rows: priced as the lane's operand port, not as crossbar cells (the census subtracts
@@ -155,10 +155,9 @@ def planned_lane_ops(model_repr, platform: Mapping[str, Any]) -> Optional[Dict[s
     if declaration is None:
         return None
     work = {"clamp": 0, "add": 0, "pool": 0}
-    executed = lanes_executed(platform)
-    if executed is None:
+    plan = planned_lanes(model_repr, platform)
+    if plan is None:
         return work
-    plan = plan_lanes(model_repr, executed)
 
     def first_input(node) -> int:
         shapes = node.input_shapes

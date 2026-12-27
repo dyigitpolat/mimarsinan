@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Mapping, Sequence, Tuple
 
-from mimarsinan.mapping.export.output_law import model_output_perceptrons
+from mimarsinan.mapping.export.output_law import declare_unrounded_readouts, model_output_perceptrons
 from mimarsinan.mapping.lanes.declaration import lanes_executed
 from mimarsinan.mapping.lanes.declared_lanes import declare_lane_state, refuse_host_sum_ranges
 from mimarsinan.mapping.support.grid_declarations import identity_output_law
@@ -48,6 +48,8 @@ def declare_readout_state(model, perceptrons: list, quantizers: list, platform: 
     if state is not None:
         refuse_host_sum_ranges(model, platform, state)
         report["declared_ranges"] = declare_readout_ranges(model, perceptrons, quantizers, state)
+        if state.unrounded:
+            report["unrounded_readouts"] = declare_unrounded_readouts(model, perceptrons, quantizers, state)
         if state.bank_readout_ranges:
             report["declared_bank_ranges"] = declare_bank_readout_ranges(model, perceptrons, quantizers, state)
         if state.group_ranges:

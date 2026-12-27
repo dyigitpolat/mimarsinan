@@ -20,7 +20,7 @@ QUANTIZER_STATE_FORMAT = "mimarsinan.quantizer_state.v1"
 DECLARED_STATE_ATTRIBUTE = "declared_state_sha256"
 #: The attribute a lane quantizer carries when its grid's offset came from a declared map (WI-5e).
 DECLARED_OFFSET_ATTRIBUTE = "declared_offset_sha256"
-_PERCEPTRON_FIELDS = frozenset({"readout_range", "readout_offset", "entry", "groups"})
+_PERCEPTRON_FIELDS = frozenset({"readout_range", "readout_offset", "entry", "groups", "unrounded"})
 _ENTRY_FIELDS = frozenset({"scale", "offset", "rounding", "codes"})
 #: A lane end that is no perceptron (a pool lane, WI-5e), keyed by its op's FX node name.
 _LANE_FIELDS = frozenset({"readout_range", "readout_offset"})
@@ -62,6 +62,8 @@ class QuantizerState:
     bank_entry_grids: Mapping[str, EntryGridDeclaration] = MappingProxyType({})
     bank_readout_ranges: Mapping[str, float] = MappingProxyType({})
     trained: Mapping[str, Tuple[str, ...]] = MappingProxyType({})
+    #: Perceptrons whose output training does not round: it leaves the chip exact and host operations read it.
+    unrounded: Mapping[str, bool] = MappingProxyType({})
 
 
 @dataclass(frozen=True)
@@ -89,9 +91,10 @@ DECLARED_SITES: Mapping[str, SiteKind] = MappingProxyType({
     "bank_readout": SiteKind("bank_readout_ranges", "bank", "range"),
     "lane": SiteKind("lane_ranges", "lane", "range"),
     "lane_offset": SiteKind("lane_offsets", "lane", "offset"),
+    "unrounded": SiteKind("unrounded", "perceptron", "range"),
 })
-#: [U-BRANGE2 (d)] The kinds a trained grid of the checkpoint can be declared at: every kind of the inventory.
-SITE_KINDS = tuple(DECLARED_SITES)
+#: [U-BRANGE2 (d)] The kinds a trained grid of the checkpoint can be declared at: every kind that holds a grid.
+SITE_KINDS = tuple(kind for kind in DECLARED_SITES if kind != "unrounded")
 
 
 def declared_sites(state: QuantizerState) -> Dict[str, frozenset]:
@@ -217,6 +220,7 @@ def _state(document: Any, sha256: str) -> QuantizerState:
     entries: Dict[str, EntryGridDeclaration] = {}
     offsets: Dict[str, float] = {}
     groups: Dict[str, Dict[Tuple[Tuple[str, str], ...], float]] = {}
+    unrounded: Dict[str, bool] = {}
     for name, body in perceptrons.items():
         if not isinstance(body, Mapping) or not body or set(body) - _PERCEPTRON_FIELDS:
             raise QuantizerStateError(f"quantizer_state {name!r} must declare readout_range, entry, groups or a "
@@ -225,6 +229,11 @@ def _state(document: Any, sha256: str) -> QuantizerState:
             raise QuantizerStateError(f"quantizer_state {name!r} declares a readout_range beside its groups: a "
                                       f"grouped readout's range is the largest of its groups, so the one site "
                                       f"would have two declared sources (declare the groups alone)")
+        if "unrounded" in body:
+            if body["unrounded"] is not True or {"readout_range", "readout_offset", "groups"} & set(body):
+                raise QuantizerStateError(f"quantizer_state {name!r}.unrounded is true and stands beside no "
+                                          f"readout_range, readout_offset or groups, got {body!r}")
+            unrounded[str(name)] = True
         if "readout_range" in body:
             ranges[str(name)] = _positive(body["readout_range"], f"{name!r}.readout_range")
         _offset(str(name), body, offsets)
@@ -243,7 +252,8 @@ def _state(document: Any, sha256: str) -> QuantizerState:
         _offset(str(name), body, lane_offsets)
     state = QuantizerState(sha256=sha256, readout_ranges=ranges, entry_grids=entries, readout_offsets=offsets,
                            lane_ranges=lane_ranges, lane_offsets=lane_offsets, group_ranges=groups,
-                           bank_entry_grids=bank_entries, bank_readout_ranges=bank_ranges, trained=trained)
+                           bank_entry_grids=bank_entries, bank_readout_ranges=bank_ranges, trained=trained,
+                           unrounded=unrounded)
     _check_inventory(state)
     return state
 

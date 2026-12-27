@@ -38,14 +38,14 @@ from mimarsinan.mapping.export.operand_laws import (
     output_groups_of,
     stamp_operand_laws,
 )
-from mimarsinan.mapping.export.output_law import OutputLawError, identity_output_indices, solve_identity_law
+from mimarsinan.mapping.export.output_law import OutputLawError, identity_indices, solve_identity_law
 from mimarsinan.mapping.ir import NeuralCore
 from mimarsinan.mapping.ir.core_law import CoreLaw
 from mimarsinan.mapping.lanes.declaration import LaneDeclarationError, lane_operand_conflict, lanes_executed
 from mimarsinan.mapping.lanes.install import install_lane_laws
 from mimarsinan.mapping.support.bias_drive import install_bias_row_drives, reads_a_core, refuse_drives_off_their_grid
 from mimarsinan.mapping.support.drive_rule import DriveGrid
-from mimarsinan.mapping.support.grid_declarations import ParameterGrids, identity_output_law
+from mimarsinan.mapping.support.grid_declarations import ParameterGrids
 from mimarsinan.models.nn.activations.integer_law import (
     FP64_EXACT_BOUND,
     IntegerLawRangeError,
@@ -205,8 +205,7 @@ def install_readout_laws(ir_graph, model, platform_constraints: Mapping[str, Any
     if not quantizers and not operands:
         raise ReadoutLawDeclarationError("readout_law declared but no readout quantizer is installed (Readout Law)")
     ranges = {**{index: float(entry[2].range) for index, entry in quantizers.items()}, **operands}
-    identity = frozenset(identity_output_indices(ir_graph, model_repr, quantizers)
-                         if identity_output_law(readout_law) else ())
+    identity = identity_indices(ir_graph, model_repr, quantizers, platform_constraints)
     refuse_stale_fixed_range(quantizers, readout_law.get("range_value"), skip=identity)
     groups = output_groups_of(model_repr)
     grids, steps = assign_core_grids(ir_graph, ranges, spec.activation_bits, groups=groups)

@@ -1080,6 +1080,7 @@ def _lane_sites():
 
     import torch
 
+    from mimarsinan.mapping.export.output_law import model_output_perceptrons
     from mimarsinan.mapping.lanes.model_lanes import install_planned_lanes, lane_absorbed
     from mimarsinan.mapping.platform.packaging_contract import MVM_PACKAGING
     from mimarsinan.mapping.support.quantizer_state import perceptron_fx_names
@@ -1118,7 +1119,9 @@ def _lane_sites():
     signed = [fx[id(p)] for p, q in zip(perceptrons, quantizers) if not q.lane_unsigned and not q.lane_continues]
     pools = [name for name, q in lanes if not q.lane_unsigned]
     assert signed and pools, ("fixture: a signed perceptron lane and a signed pool lane", signed, lanes)
+    outputs = [fx[id(p)] for p in model_output_perceptrons(flow.get_mapper_repr())]   # a value no core reads
     documents = {
+        "unrounded": lambda value: {"perceptrons": {outputs[0]: {"unrounded": True}}, "source": f"state {value}"},
         "readout_offset": lambda value: {"perceptrons": {signed[0]: {"readout_range": 1.5, "readout_offset": value}}},
         "lane": lambda value: {"perceptrons": {}, "lanes": {pools[0]: {"readout_range": value}}},
         "lane_offset": lambda value: {"perceptrons": {}, "lanes": {pools[0]: {"readout_range": 1.5,
@@ -1131,7 +1134,8 @@ def _lane_sites():
 #: here: the clause reads every kind of the inventory and fails by name on a kind no fixture holds.
 _SITE_FIXTURES = {"entry": _attention_sites, "readout": _attention_sites, "group": _attention_sites,
                   "bank_entry": _attention_sites, "bank_readout": _attention_sites,
-                  "readout_offset": _lane_sites, "lane": _lane_sites, "lane_offset": _lane_sites}
+                  "readout_offset": _lane_sites, "lane": _lane_sites, "lane_offset": _lane_sites,
+                  "unrounded": _lane_sites}
 
 
 def _stale_program(tmp_path, kind, *, declared: bool):
@@ -1249,7 +1253,7 @@ def test_the_inventory_holds_every_declared_field_of_the_state_and_a_reader_of_e
     """[U-BRANGE2 stage 1e, the class sweep] The one inventory is complete: its fields are exactly the declared state's
     site fields, one kind each (every ``QuantizerState`` field but its digest and the trained-grid inventory), each
     kind's owner is a class ``site_owners`` walks and its tag one ``SITE_TAGS`` reads, and the trained-grid sites' kinds
-    are the inventory's (``SITE_KINDS``). A section added to the state without its kind, or a kind without its reader,
+    are the inventory's (``SITE_KINDS``) but ``unrounded``, which states that there is no grid. A section added to the state without its kind, or a kind without its reader,
     is red here."""
     import dataclasses
 
@@ -1266,7 +1270,7 @@ def test_the_inventory_holds_every_declared_field_of_the_state_and_a_reader_of_e
     owners = site_owners(_lowered(grouped=False)[0].get_mapper_repr())
     assert {spec.owner for spec in DECLARED_SITES.values()} <= set(owners), owners.keys()
     assert {spec.tag for spec in DECLARED_SITES.values()} <= set(SITE_TAGS)
-    assert SITE_KINDS == tuple(DECLARED_SITES)
+    assert SITE_KINDS == tuple(kind for kind in DECLARED_SITES if kind != "unrounded")
 
 
 def test_every_entry_grid_the_check_reads_is_the_grid_soft_core_mapping_stamps(tmp_path):
