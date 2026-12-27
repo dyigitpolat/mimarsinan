@@ -465,18 +465,31 @@ class ResidentPass:
 # ---------------------------------------------------------------------------
 
 
+#: Shifts every pass's fabric core by this many places (mod NC), so a network with
+#: fewer passes than the fabric has cores can be certified on every fabric core in
+#: turn. 0 (the default) is the archived placement.
+PLACEMENT_OFFSET_ENV = "ODIN_PLACEMENT_OFFSET"
+
+
 def pass_placement(document: Dict[str, Any], fabric_cores: int) -> Dict[int, int]:
     """Which fabric core each pass runs on: its position in the pass order, mod NC.
 
     At NC >= passes every pass has a fabric core of its own (all resident); at
-    NC = 1 every pass runs on core 0, where the archived runs ran.
+    NC = 1 every pass runs on core 0, where the archived runs ran. A placement
+    offset (``ODIN_PLACEMENT_OFFSET``) moves every pass by the same number of
+    fabric cores; the report's ``pass_to_fabric`` records the placement used.
     """
     cores = int(fabric_cores)
     if cores < 1:
         raise OdinDeploymentRefusal(
             f"a session declaring {cores} core(s) has no fabric core to place "
             f"a pass on")
-    return {int(core): position % cores
+    offset = int(os.environ.get(PLACEMENT_OFFSET_ENV, "0") or 0)
+    if offset < 0:
+        raise OdinDeploymentRefusal(
+            f"{PLACEMENT_OFFSET_ENV}={offset}: a placement offset is a "
+            f"non-negative number of fabric cores")
+    return {int(core): (position + offset) % cores
             for position, core in enumerate(document["pass_order"])}
 
 

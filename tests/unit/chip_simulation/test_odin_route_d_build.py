@@ -270,6 +270,18 @@ class TestTheBuildScriptLinksNUnits:
         generated = (root / build / "link_cu10.cfg").read_text()
         assert "slr=odin_9:SLR1" in generated and "slr=odin_0:SLR0" in generated
 
+    def test_one_unit_placed_in_another_slr_links_a_derived_config(self, tmp_path):
+        """The SLR-crossing probe: one unit, placed by data in SLR1, so its AXI path
+        to the shell's memory crosses the SLR boundary."""
+        root = _stage_build_tree(tmp_path / "pkg")
+        env = _stub_toolchain(tmp_path)
+        result = _build(root, env, units="1", slrs="SLR1")
+        assert result.returncode == 0, result.stdout + result.stderr
+        build = "build/hacc/hw_nc1"
+        assert f"--config {build}/link_cu1.cfg" in _argv(tmp_path)
+        generated = (root / build / "link_cu1.cfg").read_text()
+        assert "slr=odin_0:SLR1" in generated and "nk=odin_fpga_kernel_top:1:odin_0" in generated
+
     def test_more_units_than_banks_refuses_before_any_tool_runs(self, tmp_path):
         root = _stage_build_tree(tmp_path / "pkg")
         env = _stub_toolchain(tmp_path)

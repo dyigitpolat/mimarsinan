@@ -92,6 +92,7 @@ module tb_odin_gen_core;
 
             odin_gen_core dut (
                 .CLK          (CLK),
+                .CE           (1'b1),
                 .RST          (rst),
                 .PROG_EN      (prog_en[c]),
                 .PROG_SEL     (prog_sel[c]),

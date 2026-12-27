@@ -209,14 +209,20 @@ def chip_wrapper_configuration(config: ChipConfig) -> Configuration:
     )
 
 
+_CATALOG_NAMES = frozenset(v.name for v in PROVEN_VARIANTS)
+
+
 def configurations() -> Tuple[Configuration, ...]:
     """Every measured point of the study, stock first."""
     return (
         (stock_configuration(),)
         + tuple(variant_configuration(v) for v in PROVEN_VARIANTS)
         + tuple(wrapper_configuration(cap) for cap in WRAPPER_CAP_WORDS)
+        # The study costs the chips built on its own catalog's variants; the
+        # geometry family's chips are costed by place and route instead.
         + tuple(chip_wrapper_configuration(c)
-                for c in chip_configs() if not c.is_stock)
+                for c in chip_configs()
+                if not c.is_stock and c.variant in _CATALOG_NAMES)
     )
 
 

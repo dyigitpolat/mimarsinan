@@ -52,6 +52,13 @@
 //       as the asynchronous read did and no count moves. The neuron arrays
 //       (`thr_arr`, `vmem_arr`) stay behavioural: `vmem_arr` is read AND
 //       written in one cycle by the soma, which is not a tile access pattern.
+//     * CORE TIME IS A CLOCK ENABLE. Every register and memory port of the core
+//       advances only in a cycle where `CE` is high, on the kernel clock itself.
+//       The kernel used to derive a gated clock for the core by logic on the
+//       kernel clock; that put the core on a second clock tree behind the first,
+//       and the skew between the two trees failed hold timing at two cores and
+//       more (defect D-6). An enabled cycle here is the same cycle the gated
+//       clock ticked in, so no count and no event time moves.
 //
 //   GENERATED FILE -- do not edit. `mapping/export/odin_gen/` expands this
 //   template from a `CoreSpec`, which is itself a projection of one declared
@@ -84,6 +91,7 @@ module odin_gen_core #(
     parameter ASSERT_NO_SAT = 0
 )(
     input  wire                 CLK,
+    input  wire                 CE,     // core time: the core advances only when high
     input  wire                 RST,
 
     // Direct synchronous configuration port (see the statement of changes).
@@ -162,7 +170,7 @@ module odin_gen_core #(
                            (MSIGNED != 0)};
 
     // Double-latching barrier on REQ, exactly as upstream's controller does.
-    always @(posedge CLK) begin
+    always @(posedge CLK) if (CE) begin
         if (RST) begin
             aerin_req_sync_int <= 1'b0;
             aerin_req_sync     <= 1'b0;
@@ -200,8 +208,9 @@ module odin_gen_core #(
 
     // The one write port and the one registered read port of the tile. The
     // programming port is the only writer, and it is exercised while the core
-    // is gated, so no run reads a word in the cycle it is written.
-    always @(posedge CLK) begin
+    // is gated (its enable held by the host's GATE register, not `CE`), so no
+    // run reads a word in the cycle it is written.
+    always @(posedge CLK) if (CE) begin
         syn_word <= syn_mem[syn_index[SAW-1:0]];
         if (PROG_EN && (PROG_SEL == 2'd3))
             syn_mem[PROG_ADDR[SAW-1:0]] <= PROG_DATA;
@@ -239,7 +248,7 @@ module odin_gen_core #(
 
     assign last_neuron = (n == (NEURONS - 1));
 
-    always @(posedge CLK) begin
+    always @(posedge CLK) if (CE) begin
         // The sweep position is driven ONLY from the next-state terms above --
         // the same terms the memory's address register sees, which is what
         // keeps the pipelined read exact.
