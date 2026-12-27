@@ -15,9 +15,13 @@ import torch
 import mimarsinan
 from mimarsinan.certification.program_check.value_flow.recorder import recorded
 from mimarsinan.certification.program_check.value_flow.sites import KERNEL_SITES, NUMBER_SITES
+from mimarsinan.certification.program_check.report import ESTABLISHED
 from mimarsinan.certification.randomized.instance import STREAMED_LIF, SYNCHRONIZED_LIF, VALUE
+from mimarsinan.chip_simulation.value_run import value_law
 
+from unit.certification.program_check import programs as P
 from unit.certification.program_check import source_run_vehicles as S
+from unit.certification.program_check import unit_vehicles as U
 
 ENTRY = "        inp[:, s.offset : s.offset + s.size] = buf[:, : s.size].to(dtype)\n"
 
@@ -83,6 +87,36 @@ def test_a_value_that_steers_an_executor_is_named(name, semantics):
     deployment = S.deployments(semantics)[0]
     with FAULTS[name]():
         result = S.executor_results(deployment)["value-flow"]
+    assert "undeclared_operation" in {v.rule for v in result.violations}, result.note
+
+
+SUMMING = "models/nn/activations/integer_law.py:integral_accumulator"
+
+
+@pytest.mark.parametrize("name", ["static", "operand_softmax", "operand_relu"])
+def test_the_summing_function_is_declared_for_static_and_for_per_sample_weights(name):
+    """Every accumulator of the value executor is summed by one function, which reads a value only to refuse it: the
+    matrix product of a static core, and the batched product of a core that holds a per-sample payload."""
+    if name == "static":
+        deployment = S.deployments(VALUE)[0]
+        program, ir, declaration = deployment.program, deployment.ir, deployment.declaration
+    else:
+        program, ir, declaration = U.BUILDERS[name]()
+    report = P.run(program, ir, declaration, executor=S.VALUE_EXECUTOR)
+    result = report.results["value-flow"]
+    assert result.status == ESTABLISHED, [v.text() for v in result.violations]
+    assert SUMMING in report.counts["value_number_sites"]
+
+
+def test_a_sum_outside_the_declared_function_is_named(monkeypatch):
+    """Seeded fault: the executor sums in a function of its own, which no site declares."""
+    def elsewhere(codes, weight, product, *, where):
+        out = product(codes, weight)
+        return out if bool(torch.equal(out, torch.round(out))) else out.round()
+
+    monkeypatch.setattr(value_law, "integral_accumulator", elsewhere)
+    deployment = S.deployments(VALUE)[0]
+    result = S.executor_results(deployment)["value-flow"]
     assert "undeclared_operation" in {v.rule for v in result.violations}, result.note
 
 

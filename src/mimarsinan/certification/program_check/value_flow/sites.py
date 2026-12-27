@@ -30,6 +30,7 @@ _SEGMENT_OPS = _ops("bmm", "mm", "add", "add_", "sum", "mul")
 KERNEL_SITES: Dict[Site, FrozenSet[str]] = {
     (_LAW, "*"): ANY,
     ("chip_simulation/value_run/value_law.py", "run_core_law"): ANY,
+    ("chip_simulation/value_run/value_law.py", "per_sample_product"): _ops("bmm"),
     ("models/nn/activations/value_quantizer.py", "*"): ANY,
     (_CORE_STEP, "*"): ANY,
     ("models/spiking/membrane_leak.py", "apply_membrane_leak"): ANY,
@@ -61,7 +62,7 @@ HOST_KERNEL: Site = ("mapping/ir/types.py", "_evaluate")
 #: Sites that turn a value into a Python number, and what the number decides.
 NUMBER_SITES: Dict[Site, str] = {
     (_LAW, "grid_codes"): "refuses an input off its declared grid",
-    ("chip_simulation/value_run/value_law.py", "run_core_law"): "refuses an accumulator that is no integer",
+    (_LAW, "integral_accumulator"): "refuses an accumulator that is no integer",
     (_FIRE, "enforce_membrane_rails"): "refuses a membrane at a rail of its register",
     (_BOUNDARY, "warn_once_lossy_negative_clamp"): "prints a notice",
 }

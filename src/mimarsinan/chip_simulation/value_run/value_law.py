@@ -102,6 +102,11 @@ def prepare_core_law(hard_core, weight: torch.Tensor, index: int) -> Optional[Pr
     )
 
 
+def per_sample_product(codes: torch.Tensor, weight: torch.Tensor) -> torch.Tensor:
+    """The accumulators of a core whose weights are each sample's own: (batch, axons) by (batch, axons, neurons)."""
+    return torch.bmm(codes.unsqueeze(1), weight).squeeze(1)
+
+
 def run_core_law(signal: torch.Tensor, law: PreparedLaw, weight: Optional[torch.Tensor] = None) -> torch.Tensor:
     """``y Δout`` in fp64: the integer codes of ``signal``, their exact accumulator, the stamped law (on a lane, the
     operand's code and the output offset too: ``y Δout - o_out``). ``weight`` (batch, axons, neurons) replaces the
@@ -110,8 +115,7 @@ def run_core_law(signal: torch.Tensor, law: PreparedLaw, weight: Optional[torch.
     if weight is None:  # integer codes: exact in fp64 below 2^53
         acc = integral_accumulator(codes, law.weight.to(codes.dtype), torch.matmul, where=law.name)
     else:
-        acc = integral_accumulator(codes, weight.to(VALUE_ARITHMETIC.core_dtype),
-                                   lambda x, w: torch.bmm(x.unsqueeze(1), w).squeeze(1), where=law.name)
+        acc = integral_accumulator(codes, weight.to(VALUE_ARITHMETIC.core_dtype), per_sample_product, where=law.name)
     c = law.columns
     operands = ()
     if law.operand_rows is not None:
