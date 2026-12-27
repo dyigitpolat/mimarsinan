@@ -57,9 +57,13 @@ def reached_codes(law: Any, columns: int, bound: int) -> Tuple[np.ndarray, np.nd
 
 def _law_edges(m0: int, bias: int, shift: int, lo: int, hi: int, bound: int) -> np.ndarray:
     """The accumulators within ``bound`` at which ``clamp(rnd((M0 acc + B) / 2^s), lo, hi)`` steps, the integer before
-    each, and the ends; all of them where the law steps at every accumulator (``|M0| >= 2^s``)."""
+    each, and the ends. Where the law steps at every accumulator (``|M0| >= 2^s``), these are every one whose code the
+    clamps leave free and those beside them: beyond a clamp the code is constant."""
     if abs(m0) >= 1 << shift:
-        return np.arange(-bound, bound + 1, dtype=np.int64)
+        free = sorted(((code << shift) - bias) // m0 for code in (lo - 1, hi + 1))
+        first, last = max(free[0] - 1, -bound), min(free[1] + 1, bound)
+        return np.unique(np.concatenate([np.arange(first, last + 1, dtype=np.int64),
+                                         np.array([-bound, 0, bound], dtype=np.int64)]))
     ends = np.array([-bound, bound], dtype=np.int64)
     reach = sorted(int(code) for code in apply_law_int64(ends, m0=m0, bias=bias, shift=shift, lo=lo, hi=hi))
     codes = np.arange(reach[0], reach[1] + 1, dtype=np.int64)

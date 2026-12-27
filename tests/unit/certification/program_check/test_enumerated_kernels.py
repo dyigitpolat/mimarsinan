@@ -50,6 +50,23 @@ def test_the_edges_hold_every_step_of_a_law(law):
     assert set(acc[steps]) | set(acc[steps + 1]) <= set(points)
 
 
+def test_the_edges_of_a_law_that_steps_at_every_accumulator_stay_between_its_clamps():
+    """Random laws of a scale of at least one, both signs: no step of the full range is missed, and the points are those
+    the clamps leave free, not the range."""
+    rng = np.random.default_rng(20261228)
+    for _ in range(400):
+        shift = int(rng.integers(0, 5))
+        m0 = int(rng.choice((-1, 1)) * rng.integers(1 << shift, 6 << shift))
+        bias, lo = int(rng.integers(-900, 900)), int(rng.integers(-40, 20))
+        hi, bound = lo + int(rng.integers(0, 40)), 700
+        points = law_kernels._law_edges(m0, bias, shift, lo, hi, bound)
+        acc = np.arange(-bound, bound + 1)
+        steps = np.flatnonzero(np.diff(apply_law_int64(acc, m0=m0, bias=bias, shift=shift, lo=lo, hi=hi)))
+        assert set(acc[steps]) | set(acc[steps + 1]) | {-bound, bound} <= set(points), (m0, bias, shift, lo, hi)
+        assert len(points) == len(set(points.tolist())) and np.abs(points).max() == bound
+    assert len(law_kernels._law_edges(9, 5, 2, -7, 7, 1 << 40)) < 20
+
+
 def test_the_edges_hold_every_step_of_a_window():
     theta, window = np.array([1.0, 4.0, 7.0]), 5
     held, charge, twice = kernels._edges(theta, 0.5, window, 100)
