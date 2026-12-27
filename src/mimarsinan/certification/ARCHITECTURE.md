@@ -77,6 +77,16 @@ A new operation on a value in an executor, or a new kernel, is declared in `valu
 `armed_names_run()` after its gather. Seeded faults, at least one per rule: `test_source_names`, `test_value_flow`,
 `test_enumerated_kernels`, `test_identity_ir`, `test_strict_verdict` in `tests/unit/certification/program_check`.
 
+## Conditions switched off one at a time (rework, package A)
+
+`arms.SINGLE_CONDITION_ARMS` (`only/<condition>`) switch one condition of the exactness theorem off with every other as
+deployed. H0, H1-theta, H5-collapse, R4 and H8 run on programs with the depth-balancing relay cores Soft Core Mapping
+inserts (`Arm.relay_cores`). With relay cores every edge inside a segment spans one step, so a pass needs no pinned start
+step and no delivery delay, and R1 or R2 switched off changes nothing: R1 (`_own_start_steps`), R2 (`_no_delivery_delays`)
+and R6 run without relay cores, the executor's refusal of unequal delays off for both programs. A verdict also counts the
+inputs whose largest output moves (`decisions_changed`), and `screen.single_conditions` reads the bars, the controls and
+the decision count from the same rows (`scripts/random_deployments.py single`).
+
 ## Theorem 1's host condition (Wave 2 final unit ux, W49)
 
 `host_condition.py`: Theorem 1's host condition (deterministic, batch-invariant host kernels on one device and dtype)

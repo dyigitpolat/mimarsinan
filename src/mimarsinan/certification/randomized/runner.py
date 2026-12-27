@@ -23,10 +23,12 @@ from mimarsinan.certification.randomized.cost_draws import (
 )
 from mimarsinan.certification.randomized.generator import DEFAULT_SPACE, GeneratorSpace, generate
 from mimarsinan.certification.randomized.instance import NEURAL, Instance
+from mimarsinan.certification.randomized.program import structure as structure
+from mimarsinan.chip_simulation.spiking_mode_policy import policy_for_spiking_mode
+from mimarsinan.chip_simulation.spiking_point import resolve_spiking_point
 from mimarsinan.common.refusal import ToolchainRefusal
 from mimarsinan.mapping.packing.hybrid_build_pool import build_identity_hybrid_mapping
 from mimarsinan.mapping.platform.platform_constraints import resolve_platform_mapping_params
-from mimarsinan.mapping.support.schedule.pass_carry import carried_outputs_by_stage
 from mimarsinan.pipelining.core.simulation_factory import build_hybrid_mapping_for_pipeline
 
 #: Failures the runner records as measured outcomes. A refusal by name is a ToolchainRefusal; any other of
@@ -77,6 +79,8 @@ class Verdict:
     #: A law-carrying program's run against G2's int64 golden at atol 0, identity program and deployment summed.
     golden_windows: int = 0
     golden_mismatches: int = 0
+    #: The inputs whose largest program output (the classification's decision) differs from the identity program's.
+    decisions_changed: Optional[int] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -120,10 +124,18 @@ class Reference:
     perceptron_of: Dict[str, int]
 
 
+def _relayed(instance: Instance, arm: Arm) -> bool:
+    """Whether the arm maps this instance with relay cores: a per-cycle cascade, as Soft Core Mapping does."""
+    run = ex.RUNS[instance.semantics]
+    return bool(arm.relay_cores) and run.decode != "value" and policy_for_spiking_mode(
+        resolve_spiking_point(run.config)).runs_per_cycle_cascade
+
+
 def reference(instance: Instance, arm: Arm) -> Reference:
     mapped = program.mapper_graph(instance, arm.encoding_placement)
     ir = program.integer_ir(mapped, max_axons=None, max_neurons=None, allow_coalescing=False,
-                            hardware_bias=instance.hardware_bias, law=ex.RUNS[instance.semantics].law)
+                            hardware_bias=instance.hardware_bias, law=ex.RUNS[instance.semantics].law,
+                            relay_cores=_relayed(instance, arm))
     mapping = build_identity_hybrid_mapping(ir_graph=ir, retimed_level_stages=ex.RUNS[instance.semantics].retimed)
     return Reference(ir, mapping, _run(mapping, instance, arm, identity=True), dict(mapped.perceptron_of))
 
@@ -171,7 +183,7 @@ def deployment(instance: Instance, constraints: Mapping[str, Any], seed: int, ar
     ir = program.integer_ir(program.mapper_graph(instance, arm.encoding_placement),
                             max_axons=geometry.effective_max_axons,
                             max_neurons=geometry.effective_max_neurons, allow_coalescing=geometry.allow_coalescing,
-                            hardware_bias=geometry.hardware_bias, law=run.law)
+                            hardware_bias=geometry.hardware_bias, law=run.law, relay_cores=_relayed(instance, arm))
     if relabel:
         program.relabel(ir, seed)
     if identity:
@@ -206,41 +218,23 @@ def compare(ref_ir, ref_nodes, dep_ir, dep_nodes) -> Tuple[int, int, Optional[Tu
     return windows, mismatches, first
 
 
-def structure(mapping) -> Dict[str, bool]:
-    """What the deployment exercised: passes, carried wires, co-resident soft cores, fused or split cores."""
-    passes: Dict[int, int] = {}
-    coresident = coalesced = split = False
-    seen_slices: Dict[Tuple[int, int], int] = {}
-    for stage in mapping.stages:
-        if stage.kind != "neural":
-            continue
-        if stage.schedule_segment_index is not None:
-            passes[stage.schedule_segment_index] = passes.get(stage.schedule_segment_index, 0) + 1
-        hcm = stage.hard_core_mapping
-        for core in hcm.cores:
-            coalesced |= bool(getattr(core, "fused_component_axons", None))
-        for placements in getattr(hcm, "soft_core_placements_per_hard_core", ()) or ():
-            coresident |= len(placements) > 1
-            for p in placements:
-                key = (int(p.get("ir_node_id", -1)), id(stage))
-                seen_slices[key] = seen_slices.get(key, 0) + 1
-    split = any(n > 1 for n in seen_slices.values())
-    return {"multipass": any(n > 1 for n in passes.values()), "carried": bool(carried_outputs_by_stage(mapping.stages)),
-            "coresident": coresident, "coalesced": coalesced, "split": split, "sign_split": _sign_split(mapping)}
-
-
-def _sign_split(mapping) -> bool:
-    """Whether the deployment placed a mixed-sign row as a W+ then W- pair (CL-SG's per-axon sign)."""
-    return any(len(set(map(int, p.keep_rows))) < len(p.keep_rows)
-               for stage in mapping.stages if stage.kind == "neural"
-               for core in stage.hard_core_mapping.cores for p in core.matrix_placements
-               if getattr(p, "row_signs", None) is not None)
-
-
 def run_instance(seed: int, arm_id: str = "on", *, control: bool = False, space: GeneratorSpace = DEFAULT_SPACE,
                  draws: DrawSpace = DEFAULT_DRAWS) -> Verdict:
     """One instance of ``arm_id``; ``control`` runs the paired control (the arm's targeting, its field on)."""
     arm = ARMS[arm_id].control() if control else ARMS[arm_id]
+    with arm.mapped():
+        return _run_instance(seed, arm_id, arm, space, draws)
+
+
+def _decisions_changed(ref_nodes: Mapping[int, torch.Tensor], dep_nodes: Mapping[int, torch.Tensor]) -> Optional[int]:
+    """The inputs whose largest program output moves between the two runs, None for a program of one output."""
+    a, b = ref_nodes[-1], dep_nodes[-1]
+    if a.shape != b.shape or a.shape[-1] < 2:
+        return None
+    return int((a.argmax(dim=-1) != b.argmax(dim=-1)).sum())
+
+
+def _run_instance(seed: int, arm_id: str, arm: Arm, space: GeneratorSpace, draws: DrawSpace) -> Verdict:
     started = time.perf_counter()
     instance = instance_for(seed, arm, space)
     declaration = targeted_declaration(seed, arm, draws)
@@ -269,6 +263,7 @@ def run_instance(seed: int, arm_id: str = "on", *, control: bool = False, space:
         try:
             dep_nodes = _run(dep_map, instance, arm)
             verdict.windows, verdict.mismatches, verdict.first = compare(ref_ir, ref_nodes, dep_ir, dep_nodes)
+            verdict.decisions_changed = _decisions_changed(ref_nodes, dep_nodes)
             if ex.RUNS[instance.semantics].law is not None:
                 x = ex.input_tensor(instance, torch.float64).numpy()
                 for mapping, nodes in ((ref.mapping, ref_nodes), (dep_map, dep_nodes)):

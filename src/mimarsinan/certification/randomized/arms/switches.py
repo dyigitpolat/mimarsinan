@@ -66,14 +66,26 @@ def one_latency_unrefused() -> contextlib.AbstractContextManager:
     return _patched(pass_timing, "_core_latencies", _latest_resident_latency)
 
 
+def _refusals_only(stage, pl, fused, *_produced) -> None:
+    """A step of the pass projection that keeps its refusals and moves nothing."""
+    pass_timing._core_latencies(pl, fused, stage.name)
+
+
+def _own_start_steps() -> contextlib.AbstractContextManager:
+    """R1 off: no pass is pinned at the fused latencies, so its cores start at their own depth in the pass."""
+    return _patched(pass_timing, "_pin", _refusals_only)
+
+
+def _no_delivery_delays() -> contextlib.AbstractContextManager:
+    """R2 off: every carried slice is replayed from its producer's first step, whatever its reader's start."""
+    return _patched(pass_timing, "_delay", _refusals_only)
+
+
 @contextlib.contextmanager
 def _own_pass_timing() -> Iterator[None]:
     """H5-skew off: the pass projection keeps its refusals but pins no pass at the fused latencies (R1) and replays
     no carried slice at its fused delivery delay (R2), so each pass runs at its own timing (U1 before G5)."""
-    def refusals_only(stage, pl, fused, *_produced):
-        pass_timing._core_latencies(pl, fused, stage.name)
-
-    with _patched(pass_timing, "_pin", refusals_only), _patched(pass_timing, "_delay", refusals_only):
+    with _own_start_steps(), _no_delivery_delays():
         yield
 
 
