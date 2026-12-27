@@ -641,7 +641,7 @@
    "semantics": [
     "event_serial"
    ],
-   "statement": "on a per-event core a neuron's fire checks happen only at its own synaptic events, folded in canonical rank order whatever the axon slots; H7 requires a toolchain to refuse by name any fusion of a per-event neuron's fan-in across cores (the golden refuses it; the FPGA branch's guard refuses co-residency and neuron splitting on per-event cores, and its refusal of a fused fan-in is checked in Wave 3)",
+   "statement": "on a per-event core a neuron's fire checks happen only at its own synaptic events, folded in canonical rank order whatever the axon slots; H7 requires a toolchain to refuse by name any fusion of a per-event neuron's fan-in across cores (the golden refuses it; the per-event guard refuses co-residency and fan-in fragments on per-event cores and passes the output tiles of a neuron split, the static check's H7 flags the same and reads each placed neuron's own events in slot order, and the guard's refusal of a fused fan-in is checked in Wave 3)",
    "memo": "ODIN plan section 2.2 (serial fold, row-pair lemma), RA/08_significance/evidence.md section 4.1; D15 and D19; proof_check.md PC11",
    "sites": [
     {
@@ -650,7 +650,7 @@
      "tree": "FPGA"
     },
     {
-     "site": "FPGA branch models/spiking/serial/guards.py:_require_fold_invariant_placements (MappingTransformRefusalError: co-residency and neuron splitting under firing_granularity per_event; origin/odin-fpga-infra f08c8efa)",
+     "site": "FPGA branch models/spiking/serial/guards.py:_require_fold_invariant_placements (MappingTransformRefusalError: co-residency and fan-in fragments, a partial-sum role or a coalescing group, under firing_granularity per_event; origin/odin-fpga-infra f08c8efa, narrowed from every neuron split in b915993e and on main's tree in 127338fd)",
      "kind": "refusal",
      "tree": "FPGA"
     },

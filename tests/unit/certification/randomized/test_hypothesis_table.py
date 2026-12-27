@@ -75,7 +75,12 @@ TABLE = ROOT / "tests" / "fixtures" / "theorem_box" / "hypothesis_table.json"
 #: [resident] Re-pin (strengthen-resident-copies): ``layer_copies`` (the layer copies' allocation and allotment) joins
 #: the cost-only list in sorted position (X3a ``DEFERRED``), with the ``cost_only_hypotheses`` row of
 #: layer_replication before it, nothing else changed (a key-by-key JSON diff against the base), 43 rows.
-TABLE_SHA256 = "8a4f15cc5e6590cb1247c6a0cff38497ce051c5e7e082cd63f9efa9a84e881c4"
+#: Re-pin (strengthen-split-check): H7's statement and its FPGA guard site name the narrowed refusal (co-residency and
+#: fan-in fragments; a neuron split's output tiles pass, 127338fd and the static check's per_event rule), nothing else
+#: changed, 39 cost-only rows; RA/10_wave1/thm/ is regenerated from the fixture at integration.
+#: Re-pin (integration of strengthen-split-check with the throughput line): both re-pins hold, 43 cost-only rows and H7's
+#: narrowed statement, nothing else changed.
+TABLE_SHA256 = "9676d4812b5e63217760d1b360898d681120e2469286249ae7c722bc946826bc"
 #: The twelve arms of D17 (RA/04_experiment_portfolio.md:580, :1304).
 D17 = ("H1-theta", "H1-latency", "H2", "H3", "H4", "H5-collapse", "H5-skew", "H6", "H7", "H8", "H9", "H10")
 

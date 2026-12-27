@@ -200,12 +200,14 @@ def test_level_units_on_a_per_event_core():
     _failed(report, "H7", "level_unit")
 
 
-def test_a_split_neuron_on_a_per_event_core():
+def test_a_fan_in_fragment_on_a_per_event_core():
+    """A partial-sum role on a placement: H7 names the fan-in fragment (a split label alone names nothing,
+    ``test_per_event_split``)."""
     program, ir = P.streamed_multipass()
     bad = copy.deepcopy(program)
     _, _, records = _cored(bad)
-    records[0]["split_group_id"] = 1
-    _failed(P.run(bad, ir, P.decl("streamed_lif", firing_granularity="per_event")), "H7", "split_neuron")
+    records[0]["psum_role"] = "partial"
+    _failed(P.run(bad, ir, P.decl("streamed_lif", firing_granularity="per_event")), "H7", "fan_in_fragment")
 
 
 def test_co_resident_soft_cores_on_a_per_event_core(monkeypatch):

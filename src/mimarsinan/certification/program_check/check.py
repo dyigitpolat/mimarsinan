@@ -27,6 +27,7 @@ from mimarsinan.certification.program_check.residency import check_residency
 from mimarsinan.certification.program_check.tiles import sweep, wiring
 from mimarsinan.certification.program_check.unbounded import check_ir_tiling
 from mimarsinan.certification.program_check.unit_forms.payloads import check_bindings, check_payloads
+from mimarsinan.certification.program_check.unit_forms.per_event import check_per_event
 from mimarsinan.certification.program_check.unit_forms.pruned_rows import check_dropped_offset_rows
 from mimarsinan.certification.program_check.unit_forms.widths import check_cell_widths
 from mimarsinan.certification.program_check.unbounded.latency import IdentityFacts
@@ -67,7 +68,9 @@ CONDITION_MAP: Tuple[ConditionSpec, ...] = (
                   "the IR node's solved law, each fused operand by the source its operand row reads"),
     ConditionSpec("H0", T1, "executor", "the program's form is the declared semantics' (level units exactly under "
                   "windowed LIF, every multi-depth windowed stage levelled, every level flag its unit's)"),
-    ConditionSpec("H7", T1, "executor", "on a per-event core: no co-residency, split neuron, fused fan-in or level unit"),
+    ConditionSpec("H7", T1, "executor", "on a per-event core: no co-residency, fan-in fragment, fused fan-in or level "
+                  "unit, and every placed neuron folds its identity neuron's own events (source and weight) in its "
+                  "slot order, so an output tile of a neuron split passes and a share of a fan-in does not"),
     ConditionSpec("H8", T1, "executor", "integral weights and the biases an executor accumulates (a law core's is "
                   "its law's), every weight and code exact in each executor's upload dtype and every typed core's "
                   "codes on its type's grid, and every charge below each executor's exact integer reach (a bound "
@@ -118,7 +121,7 @@ RULES: Dict[str, Tuple[str, ...]] = {
     "R5": ("unit_kind", "mixed_levels", "level_flag"),
     "laws": ("stamped_law", "solved_law", "law_free_core", "operand_source"),
     "H0": ("unlevelled_windowed_stage", "streamed_windowed_pass", "level_unit", "level_flag"),
-    "H7": ("co_residency", "split_neuron", "fused_fan_in", "level_unit"),
+    "H7": ("co_residency", "fan_in_fragment", "event_order", "fused_fan_in", "level_unit"),
     "H8": ("off_lattice", "input_range", "accumulation_bound", "law_magnitude", "upload_precision", "cell_width"),
     "H9": ("reads_unproduced", "produced_twice", "output_unproduced", "coalescing_group_cut", "stale_memo",
            "payload_unproduced", "slot_scope", "slot_range"),
@@ -254,7 +257,7 @@ def check_program(program: Any, *, ir_graph: Any, declaration: CheckDeclaration,
     E.check_semantics(program, ir_graph, delta, iota, ident, decl, results, facts)
     E.check_transfer(program, delta, facts, deliveries, decl, results["H5-collapse"])
     if decl.firing_granularity == "per_event":
-        E.check_per_event(delta, decl, results["H7"])
+        check_per_event(delta, iota, decl, results["H7"])
     else:
         results["H7"].status, results["H7"].note = VACUOUS, "no core type declares per-event firing"
     E.check_accumulation(delta, facts, decl, results["H8"], results["laws"], counts)

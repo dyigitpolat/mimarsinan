@@ -150,7 +150,9 @@ class SpikingHybridCoreFlow(
                                  spike_mode=spike_mode, pass_transfer=self.pass_transfer)
         # The point-keyed seam: refuse a program the declared soma law cannot
         # execute faithfully BEFORE a single cycle folds (retimed level hops,
-        # neuron splitting, coalescing, a non-integral window-start membrane).
+        # co-resident soft cores, fan-in fragments, a window-start membrane
+        # that is not integral or not below threshold; an output tile of a
+        # neuron split passes).
         require_serial_deployment_admissible(
             hybrid_mapping, soma_law, membrane_init=self.lif_membrane_init,
         )
