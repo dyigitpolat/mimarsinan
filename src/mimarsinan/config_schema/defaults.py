@@ -170,7 +170,7 @@ CONFIG_KEYS_SET: Set[str] = {
     # Wave 2 WI-5g (registry/entries_core_types.py): no default, absent binds no layer to a core type.
     "layer_core_types",
     # U-S (registry/entries_census.py): no default, absent runs no event census and seals every record byte for byte.
-    "event_census_samples",
+    "event_census_samples", "weight_cell_census",
     # U-HV (registry/entries_odin_hacc.py): no default, absent is the development split for both ODIN steps.
     "odin_sample_split",
     "readout_aware_training",  # U-ADC (registry/entries_endpoint.py): no default, absent is the law-free recovery

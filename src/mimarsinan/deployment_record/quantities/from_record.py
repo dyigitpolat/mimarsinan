@@ -95,6 +95,7 @@ def from_record(record: DeploymentRecord) -> Quantities:
         values["neurons_used"] = _measured(crossbar.neurons_used - sum(c.neurons_used for c in dark))
         values["axons_used"] = _measured(crossbar.axons_used - sum(c.axons_used for c in dark))
         values["macs"] = _measured(crossbar.macs - sum(c.cells_used for c in dark))
+    _put(values, "distinct_weight_cells", crossbar.distinct_weight_cells)
     # The *_physical totals are the DECLARED chip's — area and static power price
     # the chip as declared, never just the cores this mapping happened to allocate.
     cores = list(record.identity.platform.get("cores") or ())

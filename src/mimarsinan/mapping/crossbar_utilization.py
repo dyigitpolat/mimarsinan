@@ -5,12 +5,33 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import dataclass
-from typing import Any, Iterable
+from typing import Any, Dict, Iterable, Set
 
 from mimarsinan.mapping.ir.lane_law import operand_axons
 from mimarsinan.transformations.quantization_bounds import CORE_WEIGHT_BITS
 
 UTILIZATION_RECORD_FILENAME = "crossbar_utilization.json"
+
+
+def distinct_weight_cells(ir_graph: Any) -> int:
+    """The cells that hold the network's weights once, whatever the copies a mapping makes: a shared bank's rows by the
+    outputs its cores read, an owned core's matrix. A fused add's operand rows, a core of no network layer (a pool
+    lane's) and a bank written per inference hold no weight; a bias counts where it is a row of the matrix."""
+    written = getattr(ir_graph, "dynamic_bank_bindings", None) or {}
+    owned, rows = 0, {}  # type: ignore[var-annotated]
+    outputs: Dict[int, Set[int]] = {}
+    for core in ir_graph.get_neural_cores():
+        if core.perceptron_index is None or core.weight_bank_id in written:
+            continue
+        matrix = core.get_core_matrix(ir_graph) if core.weight_bank_id is None else None
+        if matrix is not None:
+            owned += (int(matrix.shape[0]) - operand_axons(core)) * int(matrix.shape[1])
+            continue
+        bank = int(core.weight_bank_id)
+        shape = ir_graph.weight_banks[bank].core_matrix.shape
+        rows[bank] = int(shape[0]) - operand_axons(core)
+        outputs.setdefault(bank, set()).update(range(*(core.weight_row_slice or (0, int(shape[1])))))
+    return owned + sum(rows[bank] * len(read) for bank, read in outputs.items())
 
 
 def _ratio(used: int, total: int) -> float:
@@ -97,6 +118,8 @@ class CrossbarUtilizationReport:
     weight_bits: int | None
     #: [WI-5g] each core's own type width, when the chip's core types declare theirs (None otherwise).
     core_widths: tuple[int, ...] | None = None
+    #: ``distinct_weight_cells`` of the deployed graph where the run asks for it (``weight_cell_census``).
+    distinct_weight_cells: int | None = None
 
     @classmethod
     def from_hard_cores(
@@ -209,6 +232,7 @@ class CrossbarUtilizationReport:
 
     def to_dict(self) -> dict[str, Any]:
         """Flat scalar record — one row of the experiment table."""
+        census = {} if self.distinct_weight_cells is None else {"distinct_weight_cells": self.distinct_weight_cells}
         return {
             "cores_allocated": self.cores_allocated,
             "axons_used": self.axons_used,
@@ -224,6 +248,7 @@ class CrossbarUtilizationReport:
             "macs": self.macs,
             "weight_bits": self.weight_bits,
             "programming_bits": self.programming_bits,
+            **census,
         }
 
 

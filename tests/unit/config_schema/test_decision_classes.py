@@ -173,6 +173,7 @@ FROZEN_NOT_A_DECISION = frozenset({
     # [U-H] the FPGA backend's transport (RTL co-simulation or the card, the same count refusal on either), the
     # card's index on the host and the bundle's file name: audited against the ODIN device step and the export.
     "odin_fpga_transport", "odin_fpga_device_index", "odin_hacc_bundle_name",
+    "weight_cell_census",  # a count sealed in the record: its one reader is the crossbar report
 })
 
 #: Reserved keys: every ``src/mimarsinan`` file outside ``config_schema/`` and ``gui/`` that names

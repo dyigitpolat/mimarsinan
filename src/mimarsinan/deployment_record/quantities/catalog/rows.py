@@ -13,6 +13,10 @@ ROWS: Tuple[Tuple[str, Tuple[str, str], str], ...] = (
     # --- structural: the chip and what the mapping occupies ---------------------
     ("cells_used", _COUNT,
      "Weight cells the mapping actually occupies, post-compaction, as mapped."),
+    ("distinct_weight_cells", _COUNT,
+     "The cells that hold the network's weights once, whatever the copies the mapping makes (a bias where it is a "
+     "row): the capacity a chip needs to keep every weight. Present on a record whose run declares "
+     "weight_cell_census."),
     ("cells_physical", _COUNT,
      "Weight cells the DECLARED chip provides (its parameter capacity over every "
      "declared core) — area prices the chip, not the cores a mapping allocated."),
