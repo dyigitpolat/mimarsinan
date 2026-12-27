@@ -9,7 +9,12 @@ program of the IR at the declared geometry; the clauses named after ``assumed`` 
 the ``ir-tiling`` condition (E1 F1) compares the two IRs per neuron; where it holds, the verdict reads ``against the IR
 at unbounded geometry`` (Theorem 1's identity program) and no longer assumes the IR tiling, but assumes the
 ``neuron-keyed identity builder`` (the step from two IRs equal per neuron to two identity programs equal per neuron).
-Under a phase-dithered encode the verdict also assumes the ``dithered encode`` executor clause."""
+Under a phase-dithered encode the verdict also assumes the ``dithered encode`` executor clause.
+
+The strict result reads ``verified for every input against the IR at unbounded geometry; trusted: ...``: every condition
+holds, the executor's own run on source names, the record of its operations on values and the enumeration of its kernels
+discharge every executor clause, the single-pass plan equals the IR core by core, and every host op runs one sample at
+a time. Only that result is a certificate record's ``passed``; ``open`` names what keeps a deployment from it."""
 
 from __future__ import annotations
 
@@ -17,6 +22,10 @@ import json
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
+from mimarsinan.certification.program_check.report.assumptions import (
+    ALWAYS, ASSUMED as ASSUMED, DITHERED_LISTED, LAWS_LISTED, LEAK_LISTED, OPERAND_LISTED, P2, T1, TRUSTED,
+    UNBOUNDED_LISTED, Assumption as Assumption,
+)
 from mimarsinan.deployment_record.schema import CertificateRecord
 
 #: A condition's status. ``not_required``: the semantics does not need it (Lemma 5 binds timing only under timed
@@ -30,92 +39,11 @@ ASSUMED_CONDITION = "assumed"
 #: assumption, but is never counted as held; the records list it apart (``assumed_conditions``).
 HELD = (ESTABLISHED, NOT_REQUIRED, VACUOUS)
 ESTABLISHED_ON_PROGRAM = "established on the program"
+VERIFIED = "verified for every input"
 REFERENCE = "the IR at the declared geometry"
 UNBOUNDED_REFERENCE = "the IR at unbounded geometry"
-#: How many violations a result keeps in full (the count is always exact).
+#: How many violations a result keeps in full, beside the first of every rule (the count is always exact).
 KEPT_VIOLATIONS = 8
-T1, P2 = "theorem1", "proposition2"
-ASSUMED_EXECUTOR, ASSUMED_REFERENCE = "assumed_executor", "assumed_reference"
-#: When an assumption is listed: always, or only where the verdict is against the IR at unbounded geometry, under a
-#: phase-dithered encode, for a program with operand banks (N2), or under a declared membrane leak.
-ALWAYS, UNBOUNDED_LISTED, DITHERED_LISTED = "", "unbounded_reference", "dithered_encode"
-OPERAND_LISTED, LEAK_LISTED = "operand_banks", "membrane_leak"
-
-
-@dataclass(frozen=True)
-class Assumption:
-    """A clause a verdict rests on that the check does not read: an executor code property (``assumed_executor``) or
-    a property of the reference (``assumed_reference``), the condition it is part of, its code site, and what tests it."""
-
-    name: str
-    status: str
-    theorems: Tuple[str, ...]
-    condition: str
-    site: str
-    statement: str
-    tested_by: str = "the sampled run (512 inputs at atol 0 against the int64 golden or the identity program)"
-    #: The condition whose established status discharges the assumption (it is then no longer assumed).
-    discharged_by: str = ""
-    listed_when: str = ALWAYS
-
-
-ASSUMED: Tuple[Assumption, ...] = (
-    Assumption("H0 dispatch", ASSUMED_EXECUTOR, (T1, P2), "H0",
-               "models/spiking/hybrid/flow.py (SpikingHybridCoreFlow), chip_simulation/spiking_mode_policy.py",
-               "the executor built from the declaration runs the declared semantics"),
-    Assumption("H8 operand", ASSUMED_EXECUTOR, (T1, P2), "H8",
-               "models/spiking/wire_semantics.py (lif_window_count), chip_simulation/ttfs/membrane_lattice.py",
-               "every count or level a core reads lies on its lattice"),
-    Assumption("R6 walk", ASSUMED_EXECUTOR, (T1, P2), "R6",
-               "models/spiking/hybrid/executors/sync_counts.py, chip_simulation/ttfs/ttfs_segment.py, "
-               "chip_simulation/value_run/value_execution.py (dependency_order)",
-               "the count, TTFS and value walks visit a segment's cores in dependency order"),
-    Assumption("stage-input local time", ASSUMED_EXECUTOR, (T1, P2), "R1",
-               "models/spiking/hybrid/lif_step.py:167, models/spiking/hybrid/executors/packed_cycle.py:219",
-               "every core reads a stage-input row in its own local time (cycle t at global cycle latency + t)"),
-    Assumption("producer-local carry", ASSUMED_EXECUTOR, (T1,), "R2",
-               "models/spiking/hybrid/executors/carry_record.py:8-38",
-               "a carried raster is recorded in its producer's local time"),
-    Assumption("per-core output windows", ASSUMED_EXECUTOR, (T1, P2), "R1",
-               "models/spiking/hybrid/executors/single_spike.py:35-38",
-               "every core's outputs are read over its own window [latency, latency + T)"),
-    Assumption("H8-staircase kernel", ASSUMED_EXECUTOR, (P2,), "H8-staircase",
-               "models/spiking/wire_semantics.py, chip_simulation/ttfs/ttfs_segment.py (closure fix MJ4)",
-               "the staircase kernels take the integer charge"),
-    Assumption("IR tiling", ASSUMED_REFERENCE, (T1, P2), "ir-tiling",
-               "pipelining/pipeline_steps/mapping/soft_core_mapping_step.py:216-220 (the IR mapped at the declared "
-               "per-core limits)", "the IR at the declared geometry computes what the IR at unbounded geometry "
-               "computes (core geometry is cost-only); the reference is the identity program of the former",
-               "the ir-tiling condition where the IR at unbounded geometry is given (E1 F1); else the X3a screen and "
-               "K7 (sampled)", discharged_by="ir-tiling"),
-    Assumption("identity builder", ASSUMED_REFERENCE, (T1, P2), "tiles",
-               "mapping/packing/hybrid_build_pool.py (build_identity_hybrid_mapping)",
-               "the identity builder shares code with the deployment builder, so a defect of the shared code is in "
-               "both programs", "the sampled run against the int64 golden"),
-    Assumption("neuron-keyed identity builder", ASSUMED_REFERENCE, (T1, P2), "ir-tiling",
-               "mapping/packing/hybrid_build_pool.py (build_identity_hybrid_mapping), mapping/layout/segmentation.py "
-               "(partition_ir_graph)", "the identity program is a function of the IR's neurons as ir-tiling keys them "
-               "(each neuron's fan-in per source neuron, values, law, executed latency and stage, and channel; the "
-               "host ops and program outputs), not of node ids, node order or tiling",
-               "the sampled runs against the identity program at unbounded geometry (E1: the fuzz generator, X3a, "
-               "the lattice probe)", listed_when=UNBOUNDED_LISTED),
-    Assumption("dithered encode", ASSUMED_EXECUTOR, (T1, P2), "R4",
-               "spiking/segment_boundary.py (_dither_channels), mapping/packing/phase_channels.py "
-               "(stage_input_channels)", "a phase-dithered encode rotates every encoded channel by the program's "
-               "channel table as channels_of reads it", "the sampled run; the X3a R4 arm switches it (the rotation "
-               "keyed on stage-input positions)", listed_when=DITHERED_LISTED),
-    Assumption("operand payload", ASSUMED_EXECUTOR, (T1, P2), "tiles",
-               "chip_simulation/value_run/operand_payloads.py (materialize), chip_simulation/value_run/operand_blocks.py "
-               "(bank_payload, fill_operand_blocks)", "every bound bank's cells are its payload write's codes per "
-               "sample, at the binding's offset, shape and step, each within its payload_bits grid",
-               "the operand certificate (the payload edge at atol 0 on every written cell, cells beyond the width) "
-               "and the sampled run", listed_when=OPERAND_LISTED),
-    Assumption("membrane leak", ASSUMED_EXECUTOR, (T1,), "H0",
-               "models/spiking/lif_core_step.py (lif_core_advance), models/spiking/membrane_leak.py",
-               "the declared leak acts once per step of a neuron's own window, after the reset, on its whole charge, "
-               "and every window starts from the declared reset state",
-               "the sampled run; the X3a leak arms, which switch off each clause", listed_when=LEAK_LISTED),
-)
 
 
 @dataclass(frozen=True)
@@ -134,7 +62,7 @@ class Violation:
 @dataclass
 class ConditionResult:
     """One condition's outcome over a program: its status, a note (why not required, vacuous or not static, or what
-    was established), the elements checked, and its violations (kept up to ``KEPT_VIOLATIONS``)."""
+    was established), the elements checked, and its violations (kept up to ``KEPT_VIOLATIONS``, and the first of every rule)."""
 
     condition: str
     status: str
@@ -145,7 +73,7 @@ class ConditionResult:
 
     def add(self, violation: Violation) -> None:
         self.violation_count += 1
-        if len(self.violations) < KEPT_VIOLATIONS:
+        if len(self.violations) < KEPT_VIOLATIONS or all(v.rule != violation.rule for v in self.violations):
             self.violations.append(violation)
 
     def to_dict(self) -> Dict[str, Any]:
@@ -191,15 +119,36 @@ class StaticCheckReport:
     membrane_leak: bool = False
 
     def _listed(self, a: Assumption) -> bool:
-        return {ALWAYS: True, UNBOUNDED_LISTED: self.reference == UNBOUNDED_REFERENCE, LEAK_LISTED: self.membrane_leak,
-                OPERAND_LISTED: self.operand_banks, DITHERED_LISTED: self.dithered_encode}[a.listed_when]
+        return {ALWAYS: True, UNBOUNDED_LISTED: self.reference == UNBOUNDED_REFERENCE, DITHERED_LISTED: self.dithered_encode,
+                OPERAND_LISTED: self.operand_banks, LEAK_LISTED: self.membrane_leak,
+                LAWS_LISTED: "laws" in self.results and self.results["laws"].status != NOT_REQUIRED}[a.listed_when]
 
     def assumed(self, theorem: str) -> List[Assumption]:
         """The clauses ``theorem``'s verdict rests on: every listed assumption but one its discharging condition
         established."""
         return [a for a in ASSUMED if theorem in a.theorems and self._listed(a) and not (
             a.discharged_by and a.discharged_by in self.results
-            and self.results[a.discharged_by].status == ESTABLISHED)]
+            and self.results[a.discharged_by].status in (ESTABLISHED, VACUOUS))]
+
+    def conditions_of(self, theorem: str) -> List[str]:
+        return [s.condition for s in self.specs
+                if s.theorem == theorem or (theorem == P2 and s.kind in ("executor", "reference"))]
+
+    def open_reasons(self, theorem: str) -> List[str]:
+        """What keeps ``theorem`` from holding for every input: each condition neither held nor vacuous, and each
+        clause still assumed. Empty: the deployment is verified for every input, on what ``TRUSTED`` names."""
+        if not self.in_scope:
+            return [self.scope_note]
+        if theorem == P2 and self.proposition2_note:
+            return [self.proposition2_note]
+        forms = [v.rule for v in self.unknown_forms + self.unread_forms]
+        held = [f"{c} {self.results[c].status}" for c in self.conditions_of(theorem)
+                if self.results[c].status not in HELD]
+        return forms + held + [f"{a.name} assumed" for a in self.assumed(theorem)]
+
+    def verified_for_every_input(self, theorem: str) -> bool:
+        """The strict result: the only one that calls a deployment bit-exact."""
+        return not self.open_reasons(theorem)
 
     @property
     def reference(self) -> str:
@@ -214,12 +163,14 @@ class StaticCheckReport:
             return "failed: unknown program form " + ", ".join(sorted({v.rule for v in self.unknown_forms}))
         if self.unread_forms:
             return "failed: unread program form " + ", ".join(sorted({v.rule for v in self.unread_forms}))
-        mine = [s.condition for s in self.specs
-                if s.theorem == theorem or (theorem == P2 and s.kind in ("executor", "reference"))]
+        mine = self.conditions_of(theorem)
         failed = [c for c in mine if self.results[c].status == FAILED]
         if failed:
             return "failed: " + ", ".join(failed)
-        assumed = "assumed: " + ", ".join(a.name for a in self.assumed(theorem)) + " (tested by the sampled run)"
+        if self.verified_for_every_input(theorem):
+            return f"{VERIFIED} against {self.reference}; trusted: " + ", ".join(t.name for t in TRUSTED)
+        clauses = [a.name for a in self.assumed(theorem)]
+        assumed = "assumed: " + ", ".join(clauses) + " (tested by the sampled run)" if clauses else "no clause assumed"
         open_ = [c for c in mine if self.results[c].status == NOT_STATIC]
         if open_:
             return "conditional: " + ", ".join(open_) + " stay with the sampled run; " + assumed
@@ -236,8 +187,10 @@ class StaticCheckReport:
         return self._verdict(P2)
 
     def established(self, theorem: str) -> bool:
-        """Every condition of ``theorem`` established, vacuous or not required on the program (``passed``)."""
-        return (self.theorem1 if theorem == T1 else self.proposition2).startswith(ESTABLISHED_ON_PROGRAM)
+        """Every condition of ``theorem`` that reads the program holds; clauses on executor code may still be assumed
+        (``verified_for_every_input`` is the strict result)."""
+        verdict = self.theorem1 if theorem == T1 else self.proposition2
+        return verdict.startswith((ESTABLISHED_ON_PROGRAM, VERIFIED))
 
     def failures_by_condition(self) -> Dict[str, int]:
         out = {c: r.violation_count for c, r in self.results.items() if r.status == FAILED}
@@ -264,16 +217,18 @@ class StaticCheckReport:
             "condition_map": [asdict(s) for s in self.specs],
             "assumed": [dict(asdict(a), theorems=list(a.theorems)) for a in ASSUMED
                         if a in self.assumed(T1) or a in self.assumed(P2)],
+            "verified_for_every_input": {t: self.verified_for_every_input(t) for t in (T1, P2)},
+            "open": {t: self.open_reasons(t) for t in (T1, P2)}, "trusted": [asdict(t) for t in TRUSTED],
             "unknown_forms": [asdict(v) for v in self.unknown_forms],
             "unread_forms": [asdict(v) for v in self.unread_forms],
             "wall_s": self.wall_s, "compile_wall_s": self.compile_wall_s, "counts": dict(self.counts),
         }
 
     def certificate_records(self) -> List[Dict[str, Any]]:
-        """Two records beside the sampled run's, Theorem 1 and Proposition 2 apart: input-independent, so no
-        neuron window is compared; ``passed`` is ``established``; ``exact_match_fraction`` is the share of the
-        theorem's conditions established, vacuous or not required (``HELD``; an assumed condition is listed apart in
-        ``assumed_conditions``); ``detail`` names the clauses assumed."""
+        """Two records beside the sampled run's, Theorem 1 and Proposition 2 apart: input-independent, so no neuron
+        window is compared; ``passed`` is the strict result (``verified_for_every_input``), never a verdict that still
+        assumes a clause; ``exact_match_fraction`` is the share of the theorem's conditions held (``HELD``; an assumed
+        condition is listed apart in ``assumed_conditions``); ``detail`` names what stays open and what is trusted."""
         out = []
         for theorem, verdict in ((T1, self.theorem1), (P2, self.proposition2)):
             mine = [s.condition for s in self.specs if s.theorem == theorem or (theorem == P2 and s.kind == "reference")]
@@ -282,14 +237,16 @@ class StaticCheckReport:
                 "verdict": verdict, "semantics": self.semantics, "wall_s": round(self.wall_s, 6),
                 "compile_wall_s": None if self.compile_wall_s is None else round(self.compile_wall_s, 6),
                 "compile_source": self.counts.get("compile_source"), "reference": self.reference,
-                "assumed": [a.name for a in self.assumed(theorem)],
+                "assumed": [a.name for a in self.assumed(theorem)], "open": self.open_reasons(theorem),
+                "trusted": [t.name for t in TRUSTED],
                 "assumed_conditions": [c for c in mine if self.results[c].status == ASSUMED_CONDITION],
                 "conditions": {c: self.results[c].status for c in mine},
                 "failures": {c: n for c, n in self.failures_by_condition().items()
                              if c in mine or c in ("unknown_form", "unread_form")},
             }, sort_keys=True)
             out.append(CertificateRecord(
-                name=f"static_program_check_{theorem}", backend="static", passed=self.established(theorem),
+                name=f"static_program_check_{theorem}", backend="static",
+                passed=self.verified_for_every_input(theorem),
                 neuron_windows_compared=0, exact_match_fraction=held / max(1, len(mine)), max_abs_delta=0.0,
                 detail=detail).to_dict())
         return out

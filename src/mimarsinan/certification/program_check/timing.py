@@ -170,7 +170,7 @@ def _channels(program: Any, node: int, size: int) -> Optional[Tuple[int, ...]]:
         return None
 
 
-def _neuron_channels(ir_graph: Any) -> Callable[[int, int], Optional[Tuple[int, ...]]]:
+def neuron_channels(ir_graph: Any) -> Callable[[int, int], Optional[Tuple[int, ...]]]:
     """Per IR node and size, the channel identity of the IR neuron at each of its first ``size`` program outputs
     (``keys.output_channels``: the perceptron channel of each kept column, a host op's and the raw input's output
     index), read off the IR and not off any builder's channel table; None where the node has none."""
@@ -199,7 +199,7 @@ def check_slices(program: Any, delta: ProgramView, iota: ProgramView, ident: Ide
     channel identity of the IR neuron at each program output, so a builder's table fault is not compared with a
     table the same builder made; a channel the encoder refuses by name fails too). A unit holding neurons of two
     identity units fails by name (``multi_home_unit``), never a skip."""
-    neuron_channels = _neuron_channels(ir_graph)
+    channels_of_neurons = neuron_channels(ir_graph)
     kinds: Dict[Tuple[int, int], str] = {}
     for u, unit in enumerate(iota.units):
         for d in iota_deliveries[unit.index]:
@@ -225,7 +225,7 @@ def check_slices(program: Any, delta: ProgramView, iota: ProgramView, ident: Ide
             if not decl.dithered_encode or d.kind in (REPLAYED, CACHED):
                 continue
             size = unit.slices[d.index][2]
-            got, want = _channels(program, d.node, size), neuron_channels(d.node, size)
+            got, want = _channels(program, d.node, size), channels_of_neurons(d.node, size)
             if got is None or got != want:
                 r4.add(Violation("R4", "phase_channel", f"{where} slice {d.index}",
                                  f"node {d.node} rotated by channels {_head(got)}, its neurons' channels at unbounded "

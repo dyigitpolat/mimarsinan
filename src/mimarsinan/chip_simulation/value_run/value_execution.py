@@ -8,6 +8,7 @@ from typing import Any, Dict, Iterable, List, Sequence
 import numpy as np
 import torch
 
+from mimarsinan.chip_simulation.names_seam import armed_names_run
 from mimarsinan.chip_simulation.value_run.operand_blocks import fill_operand_blocks, operand_blocks, static_part
 from mimarsinan.chip_simulation.value_run.value_law import prepare_core_law, run_core_law
 from mimarsinan.common.refusal import ToolchainRefusal
@@ -255,13 +256,15 @@ def run_neural_segment_values(
 
     operand = _operand_cores(prepared, hcm, bindings) if bindings else None
     buffers: Dict[int, torch.Tensor] = {}
+    names = armed_names_run()
     for idx in prepared.order:
         signal = torch.empty(
             batch, prepared.axon_counts[idx], device=device, dtype=dtype
         )
         prepared.plans[idx].apply(
             signal, input_spikes=seg_input, buffers=buffers, on_value=1.0,
-            input_transform=prepared.entry_transforms[idx],
+            input_transform=(prepared.entry_transforms[idx] if names is None
+                             else names.entry_transform(idx, prepared.entry_transforms[idx])),
         )
         weight = None
         if operand is not None and operand[idx]:
@@ -272,7 +275,8 @@ def run_neural_segment_values(
                                                        block.neuron_offset: block.neuron_offset + block.neurons])
         law = prepared.laws[idx]
         if law is not None:
-            buffers[idx] = run_core_law(signal, law, weight).to(dtype)
+            read = run_core_law(signal, law, weight) if names is None else names.value_kernel(idx, signal, law, weight)
+            buffers[idx] = read.to(dtype)
             continue
         out = signal @ prepared.weights[idx] if weight is None else torch.bmm(signal.unsqueeze(1), weight).squeeze(1)
         bias = prepared.biases[idx]

@@ -16,6 +16,7 @@ from mimarsinan.chip_simulation.hybrid_run.hybrid_stage_runner import (
     HybridStageContext,
     run_hybrid_stages,
 )
+from mimarsinan.chip_simulation.names_seam import armed_names_run
 from mimarsinan.chip_simulation.recording.records import SegmentSpikeRecord
 from mimarsinan.mapping.support.schedule.pass_cut import VERBATIM
 from mimarsinan.chip_simulation.spiking_semantics import (
@@ -53,6 +54,9 @@ class HybridRateForwardMixin(HybridFlowHost):
 
         x_compute = x.to(COMPUTE_DTYPE)
         state_buffer: Dict[int, torch.Tensor] = {-2: x_compute}
+        names = armed_names_run()
+        if names is not None:
+            names.begin_run(x_compute)
         state_buffer_spikes: Dict[int, torch.Tensor] = {}
         # [U1 R3] carried rasters apart from the host-op trains, per producing schedule segment.
         carry_store: Dict[Any, Dict[int, torch.Tensor]] = {}
@@ -94,6 +98,9 @@ class HybridRateForwardMixin(HybridFlowHost):
             )
             seg_input_rates = self._apply_input_shifts(stage.input_map, seg_input_rates)
             warn_once_lossy_negative_clamp(stage.name, seg_input_rates)
+            if names is not None:
+                names.begin_stage(stage)
+                seg_input_rates = names.entry_rates(stage, seg_input_rates)
             seg_input_rates_clamped = seg_input_rates.clamp(0.0, 1.0)
             spike_train = self._encode_segment_input(
                 stage,

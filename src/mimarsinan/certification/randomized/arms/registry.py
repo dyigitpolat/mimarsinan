@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Dict
+from dataclasses import replace
+from typing import Any, Dict, Tuple
 from mimarsinan.certification.randomized.instance import (
     ANALYTICAL_TTFS, CASCADED_TTFS, STREAMED_LIF, SYNCHRONIZED_LIF, SYNCHRONIZED_TTFS, VALUE, WINDOWED_LIF,
 )
@@ -19,6 +20,8 @@ from mimarsinan.certification.randomized.arms.switches import (
     _threshold_unconstrained,
     _latency_unchecked,
     _own_pass_timing,
+    _own_start_steps,
+    _no_delivery_delays,
     _latency_order_walks,
     _coalescing_unleveled,
     _position_keyed_rotation,
@@ -169,3 +172,28 @@ ARMS: Dict[str, Arm] = {arm.id: arm for arm in (
 
 #: The arms that probe the box's hypotheses (the on arms and the boundary row excluded).
 HYPOTHESIS_ARMS = tuple(a for a, arm in ARMS.items() if arm.hypothesis)
+
+
+def _alone(base: str, condition: str, *, relay_cores: bool, **changes: Any) -> Arm:
+    return replace(ARMS[base], id=f"only/{condition}", hypothesis=condition, relay_cores=relay_cores, **changes)
+
+
+_UNEVEN = ("skip", "uneven_branches")
+
+
+#: One condition of the exactness theorem switched off, every other as deployed: the record behind one bar each. With
+#: relay cores every edge inside a segment spans one step, so a pass needs no pinned start step and no delivery delay,
+#: and a switched-off R1 or R2 changes nothing: those two, and R6, are switched off on programs without relay cores.
+_ALONE: Tuple[Arm, ...] = (
+    *(_alone(condition, condition, relay_cores=True) for condition in ("H0", "H1-theta", "H5-collapse", "R4", "H8")),
+    _alone("H5-skew", "R1", relay_cores=False, motifs=_UNEVEN, switch=_own_start_steps,
+           off_field="the pinned start steps of a pass (R1), its delivery delays as deployed"),
+    _alone("H5-skew", "R2", relay_cores=False, motifs=_UNEVEN, switch=_no_delivery_delays,
+           off_field="the delivery delays of carried trains (R2), the start steps as deployed"),
+    _alone("R6", "R6", relay_cores=False))
+
+
+SINGLE_CONDITION_ARMS = tuple(arm.id for arm in _ALONE)
+
+
+ARMS.update({arm.id: arm for arm in _ALONE})

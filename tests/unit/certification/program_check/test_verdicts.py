@@ -26,7 +26,8 @@ def test_an_established_verdict_names_the_clauses_it_assumes():
     assert assumed["IR tiling"]["status"] == "assumed_reference"
     record = report.certificate_records()[0]
     detail = json.loads(record["detail"])
-    assert record["passed"] and "H0 dispatch" in detail["assumed"]
+    assert not record["passed"] and "H0 dispatch" in detail["assumed"]    # a clause assumed is no exact result
+    assert "H0 dispatch assumed" in detail["open"] and "numerical library" in detail["trusted"]
     assert detail["reference"] == "the IR at the declared geometry"
 
 
@@ -135,8 +136,7 @@ def test_a_loaded_mapping_is_not_priced_as_a_compile(tmp_path):
     from mimarsinan.pipelining.core.gates import static_program_gate as gate
 
     program, ir = P.streamed_multipass()
-    pipeline = SimpleNamespace(config={"spiking_family": "lif", "spiking_variant": "streamed",
-                                       "simulation_steps": P.T}, working_directory=str(tmp_path))
+    pipeline = SimpleNamespace(config=P.gate_config(), working_directory=str(tmp_path))
     report, records = gate.run_static_program_check(pipeline, ir, program, cores=P.V.cores(3),
                                                     compile_wall_s=0.25, compile_source="loaded")
     assert report.compile_wall_s is None and report.counts["compile_source"] == "loaded"

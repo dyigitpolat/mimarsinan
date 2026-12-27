@@ -81,6 +81,24 @@ def test_the_report_pools_the_shipped_on_arms_and_states_the_denominators(table)
                                                                "R6", "R4"}
 
 
+def test_one_record_gives_the_bars_and_the_decision_count(table):
+    """The conditions switched off one at a time: the deployments that differ, their controls and the decisions they
+    change are read from the same rows, so a bar and a count never come from two builds."""
+    rows = [_row("only/H0", "counterexample", control="equal", decisions_changed=2),
+            _row("only/H0", "counterexample", control="refused", decisions_changed=0), _row("only/H0", "equal"),
+            _row("only/H0", "refused"), _row("only/R1", "counterexample", control="equal", decisions_changed=None),
+            _row("H8", "counterexample", control="equal", decisions_changed=4)]
+    doc = report(rows, table=table)["single_conditions"]
+    assert set(doc["conditions"]) == {"H0", "H1-theta", "H5-collapse", "R4", "H8", "R1", "R2", "R6"}
+    h0, r1 = doc["conditions"]["H0"], doc["conditions"]["R1"]
+    assert (h0["accepted"], h0["differ"], h0["decision_changed"]) == (3, 2, 1) and h0["relay_cores"]
+    assert (r1["differ"], r1["decision_changed"], r1["relay_cores"]) == (1, 0, False)
+    assert (doc["differ"], doc["decision_changed"]) == (3, 1)      # the paper version's H8 arm is no part of it
+    assert doc["every_control_accepted_is_equal"]
+    rows[0]["control"] = "counterexample"
+    assert not report(rows, table=table)["single_conditions"]["every_control_accepted_is_equal"]
+
+
 def test_the_long_window_stratum_is_reported_apart_from_the_declared_line(table):
     """Targeted pass: the stratum beyond the declared window range (T in 9-64) has its own summary and network
     relation; the hypothesis-on line, its pools and its coverage stay the declared range's."""

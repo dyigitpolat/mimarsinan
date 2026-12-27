@@ -18,6 +18,7 @@ from mimarsinan.mapping.export.entry_offsets import (
 from mimarsinan.mapping.export.law_grids import CoreGrid, assign_core_grids, data_sources
 from mimarsinan.mapping.export.law_rules import (  # the law's public names stay importable from here
     MAX_SHIFT as MAX_SHIFT,
+    LawInputs,
     ReadoutLawDeclarationError,
     ReadoutLawPsumError as ReadoutLawPsumError,
     ReadoutLawRatioError as ReadoutLawRatioError,
@@ -180,11 +181,12 @@ def solve_ir_laws(ir_graph, perceptron_ranges: Mapping[int, float], spec: Readou
 
 
 def install_readout_laws(ir_graph, model, platform_constraints: Mapping[str, Any], *,
-                         weight_quantization: bool, weight_bits: int) -> int:
-    """The Soft Core Mapping hook: solve and stamp every core's law and the model's; 0 when undeclared."""
+                         weight_quantization: bool, weight_bits: int) -> Optional[LawInputs]:
+    """The Soft Core Mapping hook: solve and stamp every core's law and the model's; returns what the solver was given,
+    None when undeclared."""
     readout_law: Optional[Mapping[str, Any]] = platform_constraints.get("readout_law")
     if readout_law is None:
-        return 0
+        return None
     if not weight_quantization:
         raise ReadoutLawDeclarationError("readout_law needs weight quantization: the law reads integer weights")
     spec = ReadoutLawSpec.from_declaration(
@@ -210,12 +212,13 @@ def install_readout_laws(ir_graph, model, platform_constraints: Mapping[str, Any
     groups = output_groups_of(model_repr)
     grids, steps = assign_core_grids(ir_graph, ranges, spec.activation_bits, groups=groups)
     bind_payload_steps(ir_graph, model_repr, steps, groups, spec.activation_bits)
-    laws = solve_ir_laws(ir_graph, ranges, spec, grids=grids, floors=operand_floors(model_repr),
-                         real_bias=ParameterGrids.from_config(platform_constraints).law_bias,
-                         identity_outputs=identity)
+    inputs = LawInputs(solve_ir_laws, dict(
+        perceptron_ranges=ranges, spec=spec, grids=grids, floors=operand_floors(model_repr),
+        real_bias=ParameterGrids.from_config(platform_constraints).law_bias, identity_outputs=identity))
+    laws = inputs.solve(ir_graph)
     for node in ir_graph.nodes:
         if isinstance(node, NeuralCore):
             node.readout_law = laws[int(node.id)]  # pyright: ignore[reportAttributeAccessIssue] -- declared-only attribute
     stamp_model_laws(model, ir_graph, laws, weight_bits=weight_bits)
     stamp_operand_laws(model_repr, ir_graph, laws)
-    return len(laws)
+    return inputs

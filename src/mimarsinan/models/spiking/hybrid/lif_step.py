@@ -6,6 +6,7 @@ from typing import Dict
 
 import torch
 
+from mimarsinan.chip_simulation.names_seam import armed_names_run
 from mimarsinan.chip_simulation.recording.spike_recorder import SegmentSpikeRecord
 from mimarsinan.mapping.latency.chip import ChipLatency
 from mimarsinan.mapping.latency.cycle_windows import (
@@ -82,6 +83,9 @@ class HybridLifStepMixin(HybridFlowHost):
             ),
             soma_law=self.soma_law,
         )
+        names = armed_names_run()
+        if names is not None:
+            policy = names.neuron_policy(self, seg, policy)
         # [U-LIF2 W9] integrate then emit runs on its executor of record, the gated cycle-level executor (its closed
         # form only by name); a raster it owes a later pass or a recorder is refused, as before.
         gated = integrates_then_emits(self)

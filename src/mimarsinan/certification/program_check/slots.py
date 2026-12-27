@@ -21,16 +21,18 @@ from __future__ import annotations
 import copy
 import time
 from dataclasses import replace
-from typing import Any, Callable, Dict, List, Mapping, Optional, Set, cast
+from typing import Any, Callable, Dict, List, Optional, Set, cast
 
 import numpy as np
 
 from mimarsinan.certification.program_check.check.conditions import _finalize
+from mimarsinan.certification.program_check.check.evidence import check_executor
 from mimarsinan.certification.program_check.declaration import OUTSIDE_SCOPE, CheckDeclaration
-from mimarsinan.certification.program_check.reads import MEMO_CONDITION
+from mimarsinan.certification.program_check.reads import MEMO_CONDITION, unit_deliveries
 from mimarsinan.certification.program_check.report import (
     ConditionResult, ESTABLISHED, StaticCheckReport, Violation)
 from mimarsinan.certification.program_check.residency import check_residency
+from mimarsinan.certification.program_check.timing import neuron_channels
 from mimarsinan.certification.program_check.view import build_view
 from mimarsinan.mapping.packing.executed_reads import stale_memos
 from mimarsinan.mapping.packing.hybrid_build_pool import build_identity_hybrid_mapping
@@ -40,7 +42,9 @@ from mimarsinan.mapping.support.wavefront_stages import SCHEDULE_INPUT_SLOT, pro
 #: The program's memos: each derives from the whole stage list, so it is read on the program and reset on a projection.
 PROGRAM_MEMOS = ("_consumer_counts_cache", "_carried_output_cache")
 #: Conditions read on the reference alone (the IR against the IR at unbounded geometry): one projection reads them.
-REFERENCE_CONDITIONS = ("ir-tiling",)
+REFERENCE_CONDITIONS = ("ir-tiling", "identity-ir", "solved-laws")
+#: Conditions read on the executor's run of the whole program, every input slot in one batch.
+RUN_CONDITIONS = ("source-names", "value-flow", "kernels")
 
 
 def slot_projection(program: Any, slot: int) -> Any:
@@ -116,8 +120,8 @@ def _merged(name: str, parts: List[ConditionResult], first: Optional[ConditionRe
 
 
 def check_slotted(program: Any, *, ir_graph: Any, declaration: CheckDeclaration, identity: Any = None,
-                  law_inputs: Optional[Mapping[str, Any]] = None, compile_wall_s: Optional[float] = None,
-                  compile_source: str = "built", unbounded_ir: Any = None,
+                  law_inputs: Any = None, compile_wall_s: Optional[float] = None,
+                  compile_source: str = "built", unbounded_ir: Any = None, executor: Any = None,
                   check: Callable[..., StaticCheckReport]) -> StaticCheckReport:
     """``check_deployment`` on a program of input slots: ``check`` (``check.check_program``) on each slot's
     projection against one identity program, H10 and the program's memos on the whole program, and the slots' two
@@ -130,7 +134,8 @@ def check_slotted(program: Any, *, ir_graph: Any, declaration: CheckDeclaration,
         propagate_negative_shifts_to_hybrid(ir_graph, identity)
     parts = [check(slot_projection(program, b), ir_graph=ir_graph, declaration=decl, identity=identity,
                    law_inputs=law_inputs, compile_wall_s=compile_wall_s, compile_source=compile_source,
-                   unbounded_ir=unbounded_ir if b == 0 else None, residency=False) for b in range(slots)]
+                   unbounded_ir=unbounded_ir if b == 0 else None, residency=False, reference=b == 0)
+             for b in range(slots)]
     rules = ConditionResult("H9", ESTABLISHED)
     check_slot_rules(program, slots, rules)  # the whole program's: they name the cause ahead of each slot's reading
     results = {name: (parts[0].results[name] if name in REFERENCE_CONDITIONS else
@@ -139,16 +144,21 @@ def check_slotted(program: Any, *, ir_graph: Any, declaration: CheckDeclaration,
     results["H9"].note = (results["H9"].note + "; " if results["H9"].note else "") + (
         f"read per input slot on each of {slots} projections")
     results["H10"] = ConditionResult("H10", ESTABLISHED)
-    check_residency(program, build_view(program, foreign=-6), decl, results["H10"])
+    whole, single = build_view(program, foreign=-6), build_view(identity, foreign=-7)
+    check_residency(program, whole, decl, results["H10"])
     for memo in stale_memos("program", program):
         condition = MEMO_CONDITION[memo]
         results[condition].add(Violation(condition, "stale_memo", "program", f"{memo} holds another value than its "
                                          "derivation; every executor that reads it runs the stale one"))
-    _finalize(decl, results)
     counts: Dict[str, Any] = dict(parts[0].counts)
     for key in ("units", "host_stages", "cores", "placements"):
         counts[key] = sum(int(part.counts.get(key, 0)) for part in parts)
     counts["input_slots"] = slots
+    results.update({name: ConditionResult(name, ESTABLISHED) for name in RUN_CONDITIONS})
+    check_executor({"deployment": (program, whole, unit_deliveries(program, whole, decl)),
+                    "single pass": (identity, single, unit_deliveries(identity, single, decl))}, decl, executor, results,
+                   counts, neuron_channels(ir_graph) if decl.dithered_encode else None)
+    _finalize(decl, results)
 
     def forms(attribute: str) -> List[Violation]:
         seen: Dict[str, Violation] = {}

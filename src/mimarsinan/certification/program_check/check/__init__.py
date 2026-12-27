@@ -7,7 +7,7 @@ laws, wiring, latencies, pass structure, slice deliveries, memos, residency mark
 from __future__ import annotations
 
 import time
-from typing import Any, Callable, Dict, Mapping, Optional
+from typing import Any, Callable, Dict, Optional
 import numpy as np
 from mimarsinan.certification.program_check import executor as E
 from mimarsinan.certification.program_check import network as N
@@ -15,12 +15,16 @@ from mimarsinan.certification.program_check import reads as RD
 from mimarsinan.certification.program_check import timing as TM
 from mimarsinan.certification.program_check.declaration import OUTSIDE_SCOPE, CheckDeclaration
 from mimarsinan.certification.program_check.forms import run_form_predicates, scan_forms
+from mimarsinan.certification.program_check.unit_forms.host_ops import check_host_evaluation, check_payload_width
+from mimarsinan.certification.program_check.unbounded.identity_ir import check_identity_ir
 from mimarsinan.certification.program_check.report import (
     ESTABLISHED, VACUOUS, ConditionResult, StaticCheckReport,
 )
 from mimarsinan.certification.program_check.residency import check_residency
 from mimarsinan.certification.program_check.slots import check_slotted
+from mimarsinan.certification.program_check.source_run import DeployedExecutor
 from mimarsinan.certification.program_check.tiles import sweep, wiring
+from mimarsinan.certification.program_check.timing import neuron_channels
 from mimarsinan.certification.program_check.unbounded import check_ir_tiling
 from mimarsinan.certification.program_check.unit_forms.leaks import check_leak_lattice
 from mimarsinan.certification.program_check.unit_forms.payloads import check_bindings, check_payloads
@@ -30,9 +34,11 @@ from mimarsinan.certification.program_check.unit_forms.widths import check_cell_
 from mimarsinan.certification.program_check.unbounded.latency import IdentityFacts
 from mimarsinan.certification.program_check.view import K_ON, ProgramView, build_view
 from mimarsinan.mapping.packing.hybrid_build_pool import build_identity_hybrid_mapping
+from mimarsinan.mapping.export.law_rules import LawInputs
 from mimarsinan.mapping.support.wavefront_stages import program_slots
 from mimarsinan.mapping.support.bias_compensation import propagate_negative_shifts_to_hybrid
 from mimarsinan.mapping.support.value_layouts import placement_value
+from mimarsinan.certification.program_check.check.evidence import check_executor
 from mimarsinan.certification.program_check.check.conditions import (
     T1 as T1,
     P2 as P2,
@@ -71,27 +77,32 @@ def _value_levels(iota: ProgramView) -> Callable[[Any, Any], np.ndarray]:
 
 
 def check_deployment(program: Any, *, ir_graph: Any, declaration: CheckDeclaration, identity: Any = None,
-                     law_inputs: Optional[Mapping[str, Any]] = None, compile_wall_s: Optional[float] = None,
-                     compile_source: str = "built", unbounded_ir: Any = None) -> StaticCheckReport:
+                     law_inputs: Optional[LawInputs] = None, compile_wall_s: Optional[float] = None,
+                     compile_source: str = "built", unbounded_ir: Any = None,
+                     executor: Optional[DeployedExecutor] = None) -> StaticCheckReport:
     """Every condition of the condition map on ``program`` against the identity program of ``ir_graph``, and, given
     ``unbounded_ir`` (the same network's IR at unbounded geometry), ``ir_graph`` against it per neuron (``ir-tiling``,
     which also reads what that identity program executes: ``report.identity_facts``, so a caller can run it later
     with ``check_ir_tiling``); a mapping loaded from a cache (``compile_source``) has no compile wall to price the
-    check against. [thru:w4] A program of input slots is read slot by slot (``slots.check_slotted``)."""
+    check against. ``executor``: the reference executor the deployment reads, run on source names and recorded so that
+    the clauses on its code hold for every input (``source_run``); without it they stay assumed and the strict result
+    is not given. ``law_inputs``: what the law solver was given, for Proposition 2. [thru:w4] A program of input slots is read slot by slot (``slots.check_slotted``)."""
     if program_slots(program.stages) is not None:
         return check_slotted(program, ir_graph=ir_graph, declaration=declaration, identity=identity,
                              law_inputs=law_inputs, compile_wall_s=compile_wall_s, compile_source=compile_source,
-                             unbounded_ir=unbounded_ir, check=check_program)
+                             unbounded_ir=unbounded_ir, executor=executor, check=check_program)
     return check_program(program, ir_graph=ir_graph, declaration=declaration, identity=identity,
                          law_inputs=law_inputs, compile_wall_s=compile_wall_s, compile_source=compile_source,
-                         unbounded_ir=unbounded_ir)
+                         unbounded_ir=unbounded_ir, executor=executor)
 
 
 def check_program(program: Any, *, ir_graph: Any, declaration: CheckDeclaration, identity: Any = None,
-                  law_inputs: Optional[Mapping[str, Any]] = None, compile_wall_s: Optional[float] = None,
-                  compile_source: str = "built", unbounded_ir: Any = None, residency: bool = True) -> StaticCheckReport:
+                  law_inputs: Optional[LawInputs] = None, compile_wall_s: Optional[float] = None,
+                  compile_source: str = "built", unbounded_ir: Any = None, residency: bool = True,
+                  executor: Optional[DeployedExecutor] = None, reference: bool = True) -> StaticCheckReport:
     """``check_deployment`` on one program as its stages stand; [thru:w4] ``residency`` False leaves H10 to the caller
-    (an input slot's projection, whose resident stages run on another slot's loads)."""
+    (an input slot's projection, whose resident stages run on another slot's loads), ``reference`` False the
+    comparison of the identity program with the IR (another projection's)."""
     start = time.perf_counter()
     decl = declaration
     results = {s.condition: ConditionResult(s.condition, ESTABLISHED) for s in CONDITION_MAP}
@@ -132,10 +143,19 @@ def check_program(program: Any, *, ir_graph: Any, declaration: CheckDeclaration,
     N.chase_completion(results["H4"])
     N.check_identity_network(ir_graph, results["N-identity"])
     check_dropped_offset_rows(ir_graph, results["N-identity"], counts)
-    N.check_solved_laws(ir_graph, law_inputs, results["laws"])
+    if reference:
+        N.check_solved_laws(ir_graph, law_inputs, results["solved-laws"])
     N.check_seams(ir_graph, identity, results["seam-currency"])
     N.check_half_step(decl, results["half-step"])
     run_form_predicates(program, delta, iota, decl, results)
+    check_host_evaluation(delta, results["host-per-sample"])
+    check_payload_width(delta, results["payload-width"])
+    if reference:
+        check_identity_ir(ir_graph, identity, iota, ident, timed=decl.timed, result=results["identity-ir"])
+    t_executor = time.perf_counter()
+    check_executor({"deployment": (program, delta, deliveries), "single pass": (identity, iota, iota_deliveries)}, decl,
+                   executor, results, counts, neuron_channels(ir_graph) if decl.dithered_encode else None)
+    counts["executor_s"] = round(time.perf_counter() - t_executor, 6)
     facts = IdentityFacts(latency=dict(ident.latency) if decl.timed else None, stage=dict(ident.segment),
                           channels=dict(getattr(identity, "node_phase_channels", None) or {}))
     t_tiling = time.perf_counter()

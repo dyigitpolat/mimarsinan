@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import torch
 
+from mimarsinan.chip_simulation.names_seam import armed_names_run
 from mimarsinan.models.spiking.hybrid.executors.packed_stage import (
     PackedStage as PackedStage,
     _Bucket as _Bucket,
@@ -70,6 +71,7 @@ def run_neural_segment_packed(
                             device=device, dtype=COMPUTE_DTYPE)
         carry_plan = carry_plan_for(output_spans, packed, seg["cores"], T)
 
+    names = armed_names_run()
     for cycle in range(cycles):
         # Two-phase, mirroring the reference loop: gather every active
         # bucket's signals against the PREVIOUS cycle's fires, then advance.
@@ -99,6 +101,8 @@ def run_neural_segment_packed(
             n0, n1 = bucket.neuron_start, bucket.neuron_end
             slice_state = {k: v[:, n0:n1] for k, v in state.items()}
             theta = packed.theta_flat[n0:n1]
+            if names is not None:
+                names.core_reads(bucket, grouped)
             if policy.serial:
                 # The gather ALREADY materialized the per-axon multiplicity
                 # tensor; the einsum below would reduce it one line later,

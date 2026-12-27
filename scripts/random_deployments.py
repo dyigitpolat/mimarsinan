@@ -2,6 +2,7 @@
 """X3a randomized deployments (plan section 10.2): the code-level screen, its report and the compile wall.
 
     random_deployments.py screen  --out DIR [--arms a,b] [--target N] [--seed0 S] [--max-seeds M] [--workers W]
+    random_deployments.py single  --out DIR [--target N] [--seed0 S] [--max-seeds M] [--workers W]
     random_deployments.py report  --out DIR [--model-level FILE] [--table FILE]
     random_deployments.py nevresim --out DIR [--semantics S] [--target N] [--arm A] [--workdir W]
     random_deployments.py instance --seed S [--arm A]          (print one instance document, canonical JSON)
@@ -17,6 +18,11 @@ re-run as its paired control (the same instance with the arm's field on). Each v
 identity program against the integer network N (Proposition 2's relation), the input dependence of the
 identity program and the weight range of every layer; a value run (G2's integer readout law, from CL1) also
 carries its identity program and deployment against the int64 golden at atol 0. At most 8 workers.
+
+``single`` screens the arms that switch one condition off with every other as deployed
+(``arms.SINGLE_CONDITION_ARMS``) and writes ``DIR/single_conditions.json``: per condition the accepted deployments, those
+whose outputs differ, their paired controls and those that change a decision, and the sums, one record for the bars and
+for the count.
 
 ``report`` pools the hypothesis-on strata that run the toolchain as shipped, prints the harness-setting stratum
 and the stratum beyond the declared window range (``on_long_window``, T in 9-64) apart, and adds the network
@@ -41,7 +47,7 @@ TABLE = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "theorem_bo
 def _one(task: Tuple[int, str]) -> Dict[str, Any]:
     import torch
 
-    from mimarsinan.certification.randomized.arms import ARMS
+    from mimarsinan.certification.randomized.arms import ARMS, SINGLE_CONDITION_ARMS
     from mimarsinan.certification.randomized.attribution import attribute
     from mimarsinan.certification.randomized.runner import COUNTEREXAMPLE, RUN_ERROR, instance_for, run_instance
 
@@ -50,7 +56,7 @@ def _one(task: Tuple[int, str]) -> Dict[str, Any]:
     verdict = run_instance(seed, arm_id)
     row = verdict.to_dict()
     row["timesteps"] = instance_for(seed, ARMS[arm_id]).timesteps
-    if verdict.outcome in (COUNTEREXAMPLE, RUN_ERROR):
+    if verdict.outcome in (COUNTEREXAMPLE, RUN_ERROR) and arm_id not in SINGLE_CONDITION_ARMS:  # its cause is its switch
         row["classes"] = list(attribute(verdict))
     if verdict.outcome == COUNTEREXAMPLE and ARMS[arm_id].changes_a_field:
         row["control"] = run_instance(seed, arm_id, control=True).outcome
@@ -97,6 +103,20 @@ def screen(args) -> int:
                 for row in rows:
                     fh.write(json.dumps(row, sort_keys=True) + "\n")
             print(f"{arm_id}: {len(rows)} seeds, {admitted} admitted", flush=True)
+    return 0
+
+
+def single(args) -> int:
+    from mimarsinan.certification.randomized.arms import SINGLE_CONDITION_ARMS
+    from mimarsinan.certification.randomized.screen import single_conditions
+
+    args.arms, args.until_teeth = ",".join(SINGLE_CONDITION_ARMS), False
+    screen(args)
+    out = Path(args.out)
+    rows = [json.loads(line) for arm in SINGLE_CONDITION_ARMS for line in (out / f"{arm.replace('/', '_')}.jsonl").open()]
+    doc = dict(single_conditions(rows), target=int(args.target), seed0=int(args.seed0))
+    (out / "single_conditions.json").write_text(json.dumps(doc, indent=1, sort_keys=True))
+    print(out / "single_conditions.json")
     return 0
 
 
@@ -182,6 +202,13 @@ def main(argv=None) -> int:
     p.add_argument("--until-teeth", action="store_true")
     p.add_argument("--workers", type=int, default=min(MAX_WORKERS, os.cpu_count() or 1))
     p.set_defaults(func=screen)
+    p = sub.add_parser("single")
+    p.add_argument("--out", required=True)
+    p.add_argument("--target", type=int, default=1000)
+    p.add_argument("--seed0", type=int, default=0)
+    p.add_argument("--max-seeds", type=int, default=20000)
+    p.add_argument("--workers", type=int, default=min(MAX_WORKERS, os.cpu_count() or 1))
+    p.set_defaults(func=single)
     p = sub.add_parser("nevresim")
     p.add_argument("--out", required=True)
     p.add_argument("--semantics", default="cascaded_ttfs")

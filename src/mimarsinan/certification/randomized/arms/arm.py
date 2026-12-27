@@ -11,6 +11,7 @@ from mimarsinan.certification.randomized.instance import (
 )
 from mimarsinan.chip_simulation.membrane_leak import NO_LEAK
 from mimarsinan.mapping.ir.deployment_dtype import VALUE_ARITHMETIC, dtype_name
+from mimarsinan.models.spiking.hybrid import lif_step
 
 
 @dataclass(frozen=True)
@@ -27,8 +28,10 @@ class Arm:
     disjoint networks; ``timesteps`` replaces the generator's window range (a targeted stratum);
     ``encoding_placement`` places the input encoder on the host or on chip (``mark_encoding_layers``);
     ``leak`` declares a membrane leak of that form on both programs, its amount drawn per instance, and compares the
-    identity program with the step-by-step network too (``stepwise``); ``relay_cores`` maps both programs with the
-    depth-balancing relay cores Soft Core Mapping inserts."""
+    identity program with the step-by-step network too (``stepwise``);
+    ``relay_cores`` maps both programs of a per-cycle cascade with the depth-balancing relay cores Soft Core Mapping
+    inserts (True), or without them and with the executor's refusal of unequal delays off (False: every pass of a skip
+    edge then needs its pins and delivery delays); None maps without relays under the refusal, as the screen does."""
 
     id: str
     hypothesis: str
@@ -70,6 +73,12 @@ class Arm:
                 if factory is not None:
                     stack.enter_context(factory())
             yield
+
+    def mapped(self) -> contextlib.AbstractContextManager:
+        """What both programs of an instance are mapped and run under, the reference included."""
+        if self.relay_cores is not False:
+            return contextlib.nullcontext()
+        return _patched(lif_step, "require_cycle_windows", lambda *_args, **_kwargs: None)
 
     def control(self) -> "Arm":
         """The paired control: the same targeting with the one field left at its hypothesis-on value."""

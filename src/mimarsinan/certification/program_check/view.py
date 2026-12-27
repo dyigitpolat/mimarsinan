@@ -22,7 +22,7 @@ from mimarsinan.mapping.support.wavefront_stages import SCHEDULE_DARK_CORES, SCH
 from mimarsinan.certification.program_check.unit_forms.operands import core_blocks, program_bindings, static_part
 from mimarsinan.chip_simulation.hybrid_run.hybrid_stage_runner import enumerate_execution_stages
 from mimarsinan.mapping.packing.executed_reads import executed_weights
-from mimarsinan.mapping.support.spike_source_spans import compress_spike_sources
+from mimarsinan.mapping.support.spike_source_columns import SpikeSourceColumns
 
 OFF = np.int64(-1)
 #: Row kinds.
@@ -147,27 +147,26 @@ def _rows(view: UnitView, cv: CoreView, foreign: int, tables) -> None:
     kinds = np.zeros(ua, dtype=np.int8)
     aux = np.full(ua, -1, dtype=np.int64)
     s_node, s_base, s_which = tables
-    for span in compress_spike_sources(cv.core.axon_sources[:ua]):
-        d0, d1 = int(span.dst_start), min(int(span.dst_end), ua)
-        if d1 <= d0:
-            continue
-        if span.kind == "off":
-            continue
-        if span.kind == "on":
-            codes[d0:d1], kinds[d0:d1] = ON, K_ON
-            continue
-        idx = np.arange(int(span.src_start), int(span.src_start) + (d1 - d0), dtype=np.int64)
-        if span.kind == "input":
-            ok = idx < len(s_node)
-            pos = np.where(ok, idx, 0)
-            ok &= s_which[pos] >= 0
-            codes[d0:d1] = np.where(ok, (s_node[pos] + 16) << 32 | s_base[pos], code(foreign, idx))
-            kinds[d0:d1] = np.where(ok, K_INPUT, K_BAD)
-            aux[d0:d1] = np.where(ok, s_which[pos], -1)
-            continue
-        src = int(span.src_core)
+    sources = SpikeSourceColumns.of(cv.core.axon_sources[:ua])
+    kind, core, neuron = sources.kinds(), sources.core, sources.neuron
+    on = np.flatnonzero(kind == 2)
+    codes[on], kinds[on] = ON, K_ON
+    at = np.flatnonzero(kind == 1)
+    if at.size:
+        idx = neuron[at]
+        ok = idx < len(s_node)
+        pos = np.where(ok, idx, 0)
+        ok &= s_which[pos] >= 0 if len(s_which) else False
+        codes[at] = np.where(ok, (s_node[pos] + 16) << 32 | s_base[pos], code(foreign, idx)) if len(s_node) else \
+            code(foreign, idx)
+        kinds[at] = np.where(ok, K_INPUT, K_BAD)
+        aux[at] = np.where(ok, s_which[pos], -1) if len(s_which) else -1
+    reads_core = np.flatnonzero(kind == 3)
+    for src in np.unique(core[reads_core]).tolist():
+        at = reads_core[core[reads_core] == src]
+        idx = neuron[at]
         if not 0 <= src < len(view.cores):
-            codes[d0:d1], kinds[d0:d1] = code(foreign, idx), K_BAD
+            codes[at], kinds[at] = code(foreign, idx), K_BAD
             continue
         sv = view.cores[src]
         ok = idx < sv.used_neurons
@@ -175,9 +174,9 @@ def _rows(view: UnitView, cv: CoreView, foreign: int, tables) -> None:
         nodes = sv.node_of[pos] if sv.used_neurons else np.full(len(idx), -1)
         ok &= nodes >= 0
         cols = sv.col_of[pos] if sv.used_neurons else np.zeros(len(idx), dtype=np.int64)
-        codes[d0:d1] = np.where(ok, (nodes + 16) << 32 | np.maximum(cols, 0), code(foreign, idx))
-        kinds[d0:d1] = np.where(ok, K_CORE, K_BAD)
-        aux[d0:d1] = src
+        codes[at] = np.where(ok, (nodes + 16) << 32 | np.maximum(cols, 0), code(foreign, idx))
+        kinds[at] = np.where(ok, K_CORE, K_BAD)
+        aux[at] = src
     cv.codes, cv.kinds, cv.aux = codes, kinds, aux
 
 

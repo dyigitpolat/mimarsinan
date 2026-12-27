@@ -9,7 +9,9 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from scipy.stats import beta
 
-from mimarsinan.certification.randomized.arms import ARMS, ON, ON_LONG_WINDOW, ON_SCHEDULED, ON_VALUES
+from mimarsinan.certification.randomized.arms import (
+    ARMS, ON, ON_LONG_WINDOW, ON_SCHEDULED, ON_VALUES, SINGLE_CONDITION_ARMS,
+)
 from mimarsinan.certification.randomized.cost_draws import DEFERRED_REASONS, PRESERVED_BY_CONSTRUCTION, partition
 from mimarsinan.certification.randomized.generator import DEFAULT_SPACE, MOTIFS
 from mimarsinan.certification.randomized.network import CLAIMED
@@ -146,6 +148,27 @@ def weights_and_dependence(rows: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:
     return out
 
 
+def single_conditions(rows: Iterable[Mapping[str, Any]]) -> Dict[str, Any]:
+    """The one record of the conditions switched off one at a time (``SINGLE_CONDITION_ARMS``): per condition the
+    accepted deployments, those whose outputs differ (a bar), the outcomes of their paired controls, and those that
+    change a decision, the largest program output of an input; and both sums over every condition."""
+    by_arm: Dict[str, List[Mapping[str, Any]]] = {}
+    for row in rows:
+        by_arm.setdefault(row["arm"], []).append(row)
+    out: Dict[str, Any] = {}
+    for arm in SINGLE_CONDITION_ARMS:
+        accepted = [r for r in by_arm.get(arm, ()) if r["outcome"] in ADMITTED]
+        differ = [r for r in accepted if r["outcome"] == COUNTEREXAMPLE]
+        out[ARMS[arm].hypothesis] = {
+            "relay_cores": bool(ARMS[arm].relay_cores), "accepted": len(accepted), "differ": len(differ),
+            "decision_changed": sum(bool(r.get("decisions_changed")) for r in differ),
+            "controls": dict(Counter(r.get("control", "") for r in differ)),
+            "semantics": dict(Counter(r["semantics"] for r in differ))}
+    return {"conditions": out, "differ": sum(c["differ"] for c in out.values()),
+            "decision_changed": sum(c["decision_changed"] for c in out.values()),
+            "every_control_accepted_is_equal": all(set(c["controls"]) <= {EQUAL, REFUSED} for c in out.values())}
+
+
 def coverage(rows: Iterable[Mapping[str, Any]]) -> Dict[str, Any]:
     """Per declared variable and motif: how many admitted instances exercised it."""
     admitted = [r for r in rows if r["outcome"] in ADMITTED]
@@ -271,6 +294,7 @@ def report(rows: Sequence[Mapping[str, Any]], *, table: Mapping[str, Any],
             f"shipped, its own generator stream)"),
         "network_relation_beyond_declared_window": network_relation(beyond),
         "denominators": denominators(table, arms),
+        "single_conditions": single_conditions(rows),
         "coverage": coverage(on_rows),
         "model_level": model_level,
     }

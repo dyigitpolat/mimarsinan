@@ -128,8 +128,9 @@ def drive_value_program(passes: Optional[int] = 4, *, law_inputs: bool = False):
     """[U-LMP, U-BRG review m-7] G2's integer MLP on the drive route: the Weight Quantization step's own projection
     under the readout law on cores without a bias register, so every always-on row carries its reader's drive and the
     laws read it (``build_integer_program(..., weight_quantization_step=True)``); one 32 x 32 core. ``law_inputs``
-    also returns the calibrated ranges and the spec the static check's ``laws`` re-solve reads."""
-    from mimarsinan.mapping.export.law_rules import ReadoutLawSpec
+    also returns what the solver was given (the calibrated ranges and the spec), which ``solved-laws`` solves again."""
+    from mimarsinan.mapping.export.law_rules import LawInputs, ReadoutLawSpec
+    from mimarsinan.mapping.export.law_solver import solve_ir_laws
     from mimarsinan.mapping.export.law_stamp import readout_quantizers_by_perceptron
     from unit.chip_simulation.value_run.integer_programs import LAW, build_integer_program, mlp
 
@@ -139,8 +140,14 @@ def drive_value_program(passes: Optional[int] = 4, *, law_inputs: bool = False):
         return packed, program.ir
     quantizers = readout_quantizers_by_perceptron(program.model.get_mapper_repr())
     ranges = {int(index): float(entry[2].range) for index, entry in quantizers.items()}
-    return packed, program.ir, {"ranges": ranges,
-                                "spec": ReadoutLawSpec.from_declaration(LAW, activation_bits=8, weight_bits=8)}
+    spec = ReadoutLawSpec.from_declaration(LAW, activation_bits=8, weight_bits=8)
+    return packed, program.ir, LawInputs(solve_ir_laws, {"perceptron_ranges": ranges, "spec": spec})
+
+
+def gate_config() -> dict:
+    """What a pipeline's configuration states of a streamed vehicle: enough for the run's own executor to be built."""
+    return {"spiking_family": "lif", "spiking_variant": "streamed", "simulation_steps": T, "input_shape": (V.IN,),
+            "device": "cpu", "cycle_accurate_lif_forward": True, "weight_quantization": True}
 
 
 def identity_of(ir, *, retimed: bool = False):

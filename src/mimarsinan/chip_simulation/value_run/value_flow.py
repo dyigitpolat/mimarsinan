@@ -19,6 +19,7 @@ from mimarsinan.chip_simulation.hybrid_run.hybrid_execution import (
     store_segment_output_torch,
 )
 from mimarsinan.chip_simulation.hybrid_run.hybrid_stage_runner import run_hybrid_stages
+from mimarsinan.chip_simulation.names_seam import armed_names_run
 from mimarsinan.chip_simulation.value_run import operand_payloads
 from mimarsinan.chip_simulation.value_run.host_ops import execute_host_op
 from mimarsinan.chip_simulation.value_run.value_execution import (
@@ -139,6 +140,9 @@ class ValueHybridCoreFlow(nn.Module):
         batch = x.shape[0]
         x_flat = x.reshape(batch, -1).to(self.execution_device, self.value_dtype)
         state_buffer: Dict[int, torch.Tensor] = {_RAW_INPUT_NODE_ID: x_flat}
+        names = armed_names_run()
+        if names is not None:
+            names.begin_run(x_flat)
         # [F1] refcounted state-buffer pruning (the spiking flows' discipline):
         # without it every node's activations live until the forward ends.
         remaining = {} if retain_state else dict(_consumer_counts(self.hybrid_mapping))
@@ -161,6 +165,8 @@ class ValueHybridCoreFlow(nn.Module):
             )
             spent["assemble"] += time.perf_counter() - _t
             _t = time.perf_counter()
+            if names is not None:
+                names.begin_stage(stage)
             bindings = getattr(self.hybrid_mapping, "dynamic_bank_bindings", None)
             payloads = operand_payloads.materialize(stage, buf, bindings) if bindings else None
             payload_hook = self.payload_recorder

@@ -6,19 +6,20 @@ the IR (when the calibrated ranges are declared)."""
 
 from __future__ import annotations
 
-from typing import Any, Mapping, Optional
+from typing import Any, Optional
 
 import numpy as np
 
 from mimarsinan.certification.program_check.declaration import CASCADED_TTFS, CheckDeclaration
 from mimarsinan.certification.program_check.report import (
-    ESTABLISHED, NOT_STATIC, VACUOUS, ConditionResult, Violation,
+    ASSUMED_CONDITION, NOT_STATIC, VACUOUS, ConditionResult, Violation,
 )
 from mimarsinan.certification.program_check.tiles import SweepFacts
 from mimarsinan.certification.program_check.timing import IdentityTiming
-from mimarsinan.mapping.export.law_solver import solve_ir_laws
+from mimarsinan.mapping.export.law_rules import LawInputs
 from mimarsinan.mapping.ir import ComputeOp, NeuralCore
 from mimarsinan.mapping.packing.softcore.compaction import _ir_keep_indices
+from mimarsinan.mapping.support.compute_modules import ScaleNormalizingWrapper
 from mimarsinan.mapping.support.value_layouts import neuron_entries
 
 #: The executors' staircase kernels take the integer charge (closure fix MJ4, sign-off P1 items 1 to 3:
@@ -141,63 +142,97 @@ def check_identity_network(ir_graph: Any, result: ConditionResult) -> None:
                        "statically; stays with the sampled run")
 
 
-def check_solved_laws(ir_graph: Any, law_inputs: Optional[Mapping[str, Any]], result: ConditionResult) -> None:
-    """Every IR core's stamped law equals the law ``solve_ir_laws`` gives it from the declared spec and calibrated
-    ranges (``law_inputs``: ``ranges``, ``spec``); without them the re-solve is not run, and the deployed columns are
-    held to the IR's stamped laws only (the ``laws`` condition)."""
+def check_solved_laws(ir_graph: Any, law_inputs: Optional[LawInputs], result: ConditionResult) -> None:
+    """Every IR core's stamped law is the law its solver gives it again from what it was given (``law_inputs``: the
+    calibrated ranges and the declared spec), so the program's laws are the adapted network's; without them the
+    condition stays assumed."""
     carried = [n for n in getattr(ir_graph, "nodes", ()) if getattr(n, "readout_law", None) is not None]
     if not carried:
         return
     if law_inputs is None:
-        result.note += "; the re-solve against the solver did not run (no calibrated ranges declared)"
+        result.status = ASSUMED_CONDITION
+        result.note = "the re-solve against the solver did not run (no calibrated ranges given)"
         return
-    solved = solve_ir_laws(ir_graph, law_inputs["ranges"], law_inputs["spec"])
+    solved = law_inputs.solve(ir_graph)
     for node in carried:
-        if not isinstance(node, NeuralCore):
-            continue
         result.checked += 1
         if getattr(node, "readout_law").digest() != solved[int(node.id)].digest():
-            result.add(Violation("laws", "solved_law", f"IR node {node.id}", "the stamped law is not the law the "
-                                 "solver gives this core"))
-    if result.status == ESTABLISHED:
-        result.note += f"; {len(carried)} IR laws re-solved and equal"
+            result.add(Violation("solved-laws", "solved_law", f"IR node {node.id}", "the stamped law is not the law "
+                                 "the solver gives this core"))
+    if not result.violation_count:
+        result.note = f"{len(carried)} IR laws re-solved and equal"
 
 
-def _unit_gauge(scale: Any) -> bool:
-    """Every channel of a scalar or per-channel gauge at 1: a per-channel gauge is never read by its mean (exact
-    unit's verify minor V2: a per-channel currency 0.5, 1.5 has mean 1 and is off unit gauges on every channel)."""
-    if hasattr(scale, "detach"):
-        scale = scale.detach().cpu()
-    return bool(np.all(np.asarray(scale, dtype=np.float64) == 1.0))
+#: Two gauges held in float32 are one within this relative distance.
+GAUGE_RTOL = 1e-6
+
+
+def _same_gauge(a: Any, b: Any) -> bool:
+    """Two gauges equal on every channel; a per-channel gauge equals a scalar one only where every channel does."""
+    x, y = (np.asarray(v.detach().cpu() if hasattr(v, "detach") else v, dtype=np.float64).reshape(-1) for v in (a, b))
+    if x.size != y.size and 1 not in (x.size, y.size):
+        return False
+    return bool(np.all(np.abs(x - y) <= GAUGE_RTOL * np.maximum(np.abs(x), np.abs(y))))
+
+
+class _Gauges:
+    """The gauge at which each node of a program emits the value a later stage re-encodes or decodes."""
+
+    def __init__(self, ir_graph: Any, identity: Any) -> None:
+        self.scales = getattr(identity, "node_activation_scales", None) or {}
+        self.hosts = {int(n.id): n for n in getattr(ir_graph, "nodes", ()) if isinstance(n, ComputeOp)}
+
+    def wrapper(self, node: int) -> Optional[ScaleNormalizingWrapper]:
+        """The module of a host op that owns its scale domain: it decodes every source and emits at its own gauge."""
+        module = (self.hosts[node].params or {}).get("module") if node in self.hosts else None
+        return module if isinstance(module, ScaleNormalizingWrapper) else None
+
+    def emitted(self, node: int) -> Any:
+        wrapper = self.wrapper(node)
+        return self.scales.get(node, 1.0) if wrapper is None else wrapper.output_scale
+
+    def decodes(self, op: ComputeOp) -> bool:
+        """Whether a scale-owning host op decodes every source at the gauge its producer emits (the raw input at 1)."""
+        wrapper = self.wrapper(int(op.id))
+        if wrapper is None:
+            return True
+        sources = np.asarray(op.input_sources, dtype=object).flatten().tolist()
+        shapes = (op.params or {}).get("input_shapes") or [(len(sources),)]
+        ends = np.cumsum([int(np.prod(shape)) for shape in shapes])
+        return all(_same_gauge(getattr(wrapper, f"input_scale_{i}"), 1.0 if node < 0 else self.emitted(node))
+                   for i, (lo, hi) in enumerate(zip([0, *ends[:-1].tolist()], ends.tolist()))
+                   for node in {int(s.node_id) for s in sources[lo:hi]} if node != -1)
 
 
 def check_seams(ir_graph: Any, identity: Any, result: ConditionResult) -> None:
-    """Currency coherence at every spiking seam (calculus 11.2): a core that reads host-op outputs must re-encode them
-    at its trained entry currency. Statically decided where every seam is at unit gauges (the core's entry currency
-    ``input_activation_scale`` and the gauge each host source emits, the identity's ``node_activation_scales``, all
-    1 on every channel): coherent by construction. A seam with another gauge depends on how its host op owns its
-    scale domain (a ``ScaleNormalizingWrapper`` emits at its own armed gauge, a heterogeneous join folds per-source
-    scales into the weights, calculus 16.6), which the program does not keep; the install certificate
-    (``verify_boundary_currency_coherence``) decides it, so the condition stays with the sampled run there."""
-    hosts = {int(n.id) for n in getattr(ir_graph, "nodes", ()) if isinstance(n, ComputeOp)}
-    scales = getattr(identity, "node_activation_scales", None) or {}
-    non_unit = []
+    """Currency coherence at every spiking seam (calculus 11.2), on the program's own numbers: a core that reads a host
+    op's output re-encodes it at the gauge it was trained at (its ``input_activation_scale``) exactly where the op emits
+    at that gauge, the fold gauge of the program's table or, for a host op that owns its scale domain
+    (``ScaleNormalizingWrapper``), the module's own output scale; and such an op computes the network's function where it
+    decodes each source at its producer's gauge. A seam with other gauges (a heterogeneous join folds per-source
+    scales into the weights, calculus 16.6) is not decided here: the install certificate
+    (``verify_boundary_currency_coherence``) and the sampled run hold it."""
+    gauges = _Gauges(ir_graph, identity)
+    open_, unit = [], 0
     for node in getattr(ir_graph, "nodes", ()):
         if not isinstance(node, NeuralCore):
             continue
-        deps = sorted({int(s.node_id) for s in node.input_sources.flatten() if int(s.node_id) in hosts})
+        deps = sorted({int(s.node_id) for s in node.input_sources.flatten() if int(s.node_id) in gauges.hosts})
         if not deps:
             continue
         result.checked += 1
-        if not (_unit_gauge(node.input_activation_scale) and all(_unit_gauge(scales.get(d, 1.0)) for d in deps)):
-            non_unit.append(int(node.id))
-    if non_unit:
+        emitted = [gauges.emitted(d) for d in deps]
+        if not all(_same_gauge(node.input_activation_scale, gauge) for gauge in emitted):
+            open_.append(f"IR node {int(node.id)}")
+        unit += _same_gauge(node.input_activation_scale, 1.0) and all(_same_gauge(g, 1.0) for g in emitted)
+    open_ += [f"host op {op.name}" for op in gauges.hosts.values() if not gauges.decodes(op)]
+    if open_:
         result.status = NOT_STATIC
-        result.note = (f"{len(non_unit)} of {result.checked} seam reader(s) at a non-unit gauge (first IR node "
-                       f"{non_unit[0]}): coherence is the install certificate's (calculus 11.2, 16.6); stays with "
-                       "the sampled run")
+        result.note = (f"{len(open_)} seam(s) of {result.checked} reader(s) between two gauges (first {open_[0]}): "
+                       "coherence is the install certificate's (calculus 11.2, 16.6); stays with the sampled run")
     else:
-        result.note = f"{result.checked} seam reader(s), every one at unit gauges: coherent by construction"
+        result.note = (f"{result.checked} seam reader(s), each at the gauge its host op emits ({unit} at unit gauges): "
+                       "coherent on the program's own numbers")
 
 
 def check_half_step(decl: CheckDeclaration, result: ConditionResult) -> None:

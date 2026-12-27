@@ -88,6 +88,14 @@ def test_a_lane_program_certifies_at_atol_zero_and_records_its_output_stage(tmp_
     assert work["clamp"] > 0 and work["pool"] > 0
     if member.startswith("resnet"):
         assert work["add"] > 0 and stage["deployed"]["host_round_trips"] == 0
+    static = json.load(open(glob.glob(os.path.join(str(tmp_path), "**", "static_program_check.json"), recursive=True)[0],
+                            encoding="utf-8"))
+    if host_ops == 0:  # the run's own executor, the untiled IR and the solver's inputs: exact for every input
+        assert static["verified_for_every_input"] == {"theorem1": True, "proposition2": True}, static["open"]
+        assert "re-solved and equal" in static["conditions"]["solved-laws"]["note"]
+        assert static["trusted"] and not static["assumed"]
+    else:  # host ops on the batch: whether an image's host values depend on the images beside it is sampled
+        assert static["open"]["theorem1"] == ["host-per-sample assumed", "host batch independence assumed"]
     if member == "resnet_scheduled":
         program = next(line for line in out.splitlines() if "Hybrid program (scheduled)" in line)
         passes = [int(count) for count in re.findall(r"seg \d+: (\d+) pass", program)]

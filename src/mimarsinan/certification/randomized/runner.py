@@ -13,8 +13,6 @@ import torch
 import mimarsinan.certification.randomized.executors as ex
 import mimarsinan.certification.randomized.network as network
 import mimarsinan.certification.randomized.program as program
-from mimarsinan.certification.randomized.leaking import stepwise
-from mimarsinan.certification.randomized.leaking.declared import drawn_leak, leaking_config
 from mimarsinan.certification.randomized.arms import ARMS, Arm, scaled
 from mimarsinan.certification.randomized.cost_draws import (
     DEFAULT_DRAWS,
@@ -25,8 +23,14 @@ from mimarsinan.certification.randomized.cost_draws import (
 )
 from mimarsinan.certification.randomized.generator import DEFAULT_SPACE, GeneratorSpace, generate
 from mimarsinan.certification.randomized.instance import NEURAL, Instance
+from mimarsinan.certification.randomized.leaking.declared import drawn_leak, leaking_config
+from mimarsinan.certification.randomized.network.relation import (
+    Reference, compare, decisions_changed, network_relation,
+)
 from mimarsinan.certification.randomized.program import structure as structure
 from mimarsinan.chip_simulation.membrane_leak import MembraneLeak
+from mimarsinan.chip_simulation.spiking_mode_policy import policy_for_spiking_mode
+from mimarsinan.chip_simulation.spiking_point import resolve_spiking_point
 from mimarsinan.common.refusal import ToolchainRefusal
 from mimarsinan.mapping.packing.hybrid_build_pool import build_identity_hybrid_mapping
 from mimarsinan.mapping.platform.platform_constraints import resolve_platform_mapping_params
@@ -82,6 +86,8 @@ class Verdict:
     golden_mismatches: int = 0
     #: The leak both programs declare: its form and drawn amount.
     leak: Optional[Tuple[str, int]] = None
+    #: The inputs whose largest program output (the classification's decision) differs from the identity program's.
+    decisions_changed: Optional[int] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -115,21 +121,18 @@ def instance_for(seed: int, arm: Arm, space: GeneratorSpace = DEFAULT_SPACE) -> 
                   arm)
 
 
-@dataclass
-class Reference:
-    """The identity-mapped single-pass program at unbounded geometry (the unpartitioned program), run."""
-
-    ir: Any
-    mapping: Any
-    nodes: Dict[int, torch.Tensor]
-    perceptron_of: Dict[str, int]
+def _relayed(instance: Instance, arm: Arm) -> bool:
+    """Whether the arm maps this instance with relay cores: a per-cycle cascade, as Soft Core Mapping does."""
+    run = ex.RUNS[instance.semantics]
+    return bool(arm.relay_cores) and run.decode != "value" and policy_for_spiking_mode(
+        resolve_spiking_point(run.config)).runs_per_cycle_cascade
 
 
 def reference(instance: Instance, arm: Arm, leak: Optional[MembraneLeak] = None) -> Reference:
     mapped = program.mapper_graph(instance, arm.encoding_placement)
     ir = program.integer_ir(mapped, max_axons=None, max_neurons=None, allow_coalescing=False,
                             hardware_bias=instance.hardware_bias, law=ex.RUNS[instance.semantics].law,
-                            relay_cores=bool(arm.relay_cores))
+                            relay_cores=_relayed(instance, arm))
     mapping = build_identity_hybrid_mapping(ir_graph=ir, retimed_level_stages=ex.RUNS[instance.semantics].retimed)
     return Reference(ir, mapping, _run(mapping, instance, arm, leak, identity=True), dict(mapped.perceptron_of))
 
@@ -138,36 +141,6 @@ def reference_nodes(instance: Instance, arm: Arm):
     """``(ir, mapping, nodes)`` of :func:`reference`."""
     ref = reference(instance, arm)
     return ref.ir, ref.mapping, ref.nodes
-
-
-def network_relation(instance: Instance, ref: Reference, leak: Optional[MembraneLeak] = None,
-                     ) -> Tuple[str, int, int, Optional[Tuple[int, int, int]]]:
-    """``(claim, windows, mismatches, first (perceptron, sample, neuron))``: the identity program against N.
-
-    Measured where Proposition 2 speaks: judged where it claims N, reported but never judged where its
-    claim is conditional on the data-dependent H2-H4. Outside it (cascaded TTFS's greedy schedule, analytical
-    TTFS's real-valued activations) nothing is compared. Under a leak N is run step by step, and judged."""
-    status = network.STEPWISE if leak is not None else network.claim(instance.semantics)
-    if status == network.NOT_CLAIMED:
-        return status, 0, 0, None
-    law = ex.RUNS[instance.semantics].law
-    want = (network.evaluate(instance, levels=None if law is None else program.law_levels(law)) if leak is None
-            else stepwise.evaluate(instance, leak, stepwise.segments(ref.mapping, ref.ir, ref.perceptron_of)))
-    got = ex.per_neuron(ref.ir, ref.nodes)
-    windows, mismatches, first = 0, 0, None
-    for layer in instance.network.neural_layers():
-        index = ref.perceptron_of[layer.name]
-        a = torch.from_numpy(network.observable(instance, want[layer.name]))
-        b = got[index]
-        if a.shape != b.shape:
-            raise ex.CoverageError(f"layer {layer.name}: N shape {tuple(a.shape)} against {tuple(b.shape)}")
-        differs = a != b
-        windows += int(a.numel())
-        mismatches += int(differs.sum())
-        if first is None and bool(differs.any()):
-            sample, neuron = (int(v) for v in torch.nonzero(differs)[0])
-            first = (index, sample, neuron)
-    return status, windows, mismatches, first
 
 
 def deployment(instance: Instance, constraints: Mapping[str, Any], seed: int, arm: Arm, *, relabel: bool = True,
@@ -179,7 +152,7 @@ def deployment(instance: Instance, constraints: Mapping[str, Any], seed: int, ar
     ir = program.integer_ir(program.mapper_graph(instance, arm.encoding_placement),
                             max_axons=geometry.effective_max_axons,
                             max_neurons=geometry.effective_max_neurons, allow_coalescing=geometry.allow_coalescing,
-                            hardware_bias=geometry.hardware_bias, law=run.law, relay_cores=bool(arm.relay_cores))
+                            hardware_bias=geometry.hardware_bias, law=run.law, relay_cores=_relayed(instance, arm))
     if relabel:
         program.relabel(ir, seed)
     if identity:
@@ -197,29 +170,15 @@ def _run(mapping, instance: Instance, arm: Arm, leak: Optional[MembraneLeak] = N
                         phase_dither=arm.phase_dither, leak=leak)
 
 
-def compare(ref_ir, ref_nodes, dep_ir, dep_nodes) -> Tuple[int, int, Optional[Tuple[int, int, int]]]:
-    """``(windows, mismatches, first divergent (perceptron, sample, neuron))`` at atol 0, every neuron."""
-    want, got = ex.per_neuron(ref_ir, ref_nodes), ex.per_neuron(dep_ir, dep_nodes)
-    if set(want) != set(got):
-        raise ex.CoverageError(f"perceptrons differ: reference {sorted(want)}, deployment {sorted(got)}")
-    windows, mismatches, first = 0, 0, None
-    for index in sorted(want):
-        a, b = want[index], got[index]
-        if a.shape != b.shape:
-            raise ex.CoverageError(f"perceptron {index}: shape {tuple(a.shape)} against {tuple(b.shape)}")
-        differs = ~((a == b) | (torch.isnan(a) & torch.isnan(b)))
-        windows += int(a.numel())
-        mismatches += int(differs.sum())
-        if first is None and bool(differs.any()):
-            sample, neuron = (int(v) for v in torch.nonzero(differs)[0])
-            first = (index, sample, neuron)
-    return windows, mismatches, first
-
-
 def run_instance(seed: int, arm_id: str = "on", *, control: bool = False, space: GeneratorSpace = DEFAULT_SPACE,
                  draws: DrawSpace = DEFAULT_DRAWS) -> Verdict:
     """One instance of ``arm_id``; ``control`` runs the paired control (the arm's targeting, its field on)."""
     arm = ARMS[arm_id].control() if control else ARMS[arm_id]
+    with arm.mapped():
+        return _run_instance(seed, arm_id, arm, space, draws)
+
+
+def _run_instance(seed: int, arm_id: str, arm: Arm, space: GeneratorSpace, draws: DrawSpace) -> Verdict:
     started = time.perf_counter()
     instance = instance_for(seed, arm, space)
     declaration = targeted_declaration(seed, arm, draws)
@@ -250,6 +209,7 @@ def run_instance(seed: int, arm_id: str = "on", *, control: bool = False, space:
         try:
             dep_nodes = _run(dep_map, instance, arm, leak)
             verdict.windows, verdict.mismatches, verdict.first = compare(ref_ir, ref_nodes, dep_ir, dep_nodes)
+            verdict.decisions_changed = decisions_changed(ref_nodes, dep_nodes)
             if ex.RUNS[instance.semantics].law is not None:
                 x = ex.input_tensor(instance, torch.float64).numpy()
                 for mapping, nodes in ((ref.mapping, ref_nodes), (dep_map, dep_nodes)):
