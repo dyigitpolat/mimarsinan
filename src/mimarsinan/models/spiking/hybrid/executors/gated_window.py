@@ -28,6 +28,7 @@ from mimarsinan.models.spiking.hybrid.executors.packed_stage import build_packed
 from mimarsinan.models.spiking.hybrid.membrane_readout import stash_membrane_readout_correction
 from mimarsinan.models.spiking.serial.refusals import (
     refuse_cycle_atomic,
+    refuse_membrane_leak,
     refuse_saturating_membrane,
     refuse_zero_reset_window_count,
 )
@@ -89,13 +90,17 @@ def gated_window_plan(seg: dict, T: int) -> GatedWindowPlan:
 
 def require_gated_window_admissible(soma_law, firing_mode) -> None:
     """Refuse by name what an input-free emission window cannot run: a per-event comparison, a zero reset (its
-    emission window emits at most one spike, never the window's count) and a register that clamps (it loses the
-    window charge it clamps). A signed register that asserts its rails runs, its own assertion the guard."""
+    emission window emits at most one spike, never the window's count), a register that clamps (it loses the window
+    charge it clamps) and a leak (the charge it keeps depends on the arrival steps). A signed register that asserts its
+    rails runs, its own assertion the guard."""
     refuse_cycle_atomic(soma_law, mechanism=GATED_EXECUTOR, theorem=(
         "its emission window fires each neuron at most once a cycle on the whole window's membrane."))
     if soma_law is not None and not soma_law.asserts_no_saturation:
         refuse_saturating_membrane(soma_law, mechanism=GATED_EXECUTOR, identity=(
             "it holds the window's whole charge before it emits, and a register that clamps loses what it clamps."))
+    refuse_membrane_leak(soma_law, mechanism=GATED_EXECUTOR, theorem=(
+        "it emits the count of the window's whole charge, and a leaking membrane keeps a charge that depends on the "
+        "steps at which the inputs arrive."))
     refuse_zero_reset_window_count(firing_mode, mechanism=GATED_EXECUTOR)
 
 

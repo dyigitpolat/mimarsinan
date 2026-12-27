@@ -14,7 +14,9 @@ from mimarsinan.chip_simulation.spiking_mode_policy import policy_for_spiking_mo
 from mimarsinan.chip_simulation.spiking_point import HISTORICAL_WINDOW_FIRING, SpikingPoint, stated_point
 from mimarsinan.chip_simulation.window_firing import INTEGRATE_THEN_EMIT
 from mimarsinan.common.refusal import ToolchainRefusal
+from mimarsinan.models.spiking.membrane_leak import require_leak_deployment_admissible
 from mimarsinan.models.spiking.serial import (
+    refuse_membrane_leak,
     refuse_saturating_membrane,
     require_serial_deployment_admissible,
 )
@@ -156,6 +158,10 @@ class SpikingHybridCoreFlow(
         require_serial_deployment_admissible(
             hybrid_mapping, soma_law, membrane_init=self.lif_membrane_init,
         )
+        require_leak_deployment_admissible(hybrid_mapping, soma_law, membrane_init=self.lif_membrane_init)
+        refuse_membrane_leak(
+            soma_law if self.membrane_readout else None, mechanism="the membrane-readout logits decode",
+            theorem="Q_T = theta*c_T + m_T needs the residual membrane to be the unemitted charge.")
         refuse_saturating_membrane(
             soma_law if self.membrane_readout else None,
             mechanism="the membrane-readout logits decode",
@@ -211,11 +217,12 @@ class SpikingHybridCoreFlow(
 
     def _require_fields_execute(self, point: SpikingPoint) -> None:
         """Refuse a builder's point the fields would run another function than (the mode, the two-window discipline, the
-        declared execution extensions), naming the value."""
+        declared execution extensions, the membrane leak), naming the value."""
         fields = self._stated_point()
         for what, run, executed in (("spiking_mode", point.spiking_mode, fields.spiking_mode),
                                     ("lif_window_firing", point.window_firing, fields.window_firing),
-                                    ("execution extensions", point.execution_extensions, fields.execution_extensions)):
+                                    ("execution extensions", point.execution_extensions, fields.execution_extensions),
+                                    ("membrane_leak", point.soma_law.leak, fields.soma_law.leak)):
             if what == "lif_window_firing" and point.integrates_then_emits == fields.integrates_then_emits:
                 continue
             if run != executed:

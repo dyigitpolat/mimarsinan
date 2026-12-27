@@ -6,11 +6,13 @@ from typing import Dict
 
 import torch
 
+from mimarsinan.chip_simulation.membrane_leak import MembraneLeak
 from mimarsinan.chip_simulation.soma_law import SomaLaw
 from mimarsinan.chip_simulation.spiking_semantics import is_cascaded_ttfs
 from mimarsinan.models.nn.lif_kernels import CHIP_LATTICE_SCALE, lif_fire_and_reset
 
 from mimarsinan.models.spiking.serial.policy import serial_policy_for
+from mimarsinan.models.spiking.serial.refusals import refuse_membrane_leak
 from mimarsinan.models.spiking.lif_core_step import (
     lif_core_advance,
     lif_core_contribute_and_fire,
@@ -35,7 +37,8 @@ class LIFCyclePolicy:
 
     ``integer_lattice`` arms the exact chip-lattice membrane projection
     (integer-chip cells: true membranes are half-integer multiples in chip
-    units; float noise must never decide a threshold tie)."""
+    units; float noise must never decide a threshold tie). ``leak`` ends every
+    ``step`` and ``advance``."""
 
     latency_gated = True
     always_on_every_cycle = False
@@ -49,7 +52,8 @@ class LIFCyclePolicy:
 
     def __init__(self, firing_mode: str, integer_lattice: bool = False, *,
                  membrane_bounds: "tuple[float, float] | None" = None,
-                 membrane_rail_assert: bool = False):
+                 membrane_rail_assert: bool = False,
+                 leak: "MembraneLeak | None" = None):
         self.firing_mode = str(firing_mode)
         self.integer_lattice = bool(integer_lattice)
         # The declared register interval of a saturating membrane; None is the
@@ -57,6 +61,7 @@ class LIFCyclePolicy:
         self.membrane_bounds = membrane_bounds
         # Whether a rail is a FAILURE rather than this register's physics.
         self.membrane_rail_assert = bool(membrane_rail_assert)
+        self.leak = leak
 
     def _lattice_scale(self) -> float | None:
         return self._CHIP_LATTICE_SCALE if self.integer_lattice else None
@@ -73,6 +78,7 @@ class LIFCyclePolicy:
             lattice_scale=self._lattice_scale(),
             membrane_bounds=self.membrane_bounds,
             membrane_rail_assert=self.membrane_rail_assert,
+            leak=self.leak,
         )
 
     def advance(self, state, contribution, threshold, *, thresholding_mode,
@@ -86,6 +92,7 @@ class LIFCyclePolicy:
             lattice_scale=self._lattice_scale(),
             membrane_bounds=self.membrane_bounds,
             membrane_rail_assert=self.membrane_rail_assert,
+            leak=self.leak,
         )
 
     # [U-LIF2 W9] The fire gate of integrate then emit: a cycle of the integration window adds its charge with firing
@@ -146,6 +153,8 @@ def cycle_neuron_policy(
     lattice) reaches the serial fold too, which decides its ties on it.
     """
     if is_cascaded_ttfs(spiking_mode, schedule):
+        refuse_membrane_leak(soma_law, mechanism="the cascaded TTFS cycle policy", theorem=(
+            "its neuron fires once on a ramp of its arrivals and holds no leaking membrane."))
         return TTFSGreedyCyclePolicy()
     serial = serial_policy_for(soma_law, integer_lattice=integer_lattice)
     if serial is not None:
@@ -154,4 +163,5 @@ def cycle_neuron_policy(
         firing_mode, integer_lattice=integer_lattice,
         membrane_bounds=soma_law.membrane_bounds,
         membrane_rail_assert=soma_law.asserts_no_saturation,
+        leak=soma_law.leak,
     )

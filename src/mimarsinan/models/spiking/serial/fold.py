@@ -10,6 +10,7 @@ call THIS function, so a fold-order question has exactly one answer.
             m := sat(m + w[a])               # saturating_unsigned clamps here
             if compare(theta, m): emit; m := 0   # the hard-zero reset, required
     fold the bias event at the declared tail position
+    leak m once, after the cycle's last event (the declared leak, if any)
     return the per-neuron COUNT emitted this cycle
 
 The reset is not a parameter here: the row-pair realization of the per-event
@@ -32,6 +33,7 @@ from mimarsinan.models.nn.lif_kernels import (
     lif_fire_and_reset,
     snap_membrane_to_lattice,
 )
+from mimarsinan.models.spiking.membrane_leak import apply_membrane_leak
 from mimarsinan.models.spiking.serial.refusals import (
     EmissionBoundExceededError,
     SerialFoldUnsupportedError,
@@ -213,6 +215,9 @@ def lif_serial_fold(
             memb, counts, hw_bias, threshold,
             soma_law=soma_law, bounds=bounds, lattice_scale=lattice_scale,
         )
+    leak = soma_law.leak
+    if leak is not None:
+        apply_membrane_leak(memb, leak)
 
     ceiling = count_ceiling(soma_law)
     if counts.numel() and float(counts.max()) > ceiling:

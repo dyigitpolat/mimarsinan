@@ -78,6 +78,12 @@ representability unit test (`tests/unit/config_schema/test_wizard_representabili
 round-trips every tier-0/0.1/1/2 config through parse -> emit and pins the
 wizard as the configurability SSOT.
 
+`membrane_leak` and `membrane_leak_amount` (`registry/entries_soma.py`) declare the LIF membrane leak, both
+function-bearing and absent by default. `derivation/membrane_leak.py` holds the cross-key rules as rows of the soma
+contract: an amount in its form's range, an admitted semantics and window firing, quantized weights, and a training
+forward that leaks. No training forward does, so the run door refuses the leak by name; programs of integer weights take
+it through `SomaLaw` (the randomized certification, the ODIN export).
+
 ## Value schema, decision classes and the resolved surface
 
 ONE value schema judges every declared value (`registry/value_schema.py`): a

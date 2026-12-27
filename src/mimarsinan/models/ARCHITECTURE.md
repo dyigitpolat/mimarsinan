@@ -64,6 +64,13 @@ scale / (2^b - 1)`, the step a lane's readout range of the same value writes).
 
 ## Lossless count carry under cascaded TTFS (Wave 2 pack)
 
+The membrane leak (`spiking/membrane_leak.py`): `apply_membrane_leak` ends a neuron's step, after the reset, in the
+per-cycle kernel (`lif_core_step.lif_core_advance`) and after the last event of the event-serial fold
+(`serial/fold.py`). A core steps only in its own window and every stage run makes a fresh state, so the leak acts once
+per step of the window from the declared reset state. `require_leak_deployment_admissible` refuses by name a program
+off the integer lattice or one that thresholds partial sums; the gated window, the count executor, cascaded TTFS, the
+membrane readout and the training walk refuse a leak (`serial/refusals.refuse_membrane_leak`).
+
 From the pack unit's fix round (fragment `11_wave2/pack/arch_fragments/models.md`). `spiking/hybrid/flow.py`: beside
 `refuse_stochastic_replay`, the constructor runs `refuse_lossy_count_carry`. A cascaded TTFS run carries a count across
 a pass inside a segment through its single-spike re-encode under the collapse transfer, the time code's lossless codec

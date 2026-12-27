@@ -89,6 +89,7 @@ def policy_hash(
             "firing_granularity": soma_law.firing_granularity,
             "membrane_arithmetic": soma_law.membrane_arithmetic,
             "membrane_bits": int(soma_law.membrane_bits),
+            **({} if soma_law.leak is None else {"leak": soma_law.leak.tag()}),
         }
     payload = json.dumps(fields, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(payload.encode()).hexdigest()

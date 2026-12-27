@@ -915,6 +915,8 @@ AUDITED_LEGAL_SETS = {
     "firing_granularity": "ENUM per_cycle | per_event",
     "membrane_arithmetic": "ENUM unbounded | saturating_unsigned | saturating_signed",
     "membrane_bits": "INT in [0, 64]",
+    "membrane_leak": "ENUM none | arithmetic_shift | constant_step",
+    "membrane_leak_amount": "INT in [1, 2147483647]",
     "odin_fpga_device_index": "INT >= 0",
     "odin_fpga_sample_count": "INT >= 1",
     "odin_fpga_transport": "ENUM rtl_cosim | xrt",

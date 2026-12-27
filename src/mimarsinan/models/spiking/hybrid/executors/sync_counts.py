@@ -9,6 +9,7 @@ from mimarsinan.chip_simulation.value_run.value_execution import dependency_orde
 from mimarsinan.models.spiking.cycle_policy import cycle_neuron_policy
 from mimarsinan.models.spiking.serial.refusals import (
     refuse_cycle_atomic,
+    refuse_membrane_leak,
     refuse_saturating_membrane,
     refuse_zero_reset_window_count,
 )
@@ -62,6 +63,13 @@ def run_neural_segment_counts(
         identity=(
             "its closed form models the membrane as a linear accumulator over "
             "the whole window."
+        ),
+    )
+    refuse_membrane_leak(
+        soma_law, mechanism="the synchronized count executor",
+        theorem=(
+            "its closed form reads the window's total charge, and a leaking "
+            "membrane does not keep it."
         ),
     )
     refuse_zero_reset_window_count(

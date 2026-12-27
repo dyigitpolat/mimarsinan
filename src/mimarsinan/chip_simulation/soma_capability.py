@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from mimarsinan.chip_simulation.membrane_leak import MEMBRANE_LEAK_AMOUNT_KEY, MEMBRANE_LEAK_KEY, runs_leak
 from mimarsinan.chip_simulation.soma_axes import (
     PER_EVENT_FIRING,
     SATURATING_SIGNED_MEMBRANE,
@@ -38,11 +39,15 @@ def unsupported_soma_law_reason(
                 f"membrane_arithmetic={SATURATING_SIGNED_MEMBRANE!r} "
                 f"(membrane_bits={soma_law.membrane_bits})"
             )
-        return None
-    if soma_law.saturates and not caps.saturating_membrane:
+    elif soma_law.saturates and not caps.saturating_membrane:
         return (
             f"membrane_arithmetic={SATURATING_UNSIGNED_MEMBRANE!r} "
             f"(membrane_bits={soma_law.membrane_bits})"
+        )
+    if not runs_leak(backend, soma_law.firing_granularity, soma_law.membrane_leak):
+        return (
+            f"{MEMBRANE_LEAK_KEY}={soma_law.membrane_leak!r} ({MEMBRANE_LEAK_AMOUNT_KEY}="
+            f"{soma_law.membrane_leak_amount}) under firing_granularity={soma_law.firing_granularity!r}"
         )
     return None
 

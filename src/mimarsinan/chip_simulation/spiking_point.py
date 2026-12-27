@@ -16,12 +16,13 @@ stored run takes the point resolved when it was written, never a resolution unde
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, fields
+from dataclasses import dataclass, fields
 from typing import Any, Callable, Dict, Mapping, MutableMapping, Optional, Tuple
 
 from mimarsinan.chip_simulation.activation_axes import LIF_FAMILY
 from mimarsinan.chip_simulation.activation_semantics import resolve_activation_semantics
 from mimarsinan.chip_simulation.backend_extensions import EXECUTION_EXTENSIONS, declared_extensions
+from mimarsinan.chip_simulation.membrane_leak import LEAK_KEYS, require_leak_admitted
 from mimarsinan.chip_simulation.soma_law import SomaLaw
 from mimarsinan.chip_simulation.spiking_semantics import (
     is_synchronized_ttfs,
@@ -54,7 +55,7 @@ class UnresolvedPointRefusal(ToolchainRefusal, TypeError):
 #: The config keys the record resolves from: the basis every backend enable derives from (its ``derived_from``).
 POINT_BASIS_KEYS: Tuple[str, ...] = (
     "spiking_mode", "ttfs_cycle_schedule", "spiking_family", "spiking_variant", "firing_mode", "firing_granularity",
-    "membrane_arithmetic", "membrane_bits", "membrane_signed", WINDOW_FIRING_KEY, *EXECUTION_EXTENSIONS,
+    "membrane_arithmetic", "membrane_bits", "membrane_signed", *LEAK_KEYS, WINDOW_FIRING_KEY, *EXECUTION_EXTENSIONS,
 )
 
 
@@ -99,12 +100,14 @@ def _point(config: Mapping[str, Any], soma_law: Optional[SomaLaw],
     semantics = resolve_activation_semantics(config)
     mode = require_known_spiking_mode(semantics.legacy_spiking_mode)
     law = SomaLaw.resolve(config) if soma_law is None else soma_law
+    firing = window_firing(law)
+    require_leak_admitted(law.leak, config, firing)
     return SpikingPoint(
         spiking_mode=mode,
         ttfs_cycle_schedule=semantics.legacy_ttfs_cycle_schedule,
         spiking_variant=semantics.variant,
         soma_law=law,
-        window_firing=window_firing(law),
+        window_firing=firing,
         execution_extensions=declared_extensions(config) if semantics.family == LIF_FAMILY else (),
     )
 
@@ -141,20 +144,25 @@ def stated_point(record: Mapping[str, Any], *, window_firing: str, soma_law: Opt
 def point_record(point: SpikingPoint) -> Dict[str, Any]:
     """[U-LIF2 r3] The point as stored data, every field as it was resolved (``point_from_record`` reads it back)."""
     record = {field.name: getattr(point, field.name) for field in fields(SpikingPoint)}
-    return {**record, "soma_law": asdict(point.soma_law), "execution_extensions": list(point.execution_extensions)}
+    return {**record, "soma_law": point.soma_law.to_record(),
+            "execution_extensions": list(point.execution_extensions)}
 
 
 def point_from_record(record: Mapping[str, Any]) -> SpikingPoint:
     """[U-LIF2 r3] The point a stored record holds, as it was resolved when written: neither a default nor the declared
     set is read. The soma law is read back by its one constructor from every field it holds, and a law that does not
     read back as written, or a record whose fields differ from the point's, is refused by name."""
-    for held, kind in ((record, SpikingPoint), (record.get("soma_law") or {}, SomaLaw)):
-        names = {field.name for field in fields(kind)}
+    held_law = record.get("soma_law") or {}
+    law_names = {field.name for field in fields(SomaLaw)}
+    if not set(held_law) & set(LEAK_KEYS):  # a law without a leak stores no leak field (SomaLaw.to_record)
+        law_names -= set(LEAK_KEYS)
+    for held, names, kind in ((record, {field.name for field in fields(SpikingPoint)}, SpikingPoint),
+                              (held_law, law_names, SomaLaw)):
         if set(held) != names:
             raise ValueError(f"a stored {kind.__name__} holds exactly {sorted(names)}; this one holds {sorted(held)}")
-    law = SomaLaw.resolve(record["soma_law"])
-    if asdict(law) != dict(record["soma_law"]):
-        raise ValueError(f"a stored soma law reads back as {asdict(law)}, not as written: {dict(record['soma_law'])}")
+    law = SomaLaw.resolve(held_law)
+    if law.to_record() != dict(held_law):
+        raise ValueError(f"a stored soma law reads back as {law.to_record()}, not as written: {dict(held_law)}")
     return SpikingPoint(**{**record, "soma_law": law, "execution_extensions": tuple(record["execution_extensions"])})
 
 

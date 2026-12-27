@@ -145,6 +145,7 @@ CONFIG_KEYS_SET: Set[str] = {
     "value_parity_samples", "wq_host_normalization_batches",  # [U-POST G1] WQ's host normalizations
     # [ODIN P1] the soma-law axes (derived defaults, no schema default) and their platform widths.
     "firing_granularity", "membrane_arithmetic", "membrane_bits", "membrane_signed", "weight_sign_granularity",
+    "membrane_leak", "membrane_leak_amount",
     # torch DataLoader worker count; read via config.get with a fallback of 4.
     "num_workers", "proven_recovery_depth",
     # Keys with NO default, where absence is meaningful: workload-profile-injectable ones, and the target's declared physics (no profile => no absolute area/energy number at all, never a defaulted one).

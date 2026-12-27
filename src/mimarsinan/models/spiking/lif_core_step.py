@@ -1,14 +1,16 @@
-"""Single LIF cycle: matmul contribution + threshold fire-and-reset."""
+"""Single LIF cycle: matmul contribution + threshold fire-and-reset, then the declared leak."""
 
 from __future__ import annotations
 
 import torch
 
+from mimarsinan.chip_simulation.membrane_leak import MembraneLeak
 from mimarsinan.models.nn.lif_kernels import (
     enforce_membrane_rails,
     lif_fire_and_reset,
     snap_membrane_to_lattice,
 )
+from mimarsinan.models.spiking.membrane_leak import apply_membrane_leak
 
 
 def lif_core_integrate(
@@ -44,6 +46,7 @@ def lif_core_advance(
     lattice_scale: float | None = None,
     membrane_bounds: tuple[float, float] | None = None,
     membrane_rail_assert: bool = False,
+    leak: MembraneLeak | None = None,
 ) -> torch.Tensor:
     """The elementwise LIF cycle: integrate a precomputed contribution, fire,
     reset. Shape-agnostic — the physics shared by every charge layout.
@@ -53,16 +56,20 @@ def lif_core_advance(
     accumulator clamps to on every update; ``None`` (the default point) leaves
     today's unbounded arithmetic bit-identical. ``membrane_rail_assert`` refuses
     a rail instead of clamping onto it, for the law that claims to be the
-    unbounded accumulator (``SomaLaw.asserts_no_saturation``)."""
+    unbounded accumulator (``SomaLaw.asserts_no_saturation``). ``leak`` ends the
+    cycle, after the reset: ``contribution`` is the neuron's whole fan-in."""
     lif_core_integrate(memb, contribution, lattice_scale=lattice_scale, membrane_bounds=membrane_bounds,
                        membrane_rail_assert=membrane_rail_assert)
-    return lif_fire_and_reset(
+    fired = lif_fire_and_reset(
         memb,
         threshold,
         thresholding_mode=thresholding_mode,
         firing_mode=firing_mode,
         output_dtype=output_dtype,
     )
+    if leak is not None:
+        apply_membrane_leak(memb, leak)
+    return fired
 
 
 def lif_core_contribute_and_fire(
@@ -78,6 +85,7 @@ def lif_core_contribute_and_fire(
     lattice_scale: float | None = None,
     membrane_bounds: tuple[float, float] | None = None,
     membrane_rail_assert: bool = False,
+    leak: MembraneLeak | None = None,
 ) -> torch.Tensor:
     """Integrate inputs into ``memb``, return spike tensor for this cycle."""
     contribution = torch.matmul(weight, inp.T).T
@@ -93,4 +101,5 @@ def lif_core_contribute_and_fire(
         lattice_scale=lattice_scale,
         membrane_bounds=membrane_bounds,
         membrane_rail_assert=membrane_rail_assert,
+        leak=leak,
     )
