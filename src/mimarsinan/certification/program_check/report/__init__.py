@@ -122,7 +122,7 @@ class StaticCheckReport:
         if a.listed_when == OPERAND_LISTED:
             return self.operand_banks
         if a.listed_when == LAWS_LISTED:
-            return self.results["laws"].status != NOT_REQUIRED
+            return "laws" in self.results and self.results["laws"].status != NOT_REQUIRED
         return self.dithered_encode if a.listed_when == DITHERED_LISTED else True
 
     def assumed(self, theorem: str) -> List[Assumption]:
