@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Hashable, List, Mapping, Optional, Tuple
+from typing import Any, List, Mapping, Optional, Tuple
 
 import numpy as np
 
 from mimarsinan.chip_simulation.array_run.refusals import ArrayProgramError
 
+#: The kinds of a layer key: a network layer, a weight bank no layer owns, a single core.
+LAYER, BANK, NODE = "layer", "bank", "node"
 #: A tile's write event: (loading stage, loaded core, axon offset, neuron offset).
 WriteEvent = Tuple[int, int, int, int]
 
@@ -19,7 +21,7 @@ class WrittenTile:
 
     event: WriteEvent
     #: The layer whose kernel it holds a part of: the same key in every plan of one network.
-    layer: Hashable
+    layer: Tuple[str, int]
     #: The kernel row and column of each of its rows and columns.
     rows: np.ndarray
     columns: np.ndarray
@@ -42,13 +44,13 @@ class WrittenTile:
         return self.core_physical[self.event[2]: self.event[2] + len(self.rows)]
 
 
-def layer_key(placement: Mapping[str, Any]) -> Hashable:
+def layer_key(placement: Mapping[str, Any]) -> Tuple[str, int]:
     """The layer a placed soft core belongs to: its perceptron, else its weight bank, else itself."""
     if placement.get("perceptron_index") is not None:
-        return ("layer", int(placement["perceptron_index"]))
+        return (LAYER, int(placement["perceptron_index"]))
     if placement.get("weight_bank_id") is not None:
-        return ("bank", int(placement["weight_bank_id"]))
-    return ("node", int(placement["ir_node_id"]))
+        return (BANK, int(placement["weight_bank_id"]))
+    return (NODE, int(placement["ir_node_id"]))
 
 
 def kernel_rows(placement: Mapping[str, Any], block: Any) -> np.ndarray:

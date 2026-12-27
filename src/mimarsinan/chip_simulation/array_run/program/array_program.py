@@ -8,7 +8,7 @@ from typing import Any, Dict, Hashable, List, Optional, Tuple
 import numpy as np
 
 from mimarsinan.chip_simulation.array_run.program.columns import CodeColumns, EntryRead
-from mimarsinan.chip_simulation.array_run.program.tiles import WrittenTile
+from mimarsinan.chip_simulation.array_run.program.tiles import LAYER, WrittenTile
 from mimarsinan.mapping.ir import IRSource
 
 #: The program's input as a node.
@@ -67,3 +67,8 @@ class ArrayProgram:
         """(written tiles that a shared kernel holds, written tiles of their own): the draws of one batch."""
         banked = sum(t.banked for t in self.tiles)
         return banked, len(self.tiles) - banked
+
+    def reduction_layers(self) -> frozenset:
+        """The layers no network layer owns: the reductions a chip computes on its own cores (a pool's or a partial
+        sum's), whose cells hold no trained weight."""
+        return frozenset(tile.layer for tile in self.tiles if tile.layer[0] != LAYER)

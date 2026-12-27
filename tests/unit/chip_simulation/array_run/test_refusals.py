@@ -43,6 +43,19 @@ class TestOtherForms:
         assert torch.equal(P.outputs(mapping, x), V.value(mapping, x))
 
 
+def test_a_pool_the_chip_computes_is_a_reduction_layer():
+    """A pool on the chip's own lane stores ones: a layer of its own, in the outputs of the value executor."""
+    from unit.mapping.pool_lane_multiplexing import vehicles as VP
+
+    platform = VP.chip(("L", "E", "P"), axons=256, neurons=64, passes=VP.PASSES, coalescing=True, hardware_bias=True)
+    program = VP.program("residual", ("L", "E", "P"), platform)
+    mapping, x = VP.build(program, platform), I.integer_inputs(program, 3).double()
+    flat = flatten_program(mapping)
+    pool = flat.reduction_layers()
+    assert pool and all(set(flat.blocks[t.block].flatten().tolist()) <= {0, 1} for t in flat.tiles if t.layer in pool)
+    assert torch.equal(P.outputs(mapping, x), V.value(mapping, x))
+
+
 class TestRefusals:
     def test_bias_rows_under_a_write_error(self):
         program = I.build_integer_program(I.mlp(), (8,), num_classes=4)

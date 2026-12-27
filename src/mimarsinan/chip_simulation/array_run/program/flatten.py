@@ -14,14 +14,16 @@ import numpy as np
 
 from mimarsinan.chip_simulation.array_run.program.array_program import RAW_INPUT, ArrayProgram, HostStep, TileRead
 from mimarsinan.chip_simulation.array_run.program.columns import ZERO_COLUMN, EntryColumns
-from mimarsinan.chip_simulation.array_run.refusals import ArrayProgramError
 from mimarsinan.chip_simulation.array_run.program.tiles import (
     WriteEvent, WrittenTile, block_at, kernel_columns, kernel_rows, layer_key, physical_cores,
 )
 from mimarsinan.chip_simulation.array_run.program.write_events import ProgramLoads, StageLoad, program_loads
+from mimarsinan.chip_simulation.array_run.refusals import ArrayProgramError
 from mimarsinan.mapping.ir.gather_plan import gather_plan_for
 from mimarsinan.mapping.support.spike_source_columns import INPUT, ON, SpikeSourceColumns
+from mimarsinan.mapping.support.value_layouts import placement_value
 from mimarsinan.mapping.support.wavefront_stages import serves_slot
+
 
 def _payload(placed: Any) -> tuple:
     """What identifies a placed block's content: its payload and the rows, columns and signs taken from it."""
@@ -130,7 +132,7 @@ class _Flattener:
             self.out.reads.append(TileRead(
                 level=level, tile=tile, node=int(p["ir_node_id"]), inputs=crossbar[rows],
                 operands=np.where(ops >= 0, inputs[np.maximum(ops, 0)], ZERO_COLUMN), outputs=first + b,
-                law=law if (b, int(p["neurons"])) == (0, n) else law.take_columns(np.arange(cols.start, cols.stop)),
+                law=placement_value(core, "readout_law", cols.start, cols.stop, value=law),
                 core_inputs=crossbar if shared else None))
         return first
 
