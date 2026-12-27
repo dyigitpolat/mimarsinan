@@ -36,9 +36,10 @@ UNBOUNDED_REFERENCE = "the IR at unbounded geometry"
 KEPT_VIOLATIONS = 8
 T1, P2 = "theorem1", "proposition2"
 ASSUMED_EXECUTOR, ASSUMED_REFERENCE = "assumed_executor", "assumed_reference"
-#: When an assumption is listed: always, only where the verdict is against the IR at unbounded geometry, or only under
-#: a phase-dithered encode.
-ALWAYS, UNBOUNDED_LISTED, DITHERED_LISTED, OPERAND_LISTED = "", "unbounded_reference", "dithered_encode", "operand_banks"
+#: When an assumption is listed: always, or only where the verdict is against the IR at unbounded geometry, under a
+#: phase-dithered encode, for a program with operand banks (N2), or under a declared membrane leak.
+ALWAYS, UNBOUNDED_LISTED, DITHERED_LISTED = "", "unbounded_reference", "dithered_encode"
+OPERAND_LISTED, LEAK_LISTED = "operand_banks", "membrane_leak"
 
 
 @dataclass(frozen=True)
@@ -55,7 +56,6 @@ class Assumption:
     tested_by: str = "the sampled run (512 inputs at atol 0 against the int64 golden or the identity program)"
     #: The condition whose established status discharges the assumption (it is then no longer assumed).
     discharged_by: str = ""
-    #: ``ALWAYS``, ``UNBOUNDED_LISTED``, ``DITHERED_LISTED`` or (N2, a program with operand banks) ``OPERAND_LISTED``.
     listed_when: str = ALWAYS
 
 
@@ -110,6 +110,11 @@ ASSUMED: Tuple[Assumption, ...] = (
                "sample, at the binding's offset, shape and step, each within its payload_bits grid",
                "the operand certificate (the payload edge at atol 0 on every written cell, cells beyond the width) "
                "and the sampled run", listed_when=OPERAND_LISTED),
+    Assumption("membrane leak", ASSUMED_EXECUTOR, (T1,), "H0",
+               "models/spiking/lif_core_step.py (lif_core_advance), models/spiking/membrane_leak.py",
+               "the declared leak acts once per step of a neuron's own window, after the reset, on its whole charge, "
+               "and every window starts from the declared reset state",
+               "the sampled run; the X3a leak arms, which switch off each clause", listed_when=LEAK_LISTED),
 )
 
 
@@ -182,13 +187,12 @@ class StaticCheckReport:
     identity_facts: Optional[Any] = None
     #: [N2] The program holds operand banks (its verdicts assume the ``operand payload`` clause).
     operand_banks: bool = False
+    #: The deployment declares a membrane leak.
+    membrane_leak: bool = False
 
     def _listed(self, a: Assumption) -> bool:
-        if a.listed_when == UNBOUNDED_LISTED:
-            return self.reference == UNBOUNDED_REFERENCE
-        if a.listed_when == OPERAND_LISTED:
-            return self.operand_banks
-        return self.dithered_encode if a.listed_when == DITHERED_LISTED else True
+        return {ALWAYS: True, UNBOUNDED_LISTED: self.reference == UNBOUNDED_REFERENCE, LEAK_LISTED: self.membrane_leak,
+                OPERAND_LISTED: self.operand_banks, DITHERED_LISTED: self.dithered_encode}[a.listed_when]
 
     def assumed(self, theorem: str) -> List[Assumption]:
         """The clauses ``theorem``'s verdict rests on: every listed assumption but one its discharging condition

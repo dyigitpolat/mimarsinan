@@ -78,10 +78,10 @@ def mapping_of(cores: Sequence[HardCore], output_sources) -> HardCoreMapping:
     return mapping
 
 
-def export_of(mapping: HardCoreMapping, *, membrane_init: int = 0):
+def export_of(mapping: HardCoreMapping, *, membrane_init: int = 0, soma_law: SomaLaw = ODIN_LAW):
     """Run the real exporter — feasibility gates included — over the mapping."""
     return export_odin(
-        mapping, soma_law=ODIN_LAW, weight_bits=WEIGHT_BITS,
+        mapping, soma_law=soma_law, weight_bits=WEIGHT_BITS,
         weight_sign_granularity="per_axon",
         effective_max_axons=EFFECTIVE_MAX_AXONS, membrane_init=membrane_init,
     )
@@ -97,12 +97,12 @@ class SampleTrace:
 
 def traces_for(mapping: HardCoreMapping, rasters: Sequence[Sequence[Sequence[int]]],
                *, simulation_length: int, membrane_init: int = 0,
-               chip_latency: int | None = None) -> list[SampleTrace]:
+               chip_latency: int | None = None, soma_law: SomaLaw = ODIN_LAW) -> list[SampleTrace]:
     """The cycle-accurate reference for each sample, with fresh membranes."""
     return [
         SampleTrace(
             trace=(trace := simulate_cycles(
-                mapping, soma_law=ODIN_LAW, input_counts=raster,
+                mapping, soma_law=soma_law, input_counts=raster,
                 simulation_length=simulation_length,
                 membrane_init=membrane_init, chip_latency=chip_latency)),
             per_cycle=per_slot_counts_by_cycle(trace),

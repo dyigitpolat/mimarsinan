@@ -6,8 +6,14 @@ from typing import Dict
 from mimarsinan.certification.randomized.instance import (
     ANALYTICAL_TTFS, CASCADED_TTFS, STREAMED_LIF, SYNCHRONIZED_LIF, SYNCHRONIZED_TTFS, VALUE, WINDOWED_LIF,
 )
+from mimarsinan.chip_simulation.membrane_leak import SHIFT_LEAK, STEP_LEAK
 from mimarsinan.mapping.support.schedule.pass_cut import COLLAPSE, VERBATIM
 from mimarsinan.certification.randomized.arms.arm import Arm
+from mimarsinan.certification.randomized.arms.leak_switches import (
+    _leak_before_the_comparison,
+    _leak_per_member_core,
+    _membrane_kept_between_windows,
+)
 from mimarsinan.certification.randomized.arms.switches import (
     _values_classes,
     _threshold_unconstrained,
@@ -56,6 +62,13 @@ ON_TTFS_OFFLOAD = "on_ttfs_offload"
 ON_BATCH_PIPELINE = "on_batch_pipeline"
 
 
+#: The membrane leak's hypothesis-on arms, one per form: relay cores on, small core budgets, over the two semantics
+#: that admit a leak; and its faults, each one seeded into the deployment's executor.
+ON_LEAK_SHIFT = "on_leak_shift"
+ON_LEAK_STEP = "on_leak_step"
+LEAK_FAULTS = ("leak-order", "leak-split", "leak-state")
+
+
 _SCHEDULED = {"allow_scheduling": True, "max_schedule_passes": 8, "count": (1, 4)}
 
 
@@ -64,6 +77,9 @@ _CO_RESIDENT = {"axons": (32, 64), "neurons": (32, 64), "count": (2, 6), "allow_
 
 
 _MODEL_LEVEL = "model level only: "
+
+
+_LEAKING = (STREAMED_LIF, WINDOWED_LIF)
 
 
 ARMS: Dict[str, Arm] = {arm.id: arm for arm in (
@@ -88,6 +104,17 @@ ARMS: Dict[str, Arm] = {arm.id: arm for arm in (
         stream=ON_TTFS_OFFLOAD, timesteps=(3, 12), encoding_placement="offload"),
     Arm(ON_BATCH_PIPELINE, "", "", semantics=(VALUE, STREAMED_LIF, CASCADED_TTFS, SYNCHRONIZED_TTFS, ANALYTICAL_TTFS),
         declaration=_SCHEDULED, stream=ON_BATCH_PIPELINE),
+    *(Arm(name, "", "", semantics=_LEAKING, motifs=("chain", "skip"), declaration=_SCHEDULED, stream=name, leak=form,
+          relay_cores=True) for name, form in ((ON_LEAK_SHIFT, SHIFT_LEAK), (ON_LEAK_STEP, STEP_LEAK))),
+    Arm("leak-order", "", "the leak before the comparison: a relay core's charge falls below its threshold",
+        semantics=_LEAKING, motifs=("skip", "uneven_branches"), declaration=_SCHEDULED, leak=STEP_LEAK,
+        relay_cores=True, switch=_leak_before_the_comparison),
+    Arm("leak-split", "", "a leak per member core of a split fan-in: leaking partial sums do not add",
+        semantics=_LEAKING, motifs=("wide_fan_in",), declaration={"allow_coalescing": True, "axons": (8, 24)},
+        leak=SHIFT_LEAK, relay_cores=True, switch=_leak_per_member_core),
+    Arm("leak-state", "", "a window that starts from the membranes the one before it left", semantics=_LEAKING,
+        motifs=("chain",), declaration=_SCHEDULED, leak=SHIFT_LEAK, relay_cores=True,
+        switch=_membrane_kept_between_windows),
     Arm("H2", "H2", _MODEL_LEVEL + "window coverage relates the identity program to N", exercisable=False),
     Arm("H3", "H3", _MODEL_LEVEL + "terminal overshoot relates the identity program to N", exercisable=False),
     Arm("H4", "H4", _MODEL_LEVEL + "chase completion relates the identity program to N", exercisable=False),

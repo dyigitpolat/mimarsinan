@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, Iterable, Tuple
+from typing import Any, Dict, Iterable, Optional, Tuple
 
 import numpy as np
 
+from mimarsinan.chip_simulation.membrane_leak import STEP_LEAK, MembraneLeak
 from mimarsinan.chip_simulation.soma_axes import (
     PER_AXON_SIGN,
     PER_SYNAPSE_SIGN,
     physical_row_expansion,
 )
+from mimarsinan.mapping.export.odin.layout import lif_neuron_field
 from mimarsinan.mapping.support.neuron_thresholds import one_register
 from mimarsinan.models.spiking.serial.refusals import (
     EMISSION_COUNT_CEILING,
@@ -26,6 +28,7 @@ KEY_SIGN_GRANULARITY = "odin.weight_sign_granularity"
 KEY_FAN_IN = "odin.fan_in"
 KEY_EMISSION_BOUND = "odin.emission_bound"
 KEY_MEMBRANE_INIT = "odin.membrane_init"
+KEY_LEAK = "odin.membrane_leak"
 
 #: The stock synapse cell holds an UNSIGNED magnitude signed once per PRE-synaptic
 #: row by SPI_SYN_SIGN, so a logical slot costs an excitatory/inhibitory row PAIR.
@@ -162,6 +165,21 @@ def check_membrane_init(value: Any, *, theta: int, core_index: int) -> int:
             f"[0, {theta}) — the row-pair lemma needs the membrane BELOW theta at "
             f"window start, or a zero-magnitude event would fire.")
     return snapped
+
+
+def check_leak(leak: Optional[MembraneLeak]) -> int:
+    """The leak strength of the neuron word (0: disabled): the core subtracts it from its unsigned membrane at a time
+    reference and floors at zero, which is the constant step towards rest."""
+    if leak is None:
+        return 0
+    ceiling = (1 << lif_neuron_field("leak_str").width) - 1
+    if leak.form != STEP_LEAK or leak.amount > ceiling:
+        raise OdinFeasibilityError(
+            KEY_LEAK,
+            f"membrane_leak={leak.form!r} with membrane_leak_amount={leak.amount} is not a leak of the ODIN core, whose "
+            f"neuron word holds a constant step of at most {ceiling}. Declare membrane_leak={STEP_LEAK!r} with an "
+            f"amount in [1, {ceiling}].")
+    return leak.amount
 
 
 def emission_bound_of(

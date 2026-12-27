@@ -17,6 +17,7 @@ from mimarsinan.mapping.export.law_grids import data_sources
 from mimarsinan.mapping.export.law_solver import ReadoutLawSpec, solve_ir_laws
 from mimarsinan.mapping.ir import IRGraph, IRSource, NeuralCore
 from mimarsinan.mapping.ir_mapping_class import IRMapping
+from mimarsinan.mapping.latency.depth_balancing import balance_cycle_windows
 from mimarsinan.mapping.latency.ir import IRLatency
 from mimarsinan.mapping.mappers.compute_op_mapper import ComputeOpMapper
 from mimarsinan.mapping.mappers.perceptron_mapper import PerceptronMapper
@@ -24,6 +25,7 @@ from mimarsinan.mapping.mappers.structural import ConcatMapper, InputMapper
 from mimarsinan.mapping.model_representation import ModelRepresentation
 from mimarsinan.mapping.platform.core_residency import ALL_SINGLETON_NAMES, residency_key
 from mimarsinan.mapping.platform.packaging_contract import MVM_PACKAGING, SPIKING_PACKAGING
+from mimarsinan.mapping.support.schedule.pass_carry import carried_outputs_by_stage
 from mimarsinan.models.nn.activations import LIFActivation
 from mimarsinan.models.nn.activations.integer_law import grid_levels
 from mimarsinan.models.nn.activations.value_quantizer import BoundaryGrid
@@ -122,17 +124,20 @@ def _joined(nodes: Dict[str, object], layer: Layer, lead: Tuple[int, ...] = ()):
 def integer_ir(mapped: MappedNetwork, *, max_axons: Optional[int], max_neurons: Optional[int],
                allow_coalescing: bool, hardware_bias: bool,
                constrained: FrozenSet[str] = ALL_SINGLETON_NAMES,
-               law: Optional[Mapping[str, Any]] = None) -> IRGraph:
+               law: Optional[Mapping[str, Any]] = None, relay_cores: bool = False) -> IRGraph:
     """The IR as the Soft Core Mapping step maps it, its weights on the integer grid with each layer's theta.
 
     The weights are integers already, so the step's weight quantization is the identity on them and only the
     threshold it stamps is set here; the residency classes the layout finalizer keyed on the pre-stamp
     threshold are re-keyed on the stamped values (the finalizer's own key over ``constrained``), then the IR
     latency pass runs. ``law`` (``activation_bits`` and ``readout_law``) installs the integer readout law as
-    the step's hook does (:func:`install_integer_law`).
+    the step's hook does (:func:`install_integer_law`). ``relay_cores`` runs the mapping's window pass of a per-cycle
+    cascade (``balance_cycle_windows``: dead reads off, then the depth-balancing relays).
     """
     ir = IRMapping(q_max=_Q_MAX, firing_mode="Default", max_axons=max_axons, max_neurons=max_neurons,
                    allow_coalescing=allow_coalescing, hardware_bias=hardware_bias).map(mapped.representation)
+    if relay_cores:
+        balance_cycle_windows(ir, cascade=True, armed=True, thresholding_mode="<=", q_max=int(_Q_MAX))
     for node in ir.get_neural_cores():
         if node.perceptron_index is None:
             continue
@@ -239,3 +244,34 @@ def golden_relation(mapping, x, nodes: Mapping[int, torch.Tensor]) -> Tuple[int,
     want = torch.from_numpy(codes * steps)
     got = nodes[-1][:, keep].double()
     return int(want.numel()), int((got != want).sum())
+
+
+def structure(mapping) -> Dict[str, bool]:
+    """What the deployment exercised: passes, carried wires, co-resident soft cores, fused or split cores."""
+    passes: Dict[int, int] = {}
+    coresident = coalesced = split = False
+    seen_slices: Dict[Tuple[int, int], int] = {}
+    for stage in mapping.stages:
+        if stage.kind != "neural":
+            continue
+        if stage.schedule_segment_index is not None:
+            passes[stage.schedule_segment_index] = passes.get(stage.schedule_segment_index, 0) + 1
+        hcm = stage.hard_core_mapping
+        for core in hcm.cores:
+            coalesced |= bool(getattr(core, "fused_component_axons", None))
+        for placements in getattr(hcm, "soft_core_placements_per_hard_core", ()) or ():
+            coresident |= len(placements) > 1
+            for p in placements:
+                key = (int(p.get("ir_node_id", -1)), id(stage))
+                seen_slices[key] = seen_slices.get(key, 0) + 1
+    split = any(n > 1 for n in seen_slices.values())
+    return {"multipass": any(n > 1 for n in passes.values()), "carried": bool(carried_outputs_by_stage(mapping.stages)),
+            "coresident": coresident, "coalesced": coalesced, "split": split, "sign_split": _sign_split(mapping)}
+
+
+def _sign_split(mapping) -> bool:
+    """Whether the deployment placed a mixed-sign row as a W+ then W- pair (CL-SG's per-axon sign)."""
+    return any(len(set(map(int, p.keep_rows))) < len(p.keep_rows)
+               for stage in mapping.stages if stage.kind == "neural"
+               for core in stage.hard_core_mapping.cores for p in core.matrix_placements
+               if getattr(p, "row_signs", None) is not None)

@@ -43,6 +43,9 @@ CLAIMED = "claimed"
 CONDITIONAL = "conditional"
 #: Outside Proposition 2 (cascaded TTFS: the greedy schedule is lossy by design; analytical TTFS: real-valued).
 NOT_CLAIMED = "not_claimed"
+#: Under a membrane leak no layer's count is a staircase of its charge, so N is run step by step (``stepwise``) and the
+#: identity program is judged against that.
+STEPWISE = "stepwise"
 
 CLAIMS: Mapping[str, str] = {
     STREAMED_LIF: CONDITIONAL, WINDOWED_LIF: CONDITIONAL, SYNCHRONIZED_LIF: CLAIMED,
@@ -63,7 +66,7 @@ def evaluate(instance: Instance, *, levels: Optional[int] = None) -> Dict[str, n
     for layer in net.layers:
         x = np.concatenate([values[s] for s in layer.sources], axis=1)
         if layer.kind == HOST:
-            values[layer.name] = _host(layer.op, x, T if spiking else None)
+            values[layer.name] = host_value(layer.op, x, T if spiking else None)
             continue
         weights = np.asarray(layer.weights, dtype=np.int64).reshape(layer.width, -1)
         bias = np.asarray(layer.bias, dtype=np.int64)
@@ -77,7 +80,8 @@ def evaluate(instance: Instance, *, levels: Optional[int] = None) -> Dict[str, n
     return values
 
 
-def _host(op: str, x: np.ndarray, window) -> np.ndarray:
+def host_value(op: str, x: np.ndarray, window) -> np.ndarray:
+    """A host operation on decoded values; a spiking segment entry clamps its rate, so a count to ``window``."""
     if op == "sum":
         half = x.shape[1] // 2
         total = x[:, :half] + x[:, half:]

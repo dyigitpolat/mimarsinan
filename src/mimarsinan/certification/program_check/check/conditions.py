@@ -49,7 +49,8 @@ CONDITION_MAP: Tuple[ConditionSpec, ...] = (
                   "slot order, so an output tile of a neuron split passes and a share of a fan-in does not"),
     ConditionSpec("H8", T1, "executor", "integral weights and the biases an executor accumulates (a law core's is "
                   "its law's), every weight and code exact in each executor's upload dtype and every typed core's "
-                  "codes on its type's grid, and every charge below each executor's exact integer reach (a bound "
+                  "codes on its type's grid, every threshold and starting membrane on the lattice of a "
+                  "declared leak, and every charge below each executor's exact integer reach (a bound "
                   "bank's cells at its payload width)"),
     ConditionSpec("H9", T1, "executor", "every unit reads only produced nodes (its slices and its payload writes), "
                   "every node is produced once, no coalescing group is cut, the refcount memos are fresh; under the "
@@ -99,7 +100,8 @@ RULES: Dict[str, Tuple[str, ...]] = {
     "laws": ("stamped_law", "solved_law", "law_free_core", "operand_source"),
     "H0": ("unlevelled_windowed_stage", "streamed_windowed_pass", "level_unit", "level_flag"),
     "H7": ("co_residency", "fan_in_fragment", "event_order", "fused_fan_in", "level_unit"),
-    "H8": ("off_lattice", "input_range", "accumulation_bound", "law_magnitude", "upload_precision", "cell_width"),
+    "H8": ("off_lattice", "input_range", "accumulation_bound", "law_magnitude", "upload_precision", "cell_width",
+           "leak_lattice"),
     "H9": ("reads_unproduced", "produced_twice", "output_unproduced", "coalescing_group_cut", "stale_memo",
            "payload_unproduced", "slot_scope", "slot_range"),
     "R6": ("core_cycle", "unwalked_core"),

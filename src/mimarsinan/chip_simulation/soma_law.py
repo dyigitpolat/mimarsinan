@@ -2,9 +2,16 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import Any, Dict, Mapping, Optional, Tuple
 
+from mimarsinan.chip_simulation.membrane_leak import (
+    LEAK_KEYS,
+    NO_LEAK,
+    MembraneLeak,
+    resolved_membrane_leak,
+    resolved_membrane_leak_amount,
+)
 from mimarsinan.chip_simulation.soma_axes import (
     FIRING_GRANULARITY_KEY,
     MEMBRANE_ARITHMETIC_KEY,
@@ -33,7 +40,7 @@ BIAS_SLOT_TAIL = "tail"
 
 _LAW_KEYS = (
     FIRING_MODE_KEY, _THRESHOLDING_MODE_KEY, FIRING_GRANULARITY_KEY,
-    MEMBRANE_ARITHMETIC_KEY, MEMBRANE_BITS_KEY,
+    MEMBRANE_ARITHMETIC_KEY, MEMBRANE_BITS_KEY, *LEAK_KEYS,
 )
 
 
@@ -49,7 +56,7 @@ def _mapping_view(source: Any) -> Mapping[str, Any]:
 @dataclass(frozen=True)
 class SomaLaw:
     """One resolved point of the soma axes — reset, compare, granularity,
-    membrane arithmetic and width, and where the bias row sits.
+    membrane arithmetic and width, where the bias row sits, and the leak.
 
     The capability query, the cell identity, the kernels, and (later) the
     exporter manifest all consume THIS; nobody reads the raw keys.
@@ -61,6 +68,8 @@ class SomaLaw:
     membrane_arithmetic: str
     membrane_bits: int
     bias_slot: str = BIAS_SLOT_TAIL
+    membrane_leak: str = NO_LEAK
+    membrane_leak_amount: int = 0
 
     @classmethod
     def resolve(cls, source: Any) -> "SomaLaw":
@@ -81,7 +90,16 @@ class SomaLaw:
             firing_granularity=granularity,
             membrane_arithmetic=resolved_membrane_arithmetic(view),
             membrane_bits=resolved_membrane_bits(view),
+            membrane_leak=resolved_membrane_leak(view),
+            membrane_leak_amount=resolved_membrane_leak_amount(view),
         )
+
+    @property
+    def leak(self) -> Optional[MembraneLeak]:
+        """The leak every step ends with, or ``None``; a form without a legal amount is refused by name."""
+        if self.membrane_leak == NO_LEAK:
+            return None
+        return MembraneLeak(self.membrane_leak, self.membrane_leak_amount)
 
     @property
     def is_per_event(self) -> bool:
@@ -156,6 +174,7 @@ class SomaLaw:
             self.firing_granularity == PER_CYCLE_FIRING
             and self.membrane_arithmetic == UNBOUNDED_MEMBRANE
             and self.membrane_bits == 0
+            and self.membrane_leak == NO_LEAK
         )
 
     def point_tag(self) -> Optional[str]:
@@ -170,7 +189,15 @@ class SomaLaw:
             parts.append(f"sat{self.membrane_bits}")
         elif self.membrane_bits:
             parts.append(f"bits{self.membrane_bits}")
+        leak = self.leak
+        if leak is not None:
+            parts.append(leak.tag())
         return "-".join(parts) or None
+
+    def to_record(self) -> Dict[str, Any]:
+        """The law as stored data. A law without a leak stores no leak field, as every record before the axis did."""
+        record = asdict(self)
+        return record if self.membrane_leak != NO_LEAK else {k: v for k, v in record.items() if k not in LEAK_KEYS}
 
 
 DEFAULT_SOMA_LAW = SomaLaw.resolve({})

@@ -15,6 +15,8 @@ from mimarsinan.chip_simulation.activation_semantics import (
     ANALYTICAL_VARIANT, CASCADED_VARIANT, LIF_FAMILY, QUANTIZED_VARIANT, STREAMED_VARIANT,
     resolve_activation_semantics,
 )
+from mimarsinan.chip_simulation.membrane_leak import MembraneLeak, MembraneLeakRefusal
+from mimarsinan.chip_simulation.soma_law import SomaLaw
 from mimarsinan.chip_simulation.spiking_point import resolve_spiking_point
 from mimarsinan.chip_simulation.spiking_semantics import (
     cycle_accurate_lif_trains, lif_membrane_init, lif_per_hop_retiming_enabled, spike_phase_dither_enabled,
@@ -46,6 +48,9 @@ REQUIRED_TRANSFER: Dict[str, str] = {STREAMED_LIF: VERBATIM, WINDOWED_LIF: COLLA
 REPLAYING: Tuple[str, ...] = (STREAMED_LIF, WINDOWED_LIF, SYNCHRONIZED_LIF, CASCADED_TTFS)
 #: The semantics whose host ops may leave a cycle-accurate train a stage reads verbatim (``encode_compute_boundary``).
 LIF_SEMANTICS: Tuple[str, ...] = (STREAMED_LIF, WINDOWED_LIF, SYNCHRONIZED_LIF)
+#: The semantics whose neurons may leak: a step's output depends on that step's charge and the membrane before it alone,
+#: and every pass delivers a neuron the charge of each of its steps (streamed as emitted, or re-encoded).
+LEAKING: Tuple[str, ...] = (STREAMED_LIF, WINDOWED_LIF)
 #: Mantissa reach of an accumulation dtype: every integer below it is exact (H8); ``int32`` is nevresim's C++ ``int``.
 EXACT_INTEGER_REACH: Dict[str, int] = {"float64": 2 ** 53, "float32": 2 ** 24, "int64": 2 ** 63, "int32": 2 ** 31}
 #: The executors whose runs Theorem 1 relates, per family: the reference executor (HCM, the value census) and the
@@ -67,7 +72,8 @@ class CheckDeclaration:
     ``max_neurons``, ``count``) the residency fit reads; ``accumulation``: executor name to dtype name; ``upload``:
     executor name to the dtype it uploads weights and codes in; ``cycle_accurate_trains``: host ops leave the trains
     a stage reads verbatim (LIF only); ``half_step_folded`` and ``comparator_half_step``: Proposition 2's P3 and P4
-    bind (a half-step folded into the bias or carried by the compare ladder)."""
+    bind (a half-step folded into the bias or carried by the compare ladder); ``leak``: the declared membrane leak,
+    refused by name outside ``LEAKING``."""
 
     semantics: str
     window: int
@@ -81,6 +87,7 @@ class CheckDeclaration:
     cycle_accurate_trains: bool = True
     half_step_folded: bool = False
     comparator_half_step: bool = False
+    leak: Optional[MembraneLeak] = None
 
     def __post_init__(self) -> None:
         known = IN_SCOPE + tuple(OUTSIDE_SCOPE)
@@ -88,6 +95,9 @@ class CheckDeclaration:
             raise ValueError(f"CheckDeclaration: semantics {self.semantics!r} is none of {known}")
         if self.pass_transfer not in (VERBATIM, COLLAPSE):
             raise ValueError(f"CheckDeclaration: pass transfer {self.pass_transfer!r}")
+        if self.leak is not None and self.semantics not in LEAKING:
+            raise MembraneLeakRefusal(f"CheckDeclaration: {self.leak.tag()} is refused under {self.semantics}: only "
+                                      f"{LEAKING} keep their function under a leak")
         unknown = sorted((set(self.accumulation.values()) | set(self.upload.values())) - set(EXACT_INTEGER_REACH))
         if unknown:
             raise ValueError(f"CheckDeclaration: accumulation dtypes {unknown} have no exact integer reach")
@@ -159,4 +169,5 @@ def declaration_from_config(config: Mapping[str, Any], *, cores: Optional[Sequen
         accumulation=accumulation, upload=dict(VALUE_UPLOAD) if value else {},
         cycle_accurate_trains=cycle_accurate_lif_trains(config),
         half_step_folded=ttfs_half_step_folded(config, floor_ceil_convention=semantics == SYNCHRONIZED_TTFS),
-        comparator_half_step=bool(config.get("comparator_half_step", False)))
+        comparator_half_step=bool(config.get("comparator_half_step", False)),
+        leak=SomaLaw.resolve(config).leak)

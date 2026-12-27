@@ -61,6 +61,7 @@ MUTANTS = {
     ("laws", "law_free_core"): ("test_a_law_free_core_in_an_integer_value_program",),
     ("H8", "accumulation_bound"): ("test_a_charge_bound_exceeded_in_float64", "test_a_charge_bound_exceeded_in_float32",
                                    "test_a_charge_bound_one_bit_short_under_synchronized_ttfs"),
+    ("H8", "leak_lattice"): ("test_a_threshold_or_a_start_off_the_lattice_fails_h8",),
     ("H8", "off_lattice"): ("test_an_off_lattice_weight", "test_a_payload_whose_values_are_no_codes",
                             "test_a_core_that_accumulates_its_bias_still_needs_it_integral"),
     ("H8", "input_range"): ("test_a_code_whose_range_no_law_or_grid_declares",),

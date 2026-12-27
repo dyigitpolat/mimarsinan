@@ -10,6 +10,8 @@ from mimarsinan.chip_simulation.deployed_host import deployed_host_device
 from mimarsinan.chip_simulation.spiking_mode_policy import policy_for_spiking_mode
 from mimarsinan.chip_simulation.spiking_point import HISTORICAL_WINDOW_FIRING, SpikingPoint, stated_point
 from mimarsinan.chip_simulation.activation_semantics import is_streamed_lif
+from mimarsinan.chip_simulation.membrane_leak import (
+    LEAK_KEYS, NO_LEAK, resolved_membrane_leak, resolved_membrane_leak_amount)
 from mimarsinan.chip_simulation.soma_axes import (
     PER_CYCLE_FIRING,
     UNBOUNDED_MEMBRANE,
@@ -84,6 +86,8 @@ class SpikingDeploymentContract:
     firing_granularity: str = PER_CYCLE_FIRING
     membrane_arithmetic: str = UNBOUNDED_MEMBRANE
     membrane_bits: int = 0
+    membrane_leak: str = NO_LEAK
+    membrane_leak_amount: int = 0
 
     @property
     def spiking_mode(self) -> str:
@@ -128,6 +132,8 @@ class SpikingDeploymentContract:
             firing_granularity=resolved_firing_granularity(cfg),
             membrane_arithmetic=resolved_membrane_arithmetic(cfg),
             membrane_bits=resolved_membrane_bits(cfg),
+            membrane_leak=resolved_membrane_leak(cfg),
+            membrane_leak_amount=resolved_membrane_leak_amount(cfg),
             host_compute_device=_host_evaluator(cfg.get("device")),
         )
 
@@ -142,7 +148,8 @@ class SpikingDeploymentContract:
         view = {"spiking_mode": self.spiking_mode, "ttfs_cycle_schedule": self.ttfs_cycle_schedule,
                 "firing_mode": self.firing_mode, "thresholding_mode": self.thresholding_mode,
                 "firing_granularity": self.firing_granularity, "membrane_arithmetic": self.membrane_arithmetic,
-                "membrane_bits": self.membrane_bits, "spike_phase_dither": self.spike_phase_dither,
+                "membrane_bits": self.membrane_bits, **{key: getattr(self, key) for key in LEAK_KEYS},
+                "spike_phase_dither": self.spike_phase_dither,
                 "lif_membrane_init": self.lif_membrane_init}
         if self.lif_streamed:
             view.update(spiking_family="lif", spiking_variant="streamed")

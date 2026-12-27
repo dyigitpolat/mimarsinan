@@ -14,6 +14,7 @@ from mimarsinan.common.refusal import ToolchainRefusal
 from mimarsinan.mapping.export.odin.expansion import RowPairExpansion
 from mimarsinan.mapping.export.odin.feasibility import (
     check_fan_in,
+    check_leak,
     check_membrane_init,
     check_sign_granularity,
     check_theta_ceiling,
@@ -78,6 +79,7 @@ def export_odin(
     _require_odin_soma_law(soma_law)
     _require_computed_latencies(mapping)
     _require_logical_slot_cores(mapping)
+    leak_step = check_leak(soma_law.leak)
     sign_expansion = check_sign_granularity(weight_sign_granularity)
     bounds = propagate_emission_bounds(
         mapping, ceiling=count_ceiling(soma_law))
@@ -102,7 +104,7 @@ def export_odin(
         image, expansion = build_core_image(
             core, core_index=core_index, theta=theta, membrane_init=initial,
             weight_bits=weight_bits,
-            gate_activity=GATE_ACTIVITY_WHILE_PROGRAMMING,
+            gate_activity=GATE_ACTIVITY_WHILE_PROGRAMMING, leak_step=leak_step,
         )
         images.append(image)
         expansions.append(expansion)
@@ -119,7 +121,7 @@ def export_odin(
         for image in images
     ]
     stages.append(gate_stage(on=False))
-    stages.extend(_sample_stages(mapping, images, expansions, bounds))
+    stages.extend(_sample_stages(mapping, images, expansions, bounds, leaks=leak_step > 0))
 
     return OdinExport(
         cores=tuple(images),
@@ -140,6 +142,8 @@ def _sample_stages(
     images: List[OdinCoreImage],
     expansions: List[RowPairExpansion],
     bounds: Dict[Tuple[int, int], int],
+    *,
+    leaks: bool,
 ) -> List[Dict[str, Any]]:
     """ONE sample, self-contained: it gates the memory writes and ungates the run."""
     stages: List[Dict[str, Any]] = [gate_stage(on=True)]
@@ -148,7 +152,7 @@ def _sample_stages(
     stages.append(gate_stage(on=False))
     for core_index, core in enumerate(mapping.cores):
         stages.append(_inject_stage_for(core, core_index, expansions[core_index]))
-    stages.append(tref_stage(scope="all"))
+    stages.append(tref_stage(scope="all", leaks=leaks))
     stages.append(barrier_stage(cycles=_drain_bound(mapping, expansions, bounds)))
     for core_index, core in enumerate(mapping.cores):
         stages.append(readout_stage(

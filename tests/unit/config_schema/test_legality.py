@@ -199,7 +199,7 @@ class TestTheLegalValueSets:
         # [U-LIF2 option A] both firing forms are declared values of the window: the field does not lock
         assert windowed["lif_window_firing"] == ["fire_while_integrating", "integrate_then_emit"]
         assert sorted(k for k, v in ttfs.items() if len(v) == 1) == [
-            "firing_granularity", "firing_mode", "membrane_arithmetic",
+            "firing_granularity", "firing_mode", "membrane_arithmetic", "membrane_leak",
             "s_allocation", "spike_generation_mode",
         ]
         assert ttfs["pipelined_multiplexing"] == [False, True]
