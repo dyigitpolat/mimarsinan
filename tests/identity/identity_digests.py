@@ -1,8 +1,8 @@
 """The identity test's one tree run: a fixture planned, built and priced on the tree at ``--tree``, printed as three
 digests (the canonical plan, the program, the priced record) and a few plain facts.
 
-The standing identity test (``test_thru_identity.py``) runs this file twice per fixture, once on the export of record
-(the paper version, read only) and once on this branch, each in its own interpreter whose ``mimarsinan`` and test
+The standing identity test (``test_thru_identity.py``) runs this file twice per fixture, once on the paper version's
+tree (``reference_tree.py``) and once on this branch, each in its own interpreter whose ``mimarsinan`` and test
 helpers are that tree's own (``<tree>/src``, ``<tree>/tests``, ``<tree>/scripts``), and asserts the digests equal.
 
 - **Plan**: every plan the one pass planner (``pass_planner.plan_segment_passes``, which both planes call) returns while
@@ -54,13 +54,19 @@ WALL_KEYS = frozenset({"wall_s", "created_at", "build_token", "source_ir_build_t
                        "_type_key_cache"})
 #: The digest of a declared platform the sealed record carries (it hashes the declarations, the new keys included).
 DECLARATION_DIGESTS = frozenset({"config_digest"})
-#: W48's pipelined driver (read only): the candidate plane's pricing of a route (b) member on a study chip.
-W48DIR = Path("/home/yigit/repos/research_stuff/papers/mimarsinan_tcad_2026/research_artifacts/12_tcad_readiness/"
-              "e2e/w48")
+#: The environment variable that names the folder of W48's pipelined driver (``w48_pipelined.py``, read only, outside
+#: this repository): the candidate plane's pricing of a route (b) member on a study chip.
+W48_DRIVER_DIR_VAR = "W48_DRIVER_DIR"
 #: The physics a vehicle's sealed record is priced with (a shipped profile of every tree) and the batch it declares.
 PHYSICS_PROFILE = "generic_estimated_22nm"
 BATCH_K = 16
 _ADDRESS = re.compile(r" at 0x[0-9a-fA-F]+")
+
+
+def w48_driver() -> Optional[Path]:
+    """W48's pipelined driver as the environment names it (``W48_DRIVER_DIR``); None where it names none."""
+    folder = os.environ.get(W48_DRIVER_DIR_VAR, "").strip()
+    return Path(folder).expanduser() / "w48_pipelined.py" if folder else None
 
 
 # --------------------------------------------------------------------------------------------- the canonical form
@@ -286,7 +292,7 @@ def _pipe_lif(extra):
 
 def _planes(fixture, count):
     def build(extra):
-        from mimarsinan.deployment_record.introspection import scaling_ladder as LD
+        import mimarsinan.deployment_record.introspection.scaling_ladder as LD
         from mimarsinan.pipelining.core.simulation_factory import build_hybrid_mapping_for_pipeline
         from unit.mapping.lanes.lane_planes import STEPS, TRANSFER, ladder, network_of
         from unit.mapping.lanes.test_lane_shape_walk import FIXTURES, _fixture
@@ -309,7 +315,9 @@ def _c1_compass_k16(extra, tree: Path):
     """Route (b)'s member C1 (ResNet-18 at 32 x 32, its B5m row's declarations) on the COMPASS-size study chip at
     batch 16, the one-copy arm, PIPE and PIPE with its 1 MiB buffer, priced on the candidate plane by W48's driver (the
     plane the comparison prices)."""
-    spec = importlib.util.spec_from_file_location("w48_pipelined_identity", W48DIR / "w48_pipelined.py")
+    driver = w48_driver()
+    assert driver is not None, f"{W48_DRIVER_DIR_VAR} names no folder of W48's pipelined driver"
+    spec = importlib.util.spec_from_file_location("w48_pipelined_identity", driver)
     WP = importlib.util.module_from_spec(spec)
     sys.modules["w48_pipelined_identity"] = WP
     spec.loader.exec_module(WP)

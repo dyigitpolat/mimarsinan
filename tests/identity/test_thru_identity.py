@@ -2,9 +2,11 @@
 ``layer_replication`` declared false, every fixture's canonical plan, program and priced record on this branch equal
 the paper version's byte for byte.
 
-Each fixture is planned, built and priced twice by ``identity_digests.py``, once on the export of record (the paper
-version, Form R 644b4c3b on base e5f6bb37, read only: its own src, tests and scripts in a subprocess) and once on this
-branch (its own, in a subprocess), and the three digests must be equal.
+Each fixture is planned, built and priced twice by ``identity_digests.py``, once on the paper version's tree
+(``reference_tree.py``: unpacked from this repository's history, its own src, tests and scripts in a subprocess) and
+once on this branch (its own, in a subprocess), and the three digests must be equal. The candidate plane's fixture is
+priced by W48's pipelined driver, which lives outside this repository: it runs where ``W48_DRIVER_DIR`` names the
+driver's folder and skips by name elsewhere.
 
 Run alone: ``pytest -m thru_identity tests/identity`` (the group is out of the default suite, which deselects slow)."""
 
@@ -18,21 +20,13 @@ from pathlib import Path
 
 import pytest
 
-from reference_tree import unpack_reference
-from identity_digests import FIXTURES, CANDIDATE_FIXTURES
+from identity_digests import CANDIDATE_FIXTURES, FIXTURES, W48_DRIVER_DIR_VAR, w48_driver
+from reference_tree import reference_tree  # noqa: F401  # the session's fixture
 
 pytestmark = [pytest.mark.thru_identity, pytest.mark.slow]
 
 BRANCH = Path(__file__).resolve().parents[2]
 SCRIPT = Path(__file__).resolve().parent / "identity_digests.py"
-
-
-@pytest.fixture(scope="session")
-def reference_tree(tmp_path_factory) -> Path:
-    """The paper version's tree, shared by the session's workers."""
-    root = tmp_path_factory.getbasetemp()
-    return unpack_reference(root.parent if os.environ.get("PYTEST_XDIST_WORKER") else root)
-
 
 DIGESTS = ("plan", "program", "priced")
 
@@ -51,7 +45,19 @@ def _read(run: subprocess.Popen, tree: Path) -> dict:
     return json.loads(out.strip().splitlines()[-1])
 
 
+def _require_driver(fixture: str) -> None:
+    """Skip, by name, a candidate fixture whose driver no one named; a named folder without the driver fails."""
+    if fixture not in CANDIDATE_FIXTURES:
+        return
+    driver = w48_driver()
+    if driver is None:
+        pytest.skip(f"{fixture} is priced by W48's pipelined driver, outside this repository: set "
+                    f"{W48_DRIVER_DIR_VAR} to the folder of w48_pipelined.py")
+    assert driver.is_file(), f"{W48_DRIVER_DIR_VAR} names no pipelined driver: {driver}"
+
+
 def _assert_identical(fixture: str, declare: str, tmp_path: Path, reference_tree: Path) -> None:
+    _require_driver(fixture)
     reference = _start(reference_tree, fixture, "absent", declare, tmp_path)
     branch = _start(BRANCH, fixture, declare, declare, tmp_path)
     want, got = _read(reference, reference_tree), _read(branch, BRANCH)

@@ -2,9 +2,9 @@
 additions already round once on chip has its canonical plan, IR, program and priced record on this branch equal to
 the paper version's byte for byte.
 
-Each fixture is planned, built and priced twice by ``identity_digests_rsum.py``, once on the export of record (the paper
-version, Form R 644b4c3b on base e5f6bb37, read only: its own src and tests in a subprocess) and once on this branch
-(its own, in a subprocess), and the four digests must be equal.
+Each fixture is planned, built and priced twice by ``identity_digests_rsum.py``, once on the paper version's
+tree (``reference_tree.py``: unpacked from this repository's history, its own src and tests in a subprocess) and once
+on this branch (its own, in a subprocess), and the four digests must be equal.
 
 Run alone: ``pytest -m rsum_identity tests/identity`` (the group is out of the default suite, which deselects slow)."""
 
@@ -18,21 +18,13 @@ from pathlib import Path
 
 import pytest
 
-from reference_tree import unpack_reference
 from identity_digests_rsum import FIXTURES
+from reference_tree import reference_tree  # noqa: F401  # the session's fixture
 
 pytestmark = [pytest.mark.rsum_identity, pytest.mark.slow]
 
 BRANCH = Path(__file__).resolve().parents[2]
 SCRIPT = Path(__file__).resolve().parent / "identity_digests_rsum.py"
-
-
-@pytest.fixture(scope="session")
-def reference_tree(tmp_path_factory) -> Path:
-    """The paper version's tree, shared by the session's workers."""
-    root = tmp_path_factory.getbasetemp()
-    return unpack_reference(root.parent if os.environ.get("PYTEST_XDIST_WORKER") else root)
-
 
 DIGESTS = ("plan", "ir", "program", "priced")
 

@@ -3,7 +3,7 @@
 
 The form is the throughput branch's identity test (tcad/throughput-replication 1ca189c3,
 ``tests/identity/identity_digests.py``): the standing test (``test_rsum_identity.py``) runs this file twice per
-fixture, once on the export of record (the paper version, read only) and once on this branch, each in its own
+fixture, once on the paper version's tree (``reference_tree.py``) and once on this branch, each in its own
 interpreter whose ``mimarsinan`` and test helpers are that tree's own (``<tree>/src``, ``<tree>/tests``), and asserts
 the digests equal. The fixtures are networks whose residual additions already round once on chip (the residual
 block's lane program, single and multi pass, the pipelined lane block at 8, 3 and 1 cores, the lane planes'
@@ -21,7 +21,7 @@ The canonical form walks every object generically (the throughput branch's ``Can
 sequences, arrays and tensors by content, dataclasses by their fields, other objects by their attributes; an attribute
 holding None is left out; wall-clock readings and per-run tokens are left out by name (``WALL_KEYS``).
 
-usage: python -s -B identity_digests.py --tree ROOT --fixture NAME
+usage: python -s -B identity_digests_rsum.py --tree ROOT --fixture NAME
 """
 
 from __future__ import annotations
@@ -228,7 +228,7 @@ def _pipe_block(count):
 
 def _planes(fixture, count):
     def build():
-        from mimarsinan.deployment_record.introspection import scaling_ladder as LD
+        import mimarsinan.deployment_record.introspection.scaling_ladder as LD
         from mimarsinan.pipelining.core.simulation_factory import build_hybrid_mapping_for_pipeline
         from unit.mapping.lanes.lane_planes import STEPS, TRANSFER, ladder, network_of
         from unit.mapping.lanes.test_lane_shape_walk import FIXTURES, _fixture
