@@ -12,13 +12,12 @@ then END. The kernel spends, per kind:
 - per pass: the remaining constant ops;
 - a pass that streams its program (as run): the core's programming run.
 
-The constants are measured, not fitted to the points they are tested on: they were solved once on the TCAD card
-plan's session-3 records (Slurm 71348 and 71352, 7,680 resident passes of the published core and 3,840 of the
-widened core, every pass reproduced to the cycle with integer constants), and the law then predicted 26,304 later
-passes on other bitstreams, bundles and core splits to the cycle (strengthening campaign, card_existing,
-2026-12-10). The published core's CLEAR write cost equals its programming run's cost per SPI write (6,345,255
-cycles over 36,864 writes). Its per-time-step cost (12 cycles) was invisible in the calibration records, which all
-had 18 time steps: a network at S = 8 (10 steps) measured 96 cycles under the law on every pass, which identifies it,
+The constants are measured, not fitted to the points they are tested on: they were solved once on calibration
+records of the card (7,680 resident passes of the published core and 3,840 of the widened core, every pass
+reproduced to the cycle with integer constants), and the law then predicted 26,304 later passes on other
+bitstreams, bundles and core splits to the cycle (strengthening campaign, card_existing, 2026-12-10). The published
+core's CLEAR write cost equals its programming run's cost per SPI write (6,345,255 cycles over 36,864 writes). Its
+per-time-step cost (12 cycles) was invisible in the calibration records, which all had 18 time steps: a network at S = 8 (10 steps) measured 96 cycles under the law on every pass, which identifies it,
 and a network at S = 4 (6 steps), predicted from its bundles before it ran, matched on all 3,072 passes.
 
 A generated core of any geometry has one law (``generated_core_law``): its sweep is its neurons, one cycle each, and
@@ -94,8 +93,8 @@ def generated_core_law(axons: int, neurons: int, weight_bits: int) -> PassTimeLa
     return PassTimeLaw(
         sweep_cycles=int(neurons), per_input_event=14, per_output_spike=8, per_clear_write=PORT_WRITE_CYCLES,
         per_pass=3, per_time_step=5, program_stream=PORT_WRITE_CYCLES * writes, clear_write_words=PORT_WRITE_WORDS,
-        source="card sessions of 2026-12-10 (Slurm 71352, 72997, 73002 at 1,024 x 256; 73017 to 73056 at 512 x 16, "
-               "1,024 x 64, 1,024 x 256 and 1,024 x 512), residual 0 cycles on every pass at 18 and 19 time steps")
+        source="card records of the generated cores at 512 x 16, 1,024 x 64, 1,024 x 256 and 1,024 x 512, resident "
+               "and with their program streamed, residual 0 cycles on every pass at 18 and 19 time steps")
 
 
 #: The generated cores a bitstream was measured with: axons, neurons, weight bits (``odin_fpga.chip_configs``).
@@ -108,8 +107,8 @@ LAWS: Dict[str, PassTimeLaw] = {
     "odin_stock_256x256": PassTimeLaw(
         sweep_cycles=512, per_input_event=7, per_output_spike=12, per_clear_write=172, per_pass=3,
         per_time_step=12, program_stream=6_345_252,
-        source="TCAD session 3 (Slurm 71348), 7,680 resident and 7,680 as-run passes at 18 time steps, residual 0; "
-               "per time step from Slurm 73009 (S = 8), tested before the run on Slurm 73010 (S = 4)"),
+        source="card calibration records of the published core, 7,680 resident and 7,680 as-run passes at 18 time "
+               "steps, residual 0; per time step from a run at S = 8, tested before a run at S = 4"),
     **{name: generated_core_law(*geometry) for name, geometry in GENERATED_CHIPS.items()},
 }
 

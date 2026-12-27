@@ -17,10 +17,10 @@ from mimarsinan.chip_simulation.odin_hacc.pass_time_law import (
     stimulus_census,
 )
 
-#: Slurm 73017 (1,024 x 64), 73022 (1,024 x 512) and 73042 (512 x 16), the closed loop's generated cores.
 #: (chip, input events, output spikes, CLEAR prefix words, time steps, barrier cycles, streams program, measured
-#: device cycles): passes the card ran (Slurm 72983 published core odin_1 alone, S = 16; Slurm 73009, S = 8;
-#: Slurm 73010, S = 4, predicted before it ran; Slurm 72997 widened core, the 40-core mapping).
+#: device cycles): passes the card ran (the published core odin_1 alone at S = 16; runs at S = 8 and at S = 4, the
+#: latter predicted before it ran; the widened core under the 40-core mapping; the closed loop's generated cores at
+#: 1,024 x 64, 1,024 x 512 and 512 x 16).
 MEASURED = [
     ("odin_stock_256x256", 675, 855, 1448, 18, 2_704_446, False, 3_127_514),
     ("odin_stock_256x256", 1646, 58, 128, 18, 2_443_824, False, 3_304_517),

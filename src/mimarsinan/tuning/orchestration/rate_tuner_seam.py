@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
-from mimarsinan.model_training.basic_trainer import BasicTrainer
+# The module, not the class: its import reaches this package through chip_simulation and is partial here then.
+from mimarsinan.model_training import basic_trainer
 from mimarsinan.tuning.axes.adaptation_axis import AdaptationAxisBase
 from mimarsinan.tuning.orchestration.tuning_budget import TuningBudget
 
@@ -80,7 +81,7 @@ class OneShotRateTunerSeamMixin:
 
     if TYPE_CHECKING:
         # Host contract: supplied by the owning one-shot tuner + TunerBase.
-        trainer: BasicTrainer
+        trainer: basic_trainer.BasicTrainer
         _budget: TuningBudget
         _axis: AdaptationAxisBase
 

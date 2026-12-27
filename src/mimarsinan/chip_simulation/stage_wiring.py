@@ -37,6 +37,14 @@ def pass_wiring(segment: Any) -> Tuple[List[List[int]], Tuple[Optional[int], ...
     return reads, dependency_levels(reads, [int(getattr(core, "latency", 0) or 0) for core in segment.cores])
 
 
+def synchronized_windows(segment: Any) -> Tuple[int, Tuple[int, ...]]:
+    """A synchronized pass's window count and each core's window: its dependency level, so every producer's window
+    closes before its consumer's opens (the stored latency is no such order after the ALAP raise)."""
+    _, levels = pass_wiring(segment)
+    windows = tuple(int(level) for level in levels if level is not None)
+    return max(windows, default=0) + 1, windows
+
+
 def executed_window_arrivals(stage: Any) -> int:
     """The producer windows a built neural stage's neurons integrate before their own windows under integrate then
     emit, over the stages it executes (its re-timed level stages, else itself), each core weighted by the neurons it
