@@ -2,6 +2,7 @@ from mimarsinan.common.file_utils import *
 from mimarsinan.code_generation.main_cpp_template import *
 from mimarsinan.code_generation.main_cpp_template_real_valued_exec import *
 from mimarsinan.code_generation.main_cpp_template_runtime import main_cpp_template_runtime
+from mimarsinan.code_generation.membrane_leak_cpp import leak_policies
 from mimarsinan.chip_simulation.nevresim_policy_types import (
     WHOLE_VECTOR_INTEGRATE,
     nevresim_compare_policy,
@@ -54,7 +55,7 @@ def resolve_exec_policy(
     """
     params = NevresimExecParams(
         compare=resolve_compare_policy(thresholding_mode),
-        lif_fire_policy=resolve_lif_fire_policy(firing_mode, thresholding_mode),
+        lif_fire_policy=resolve_lif_fire_policy(firing_mode, thresholding_mode, point.soma_law.leak),
         spike_gen_mode=spike_gen_mode,
         weight_type=weight_type,
         simulation_length=simulation_length,
@@ -181,7 +182,7 @@ def generate_main_function(
             "integration_policy", WHOLE_VECTOR_INTEGRATE),
     )
 
-    main_cpp_code = cpp_code_template.format(
+    main_cpp_code = leak_policies(simulation_config["spiking_point"].soma_law.leak) + cpp_code_template.format(
         generated_files_path,
         input_count,
         simulation_length,
@@ -231,7 +232,7 @@ def generate_main_function_runtime(
             "integration_policy", WHOLE_VECTOR_INTEGRATE),
     )
 
-    main_cpp_code = main_cpp_template_runtime.format(
+    main_cpp_code = leak_policies(simulation_config["spiking_point"].soma_law.leak) + main_cpp_template_runtime.format(
         generated_files_path,
         input_count,
         simulation_length,
