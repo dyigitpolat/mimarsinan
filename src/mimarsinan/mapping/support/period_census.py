@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import operator
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, fields, replace
 from numbers import Integral
-from typing import Any, Dict, FrozenSet, Iterable, Mapping, Optional, Tuple
+from typing import Any, Dict, FrozenSet, Iterable, Mapping, Optional, Set, Tuple
 
 from mimarsinan.common.refusal import ToolchainRefusal
 
@@ -61,6 +61,18 @@ def rotation_rewrites(writing_passes: Any) -> bool:
     core type's first core, so two or more passes that write displace each other and rewrite their unkept cores
     every period, while a lone writing pass is never displaced and stays loaded across periods."""
     return natural(writing_passes, "writing passes") >= 2
+
+
+def first_load_rows(rows: Iterable[Any]) -> Tuple[Any, ...]:
+    """The pass rows of a deployment's first load, from an empty chip. A pass that loads writes every core it holds,
+    the pinned ones too; a pass that is resident as a whole runs on the cores a loading pass of its segment wrote and
+    writes none, unless no pass of its segment loaded before it."""
+    loaded: Set[int] = set()
+    out = []
+    for row in rows:
+        out.append(replace(row, resident=row.resident and row.segment_index in loaded, marks=frozenset()))
+        loaded.add(row.segment_index)
+    return tuple(out)
 
 
 def boundary_crossings(crossings: Iterable[Tuple[int, int, int]],

@@ -1,6 +1,6 @@
 """The residual-sum branch's standing identity test (PL/rsum/design.md, test 4): every ResNet fixture whose residual
 additions already round once on chip has its canonical plan, IR, program and priced record on this branch equal to
-the paper version's byte for byte.
+the paper version's byte for byte, the paper version read with the corrections of ``paper_version_corrections``.
 
 Each fixture is planned, built and priced twice by ``identity_digests_rsum.py``, once on the paper version's
 tree (``reference_tree.py``: unpacked from this repository's history, its own src and tests in a subprocess) and once
@@ -29,10 +29,11 @@ SCRIPT = Path(__file__).resolve().parent / "identity_digests_rsum.py"
 DIGESTS = ("plan", "ir", "program", "priced")
 
 
-def _start(tree: Path, fixture: str, cwd: Path) -> subprocess.Popen:
+def _start(tree: Path, fixture: str, cwd: Path, *flags: str) -> subprocess.Popen:
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
     env.update(PYTHONDONTWRITEBYTECODE="1", PYTHONHASHSEED="0", MPLCONFIGDIR=str(cwd / "mpl"))
-    return subprocess.Popen([sys.executable, "-s", "-B", str(SCRIPT), "--tree", str(tree), "--fixture", fixture],
+    return subprocess.Popen([sys.executable, "-s", "-B", str(SCRIPT), "--tree", str(tree), "--fixture", fixture,
+                             *flags],
                             cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
 
@@ -45,7 +46,7 @@ def _read(run: subprocess.Popen, tree: Path) -> dict:
 @pytest.mark.timeout(3600)
 @pytest.mark.parametrize("fixture", sorted(FIXTURES))
 def test_a_resnet_fixture_plans_builds_and_prices_the_paper_version(fixture, tmp_path, reference_tree):
-    reference = _start(reference_tree, fixture, tmp_path)
+    reference = _start(reference_tree, fixture, tmp_path, "--paper-version")
     branch = _start(BRANCH, fixture, tmp_path)
     want, got = _read(reference, reference_tree), _read(branch, BRANCH)
     assert {k: got[k] for k in DIGESTS} == {k: want[k] for k in DIGESTS}, (

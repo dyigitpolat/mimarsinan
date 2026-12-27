@@ -21,7 +21,6 @@ import resource
 import time
 from typing import Any, Callable, Dict, Mapping, Optional, Sequence, Tuple
 
-from mimarsinan.deployment_record.build.payload_sizes import pass_program_bytes
 from mimarsinan.deployment_record.cost.absolute import price_absolute
 from mimarsinan.deployment_record.cost.absolute.host_split import columns_of, share_pricings, static_legs
 from mimarsinan.deployment_record.cost.compute_time import busiest_stage, compute_law
@@ -196,8 +195,7 @@ def price_scheduled(
         physics=physics, quantity_context=context, noc_fragments=noc,
     ).quantities
     bits = platform.get("weight_bits")
-    once_tiles = sum(p.tiles for p in noc.pass_programs)  # physical cores: a fused core counts its members
-    once_bytes = None if bits is None else sum(b for p in noc.pass_programs for b in pass_program_bytes(p, int(bits)))
+    once_bytes, once_cores = point_reading.first_load(facts.passes, bits)  # the load law's census
     written, period_bytes, max_writes = point_reading.period_writes(facts.passes, platform, bits)
     terms: Dict[str, Dict[str, Band]] = {}
     refusals: Dict[str, Dict[str, str]] = {}
@@ -223,7 +221,7 @@ def price_scheduled(
         platform=platform, packed_tiles=tiles, passes=len(noc.pass_placements), latency_steps=facts.latency_steps,
         census_passes=None if facts.passes is None else len(facts.passes.rows),
         reprogram_passes=int(facts.programming.reprogram_passes), written_passes=written, carry=facts.carry,
-        period_bytes=period_bytes, once_bytes=once_bytes, once_cores=once_tiles,
+        period_bytes=period_bytes, once_bytes=once_bytes, once_cores=once_cores,
         max_writes=max_writes, terms=terms, refusals=refusals, static_legs=legs,
         wall_s=scheduled.wall_s + time.time() - start,
         write_law=write_law, **point_reading.endurance_fields(physics),

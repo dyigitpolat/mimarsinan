@@ -138,7 +138,7 @@ schedule reading), and the ladder's own write rule is removed. [consts] Pi's num
 same one load law's (`cost/absolute/walls/loads.py`, read off the program pricing by
 `scaling_ladder_reading.load_column`; K = 1, serial, producer writes left out): Pi prices the
 program's deployment load (`period_census(every_core=True)`: every core of every pass written once from an empty
-chip), M the program's own period census, so a commit energy, the per-core `e_core_program` and a write-verify wall
+chip, less the passes that run on cores an earlier pass loaded, `mapping/support/period_census.first_load_rows`), M the program's own period census, so a commit energy, the per-core `e_core_program` and a write-verify wall
 the law prices are Pi's, and where the law refuses writing every tile once (a chip that declares no commit energy) the
 axis is absent by the
 law's reason rather than a transfer-only number. `ladder_row` reads one priced program at one K;

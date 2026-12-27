@@ -1,6 +1,6 @@
 """The branch's standing identity test (PL/thru/design.md (e), Identity): with the layer copies' keys absent, and with
 ``layer_replication`` declared false, every fixture's canonical plan, program and priced record on this branch equal
-the paper version's byte for byte.
+the paper version's byte for byte, the paper version read with the corrections of ``paper_version_corrections``.
 
 Each fixture is planned, built and priced twice by ``identity_digests.py``, once on the paper version's tree
 (``reference_tree.py``: unpacked from this repository's history, its own src, tests and scripts in a subprocess) and
@@ -31,11 +31,11 @@ SCRIPT = Path(__file__).resolve().parent / "identity_digests.py"
 DIGESTS = ("plan", "program", "priced")
 
 
-def _start(tree: Path, fixture: str, declare: str, compare: str, cwd: Path) -> subprocess.Popen:
+def _start(tree: Path, fixture: str, declare: str, compare: str, cwd: Path, *flags: str) -> subprocess.Popen:
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
     env.update(PYTHONDONTWRITEBYTECODE="1", PYTHONHASHSEED="0", MPLCONFIGDIR=str(cwd / "mpl"))
     return subprocess.Popen([sys.executable, "-s", "-B", str(SCRIPT), "--tree", str(tree), "--fixture", fixture,
-                             "--declare", declare, "--compare", compare], cwd=cwd, env=env, stdout=subprocess.PIPE,
+                             "--declare", declare, "--compare", compare, *flags], cwd=cwd, env=env, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, text=True)
 
 
@@ -58,7 +58,7 @@ def _require_driver(fixture: str) -> None:
 
 def _assert_identical(fixture: str, declare: str, tmp_path: Path, reference_tree: Path) -> None:
     _require_driver(fixture)
-    reference = _start(reference_tree, fixture, "absent", declare, tmp_path)
+    reference = _start(reference_tree, fixture, "absent", declare, tmp_path, "--paper-version")
     branch = _start(BRANCH, fixture, declare, declare, tmp_path)
     want, got = _read(reference, reference_tree), _read(branch, BRANCH)
     assert {k: got[k] for k in DIGESTS} == {k: want[k] for k in DIGESTS}, (

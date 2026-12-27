@@ -30,6 +30,7 @@ from mimarsinan.deployment_record.cost.absolute.walls.rate import RATE_NAMES, RA
 from mimarsinan.deployment_record.cost.absolute.writes import LATENCY_WRITE
 from mimarsinan.deployment_record.cost.host_terms import HOST_DECOMPOSITION
 from mimarsinan.deployment_record.introspection.scaling_ladder_law import layer_pipelined, write_law_absence
+from mimarsinan.mapping.support.period_census import first_load_rows
 from mimarsinan.deployment_record.quantities.write_law import (
     WritePolicy, plane_write_census, write_quantities,
 )
@@ -196,6 +197,13 @@ def period_writes(passes: Any, platform: Mapping[str, Any], bits: Any) -> Tuple[
     source = (f"{_CENSUS_SOURCE}{'' if wear is not None else ': no rewritten core is placed on a physical core'}"
               + (f" ({census.census.label})" if census.census.label else ""))
     return written, int(values["period_rewrite_bytes"].value), (None if wear is None else wear.value, source)
+
+
+def first_load(passes: Any, bits: Any) -> Tuple[Optional[int], int]:
+    """(payload bytes, None without the weight bits; physical cores) that the deployment's first load writes."""
+    writing = [row for row in first_load_rows(() if passes is None else passes.rows) if not row.resident]
+    size = None if bits is None else sum(row.core_bytes(i, int(bits)) for row in writing for i in range(len(row.core_cells)))
+    return size, sum(len(row.core_cells) for row in writing)
 
 
 def load_column(program: Mapping[str, Any], refused: Mapping[str, str], *, wall: str,

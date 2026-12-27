@@ -24,7 +24,11 @@ changes nothing without ``batch_pipeline_slots``). The run states every chip des
 (``chips_without_new_keys``), so every fixture runs with all four keys absent; on the paper version no description
 states one, and nothing changes.
 
+``--paper-version`` marks the paper version's run, which takes the corrections made since then
+(``paper_version_corrections``: the first load of passes on loaded cores); the branch's run takes none.
+
 usage: python -s -B identity_digests.py --tree ROOT --fixture NAME [--declare absent|false] [--compare absent|false]
+                                        [--paper-version]
 """
 
 from __future__ import annotations
@@ -42,6 +46,8 @@ import sys
 import types
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
+
+from paper_version_corrections import correct_the_paper_version
 
 #: The branch's new keys of the layer copies and the batch pipeline (PL/thru/design.md (b)): declared false, each is the
 #: absent program.
@@ -382,6 +388,7 @@ def main(argv=None) -> int:
     ap.add_argument("--declare", default="absent", choices=sorted(DECLARATIONS))
     ap.add_argument("--compare", default=None, choices=sorted(DECLARATIONS),
                     help="the declaration this run is compared under (default: --declare)")
+    ap.add_argument("--paper-version", action="store_true", help="correct what the branch corrected since")
     args = ap.parse_args(argv)
     here = str(Path(__file__).resolve().parent)
     sys.path[:] = [p for p in sys.path if p not in ("", here)]
@@ -391,6 +398,8 @@ def main(argv=None) -> int:
     torch.set_num_threads(1)
     import warnings
     warnings.simplefilter("ignore")
+    if args.paper_version:
+        correct_the_paper_version()
     print(json.dumps(run(tree, args.fixture, args.declare, args.compare or args.declare), sort_keys=True))
     return 0
 

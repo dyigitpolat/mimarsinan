@@ -17,6 +17,7 @@ from mimarsinan.chip_simulation.value_run.int64_golden import run_golden
 from mimarsinan.deployment_record.build.program_census import mapping_program_passes, record_program_passes
 from mimarsinan.deployment_record.build.write_census import period_census
 from mimarsinan.deployment_record.design_point.pricing import executed_record
+from mimarsinan.deployment_record.quantities.planes.loads import record_load_inputs
 from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
 from mimarsinan.mapping.platform.mapping_structure import (
     ChipCapabilities, PoolAdmissionError, PositionMultiplexingError)
@@ -234,6 +235,24 @@ class TestTheLaneProgram:
         every = replace(rows, rows=tuple(replace(row, marks=frozenset()) for row in rows.rows))
         reloaded = period_census(every, weight_bits=4, capacity={(256, 64): COUNT}).census
         assert sum(p.payload_bytes for p in reloaded.passes) - sum(p.payload_bytes for p in census.passes) == 2592
+
+    @pytest.mark.parametrize("name", ["stationary", "slots", "reload"])
+    def test_the_first_load_writes_the_loading_passes_alone(self, built, name):
+        """From an empty chip every core is written by the pass that loads it: the stationary layer's too, and none by
+        the later passes, which run on loaded cores. The build's rows and the sealed record's state one load."""
+        platform = {"cores": V.cores(COUNT), "core_semantics": "mvm", "activation_bits": 4, "weight_bits": 4}
+        record = executed_record(built[name], platform, weight_bits=4, label=name)
+        loading = [s for s in record.schedule.segments() if s.programming != "resident"]
+        want = sum(core.params_bytes for s in loading for core in s.cores)
+        period = sum(p.payload_bytes for p in _census(built[name]).passes)
+        assert want - period == (0 if name == "reload" else 2592)
+        for rows in (record_program_passes(record), mapping_program_passes(built[name])):
+            census = period_census(rows, weight_bits=4, capacity={(256, 64): COUNT}, every_core=True).census
+            assert sum(p.payload_bytes for p in census.passes) == want
+            assert sum(not p.resident for p in census.passes) == len(loading) < len(census.passes)
+            assert "on the cores an earlier pass loaded" in census.label
+        load = record_load_inputs(record).first
+        assert sum(p.payload_bytes for p in load.writes.census.census.passes) == want
 
     def test_a_pass_without_a_pin_statement_is_still_judged_beside_the_pins(self, block, built):
         """Seeded fault: on a chip of 8 cores the group of 8 is written over the stationary core and states no pin of

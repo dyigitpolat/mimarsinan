@@ -10,6 +10,7 @@ a chain that runs in passes on one per-axon core (every plane rewrites it each p
 
 from __future__ import annotations
 
+import dataclasses
 import inspect
 import math
 from types import SimpleNamespace
@@ -264,10 +265,20 @@ class TestThePeriodCensusPlanes:
 
 class TestTheLadder:
     def test_the_write_once_payload_reads_the_one_rule(self):
-        """The ladder's write-once variant prices every tile of the program once (``pass_program_bytes``). [CL5]
-        ``price_program`` is ``schedule_program`` then ``price_scheduled``, which prices the variants."""
+        """The ladder's write-once payload is the first load's (``first_load``), each core's by the one payload rule, its
+        sign register included, and none for a pass on loaded cores. [CL5] ``price_program`` is ``schedule_program``
+        then ``price_scheduled``, which prices the variants."""
+        from mimarsinan.deployment_record.build.payload_sizes import core_payload_bytes, pass_program_bytes
         from mimarsinan.deployment_record.introspection import scaling_ladder
+        from mimarsinan.deployment_record.introspection.scaling_ladder_reading import first_load
 
         source = inspect.getsource(scaling_ladder.price_scheduled)
-        assert "pass_program_bytes" in source and "params_bytes(" not in source
+        assert "first_load(" in source and "params_bytes(" not in source
+        loading = PassRow(segment_index=0, resident=False, core_cells=(301, 40), marks=frozenset(), core_extents=None,
+                          compute_steps=1, core_sign_rows=(17, 0))
+        reusing = dataclasses.replace(loading, resident=True)
+        size = core_payload_bytes(301, 4, 17) + core_payload_bytes(40, 4, 0)
+        assert first_load(ProgramPasses(rows=(loading, reusing)), 4) == (size, 2) and size > core_payload_bytes(301, 4, 0) + 20
+        program = SimpleNamespace(core_cells=(301, 40), core_sign_rows=(17, 0), core_tile_cells=())
+        assert sum(pass_program_bytes(program, 4)) == size
         assert "declared_cores" in inspect.getsource(scaling_ladder)

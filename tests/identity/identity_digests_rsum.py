@@ -21,7 +21,10 @@ The canonical form walks every object generically (the throughput branch's ``Can
 sequences, arrays and tensors by content, dataclasses by their fields, other objects by their attributes; an attribute
 holding None is left out; wall-clock readings and per-run tokens are left out by name (``WALL_KEYS``).
 
-usage: python -s -B identity_digests_rsum.py --tree ROOT --fixture NAME
+``--paper-version`` marks the paper version's run, which takes the corrections made since then
+(``paper_version_corrections``); the branch's run takes none.
+
+usage: python -s -B identity_digests_rsum.py --tree ROOT --fixture NAME [--paper-version]
 """
 
 from __future__ import annotations
@@ -37,6 +40,8 @@ import sys
 import types
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
+
+from paper_version_corrections import correct_the_paper_version
 
 #: Readings of the wall clock and per-run tokens (an IR build's random cache-trust token, which its mapping echoes),
 #: never part of a plan, an IR, a program or a price.
@@ -272,6 +277,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--tree", required=True, type=Path)
     ap.add_argument("--fixture", required=True, choices=sorted(FIXTURES))
+    ap.add_argument("--paper-version", action="store_true", help="correct what the branch corrected since")
     args = ap.parse_args(argv)
     here = str(Path(__file__).resolve().parent)
     sys.path[:] = [p for p in sys.path if p not in ("", here)]
@@ -281,6 +287,8 @@ def main(argv=None) -> int:
     torch.set_num_threads(1)
     import warnings
     warnings.simplefilter("ignore")
+    if args.paper_version:
+        correct_the_paper_version()
     print(json.dumps(run(args.fixture), sort_keys=True))
     return 0
 

@@ -4,9 +4,10 @@ Pi (law.md §2.1) is the cost of writing every tile of the program once over the
 The ladder prices that numerator with the write law (``cost/absolute/writes.py``), the pricer of every per-inference
 write term, on the deployment load of the program (``period_census(every_core=True)``: every core of every pass
 written once from an empty chip, nothing kept), at K = 1 and serial; and M's period writes with the same law on the
-program's own period census. So a write-verify wall (``t_write_per_unit`` x iterations) and a cell commit energy
-(``e_write_per_cell`` x iterations) are Pi's whenever the write law prices them, and where the write law refuses (a
-chip that declares no commit energy), the Pi axis is absent with that refusal's reason, never a transfer-only number.
+program's own period census. A pass that runs on the cores an earlier pass loaded writes no tile. So a write-verify
+wall (``t_write_per_unit`` x iterations) and a cell commit energy (``e_write_per_cell`` x iterations) are Pi's
+whenever the write law prices them, and where the write law refuses (a chip that declares no commit energy), the Pi
+axis is absent with that refusal's reason, never a transfer-only number.
 [consts, owner decision of 2026-10-26] The write law charges the per-core programming energy (``e_core_program``) once
 per rewritten core, so Pi's numerator carries it once per tile and M's period writes once per core the period rewrites.
 
@@ -20,6 +21,7 @@ import pytest
 
 import mimarsinan.deployment_record.introspection.scaling_ladder as ladder
 from mimarsinan.deployment_record.build.write_census import PassRow, ProgramPasses, period_census
+from mimarsinan.deployment_record.introspection.scaling_ladder_reading import first_load
 from mimarsinan.deployment_record.platform_physics import profile_from_dict
 from mimarsinan.deployment_record.platform_physics.resolve import merge_override_blocks, resolve_platform_physics
 from mimarsinan.deployment_record.quantities.write_law import plane_write_census, written_cores
@@ -81,12 +83,32 @@ class TestTheDeploymentLoad:
         assert load.written_extents == (((2, 5), (4, 5)),)
         assert "every core of every pass" in load.census.label
 
-    def test_the_load_writes_the_rows_programmed_bytes_and_cores_once(self):
-        row = _row(cores=8)
+    def test_passes_that_run_on_loaded_cores_add_nothing_to_the_load(self):
+        """A shared kernel's pass loads two cores and three later passes serve on them; another segment loads one core
+        that its marks keep and serves once more."""
+        def row(segment, resident, cells, marks=()):
+            return PassRow(segment_index=segment, resident=resident, core_cells=cells, marks=frozenset(marks),
+                           core_extents=tuple((2, c // 2) for c in cells), compute_steps=1)
+
+        rows = (row(0, False, (10, 20)), *(row(0, True, (10, 20)[:n]) for n in (2, 1, 2)),
+                row(1, False, (6,), marks=(0,)), row(1, True, (6,), marks=(0,)))
+        load = period_census(ProgramPasses(rows=rows), weight_bits=4, capacity={(8, 16): 4}, every_core=True)
+        assert [p.payload_bytes for p in load.census.passes] == [15, 0, 0, 0, 3, 0]
+        assert [p.cores - p.resident_cores for p in load.census.passes] == [2, 0, 0, 0, 1, 0]
+        assert "4 passes on the cores an earlier pass loaded" in load.census.label
+        program = ProgramPasses(rows=rows)
+        assert first_load(program, 4) == (18, 3) and first_load(program, None) == (None, 3)
+
+    @pytest.mark.parametrize("cores,payload,tiles", [
+        (64, PAYLOAD, TILES),
+        # Eight cores hold eight of each convolution's 16 positions: one pass loads them, the next runs on them.
+        (8, 8 * (CONV1 + CONV2) * BITS // 8 + HEAD * BITS // 8, 2 * 8 + 1)])
+    def test_the_load_writes_the_rows_programmed_bytes_and_cores_once(self, cores, payload, tiles):
+        row = _row(cores=cores)
         c = CONSTANTS
-        assert (row["programmed_bytes_once"], row["programmed_cores_once"]) == (PAYLOAD, TILES)
+        assert (row["programmed_bytes_once"], row["programmed_cores_once"]) == (payload, tiles)
         assert row["energy"]["terms"]["once"] == pytest.approx(
-            [((c["e_dma_per_byte"] + c["e_program_per_byte"]) * PAYLOAD + c["e_core_program"] * TILES) * PJ * 1e3] * 3,
+            [((c["e_dma_per_byte"] + c["e_program_per_byte"]) * payload + c["e_core_program"] * tiles) * PJ * 1e3] * 3,
             rel=1e-12)
 
 
