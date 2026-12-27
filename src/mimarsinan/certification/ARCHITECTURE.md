@@ -76,6 +76,13 @@ parity gate and the simulator steps (PR44/45) feed executor-specific count
 gatherers; the `spike_count_parity_samples` config knob (registry:
 entries_execution) sets the sample budget.
 
+`randomized/leaking/`: the membrane leak of the randomized deployments. `declared.py` draws an instance's amount and puts
+the keys into its semantics' config; `stepwise.py` runs the network step by step in integers, without cores, passes,
+relays or start steps, and the leak arms (`on_leak_shift`, `on_leak_step`, relay cores on) judge the identity program
+against it and the deployment against the identity program. `arms/leak_switches.py` holds the three faults
+(`leak-order`, `leak-split`, `leak-state`). `program_check/unit_forms/leaks.py` holds the static rule (`leak_lattice`,
+H8); a declaration outside `declaration.LEAKING` is refused, and Proposition 2 is not claimed under a leak.
+
 `randomized/` reads the mapping stack (mappers, IR mapping, packing through
 `pipelining.core.simulation_factory.build_hybrid_mapping_for_pipeline`), the
 executors (`models.spiking.hybrid`, `chip_simulation.value_run`,

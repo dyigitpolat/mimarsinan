@@ -29,6 +29,7 @@ FIXED_AXES = {
     "membrane": "unbounded (float64 executors)",
     "encoder": "Uniform comb, no phase dither (deterministic); the R4 arm alone declares the phase-dithered "
                "Uniform encode, on both programs",
+    "leak": "none; the leak arms alone declare one, on both programs",
     "granularity": "per-cycle cores (per-event cores are the FPGA branch's)",
     "value_law": "G2's integer readout law (E283, from CL1): a 16-bit activation grid at step 1 (codes +-32,767), the "
                  "identity ADC (32 bits), a 16-bit multiplier; every value run also against the int64 golden at atol 0",

@@ -164,7 +164,7 @@ def test_the_coverage_reports_weights_input_dependence_and_the_fixed_axes():
     assert value["layers"]["1"] == {"layers": 2, "all_zero": 1, "max_abs": {0: 1, 8: 1}}
     assert value["input_independent_instances"] == 1 and value["input_dependent_median"] == 0.25
     assert set(cov["fixed_function_bearing_axes"]) == {"comparator", "reset", "membrane", "encoder", "granularity",
-                                                       "value_law"}
+                                                       "leak", "value_law"}
 
 
 def test_the_coverage_reports_every_declared_variable():

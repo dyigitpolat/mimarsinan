@@ -9,6 +9,7 @@ from mimarsinan.certification.randomized.instance import (
     IN_SCOPE_SEMANTICS, INPUT, NEURAL,
     VALUE, Instance,
 )
+from mimarsinan.chip_simulation.membrane_leak import NO_LEAK
 from mimarsinan.mapping.ir.deployment_dtype import VALUE_ARITHMETIC, dtype_name
 
 
@@ -24,7 +25,10 @@ class Arm:
     ``phase_dither`` declares the phase-dithered Uniform encode on both programs (a function-bearing axis the
     paired control keeps); ``stream`` keys the arm's own generator stream, so strata over one seed range draw
     disjoint networks; ``timesteps`` replaces the generator's window range (a targeted stratum);
-    ``encoding_placement`` places the input encoder on the host or on chip (``mark_encoding_layers``)."""
+    ``encoding_placement`` places the input encoder on the host or on chip (``mark_encoding_layers``);
+    ``leak`` declares a membrane leak of that form on both programs, its amount drawn per instance, and compares the
+    identity program with the step-by-step network too (``stepwise``); ``relays`` inserts the depth-balancing relays
+    on both, as Soft Core Mapping does."""
 
     id: str
     hypothesis: str
@@ -45,6 +49,8 @@ class Arm:
     stream: str = ""
     timesteps: Optional[Tuple[int, int]] = None
     encoding_placement: str = "subsume"
+    leak: str = NO_LEAK
+    relays: bool = False
 
     @property
     def harness_setting(self) -> bool:
