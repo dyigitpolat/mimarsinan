@@ -57,6 +57,17 @@ def test_plans_that_share_copies_alike_give_equal_outputs(network, plans, progra
     assert len(passes) > 1
 
 
+def test_the_input_slots_of_a_batch_pipeline_read_the_same_writes(network, plans, programs):
+    """Two inputs per run: each slot's program shares copies as the one-input plan, and the errors are one load's."""
+    first, x = "one copy, pipelined", P.inputs(network, 5)
+    executor = ArrayExecutor(P.plan(network, "batch pipeline"), device="cpu", error=LAW, draws="kernel")
+    assert len(executor.programs) == 2
+    for program in executor.programs:
+        require_comparable(programs[first], program)
+    assert torch.equal(executor.run(x), _coupled(plans[first], x))
+    assert executor.drawn_writes == sum(executor.programs[0].drawn_tiles())
+
+
 @pytest.mark.parametrize("other", UNROLLED + ("layer copies",))
 def test_plans_with_other_written_copies_are_refused(network, plans, programs, other):
     first = programs["one copy, pipelined"]
