@@ -64,6 +64,17 @@ class TestDerivationFromTheConfigRegistry:
         with pytest.raises(ValueError, match="model_config"):
             build_option_axes(["model_config"])
 
+    def test_a_yes_no_key_is_a_choice_axis_of_its_two_values(self):
+        """A bool key (a cost-only mapping decision such as position multiplexing) searches False and True."""
+        (axis,) = build_option_axes(["position_multiplexing"])
+        assert axis.choices == (False, True) and axis.bounds is None
+        assert axis.section == SECTION_PLATFORM
+        assert decode_option_value(axis, 0.0) is False and decode_option_value(axis, 1.0) is True
+
+    def test_a_yes_no_key_may_be_narrowed_to_one_value(self):
+        (axis,) = build_option_axes({"pipelined_multiplexing": [True]})
+        assert axis.choices == (True,)
+
     def test_declaration_order_is_preserved(self):
         axes = build_option_axes(
             ["weight_bits", "encoding_layer_placement", "activity_factor"]

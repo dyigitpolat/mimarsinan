@@ -31,6 +31,21 @@ def _no_network(monkeypatch):
 
 
 @pytest.fixture
+def agent_evolve_package():
+    """The AgentEvolve package's interpreter and source folder as the operator names them (``common.env``); the test
+    skips when no interpreter is named or the named one does not exist."""
+    import os
+
+    from mimarsinan.common import env
+
+    python = env.agent_evolve_python()
+    if not python or not os.path.exists(python):
+        pytest.skip(f"no environment with the agent_evolve package: set {env.AGENT_EVOLVE_PYTHON_VAR} "
+                    f"(and {env.AGENT_EVOLVE_SRC_VAR} to its source folder)")
+    return python, env.agent_evolve_src()
+
+
+@pytest.fixture
 def window_firing_declared(monkeypatch):
     """[U-LIF2] Set the lif_window_firing entry's data (its declared set and default) for one test: the generic code
     at a set a later decision may declare (both values reach integrate_then_emit)."""

@@ -24,7 +24,8 @@ class OptimizerChoice:
 
 OPTIMIZER_CHOICES: Tuple[OptimizerChoice, ...] = (
     OptimizerChoice("nsga2", "NSGA-II"),
-    OptimizerChoice("agent_evolve", "Agentic Evolution (LLM-based)"),
+    OptimizerChoice("agent_evolve", "AgentEvolve (LLM-guided evolution)"),
+    OptimizerChoice("agent_evolve_legacy", "Agentic Evolution, in-house loop (legacy)"),
     OptimizerChoice("compilagent", "Compilagent (LLM session)"),
     OptimizerChoice("random", "Random Sampling"),
     OptimizerChoice("sobol", "Sobol Sampling"),

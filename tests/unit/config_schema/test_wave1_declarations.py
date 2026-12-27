@@ -159,6 +159,12 @@ class TestRegistryEntries:
                                                                 "pipelined_multiplexing",  # U-F4
                                                                 "carry_buffer_bytes",  # U-F4
                                                                 "reduction_core_banks",  # U-L2
+                                                                "multiplexed_layers",  # the per-layer mask
+                                                                "layer_replication",  # thru:k
+                                                                "wavefront_group_cores",  # thru:k
+                                                                "layer_copies",  # resident
+                                                                "batch_pipeline_slots",  # thru:w2
+                                                                "carry_input_slots",  # thru:w2
                                                                 "quantizer_state", "weight_scale_rule",
                                                                 "bias_resolution",
                                                                 "weight_scale_granularity",  # U-PCH

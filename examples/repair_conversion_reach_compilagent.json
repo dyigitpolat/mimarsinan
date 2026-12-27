@@ -1,0 +1,17 @@
+{
+  "mode": "conversion_reach",
+  "harness": {
+    "archetype": "cascade",
+    "evaluations": 8,
+    "model": "openrouter:mistralai/mistral-large-2512",
+    "extra": {"cascade": {}}
+  },
+  "seed": 0,
+  "targets": [
+    {"target": "repair_targets/vit_tiny_patch16_224.json", "baseline": "repair_targets/vit_tiny_patch16_224.verdict.json"}
+  ],
+  "chip": null,
+  "ledger": "repair_runs/ledger.jsonl",
+  "limit_usd": 5.0,
+  "outdir": "repair_runs/episodes"
+}

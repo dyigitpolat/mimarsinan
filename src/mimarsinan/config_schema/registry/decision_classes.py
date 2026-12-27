@@ -168,9 +168,24 @@ KEY_CLASSES: Mapping[str, Tuple[str, str]] = {
                                    "partition, latency, carry and programmed cells only"),
     "pipelined_multiplexing": (_CO, "layers share passes as a wavefront over resident copies: the pass "
                                     "partition, latency, carry and programmed cells only"),
+    # [thru:k] the layer copies of pipelined multiplexing's wavefront groups (PL/thru/design.md (b)).
+    "layer_replication": (_CO, "more copies of a wavefront group's banks on its free cores: the pass partition, "
+                               "latency, carry and programmed cells only"),
+    "wavefront_group_cores": (_CO, "the cores one copy of a wavefront group may take under layer replication: where "
+                                   "groups end, so the pass partition, latency, carry and programmed cells only"),
+    # [resident] the layer copies' allocation (a group alone, or every group resident) and allotment per layer.
+    "layer_copies": (_CO, "the copies of each layer's banks and whether every wavefront group stays loaded "
+                          "together: the pass partition, latency, carry and programmed cells only"),
+    # [thru:w2] the batch pipeline of pipelined multiplexing (PL/thru/design.md (b)).
+    "batch_pipeline_slots": (_CO, "the inputs one run serves, sharing the wavefront groups' passes: the pass "
+                                  "partition, latency, carry and programmed cells only"),
+    "carry_input_slots": (_AB, "the inputs whose carried values the chip holds at once: a larger batch pipeline is "
+                               "refused"),
     "carry_buffer_bytes": (_AB, "an on-chip carry buffer: a wavefront group whose live carry exceeds it is refused"),
     "reduction_core_banks": (_CO, "a pool lane's window groups of one matrix share one bank copy: the pass "
                                   "partition, latency, carry and programmed cells only"),
+    "multiplexed_layers": (_CO, "which layers' banks share one copy under position multiplexing: the pass "
+                                "partition, latency, carry and programmed cells only"),
     # [U-H] The FPGA backend's keys (the ODIN port), each the class of what its consumers do.
     "membrane_bits": (_FB, "a fixed-width membrane register: the soma law saturates at its rails, so counts move"),
     "membrane_signed": (_FB, "the saturating register's rails (two's complement, or a floor at zero)"),

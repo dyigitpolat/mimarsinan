@@ -430,6 +430,8 @@ WEIGHT_BITS_READERS = {
     "deployment_record/quantities/from_level.py": "every run",
     "tuning/tuners/ttfs_cycle_adaptation_tuner.py": "every run",
     "tuning/tuners/pruning/pruning_tuner_masks.py": "every run",
+    # The architecture search states the deployed weight width (the resolved platform's) to its optimizer as fixed.
+    "pipelining/pipeline_steps/config/architecture_search_step.py": "every run",
     "search/problems/joint/model_build.py": "every run",
     "search/problems/joint/validate.py": "every run",
     # [U-AX] the per-axon row census: the joint search's walk reads the candidate's rows on the declared grid.

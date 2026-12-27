@@ -6,39 +6,14 @@ from dataclasses import dataclass, field, fields
 from typing import Any, Literal, Mapping, Optional, Tuple
 
 from mimarsinan.common.refusal import ToolchainRefusal
-from mimarsinan.mapping.support.period_census import RESIDENCY_STEP_RULES, STEP_INDEX
 from mimarsinan.mapping.platform.platform_constraints import resolve_platform_mapping_params
+from mimarsinan.mapping.support.plan_declarations import (  # noqa: F401  (re-exported: the plan keys' refusals)
+    BatchPipelineError as BatchPipelineError, PoolAdmissionError as PoolAdmissionError, PositionMultiplexingError,
+    ResidencyPlanError, layer_copies_declaration, multiplexed_layers_declaration, refuse_batch_slots,
+    refuse_layers_with_copies, residency_declaration)
 
 #: Field metadata of a capability served only when declared, so an undeclared one leaves every dict unchanged.
 DECLARED_ONLY = {"declared_only": True}
-
-
-class ResidencyPlanError(ToolchainRefusal, ValueError):
-    """A declared ``residency_plan`` the toolchain cannot plan or execute exactly; the message names why."""
-
-
-class PoolAdmissionError(ResidencyPlanError):
-    """[W03] The declared core pool does not admit a composition: a phase does not pack on the declared counts, or a
-    pass cannot hold the other passes' pinned cores beside its own (the floor then tries the next r)."""
-
-
-class PositionMultiplexingError(ToolchainRefusal, ValueError):
-    """A declared ``position_multiplexing`` the toolchain cannot plan or execute exactly; the message names why."""
-
-
-def residency_declaration(value: Any) -> Tuple[str, Optional[int]]:
-    """The one rule judging a declared ``residency_plan`` (``{step, index}``): its (rule, index), or a refusal by
-    name. Read where the key enters (``ChipCapabilities``) and where a step is selected (``ResidencySelection``)."""
-    if not isinstance(value, Mapping) or set(value) - {"step", "index"}:
-        raise ResidencyPlanError(f"residency_plan must be a mapping {{step, index}}, got {value!r}")
-    rule, index = value.get("step"), value.get("index")
-    if rule not in RESIDENCY_STEP_RULES:
-        raise ResidencyPlanError(f"residency_plan step {rule!r} is not one of {list(RESIDENCY_STEP_RULES)}")
-    if (rule == STEP_INDEX) != (index is not None):
-        raise ResidencyPlanError(f"residency_plan index is required iff step is 'index', got {dict(value)!r}")
-    if index is not None and (isinstance(index, bool) or not isinstance(index, int) or index < 0):
-        raise ResidencyPlanError(f"residency_plan index must be an integer >= 0, got {index!r}")
-    return str(rule), index
 
 
 def compute_core_input_count(n_sources: int, has_bias: bool, hardware_bias: bool, bias_rows: int = 1) -> int:
@@ -106,6 +81,20 @@ class ChipCapabilities:
     position_multiplexing: Optional[bool] = field(default=None, metadata=DECLARED_ONLY)
     # [U-F4] Under position multiplexing, levels share passes as a wavefront; None = undeclared (one level per pass).
     pipelined_multiplexing: Optional[bool] = field(default=None, metadata=DECLARED_ONLY)
+    # Under position multiplexing, the perceptron indices whose banks share one copy; None = undeclared (every bank).
+    multiplexed_layers: Optional[Tuple[int, ...]] = field(default=None, metadata=DECLARED_ONLY)
+    # [thru:k] Under pipelined multiplexing, a wavefront group's free cores hold more copies of its banks; None =
+    # undeclared (one copy per bank). The cores one copy of a group may take; None = undeclared (every declared core).
+    layer_replication: Optional[bool] = field(default=None, metadata=DECLARED_ONLY)
+    wavefront_group_cores: Optional[int] = field(default=None, metadata=DECLARED_ONLY)
+    # [thru:w2] Under pipelined multiplexing, a run serves this many inputs, which share the wavefront groups' passes;
+    # None = undeclared (one input per run). The inputs whose carried values the chip holds at once (the chip's
+    # statement); None = unstated, so a declared batch_pipeline_slots is refused.
+    batch_pipeline_slots: Optional[int] = field(default=None, metadata=DECLARED_ONLY)
+    carry_input_slots: Optional[int] = field(default=None, metadata=DECLARED_ONLY)
+    # [resident] Under layer replication, the copies' allocation and allotment ({allocation, copies}); None =
+    # undeclared (each wavefront group's copies fill the chip alone, the owner's rule).
+    layer_copies: Optional[Mapping[str, Any]] = field(default=None, hash=False, metadata=DECLARED_ONLY)
 
     def __post_init__(self) -> None:
         if self.residency_plan is not None:
@@ -125,6 +114,29 @@ class ChipCapabilities:
         if self.pipelined_multiplexing and not self.position_multiplexing:
             raise PositionMultiplexingError("pipelined_multiplexing shares passes between the levels position "
                                             "multiplexing serves: it needs position_multiplexing")
+        if self.multiplexed_layers is not None:
+            object.__setattr__(self, "multiplexed_layers", multiplexed_layers_declaration(self.multiplexed_layers))
+            if not self.position_multiplexing:
+                raise PositionMultiplexingError("multiplexed_layers selects the banks position multiplexing serves "
+                                                "on one copy: it needs position_multiplexing")
+        if self.layer_replication is not None and not isinstance(self.layer_replication, bool):
+            raise PositionMultiplexingError(f"layer_replication must be a bool, got {self.layer_replication!r}")
+        if self.layer_replication and not self.pipelined_multiplexing:
+            raise PositionMultiplexingError("layer_replication copies the banks of pipelined multiplexing's wavefront "
+                                            "groups: it needs pipelined_multiplexing")
+        groups = self.wavefront_group_cores
+        if groups is not None and (isinstance(groups, bool) or not isinstance(groups, int) or groups < 1):
+            raise PositionMultiplexingError(f"wavefront_group_cores must be an integer >= 1, got {groups!r}")
+        if groups is not None and not self.layer_replication:
+            raise PositionMultiplexingError("wavefront_group_cores bounds the cores one copy of a wavefront group "
+                                            "takes so that the rest hold copies: it needs layer_replication")
+        refuse_batch_slots(self.batch_pipeline_slots, self.carry_input_slots, self.pipelined_multiplexing)
+        refuse_layers_with_copies(self.multiplexed_layers, self.layer_replication, self.batch_pipeline_slots)
+        if self.layer_copies is not None:
+            layer_copies_declaration(self.layer_copies)
+            if not self.layer_replication:
+                raise PositionMultiplexingError("layer_copies allots the copies of layer_replication's wavefront "
+                                                "groups: it needs layer_replication")
 
     @classmethod
     def from_platform_constraints(
@@ -163,6 +175,12 @@ class ChipCapabilities:
             ),
             position_multiplexing=constraints.get("position_multiplexing"),
             pipelined_multiplexing=constraints.get("pipelined_multiplexing"),
+            multiplexed_layers=constraints.get("multiplexed_layers"),
+            layer_replication=constraints.get("layer_replication"),
+            wavefront_group_cores=constraints.get("wavefront_group_cores"),
+            batch_pipeline_slots=constraints.get("batch_pipeline_slots"),
+            carry_input_slots=constraints.get("carry_input_slots"),
+            layer_copies=constraints.get("layer_copies"),
         )
 
     def declared_fields(self) -> dict[str, Any]:

@@ -62,16 +62,23 @@ def _require_fold_invariant_placements(stage: Any, mapping: Any) -> None:
                 f"count-changing (§2.3). Declare allow_coalescing=false."
             )
         for placement in placements:
-            if placement.get("split_group_id") is not None:
+            # A neuron-split fragment (split_group_id) is an OUTPUT tile: it carries every axon of its soft core and
+            # a disjoint slice of its neurons at the same threshold (fragments.build_real_fragment), so each neuron
+            # integrates its whole charge in the canonical event order on whichever core holds it. Output tiling is
+            # fold-invariant and passes. What re-thresholds a PARTIAL sum is a fan-in fragment (a partial-sum or
+            # coalescing role), and that refuses by name.
+            if (placement.get("psum_role") is not None
+                    or placement.get("coalescing_group_id") is not None):
                 raise MappingTransformRefusalError(
-                    f"neuron splitting is refused under "
+                    f"fan-in splitting is refused under "
                     f"firing_granularity='per_event' (stage {stage.name!r}, "
-                    f"hard core {core_index}, split group "
-                    f"{placement['split_group_id']}): a split fragment "
-                    f"re-thresholds a PARTIAL sum, so each fragment fires on "
-                    f"its own share of the charge and the fragments' counts "
-                    f"do not recombine into the whole neuron's. Declare "
-                    f"allow_neuron_splitting=false."
+                    f"hard core {core_index}, partial-sum role "
+                    f"{placement.get('psum_role')!r}, coalescing group "
+                    f"{placement.get('coalescing_group_id')!r}): a fan-in "
+                    f"fragment re-thresholds a PARTIAL sum, so each fragment "
+                    f"fires on its own share of the charge and the fragments' "
+                    f"counts do not recombine into the whole neuron's. Declare "
+                    f"allow_coalescing=false."
                 )
 
 

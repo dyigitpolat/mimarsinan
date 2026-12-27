@@ -42,7 +42,7 @@
     "model_type": "mlp_mixer",
     "arch_search": {
       "_comment": "Agentic Evolution optimizer for CIFAR-10 architecture search",
-      "optimizer": "agent_evolve",
+      "optimizer": "agent_evolve_legacy",
       "agent_model": "openai:gpt-4o",
       "pop_size": 10,
       "generations": 6,

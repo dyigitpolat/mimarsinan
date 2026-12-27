@@ -765,7 +765,7 @@ class TestTheDriverRunsTheRealEncoding:
         assert result.best.configuration["platform_constraints"]["cores"]
 
 
-ARCH_CFG: Dict[str, Any] = {"grid_cap": 64}
+ARCH_CFG: Dict[str, Any] = {"grid_cap": 64, "evaluation_budget": 6}
 
 
 def _create(name: str):
@@ -846,9 +846,10 @@ class TestTheOptimizerCatalogueIsTheOneList:
     def test_the_declared_type_covers_exactly_the_catalogue(self):
         assert set(OptimizerType.__args__) == set(OPTIMIZER_IDS)  # type: ignore[attr-defined]
 
-    def test_the_catalogue_names_all_six_backends(self):
+    def test_the_catalogue_names_all_seven_backends(self):
         assert set(OPTIMIZER_IDS) == {
-            "nsga2", "agent_evolve", "compilagent", "random", "sobol", "exhaustive",
+            "nsga2", "agent_evolve", "agent_evolve_legacy", "compilagent", "random", "sobol",
+            "exhaustive",
         }
 
     def test_the_wizard_offers_the_catalogue_itself(self):

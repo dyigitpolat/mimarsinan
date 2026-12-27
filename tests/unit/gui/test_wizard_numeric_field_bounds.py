@@ -42,7 +42,8 @@ def nas_numeric_fields() -> List[Tuple[str, Dict[str, Any]]]:
     nas = get_wizard_nas_schema()
     return bounded([
         (f"{group}.{name}", spec)
-        for group in ("common_fields", "agent_evolve_fields", "compilagent_fields")
+        for group in ("common_fields", "agent_evolve_fields", "agent_evolve_legacy_fields",
+                      "compilagent_fields")
         for name, spec in nas[group].items()
         if spec.get("type") in ("int", "float")
     ])

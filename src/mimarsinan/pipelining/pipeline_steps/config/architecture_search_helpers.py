@@ -29,7 +29,7 @@ from mimarsinan.visualization.search_viz import (
 
 #: The declared names, kept in step with :data:`OPTIMIZER_IDS` by test.
 OptimizerType = Literal[
-    "nsga2", "agent_evolve", "compilagent", "random", "sobol", "exhaustive",
+    "nsga2", "agent_evolve", "agent_evolve_legacy", "compilagent", "random", "sobol", "exhaustive",
 ]
 
 
@@ -72,6 +72,7 @@ class OptimizerRequest:
     pop_size: int
     generations: int
     active_objective_names: Sequence[str] = ()
+    working_directory: Optional[str] = None  #: where a backend keeps its files (agent_evolve's journal)
 
     def declared(self, key: str, default: Any) -> Any:
         return self.arch_cfg.get(key, default)
@@ -94,7 +95,8 @@ def _build_nsga2(request: OptimizerRequest):
     )
 
 
-def _build_agent_evolve(request: OptimizerRequest):
+def _build_agent_evolve_legacy(request: OptimizerRequest):
+    """The in-house LLM loop that produced the earlier records; a run reproduces one by naming it."""
     try:
         from mimarsinan.search.optimizers.agent_evolve import AgentEvolveOptimizer
     except ImportError as e:
@@ -119,6 +121,12 @@ def _build_agent_evolve(request: OptimizerRequest):
         ),
         verbose=True,
     )
+
+
+def _build_agent_evolve(request: OptimizerRequest):
+    from mimarsinan.search.optimizers.agent_evolve_package.toolchain_optimizer import from_request
+
+    return from_request(request, resolve_evaluation_budget(request.arch_cfg))
 
 
 def _build_compilagent(request: OptimizerRequest):
@@ -163,6 +171,7 @@ def _build_exhaustive(request: OptimizerRequest):
 OPTIMIZER_BUILDERS: Dict[str, Callable[[OptimizerRequest], Any]] = {
     "nsga2": _build_nsga2,
     "agent_evolve": _build_agent_evolve,
+    "agent_evolve_legacy": _build_agent_evolve_legacy,
     "compilagent": _build_compilagent,
     "random": _build_random,
     "sobol": _build_sobol,
@@ -180,6 +189,8 @@ def create_optimizer(
     generations: int,
     target_tq: int,
     active_objective_names: Sequence[str] = (),
+    weight_bits: Optional[int] = None,
+    working_directory: Optional[str] = None,
 ):
     """The declared backend, built — or a refusal naming every choice there is."""
     builder = OPTIMIZER_BUILDERS.get(str(optimizer_type))
@@ -195,11 +206,13 @@ def create_optimizer(
             arch_options=arch_options,
             arch_cfg=arch_cfg,
             target_tq=target_tq,
+            **({} if weight_bits is None else {"weight_bits": int(weight_bits)}),
         ),
         seed=seed,
         pop_size=pop_size,
         generations=generations,
         active_objective_names=active_objective_names,
+        working_directory=working_directory,
     ))
 
 

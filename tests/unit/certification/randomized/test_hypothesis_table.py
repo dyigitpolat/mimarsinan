@@ -59,7 +59,23 @@ TABLE = ROOT / "tests" / "fixtures" / "theorem_box" / "hypothesis_table.json"
 #: sorted position in ``cost_only`` and its ``cost_only_hypotheses`` row after pipelined_multiplexing's, nothing else
 #: changed (RA/11_wave2/integration8/ul2/fixture_union_check.txt), 38 cost-only rows; RA/10_wave1/thm/ is
 #: regenerated from the fixture.
-TABLE_SHA256 = "ef954b700c0acbad5dbcabd2b6e09d8bbd143448052e61761ef6597b4b8c4a4f"
+#: Re-pin (deploy-opt): ``multiplexed_layers`` (position multiplexing's per-layer mask) joins the cost-only list in
+#: sorted position (X3a ``DEFERRED``), its ``cost_only_hypotheses`` row position_multiplexing's after
+#: reduction_core_banks', nothing else changed, 39 cost-only rows.
+#: [thru:k] re-pin on the throughput branch: ``layer_replication`` and ``wavefront_group_cores`` (the layer copies of
+#: pipelined multiplexing, PL/thru/design.md (b)) join the cost-only list in sorted position (X3a ``DEFERRED``), each
+#: with the ``cost_only_hypotheses`` row of pipelined_multiplexing after reduction_core_banks's, nothing else changed,
+#: 40 rows. The paper version's RA/10_wave1/thm/ is not regenerated from the branch.
+#: [thru:w2] re-pin on the throughput branch: ``batch_pipeline_slots`` (the batch pipeline of pipelined multiplexing,
+#: PL/thru/design.md (b)) joins the cost-only list in sorted position (X3a ``DEFERRED``), with the
+#: ``cost_only_hypotheses`` row of pipelined_multiplexing after wavefront_group_cores's, nothing else changed, 41 rows.
+#: [merge] Re-pin (strengthen-thru-merge): the union of both re-pins, the four keys in sorted position in the cost-only
+#: list and their four rows after reduction_core_banks' (multiplexed_layers, then the throughput branch's three),
+#: nothing else changed (a key-by-key JSON diff against the base: only these four rows and the list), 42 rows.
+#: [resident] Re-pin (strengthen-resident-copies): ``layer_copies`` (the layer copies' allocation and allotment) joins
+#: the cost-only list in sorted position (X3a ``DEFERRED``), with the ``cost_only_hypotheses`` row of
+#: layer_replication before it, nothing else changed (a key-by-key JSON diff against the base), 43 rows.
+TABLE_SHA256 = "8a4f15cc5e6590cb1247c6a0cff38497ce051c5e7e082cd63f9efa9a84e881c4"
 #: The twelve arms of D17 (RA/04_experiment_portfolio.md:580, :1304).
 D17 = ("H1-theta", "H1-latency", "H2", "H3", "H4", "H5-collapse", "H5-skew", "H6", "H7", "H8", "H9", "H10")
 
@@ -75,7 +91,7 @@ def test_the_fixture_is_the_pinned_one():
 
 def test_the_class_list_is_the_registry_cost_only_set(table):
     assert set(table["cost_only"]) == cost_only_set()
-    assert len(table["cost_only"]) == len(set(table["cost_only"])) == 38  # [U-L2] reduction_core_banks
+    assert len(table["cost_only"]) == len(set(table["cost_only"])) == 43  # [merge] both branches' keys, [resident]
 
 
 #: The proof check's split (PC1): conditions on the two deployments, and conditions on every run (the
