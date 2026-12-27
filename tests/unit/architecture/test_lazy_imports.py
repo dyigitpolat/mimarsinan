@@ -73,7 +73,6 @@ ALLOWLIST = {
     # certificate/zero_preserving lazily.
     "mapping/pruning/liveness_transfer/transfer_types.py",
     "mapping/packing/hybrid_build_pool.py",
-    "mapping/packing/hybrid_build_scheduled.py",
     "mapping/packing/hybrid_segment.py",
     "mapping/packing/neural_segment_packing.py",
     "mapping/packing/softcore/hard_core.py",

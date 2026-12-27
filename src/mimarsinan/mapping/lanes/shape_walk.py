@@ -27,6 +27,7 @@ from mimarsinan.mapping.lanes.forms import pool_form, zero_pad_form
 from mimarsinan.mapping.lanes.install import lane_core_geometry
 from mimarsinan.mapping.lanes.ir.call_sites import PAD, planned_call_sites
 from mimarsinan.mapping.lanes.ir.pad_wiring import padded_sources
+from mimarsinan.mapping.lanes.shape_walk_finalize import drop_reduced, refuse_split_banks
 from mimarsinan.mapping.lanes.ir.pool_cores import PoolLaneError, pool_windows, window_rows
 from mimarsinan.mapping.lanes.ir.reduction_banks import WalkBanks, declared_reduction_banks
 from mimarsinan.mapping.lanes.ir.refusal import LaneFusionError
@@ -145,11 +146,11 @@ class LaneWalk:
         if len(self._matched) != len(self.sites):
             raise LaneFusionError(f"the lane plan absorbs {len(self.sites)} host ops but the walk carries "
                                   f"{len(self._matched)} of them: the IR was mapped from another model")
-        self._refuse_split_banks(mapping)
+        refuse_split_banks(mapping, self.operands)
         for node, columns in sorted(self.operands.items()):
             self._operand_rows(mapping, node, columns)
         self.banks.apply(mapping)  # [U-L2] the pool lanes' banks, before the reduced producers' indices move
-        self._drop_reduced(mapping)
+        drop_reduced(mapping, self.removed)
 
     # ---------------------------------------------------------------- fused ops
     def _require_cores(self, mapping: Any, sources: Any, role: str, name: Optional[str], *, off: bool = True) -> None:
@@ -286,32 +287,3 @@ class LaneWalk:
             own = np.asarray(self._inputs[node], dtype=object).ravel()
             record_emission_census(mapping._node_wire_census, node, np.concatenate([own, np.array(lane, dtype=object)]),
                                    int(spec.input_count) // int(mapping.rows_per_input) + rows)
-
-    def _refuse_split_banks(self, mapping: Any) -> None:
-        """A bank takes its operand rows once, for every core reading it: each such core is an accumulator of the
-        lane with every column given an operand."""
-        node_of = {sc: n for n, sc in mapping._node_id_to_softcore_idx.items()}
-        banks = {mapping._sc_idx_to_bank_id[mapping._node_id_to_softcore_idx[n]] for n in self.operands
-                 if mapping._node_id_to_softcore_idx[n] in mapping._sc_idx_to_bank_id}
-        for sc, bank in sorted(mapping._sc_idx_to_bank_id.items()):
-            spec = mapping.layout_softcores[sc]
-            if bank in banks and len(self.operands.get(node_of[sc], {})) != int(spec.output_count):
-                raise LaneFusionError(f"weight bank {bank} is shared by core {spec.name!r} outside its add lane: "
-                                      "one operand row set per bank")
-
-    def _drop_reduced(self, mapping: Any) -> None:
-        if not self.removed:
-            return
-        node_of = {sc: n for n, sc in mapping._node_id_to_softcore_idx.items()}
-        kept = [sc for sc in range(len(mapping.layout_softcores)) if node_of[sc] not in self.removed]
-        moved = {sc: i for i, sc in enumerate(kept)}
-        mapping.layout_softcores = [mapping.layout_softcores[sc] for sc in kept]
-        mapping._node_id_to_softcore_idx = {n: moved[sc] for n, sc in mapping._node_id_to_softcore_idx.items()
-                                            if sc in moved}
-        for table in ("_sc_idx_to_perceptron_index", "_sc_idx_to_bank_id"):
-            setattr(mapping, table, {moved[sc]: v for sc, v in getattr(mapping, table).items() if sc in moved})
-        for node in self.removed:
-            for table in ("_node_is_neural", "_node_input_node_ids", "_node_wire_census"):
-                getattr(mapping, table).pop(node, None)
-        for deps in mapping._node_input_node_ids.values():
-            deps.difference_update(self.removed)

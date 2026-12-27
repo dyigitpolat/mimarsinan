@@ -9,7 +9,7 @@ from mimarsinan.mapping.ir import IRGraph, IRNode, IRSource, NeuralCore
 from mimarsinan.mapping.packing.canonical import declared_core_roles
 from mimarsinan.mapping.packing.greedy.pool import LazyCorePool
 from mimarsinan.mapping.packing.softcore import HardCore
-from mimarsinan.mapping.packing.hybrid_types import SegmentIOSlice
+from mimarsinan.mapping.packing.hybrid_types import HybridStage, SegmentIOSlice
 from mimarsinan.mapping.platform.platform_constraints import PER_AXON, SIGN_GRANULARITY_FIELD
 from mimarsinan.transformations.quantization_bounds import CORE_WEIGHT_BITS
 
@@ -189,3 +189,13 @@ def _apply_reindex_to_ir_sources(
         elif new_idx != src.index:
             sources.flat[i] = IRSource(node_id=src.node_id, index=new_idx)
 
+
+
+def _compute_stage(node, all_reindex_maps: dict[int, dict[int, int]]) -> HybridStage:
+    """A host op's stage: a copy of the op whose sources follow the neural segments' reindexing."""
+    op_copy = copy.copy(node)
+    op_copy.input_sources = np.array(
+        node.input_sources.flatten(), dtype=object,
+    ).reshape(node.input_sources.shape)
+    _apply_reindex_to_ir_sources(op_copy.input_sources, all_reindex_maps)
+    return HybridStage(kind="compute", name=node.name, compute_op=op_copy)

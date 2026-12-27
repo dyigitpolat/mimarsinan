@@ -6,10 +6,7 @@ from dataclasses import dataclass, replace
 from typing import Any, List, Mapping, Optional, Sequence, Tuple
 
 from mimarsinan.mapping.layout.layout_packer import pack_layout
-from mimarsinan.mapping.layout.layout_types import (
-    LayoutHardCoreType,
-    LayoutSoftCoreSpec,
-)
+from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
 from mimarsinan.mapping.noc.pass_program import PassProgram, packed_pass_program
 from mimarsinan.mapping.noc.wavefront_fragments import wavefront_passes
 from mimarsinan.mapping.noc.wire_census import LayoutWireCensus
@@ -21,16 +18,14 @@ from mimarsinan.mapping.noc.stages import execution_stage_placements as executio
 from mimarsinan.mapping.platform.mapping_structure import ResidencyPlanError
 from mimarsinan.mapping.support.pipelined_multiplexing import census_producers
 from mimarsinan.mapping.support.residency_rules import (
-    ProgramGraph, check_pinned_fit, declared_pool, fit_pins, fit_rule_applies, unscheduled_pack_holds)
-from mimarsinan.mapping.support.schedule.pass_planner import (
-    plan_program_passes,
-)
-from mimarsinan.mapping.support.schedule.residency_composition import (
-    ResidencyComposition,
-    ShapeOnlyResidency,
-    pin_program,
-)
+    ProgramGraph, fit_rule_applies, unscheduled_pack_holds)
+from mimarsinan.mapping.support.schedule.pass_planner import plan_program_passes
+from mimarsinan.mapping.support.schedule.residency_composition import ResidencyComposition, ShapeOnlyResidency
 from mimarsinan.mapping.packing.residency_tiles import CoreTiles
+from mimarsinan.mapping.noc.resident_programs import (
+    _resident_programs as _resident_programs,
+    _pinned_programs as _pinned_programs,
+)
 
 
 @dataclass(frozen=True)
@@ -298,23 +293,3 @@ def delayed_carry_wires(softcores: Sequence[LayoutSoftCoreSpec], frag: LayoutNoc
 def walk_runs(program: Optional[ProgramGraph], count: int) -> Optional[Tuple[int, ...]]:
     """Per spec, its IR-run segment read off the walk's program graph (``ProgramGraph.spec_runs``); None without one."""
     return None if program is None else program.spec_runs(count)
-
-
-def _resident_programs(programs: Sequence[PassProgram], pass_types: Sequence[Tuple[CoreTiles, ...]],
-                       residency: Optional[ResidencyComposition],
-                       core_types: Sequence[LayoutHardCoreType]) -> List[PassProgram]:
-    """The declared plan's pins (``_pinned_programs``), else [W03] every core of a program whose passes fit the
-    declared cores side by side (``fit_pins``, the floor at r = 0); otherwise none (U1's executed rotation)."""
-    if residency is not None:
-        return _pinned_programs(programs, pass_types, residency, core_types)
-    pins = fit_pins(list(pass_types), [p.resident for p in programs], declared_pool(core_types))
-    return list(programs) if pins is None else [replace(p, schedule_resident_cores=pin)
-                                                for p, pin in zip(programs, pins)]
-
-
-def _pinned_programs(programs: Sequence[PassProgram], pass_types: Sequence[Tuple[CoreTiles, ...]],
-                     residency: ResidencyComposition, core_types: Sequence[LayoutHardCoreType]) -> List[PassProgram]:
-    """[E85] The pinned rule on each planned pass's packed cells, checked against the declared pool."""
-    pins = pin_program([p.core_cells for p in programs], pass_types, residency.r, residency.budget)
-    check_pinned_fit(pass_types, pins, declared_pool(core_types))
-    return [replace(p, schedule_resident_cores=pin) for p, pin in zip(programs, pins)]

@@ -1,21 +1,29 @@
 from __future__ import annotations
 
-import copy
 from typing import Any, Mapping, Sequence
 
-import numpy as np
 
 from mimarsinan.mapping.ir import IRGraph, NeuralCore
+from mimarsinan.mapping.packing.segment_specs import segment_specs_for
 from mimarsinan.mapping.packing.hybrid_segment import _flush_scheduled_segment, _validate_coalescing_budget
 from mimarsinan.mapping.packing.hybrid_segment_helpers import (
-    _apply_reindex_to_ir_sources,
+    _compute_stage,
     _reindex_nodes,
 )
 from mimarsinan.mapping.packing.hybrid_types import HybridStage
-from mimarsinan.mapping.packing.infeasibility_proofs import CoreCapacityRefusal, PlannedPassPackingRefusal
+from mimarsinan.mapping.packing.infeasibility_proofs import (
+    CoreCapacityRefusal,
+    PlannedPassPackingRefusal,
+    _is_capacity_failure as _is_capacity_failure,
+)
 from mimarsinan.mapping.packing.pass_timing import PassTimingError, project_passes
 from mimarsinan.mapping.packing.pipelined_build import flush_wavefront_segment, ir_producers, refuse_with_retiming
 from mimarsinan.mapping.packing.retimed_levels import attach_retimed_level_stages
+from mimarsinan.mapping.packing.schedule_bank_clustered import (
+    dedup_resident_stage_matrices,
+    mark_bank_residency,
+    mark_multiplexed_residency,
+)
 from mimarsinan.mapping.packing.schedule_residency_plan import (
     compose_builder_program,
     depth_partition,
@@ -25,19 +33,11 @@ from mimarsinan.mapping.packing.schedule_residency_plan import (
 from mimarsinan.mapping.platform.mapping_structure import ResidencyPlanError
 from mimarsinan.mapping.packing.type_binding import refuse_typed_multi_pass
 from mimarsinan.mapping.support.period_census import ResidencySegmentPlan
+from mimarsinan.mapping.support.schedule.pass_planner import plan_segment_passes
+from mimarsinan.mapping.support.schedule.schedule_budget import effective_core_budget
 from mimarsinan.mapping.support.wavefront_stages import SCHEDULE_INPUT_SLOT, InputSlot
-from mimarsinan.mapping.layout.segmentation import (
-    NeuralSegment,
-    partition_ir_graph,
-    segment_depth_groups,
-)
-
-
-def _is_capacity_failure(exc: BaseException) -> bool:
-    """Whether ``exc`` is the packer's capacity failure (``CoreCapacityRefusal``, which ``hybrid_segment`` re-raises
-    with its diagnosis, W04). Any other error (``NotImplementedError``, ``RecursionError``, a defect) is not, and
-    propagates unwrapped."""
-    return isinstance(exc, CoreCapacityRefusal)
+from mimarsinan.mapping.layout.segmentation import NeuralSegment, partition_ir_graph, segment_depth_groups
+from mimarsinan.mapping.packing.scheduled_plan_inputs import _planner_inputs, _resolved_copies
 
 
 def _pass_levels(
@@ -58,63 +58,6 @@ def _pass_levels(
                 f"whole), and its passes carry a wire; the re-timed run's count transfer cannot carry that raster")
         earlier |= {int(n.id) for n in chunk}
     return None
-
-
-def _planner_inputs(cores, cores_config, ir_graph, label, position_multiplexing, multiplexed_layers,
-                    hardware_bias=False):
-    """One segment's inputs to the one planner, as the flush plans it: its specs, the spec->core map, the coalescing
-    groups, the declared core types and which cores share their bank's copy."""
-    from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType
-    from mimarsinan.mapping.packing.canonical import declared_core_roles
-    from mimarsinan.mapping.packing.hybrid_build_pool import segment_specs_for
-    from mimarsinan.mapping.packing.schedule_bank_clustered import multiplexing_shares
-
-    shares = multiplexing_shares(cores, ir_graph, label, position_multiplexing, multiplexed_layers)
-    specs, spec_to_core, coalescing_group_ids = segment_specs_for(cores_config)(
-        cores, ir_graph=ir_graph, hardware_bias=hardware_bias,
-    )
-    hw_types = [
-        LayoutHardCoreType(
-            max_axons=int(ct["max_axons"]),
-            max_neurons=int(ct["max_neurons"]),
-            count=int(ct["count"]),
-            accepted_roles=roles,
-        )
-        for ct, roles in zip(cores_config, declared_core_roles(list(cores_config)))
-    ]
-    return specs, spec_to_core, coalescing_group_ids, hw_types, shares
-
-
-def _resolved_copies(segments, *, cores_config, ir_graph, layer_copies, max_schedule_passes, allow_coalescing,
-                     allow_neuron_splitting, position_multiplexing, pipelined_multiplexing, multiplexed_layers,
-                     layer_replication, wavefront_group_cores, batch_pipeline_slots, carry_input_slots):
-    """[resident] The allotment a declared ``layer_copies`` builds with, resolved once over every neural segment's
-    plan by the rule the shape-only plane applies (``resident_copies.resolve_layer_copies``); None undeclared."""
-    if layer_copies is None:
-        return None
-    from mimarsinan.mapping.support.resident_copies import resolve_layer_copies
-    from mimarsinan.mapping.support.schedule.pass_planner import plan_segment_passes
-    from mimarsinan.mapping.support.schedule.schedule_budget import effective_core_budget
-
-    inputs = [(seg.label, seg.nodes, _planner_inputs(seg.nodes, cores_config, ir_graph, seg.label,
-                                                     position_multiplexing, multiplexed_layers))
-              for seg in segments if isinstance(seg, NeuralSegment) and seg.nodes]
-    budget = effective_core_budget(list(cores_config))
-
-    def plan_all(copies):
-        return [plan_segment_passes(
-            specs, budget, core_types=hw_types, allow_coalescing=allow_coalescing,
-            allow_splitting=allow_neuron_splitting, max_schedule_passes=max_schedule_passes,
-            coalescing_group_ids=groups, position_multiplexing=position_multiplexing, shares=shares,
-            pipelined_multiplexing=pipelined_multiplexing,
-            producers=ir_producers(nodes) if pipelined_multiplexing else None,
-            layer_replication=layer_replication, wavefront_group_cores=wavefront_group_cores,
-            batch_pipeline_slots=batch_pipeline_slots, carry_input_slots=carry_input_slots, layer_copies=copies)
-            for _label, nodes, (specs, _map, groups, hw_types, shares) in inputs]
-
-    core_types = inputs[0][2][3] if inputs else []
-    return resolve_layer_copies(layer_copies, plan_all, core_types, allow_coalescing=allow_coalescing,
-                                allow_splitting=allow_neuron_splitting, label="the built program")
 
 
 def _flush_scheduled_subsegments(
@@ -160,18 +103,6 @@ def _flush_scheduled_subsegments(
     load and the others resident on it (``mark_multiplexed_residency``).
     [resident] ``layer_copies``: the resolved allotment of the layer copies (``_resolved_copies``).
     """
-    from mimarsinan.mapping.packing.schedule_bank_clustered import (
-        dedup_resident_stage_matrices,
-        mark_bank_residency,
-        mark_multiplexed_residency,
-    )
-    from mimarsinan.mapping.support.schedule.pass_planner import (
-        plan_segment_passes,
-    )
-    from mimarsinan.mapping.support.schedule.schedule_budget import (
-        effective_core_budget,
-    )
-
     if not cores:
         return segment_index_start
 
@@ -302,8 +233,6 @@ def _build_scheduled(
     single-pass segments included, is projected onto the fused timing
     (``project_passes``); under per-hop re-timing passes run as level units.
     """
-    from mimarsinan.mapping.packing.hybrid_build_pool import segment_specs_for
-
     refuse_with_retiming(pipelined_multiplexing, retimed_level_stages=retimed_level_stages,
                          per_hop_neural_segments=per_hop_neural_segments)
     segment_index = 0
@@ -359,13 +288,7 @@ def _build_scheduled(
                 layer_copies=copies,
             )
         else:
-            node = segment.compute_op
-            op_copy = copy.copy(node)
-            op_copy.input_sources = np.array(
-                node.input_sources.flatten(), dtype=object,
-            ).reshape(node.input_sources.shape)
-            _apply_reindex_to_ir_sources(op_copy.input_sources, all_reindex_maps)
-            stages.append(HybridStage(kind="compute", name=node.name, compute_op=op_copy))
+            stages.append(_compute_stage(segment.compute_op, all_reindex_maps))
     if not retimed_level_stages:
         project_passes(stages[first_stage:])
     neural = [s for s in stages[first_stage:] if s.kind == "neural"]

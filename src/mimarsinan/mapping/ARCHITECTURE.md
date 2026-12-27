@@ -273,7 +273,7 @@ the call sums over, its operand shapes read through the adapter's own argument t
 
 `ir/`: `IRSource` is a slotted dataclass (W9, 48 B per object instead of 152 B); a legacy instance-dict pickle still
 loads (`__setstate__`). A materialised view's sources share one int object per index value
-(`layout/layout_source_view.shared_indices`). A deferred `LayoutSourceView` runs its one program of structural operations in either of two encodings (`CellEncoding`): `IRSource` objects, or int64 cell codes (`ir/source.cell_codes`, `node_id * 2**32 + index`) that the view keeps once made, so the wire census (`noc/wire_census.source_cells`) reads a view's cells without objects and pays for each producer's outputs once, however many of its slices the walk reads. A gather plan (`gather_plan.py`) holds int64 index columns built in
+(`layout/cell_encoding.shared_indices`). A deferred `LayoutSourceView` runs its one program of structural operations in either of two encodings (`CellEncoding`): `IRSource` objects, or int64 cell codes (`ir/source.cell_codes`, `node_id * 2**32 + index`) that the view keeps once made, so the wire census (`noc/wire_census.source_cells`) reads a view's cells without objects and pays for each producer's outputs once, however many of its slices the walk reads. A gather plan (`gather_plan.py`) holds int64 index columns built in
 one vectorized pass. `packing/`: the identity build (`build_identity_hybrid_mapping`, `_flush_neural_segment(identity=
 True)`) builds every soft core's axon sources and the segment's output sources columnar
 (`neural_segment_to_soft_core_mapping(columnar=True)`, `neural_core_to_soft_core(columnar=True)`); compaction
@@ -306,7 +306,7 @@ cores, under declared coalescing only.
 per dependency level, the level's owned cores take the validated capacity split, and its copy keys (bank, extent) of
 one instance count run together while one instance of each packs on the declared cores; a run of n instances is n
 passes of identical shape multisets, the first programs the copies (`run_heads`), every later one is resident.
-`support/schedule/pass_planner.SegmentPassPlan.run_heads` carries it to both planes (`resident_flags`), to the builder
+`support/pass_plans.SegmentPassPlan.run_heads` carries it to both planes (`resident_flags`), to the builder
 (`packing/hybrid_build_scheduled._flush_scheduled_subsegments`, with the bank-sharing flags of
 `packing/schedule_bank_clustered.multiplexing_shares`) and to the shape-only answers (`plan_program_passes`,
 `collect_noc_fragments`, `compute_mapping_stats`, `verify_hardware_config`, `build_layout_plan` take the keyword).

@@ -34,127 +34,32 @@ by name (``refuse_batch_slots``). Undeclared, one input per run, byte for byte.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
-from typing import Collection, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
-from mimarsinan.mapping.layout.layout_packer import pack_layout
 from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
 from mimarsinan.mapping.platform.mapping_structure import PositionMultiplexingError, refuse_batch_slots
 from mimarsinan.mapping.support.position_multiplexing import CopyKey, copy_keys, multiplexed_segment_passes
+from mimarsinan.mapping.support.wavefront_plan import (
+    WavefrontGroup as WavefrontGroup,
+    WavefrontPlan as WavefrontPlan,
+    segment_producers as segment_producers,
+    census_producers as census_producers,
+    refuse_without_wire_census as refuse_without_wire_census,
+    refuse_layer_copies as refuse_layer_copies,
+    Entry as Entry,
+    slot_turns as slot_turns,
+)
+from mimarsinan.mapping.support.wavefront_copies import (
+    layout_specs as layout_specs,
+    _packs as _packs,
+    _replicate as _replicate,
+    _replicate_stepwise as _replicate_stepwise,
+    allotted_copies as allotted_copies,
+)
 
 __all__ = ["WavefrontGroup", "WavefrontPlan", "allotted_copies", "census_producers", "layout_specs",
            "pipelined_segment_passes", "refuse_layer_copies", "refuse_without_wire_census", "segment_producers",
            "slot_turns"]
-
-
-@dataclass(frozen=True)
-class WavefrontGroup:
-    """One group of a segment: its levels, its passes ``[first_pass, end_pass)``, whether it is a wavefront (else
-    W02's runs), its layout's copy keys in order and, per key, the segment position of its first instance. [thru:w1]
-    Under a declared ``layer_replication``, per key its copies (the layout holds them key by key, then copy by copy);
-    None undeclared (one copy per key)."""
-
-    levels: Tuple[int, ...]
-    first_pass: int
-    end_pass: int
-    pipelined: bool
-    keys: Tuple[CopyKey, ...]
-    template: Tuple[int, ...]
-    copies: Optional[Tuple[int, ...]] = None
-
-
-@dataclass(frozen=True)
-class WavefrontPlan:
-    """One segment's composed passes: per pass its specs and whether it programs its weights (a wavefront group's
-    first pass, a W02 run's first pass), the groups, per spec (segment position: ``specs``) its pass and copy key.
-    [thru:w1] Under a declared ``layer_replication``, per spec the copy of its key it runs on (0 outside every
-    wavefront group); None undeclared."""
-
-    pass_lists: Tuple[Tuple[LayoutSoftCoreSpec, ...], ...]
-    run_heads: Tuple[bool, ...]
-    groups: Tuple[WavefrontGroup, ...]
-    pass_of: Tuple[int, ...]
-    keys: Tuple[Optional[CopyKey], ...]
-    feasible: bool
-    specs: Tuple[LayoutSoftCoreSpec, ...] = ()
-    copy_of: Optional[Tuple[int, ...]] = None
-    #: [thru:w2] Under a declared ``batch_pipeline_slots``: B, and per pass the input slot of each of its entries
-    #: (``pass_lists[q][k]`` serves input slot ``entry_slots[q][k]``; a spec appears once per input) and, under layer
-    #: copies, the copy of its key each entry runs on; ``pass_of`` and ``copy_of`` then state input slot 0's. None
-    #: undeclared (one input per run).
-    slots: Optional[int] = None
-    entry_slots: Optional[Tuple[Tuple[int, ...], ...]] = None
-    entry_copies: Optional[Tuple[Tuple[int, ...], ...]] = None
-
-    def group_of_pass(self) -> Tuple[int, ...]:
-        return tuple(g for g, group in enumerate(self.groups) for _ in range(group.first_pass, group.end_pass))
-
-
-def segment_producers(producers: Optional[Sequence[Collection[int]]], members: Sequence[int]
-                      ) -> Optional[List[frozenset]]:
-    """The producers of a segment's specs (``members``: their program indices) as segment positions, the reads of
-    specs outside the segment dropped (an earlier segment's values arrive as segment input); None without any."""
-    if producers is None:
-        return None
-    position = {int(i): k for k, i in enumerate(members)}
-    return [frozenset(position[int(p)] for p in producers[int(i)] if int(p) in position) for i in members]
-
-
-def census_producers(census, count: int) -> Optional[List[frozenset]]:
-    """Per spec (program index), the specs it reads on the layout walk's wire census (``pair_wires``); None without
-    one."""
-    if census is None:
-        return None
-    reads: List[set] = [set() for _ in range(int(count))]
-    for producer, consumer in census.pair_wires:
-        reads[int(consumer)].add(int(producer))
-    return [frozenset(r) for r in reads]
-
-
-def refuse_without_wire_census(caller: str, pipelined: Optional[bool]) -> None:
-    """A caller that holds no wire census cannot order a wavefront: a declared ``pipelined_multiplexing`` refuses
-    there by name."""
-    if pipelined:
-        raise PositionMultiplexingError(
-            f"pipelined_multiplexing orders each pass by the instances it reads, and {caller} holds no wire census "
-            "of the layout walk to read them from")
-
-
-def refuse_layer_copies(layer_replication: Optional[bool], wavefront_group_cores: Optional[int],
-                        pipelined_multiplexing: Optional[bool] = None, layer_copies: Optional[object] = None) -> None:
-    """[thru:k, thru:w1] The layer copies' keys reach the one planner on both planes, which plans the copies of a
-    declared ``layer_replication`` in every wavefront group; a declaration the planner cannot serve refuses by name: a
-    group limit without ``layer_replication``, and ``layer_replication`` without the wavefront it copies. [resident]
-    An allocation or allotment (``layer_copies``) without ``layer_replication`` likewise."""
-    if layer_copies is not None and not layer_replication:
-        raise PositionMultiplexingError("layer_copies allots the copies of layer_replication's wavefront groups: it "
-                                        "needs layer_replication")
-    if wavefront_group_cores is not None and not layer_replication:
-        raise PositionMultiplexingError("wavefront_group_cores bounds the cores one copy of a wavefront group takes so "
-                                        "that the rest hold copies: it needs layer_replication")
-    if layer_replication and not pipelined_multiplexing:
-        raise PositionMultiplexingError("layer_replication copies the banks of a wavefront group of "
-                                        "pipelined_multiplexing; without pipelined_multiplexing there is no group")
-
-
-def layout_specs(specs: Sequence[LayoutSoftCoreSpec], template: Sequence[int],
-                 copies: Optional[Sequence[int]]) -> List[LayoutSoftCoreSpec]:
-    """[thru:w1] A group's layout as the packer places it: per key its template spec, once per copy (key by key, then
-    copy by copy), every copy past the first its own equal spec (the packer tracks specs by identity)."""
-    if copies is None:
-        return [specs[i] for i in template]
-    return [specs[i] if c == 0 else replace(specs[i]) for i, n in zip(template, copies) for c in range(int(n))]
-
-
-def _packs(specs: Sequence[LayoutSoftCoreSpec], core_types, allow_coalescing: bool, allow_splitting: bool,
-           limit: Optional[int] = None) -> bool:
-    """Whether ``specs`` pack on the declared cores; [thru:w1] with ``limit``, on at most that many of them (a fused
-    core counts its physical tiles)."""
-    if not specs:
-        return False
-    packed = pack_layout(softcores=list(specs), core_types=core_types, allow_neuron_splitting=allow_splitting,
-                         allow_coalescing=allow_coalescing)
-    return packed.feasible and (limit is None or sum(c.tiles for c in packed.used_core_snapshots or ()) <= limit)
 
 
 def _level_plan(specs, keys, by_level, levels, core_types, allow_coalescing, allow_splitting, limit=None, label=""
@@ -196,113 +101,6 @@ def _level_plan(specs, keys, by_level, levels, core_types, allow_coalescing, all
     if current:
         plan.append((True, current))
     return plan
-
-
-def _replicate(specs, keys, members, order: Sequence[CopyKey], template: Sequence[int], core_types,
-               allow_coalescing: bool, allow_splitting: bool) -> Tuple[int, ...]:
-    """[thru:w1] Per key of ``order``, its copies: one each, then one more at a time to the open key with the most
-    instances per copy (ties to the earlier key) while the layout packs on the declared cores; a key closes when it
-    holds a copy per instance or its next copy does not pack.
-
-    [merge:fast] The same rule with fewer packs. The order of the trials does not depend on whether they pack, only on
-    the counts, so the chain of trials is known before any pack. The first trial that does not pack is found by
-    bisection over the chain (each trial's layout holds every earlier trial's copies, and a layout that packs is read
-    as packing every layout it contains). That key closes there and the chain resumes from the last trial that packed.
-    One bisection per closed key replaces one pack per copy (``_replicate_stepwise``, the rule pack by pack)."""
-    count = {k: 0 for k in order}
-    for i in members:
-        count[keys[i]] += 1
-
-    def packs(copies: Dict[CopyKey, int]) -> bool:
-        return _packs(layout_specs(specs, template, [copies[k] for k in order]), core_types, allow_coalescing,
-                      allow_splitting)
-
-    def walk(copies: Dict[CopyKey, int], open_: List[CopyKey], steps: Optional[int]):
-        """The chain from ``copies``: after ``steps`` trials (all, when None), every trial read as packing; returns
-        the copies, the open keys, the trials taken and the key of the next trial (None when the chain ends)."""
-        copies, open_, taken = dict(copies), list(open_), 0
-        while open_ and (steps is None or taken < steps):
-            best = open_[0]
-            for k in open_[1:]:
-                if count[k] * copies[best] > count[best] * copies[k]:
-                    best = k
-            copies[best] += 1
-            taken += 1
-            if copies[best] >= count[best]:
-                open_.remove(best)
-        nxt = None
-        if open_:
-            nxt = open_[0]
-            for k in open_[1:]:
-                if count[k] * copies[nxt] > count[nxt] * copies[k]:
-                    nxt = k
-        return copies, open_, taken, nxt
-
-    copies = {k: 1 for k in order}
-    open_ = [k for k in order if count[k] > 1]
-    while open_:
-        final, _, total, _ = walk(copies, open_, None)
-        if packs(final):
-            return tuple(final[k] for k in order)
-        lo, hi = 0, total  # trial lo packs (lo = 0: the start, which the caller's level plan packed), trial hi does not
-        while hi - lo > 1:
-            mid = (lo + hi) // 2
-            if packs(walk(copies, open_, mid)[0]):
-                lo = mid
-            else:
-                hi = mid
-        copies, open_, _, failed = walk(copies, open_, lo)
-        open_.remove(failed)  # the key of the first trial that does not pack closes, as the stepwise rule closes it
-    return tuple(copies[k] for k in order)
-
-
-def _replicate_stepwise(specs, keys, members, order: Sequence[CopyKey], template: Sequence[int], core_types,
-                        allow_coalescing: bool, allow_splitting: bool) -> Tuple[int, ...]:
-    """[thru:w1] The owner's rule pack by pack (the throughput branch's ``_replicate``), kept as the reference of
-    ``_replicate``'s bisection (tests/unit/mapping/pipelined_multiplexing/test_layer_copies_fast.py)."""
-    count = {k: 0 for k in order}
-    for i in members:
-        count[keys[i]] += 1
-    copies = {k: 1 for k in order}
-    open_ = [k for k in order if count[k] > 1]
-    while open_:
-        best = open_[0]
-        for k in open_[1:]:
-            if count[k] * copies[best] > count[best] * copies[k]:
-                best = k
-        trial = {**copies, best: copies[best] + 1}
-        if _packs(layout_specs(specs, template, [trial[k] for k in order]), core_types, allow_coalescing,
-                  allow_splitting):
-            copies = trial
-            if copies[best] < count[best]:
-                continue
-        open_.remove(best)
-    return tuple(copies[k] for k in order)
-
-
-def allotted_copies(specs: Sequence[LayoutSoftCoreSpec], keys, members: Sequence[int],
-                    order: Sequence[Optional[CopyKey]], template: Sequence[int], allotment: Mapping[int, int]
-                    ) -> Tuple[int, ...]:
-    """[resident] Per key of ``order``, its allotted copies: the allotment of its layer (the template spec's
-    ``perceptron_index``; 1 where the allotment names none), at most one per instance of the key in the group."""
-    count = {k: 0 for k in order}
-    for i in members:
-        count[keys[i]] += 1
-    return tuple(max(1, min(int(allotment.get(specs[t].perceptron_index, 1)), count[k]))  # type: ignore[arg-type]
-                 for k, t in zip(order, template))
-
-
-Entry = Tuple[int, int]   # [thru:w2] (input slot, member): one instance of one input
-
-
-def slot_turns(heads: Sequence[bool], slots: int) -> List[Tuple[int, int, bool]]:
-    """[thru:w5] The group rule for the passes outside every wavefront group, each as a group of one pass: under a
-    declared ``batch_pipeline_slots`` B every planned pass (``heads``: per pass, whether it loads its weights) serves the
-    run's B inputs in B consecutive passes, input slot 0 to B-1 (its one copy computes one instance per pass), slot 0's
-    with the pass's own load and every other slot's resident on the layout it loads. Every producer of such a pass ran,
-    for every slot, in an earlier pass (an earlier group's, or an earlier planned pass's turns), so each slot's reads are
-    of its own earlier values. Per run pass, ``(planned pass, input slot, whether it loads)``."""
-    return [(q, b, bool(head) and b == 0) for q, head in enumerate(heads) for b in range(int(slots))]
 
 
 def _wavefront(members: Sequence[int], keys, producers, start: int, coalescing, label: str,

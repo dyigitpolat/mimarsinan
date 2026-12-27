@@ -7,7 +7,7 @@ terms (R5's own path). Every published figure is data in ``data/`` with its quot
 cell, a converter and the outside part, ``core`` the one core equation and its count form (``core.equation``, which
 the type rule, the anchors and the published points read), ``typerule`` the type rule; ``anchor`` the anchors;
 ``declaration`` the description's block and its judge; ``pricing`` the pricer's rule path
-(``cost/absolute/metrics.price_area`` asks it first); ``published`` the held-out estimate of the published points
+(``cost/absolute/area/pricing.price_area`` asks it first); ``published`` the held-out estimate of the published points
 through the same core equation (``parity``, ``decomposition``); ``check`` the registry's evidence check; ``units`` the
 named units.
 """

@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-import copy
 from typing import Iterable, Sequence
 
-import numpy as np
 
 from mimarsinan.mapping.support.activation_scales import (
     compute_node_buffer_scales as _compute_node_buffer_scales,
@@ -16,6 +14,7 @@ from mimarsinan.mapping.packing.softcore import HardCore
 from mimarsinan.mapping.packing.hybrid_segment import _flush_neural_segment
 from mimarsinan.mapping.packing.hybrid_segment_helpers import (
     _apply_reindex_to_ir_sources,
+    _compute_stage,
     _make_available_hardware_cores,
     _reindex_nodes,
 )
@@ -227,13 +226,7 @@ def _build_single_pool(
             stages.append(stage)
             all_reindex_maps.update(seg_reindex)
         else:
-            node = segment.compute_op
-            op_copy = copy.copy(node)
-            op_copy.input_sources = np.array(
-                node.input_sources.flatten(), dtype=object,
-            ).reshape(node.input_sources.shape)
-            _apply_reindex_to_ir_sources(op_copy.input_sources, all_reindex_maps)
-            stages.append(HybridStage(kind="compute", name=node.name, compute_op=op_copy))
+            stages.append(_compute_stage(segment.compute_op, all_reindex_maps))
     if not identity and not retimed_level_stages:
         project_passes(stages[first_stage:])
     if not identity:  # [W03] one shared pool holds every segment side by side: the planner pins the fit
