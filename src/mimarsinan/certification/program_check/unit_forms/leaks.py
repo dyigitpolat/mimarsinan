@@ -14,7 +14,7 @@ import numpy as np
 from mimarsinan.certification.program_check.declaration import CheckDeclaration
 from mimarsinan.certification.program_check.report import ConditionResult, Violation
 from mimarsinan.certification.program_check.view import ProgramView
-from mimarsinan.mapping.support.neuron_thresholds import neuron_thresholds
+from mimarsinan.mapping.support.neuron_thresholds import threshold_report
 
 
 def check_leak_lattice(programs: Mapping[str, ProgramView], decl: CheckDeclaration, h8: ConditionResult) -> None:
@@ -26,7 +26,7 @@ def check_leak_lattice(programs: Mapping[str, ProgramView], decl: CheckDeclarati
             for h, cv in enumerate(unit.cores):
                 if not cv.placements:
                     continue
-                theta = neuron_thresholds(cv.core.threshold, cv.used_neurons, int(cv.core.neurons_per_core))
+                theta = np.asarray(threshold_report(cv.core.threshold), dtype=np.float64)
                 start = 2.0 * float(decl.membrane_init) * theta
                 h8.checked += 1
                 if not (np.array_equal(theta, np.round(theta)) and np.array_equal(start, np.round(start))):

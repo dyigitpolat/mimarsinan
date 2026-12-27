@@ -77,7 +77,9 @@ def _leak_per_member_core() -> Iterator[None]:
         return packed
 
     def split(*args, **kwargs):
-        return _MemberCorePolicy(policy_of(*args, **kwargs), members, most=16)
+        policy = policy_of(*args, **kwargs)
+        assert isinstance(policy, LIFCyclePolicy), "a split fan-in runs on per-cycle cores only"
+        return _MemberCorePolicy(policy, members, most=16)
 
     with _patched(packed_cycle, "build_packed_stage", recorded), _patched(lif_step, "cycle_neuron_policy", split):
         yield

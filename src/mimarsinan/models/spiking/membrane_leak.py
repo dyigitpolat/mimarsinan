@@ -10,7 +10,7 @@ import torch
 from mimarsinan.chip_simulation.membrane_leak import (
     MEMBRANE_LEAK_KEY, SHIFT_LEAK, MembraneLeak, MembraneLeakRefusal)
 from mimarsinan.chip_simulation.soma_law import SomaLaw
-from mimarsinan.mapping.support.neuron_thresholds import neuron_thresholds
+from mimarsinan.mapping.support.neuron_thresholds import threshold_report
 from mimarsinan.models.nn.lif_kernels import CHIP_LATTICE_SCALE
 
 
@@ -41,7 +41,7 @@ def require_leak_deployment_admissible(hybrid_mapping: Any, soma_law: Optional[S
         mapping = getattr(stage, "hard_core_mapping", None)
         for index, core in enumerate(getattr(mapping, "cores", None) or ()):
             where = f"{MEMBRANE_LEAK_KEY}={leak.form!r} is refused on stage {stage.name!r} core {index}: "
-            theta = neuron_thresholds(core.threshold, int(core.neurons_per_core))
+            theta = np.asarray(threshold_report(core.threshold), dtype=np.float64)
             bias = getattr(core, "hardware_bias", None)
             if _off_lattice(core.get_core_matrix()) or _off_lattice(theta) or bias is not None and _off_lattice(bias):
                 raise MembraneLeakRefusal(

@@ -17,6 +17,8 @@ from mimarsinan.certification.randomized.instance import (
 from mimarsinan.certification.randomized.leaking import stepwise
 from mimarsinan.chip_simulation.membrane_leak import SHIFT_LEAK, STEP_LEAK, MembraneLeak, MembraneLeakRefusal
 from mimarsinan.mapping.latency.depth_balancing import RELAY_MARKER
+from mimarsinan.models.spiking.hybrid import lif_step
+from mimarsinan.models.spiking.hybrid.flow import SpikingHybridCoreFlow
 from mimarsinan.spiking.spike_trains import uniform_spike_train
 
 ACCEPTED = (runner.EQUAL, runner.COUNTEREXAMPLE, "vacuous")
@@ -40,6 +42,17 @@ def test_no_accepted_deployment_departs(arm_id):
     assert {v.semantics for v in rows} == {STREAMED_LIF, WINDOWED_LIF}
     assert all(v.network_claim == network.STEPWISE and v.network_windows and not v.network_mismatches for v in rows)
     assert sum(v.multipass for v in rows) >= 10 and len({v.leak for v in rows}) >= 3
+
+
+@pytest.mark.parametrize("arm_id", [ON_LEAK_SHIFT, ON_LEAK_STEP])
+def test_the_per_core_loop_leaks_as_the_packed_executor_does(arm_id, monkeypatch):
+    seeds = [s for s in range(16) if runner.run_instance(s, arm_id).outcome == runner.EQUAL]
+    monkeypatch.setattr(SpikingHybridCoreFlow, "use_packed_cycle_executor", False, raising=False)
+    monkeypatch.setattr(lif_step, "run_neural_segment_packed", None)
+    assert len(seeds) >= 6
+    for seed in seeds:
+        verdict = runner.run_instance(seed, arm_id)
+        assert verdict.outcome == runner.EQUAL and not verdict.network_mismatches, (seed, verdict.detail)
 
 
 def test_a_pass_that_reads_no_input_runs():
