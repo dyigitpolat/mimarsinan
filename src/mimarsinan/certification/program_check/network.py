@@ -10,7 +10,7 @@ from typing import Any, Mapping, Optional
 
 import numpy as np
 
-from mimarsinan.certification.program_check.declaration import CheckDeclaration
+from mimarsinan.certification.program_check.declaration import CASCADED_TTFS, CheckDeclaration
 from mimarsinan.certification.program_check.report import (
     ESTABLISHED, NOT_STATIC, VACUOUS, ConditionResult, Violation,
 )
@@ -25,6 +25,15 @@ from mimarsinan.mapping.support.value_layouts import neuron_entries
 #: ``models/spiking/wire_semantics.lif_window_count`` and the synchronized TTFS lattice ladder), so H8-staircase
 #: reduces, per program, to the integer lattice of every weight, bias and threshold.
 STAIRCASE_KERNELS = "lif_window_count (synchronized LIF count), the TTFS lattice ladder (chip_simulation/ttfs)"
+
+
+def proposition2_outside(decl: CheckDeclaration) -> str:
+    """Why Proposition 2 is not claimed for a declaration in scope of Theorem 1 ("" where it is judged)."""
+    if decl.semantics == CASCADED_TTFS:
+        return "not claimed: cascaded TTFS is in Theorem 1 only (its greedy schedule is lossy)"
+    if decl.leak is not None:
+        return "not claimed: a membrane leak takes charge each step, so a count is no staircase of its window's charge"
+    return ""
 
 
 def check_staircase(facts: SweepFacts, result: ConditionResult) -> None:
