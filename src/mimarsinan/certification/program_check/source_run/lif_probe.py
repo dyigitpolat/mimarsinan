@@ -13,12 +13,23 @@ from mimarsinan.certification.program_check.source_run.names import RAW_INPUT, S
 from mimarsinan.certification.program_check.source_run.probe import ProgramProbe
 from mimarsinan.certification.program_check.view import ProgramView
 from mimarsinan.chip_simulation.hybrid_run.hybrid_execution import compute_op_owns_scale_domain
+from mimarsinan.chip_simulation.membrane_leak import MembraneLeak
 from mimarsinan.mapping.ir.deployment_dtype import SPIKING_ARITHMETIC
 from mimarsinan.mapping.packing.executed_reads import CACHED
 from mimarsinan.spiking.segment_boundary import boundary_normalization_scales
 
 GATED, PER_CYCLE, PER_EVENT = "integrate then emit", "one compare per cycle", "one compare per event"
 Channels = Callable[[int, int], Optional[Tuple[int, ...]]]
+
+
+def leak_tag(leak: Optional[MembraneLeak]) -> str:
+    return "none" if leak is None else leak.tag()
+
+
+def executed_leak(policy: Any) -> Optional[MembraneLeak]:
+    """The leak a neuron update ends a step with: a per-event policy's by its soma law, every other one's its own."""
+    law = getattr(policy, "soma_law", None)
+    return getattr(policy, "leak", None) if law is None else law.leak
 
 
 class NamesPolicy:
@@ -157,6 +168,7 @@ class LifProbe(ProgramProbe):
             "policy": type(policy).__name__, "reset": str(getattr(policy, "firing_mode", "")),
             "lattice": bool(getattr(policy, "integer_lattice", False)),
             "register": str(getattr(policy, "membrane_bounds", None)), "compare": str(flow.thresholding_mode),
+            "leak": leak_tag(executed_leak(policy)),
             "window": int(flow.simulation_length), "start": float(flow.lif_membrane_init),
             "carry": str(flow.pass_transfer), "dithered": bool(flow._boundary_config.phase_dither),
             "trains": bool(flow._boundary_config.use_cycle_accurate_trains),

@@ -7,7 +7,8 @@ import contextlib
 import dataclasses
 import functools
 import inspect
-from typing import Any, Callable, Iterator, List, NamedTuple, Tuple
+import itertools
+from typing import Any, Callable, Iterator, NamedTuple, Optional, Tuple
 
 import torch
 
@@ -33,6 +34,7 @@ from mimarsinan.certification.randomized.cost_draws import platform_constraints
 from mimarsinan.certification.randomized.instance import (
     STREAMED_LIF, SYNCHRONIZED_LIF, VALUE, WINDOWED_LIF,
 )
+from mimarsinan.certification.randomized.leaking.declared import drawn_leak, leaking_config
 from mimarsinan.chip_simulation.spiking_point import resolve_spiking_point
 from mimarsinan.chip_simulation.value_run import ValueHybridCoreFlow
 from mimarsinan.common.refusal import ToolchainRefusal
@@ -41,6 +43,8 @@ from mimarsinan.models.spiking.hybrid.flow import SpikingHybridCoreFlow
 
 COVERED = (STREAMED_LIF, WINDOWED_LIF, SYNCHRONIZED_LIF, VALUE)
 CONDITIONS = ("source-names", "value-flow", "kernels")
+#: The executor runs the leak its deployment declares.
+DECLARED = object()
 
 
 #: The value program's deployed executor.
@@ -73,37 +77,53 @@ def without_relays() -> contextlib.AbstractContextManager:
     return patched((lif_step, "require_cycle_windows", lambda *args, **kwargs: None))
 
 
+def _accepted(seed: int, arm: Any) -> Optional[Deployment]:
+    """Instance ``seed`` of ``arm`` built with the arm's declared leak, or None where it is refused."""
+    instance = R.instance_for(seed, arm)
+    leak = drawn_leak(arm.leak, R.stratum_seed(seed, arm))
+    constraints = platform_constraints(R.targeted_declaration(seed, arm), hardware_bias=instance.hardware_bias)
+    try:
+        ir, program = R.deployment(instance, constraints, seed, arm, leak=leak)
+    except (ToolchainRefusal, ValueError, RuntimeError):
+        return None
+    run = ex.RUNS[instance.semantics]
+    config = {**leaking_config(run.config, leak), "simulation_steps": instance.timesteps,
+              "cycle_accurate_lif_forward": True}
+    return Deployment(instance, ir, program, build_identity_hybrid_mapping(
+        ir_graph=ir, retimed_level_stages=run.retimed), declaration_from_config(
+            config, cores=constraints["cores"], has_laws=run.law is not None))
+
+
+def _first(arm: Any, count: int) -> Tuple[Deployment, ...]:
+    built = (_accepted(seed, arm) for seed in range(40 * count))
+    out = tuple(itertools.islice((d for d in built if d is not None), count))
+    assert len(out) == count, f"fewer than {count} programs of {arm.id} under {arm.semantics}"
+    return out
+
+
 @functools.lru_cache(maxsize=None)
 def deployments(semantics: str, count: int = 6) -> Tuple[Deployment, ...]:
     """The first ``count`` accepted programs of ``semantics``."""
-    arm = dataclasses.replace(ARMS["H5-skew"], switch=None, semantics=(semantics,), motifs=("skip", "uneven_branches"),
-                              stream="")
-    out: List[Deployment] = []
-    for seed in range(40 * count):
-        instance = R.instance_for(seed, arm)
-        constraints = platform_constraints(R.targeted_declaration(seed, arm), hardware_bias=instance.hardware_bias)
-        try:
-            ir, program = R.deployment(instance, constraints, seed, arm)
-        except (ToolchainRefusal, ValueError, RuntimeError):
-            continue
-        run = ex.RUNS[semantics]
-        config = {**run.config, "simulation_steps": instance.timesteps, "cycle_accurate_lif_forward": True}
-        out.append(Deployment(instance, ir, program, build_identity_hybrid_mapping(
-            ir_graph=ir, retimed_level_stages=run.retimed), declaration_from_config(
-                config, cores=constraints["cores"], has_laws=run.law is not None)))
-        if len(out) == count:
-            return tuple(out)
-    raise AssertionError(f"fewer than {count} programs of {semantics}")
+    return _first(dataclasses.replace(ARMS["H5-skew"], switch=None, semantics=(semantics,),
+                                      motifs=("skip", "uneven_branches"), stream=""), count)
 
 
-def executor(d: Deployment, **overrides: Any) -> DeployedExecutor:
-    """The executor the instance's semantics deploys (``overrides``: a flow built otherwise)."""
+@functools.lru_cache(maxsize=None)
+def leaking(arm_id: str, semantics: str, count: int = 3) -> Tuple[Deployment, ...]:
+    """The first ``count`` accepted programs of a leaking arm under ``semantics``, its fault not engaged."""
+    return _first(dataclasses.replace(ARMS[arm_id], semantics=(semantics,)), count)
+
+
+def executor(d: Deployment, *, leak: Any = DECLARED, **overrides: Any) -> DeployedExecutor:
+    """The executor the instance's semantics deploys (``leak``: another one than the declared; ``overrides``: a flow
+    built otherwise)."""
     run = ex.RUNS[d.instance.semantics]
     if run.decode == "value":
         return VALUE_EXECUTOR
-    point = resolve_spiking_point(dict(run.config))
+    point = resolve_spiking_point(leaking_config(run.config, d.declaration.leak if leak is DECLARED else leak))
     kwargs = {"spike_mode": "Uniform", "pass_transfer": run.transfer, "spiking_point": point,
-              "lif_execution_synchronized": point.integrates_then_emits, **run.flow, **overrides}
+              "soma_law": point.soma_law, "lif_execution_synchronized": point.integrates_then_emits, **run.flow,
+              **overrides}
     return DeployedExecutor(lambda program: SpikingHybridCoreFlow(
         (d.instance.network.input_width,), program, simulation_length=d.instance.timesteps, thresholding_mode="<=",
         **kwargs))

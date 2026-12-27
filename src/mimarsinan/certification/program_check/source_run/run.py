@@ -27,7 +27,7 @@ from mimarsinan.certification.program_check.declaration import (
 from mimarsinan.certification.program_check.report import ASSUMED_CONDITION, ConditionResult, Violation
 from mimarsinan.certification.program_check.source_run.copies import executed_copy
 from mimarsinan.certification.program_check.source_run.lif_probe import (
-    GATED, PER_CYCLE, PER_EVENT, Channels, LifProbe,
+    GATED, PER_CYCLE, PER_EVENT, Channels, LifProbe, leak_tag,
 )
 from mimarsinan.certification.program_check.source_run.names import (
     RAW_INPUT, SourceNameRefusal, SourceNames, node_widths,
@@ -102,7 +102,7 @@ def _settings(label: str, probe: LifProbe, declaration: CheckDeclaration, result
             PER_EVENT if declaration.firing_granularity == EVENT_GRANULARITY else PER_CYCLE)
     declared = {"window": declaration.window, "start": float(declaration.membrane_init),
                 "carry": declaration.pass_transfer, "dithered": declaration.dithered_encode,
-                "trains": declaration.cycle_accurate_trains}
+                "trains": declaration.cycle_accurate_trains, "leak": leak_tag(declaration.leak)}
     if declaration.semantics == SYNCHRONIZED_LIF:
         declared.pop("carry")  # a reader of window counts replays no raster
     if probe.disciplines - {want}:

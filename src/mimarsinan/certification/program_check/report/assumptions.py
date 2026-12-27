@@ -108,7 +108,8 @@ ASSUMED: Tuple[Assumption, ...] = (
                "models/spiking/lif_core_step.py (lif_core_advance), models/spiking/membrane_leak.py",
                "the declared leak acts once per step of a neuron's own window, after the reset, on its whole charge, "
                "and every window starts from the declared reset state",
-               "the sampled run; the X3a leak arms, which switch off each clause", listed_when=LEAK_LISTED),
+               "the sampled run; the X3a leak arms, which switch off each clause", discharged_by="kernels",
+               listed_when=LEAK_LISTED),
 )
 
 

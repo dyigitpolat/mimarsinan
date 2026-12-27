@@ -32,6 +32,7 @@ KERNEL_SITES: Dict[Site, FrozenSet[str]] = {
     ("chip_simulation/value_run/value_law.py", "run_core_law"): ANY,
     ("models/nn/activations/value_quantizer.py", "*"): ANY,
     (_CORE_STEP, "*"): ANY,
+    ("models/spiking/membrane_leak.py", "apply_membrane_leak"): ANY,
     (_FIRE, "lif_fire_and_reset"): ANY,
     (_FIRE, "snap_membrane_to_lattice"): ANY,
     (_FIRE, "enforce_membrane_rails"): ANY,

@@ -49,7 +49,7 @@ the batch, the result is not strict.
 | identity-ir | `unbounded/identity_ir`: the single-pass plan against the IR it is built from, core by core (fan-in, bias, threshold, grid, law, operand cells, stage, start step), its host ops, outputs and boundary maps | identity builder, neuron-keyed identity builder |
 | source-names | `source_run/`: the deployment's own executor runs the deployment and the single-pass plan once on source names, and every read is compared with the program | H0 dispatch, R6 walk, stage-input local time, producer-local carry, per-core output windows, dithered encode, operand payload |
 | value-flow | `value_flow/recorder` on a run with the executor's own kernels | value-free control flow |
-| kernels | `kernels/neuron_update` and `kernels/integer_law` at every step of each kernel's output | H8 operand, H8-staircase kernel, kernel separability |
+| kernels | `kernels/neuron_update` and `kernels/integer_law` at every step of each kernel's output, and under a declared leak at every bend of its map (`kernels/membrane_leak`) | H8 operand, H8-staircase kernel, kernel separability, membrane leak |
 | solved-laws, seam-currency (Proposition 2) | `network`: every stamped law solved again from what the solver was given at Soft Core Mapping (`law_rules.LawInputs`, kept in the untiled reference's cache entry); every core that reads a host op trained at the gauge the op emits, a scale-owning host op by its own module | solved laws |
 | host-per-sample, payload-width | `unit_forms/host_ops`, read off the program | host batch independence, operand payload width |
 
@@ -136,7 +136,10 @@ the keys into its semantics' config; `stepwise.py` runs the network step by step
 relays or start steps, and the leak arms (`on_leak_shift`, `on_leak_step`, relay cores on) judge the identity program
 against it and the deployment against the identity program. `arms/leak_switches.py` holds the three faults
 (`leak-order`, `leak-split`, `leak-state`). `program_check/unit_forms/leaks.py` holds the static rule (`leak_lattice`,
-H8); a declaration outside `declaration.LEAKING` is refused, and Proposition 2 is not claimed under a leak.
+H8); a declaration outside `declaration.LEAKING` is refused, and Proposition 2 is not claimed under a leak. The run on
+source names compares the leak its neuron update runs with the declared one and shows that each neuron takes its
+whole charge once per step of its own window; the enumerated kernel shows that the step ends with the leak, after the
+reset, from the declared start.
 
 `randomized/` reads the mapping stack (mappers, IR mapping, packing through
 `pipelining.core.simulation_factory.build_hybrid_mapping_for_pipeline`), the

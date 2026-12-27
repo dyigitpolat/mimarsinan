@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 from dataclasses import replace
 
 import pytest
@@ -11,12 +12,17 @@ from mimarsinan.certification.program_check.declaration import (
     LEAKING, STREAMED_LIF, SYNCHRONIZED_LIF, SYNCHRONIZED_TTFS, WINDOWED_LIF)
 from mimarsinan.certification.randomized import executors as ex
 from mimarsinan.certification.randomized import runner
+from mimarsinan.certification.program_check.report import ESTABLISHED, VERIFIED
 from mimarsinan.certification.randomized.arms import ARMS, ON_LEAK_SHIFT, ON_LEAK_STEP
 from mimarsinan.certification.randomized.cost_draws import platform_constraints
 from mimarsinan.certification.randomized.leaking.declared import drawn_leak, leaking_config
-from mimarsinan.chip_simulation.membrane_leak import SHIFT_LEAK, MembraneLeak, MembraneLeakRefusal
+from mimarsinan.chip_simulation.membrane_leak import SHIFT_LEAK, STEP_LEAK, MembraneLeak, MembraneLeakRefusal
 from mimarsinan.common.refusal import ToolchainRefusal
+from mimarsinan.mapping.support.host_kernel_evaluation import PER_SAMPLE, declare_host_kernel_evaluation
 from mimarsinan.mapping.support.schedule.pass_cut import COLLAPSE
+
+from unit.certification.program_check import programs as P
+from unit.certification.program_check import source_run_vehicles as S
 
 LEAK = MembraneLeak(SHIFT_LEAK, 2)
 
@@ -73,3 +79,50 @@ def test_a_declaration_outside_the_covered_semantics_is_refused(semantics):
     with pytest.raises(MembraneLeakRefusal, match=semantics):
         CheckDeclaration(semantics=semantics, window=4, pass_transfer=COLLAPSE, leak=LEAK)
     assert CheckDeclaration(semantics=WINDOWED_LIF, window=4, pass_transfer=COLLAPSE, leak=LEAK).leak == LEAK
+
+
+def _strict(d, arm_id: str, **executor):
+    """The whole check of ``d`` with its executor on source names, every host op evaluated one sample at a time."""
+    held = copy.deepcopy(d)
+    unbounded = runner.reference(d.instance, ARMS[arm_id], d.declaration.leak).ir
+    declare_host_kernel_evaluation(unbounded, PER_SAMPLE)
+    for ops in (held.ir, held.program, held.identity):
+        for op in ops.get_compute_ops():
+            op.params["host_kernel_evaluation"] = PER_SAMPLE
+    return P.run(held.program, held.ir, held.declaration, identity=held.identity, unbounded_ir=unbounded,
+                 executor=S.executor(held, **executor))
+
+
+@pytest.mark.parametrize("semantics", LEAKING)
+@pytest.mark.parametrize("arm_id", [ON_LEAK_SHIFT, ON_LEAK_STEP])
+def test_a_leaking_deployment_is_verified_for_every_input(arm_id, semantics):
+    for d in S.leaking(arm_id, semantics):
+        report = _strict(d, arm_id)
+        assert report.membrane_leak and report.verified_for_every_input("theorem1"), report.open_reasons("theorem1")
+        assert report.theorem1.startswith(VERIFIED) and report.results["kernels"].status == ESTABLISHED
+        assert "membrane leak" not in [a.name for a in report.assumed("theorem1")]
+        assert not report.verified_for_every_input("proposition2")
+
+
+@pytest.mark.parametrize("semantics", LEAKING)
+@pytest.mark.parametrize("ran", [None, MembraneLeak(SHIFT_LEAK, 9), MembraneLeak(STEP_LEAK, 9)])
+def test_an_executor_that_runs_another_leak_than_the_declared_is_caught(semantics, ran):
+    report = _strict(S.leaking(ON_LEAK_SHIFT, semantics)[0], ON_LEAK_SHIFT, leak=ran)
+    found = [v for v in report.results["source-names"].violations if v.rule == "kernel_settings"]
+    assert found and "leak" in found[0].detail and report.theorem1.startswith("failed")
+
+
+#: Each fault of the leak arms, and the condition that catches it for every input.
+CAUGHT = (("leak-order", "kernels", "neuron_update"), ("leak-state", "kernels", "neuron_update"),
+          ("leak-split", "source-names", "kernel_settings"))
+
+
+@pytest.mark.parametrize("semantics", LEAKING)
+@pytest.mark.parametrize("arm_id, condition, rule", CAUGHT)
+def test_the_executor_conditions_catch_every_fault_of_the_leak_arms(arm_id, condition, rule, semantics):
+    """The leak before the comparison, a membrane kept from the window before, a leak per member core."""
+    clean, *_ = S.leaking(arm_id, semantics)
+    assert all(r.status == ESTABLISHED for r in S.executor_results(clean).values())
+    with ARMS[arm_id].switch():
+        result = S.executor_results(clean)[condition]
+    assert rule in {v.rule for v in result.violations}, result.note

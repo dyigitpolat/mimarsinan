@@ -11,9 +11,13 @@ import mimarsinan.models.nn.activations.integer_law as integer_law
 import mimarsinan.models.spiking.cycle_policy as cycle_policy
 from mimarsinan.certification.program_check.report import ESTABLISHED, ConditionResult
 from mimarsinan.certification.program_check.kernels import integer_law as law_kernels
+from mimarsinan.certification.program_check.kernels import membrane_leak as leak_kernels
 from mimarsinan.certification.program_check.kernels import neuron_update as kernels
+from mimarsinan.certification.randomized.arms import ON_LEAK_SHIFT, ON_LEAK_STEP
 from mimarsinan.certification.randomized.instance import STREAMED_LIF, SYNCHRONIZED_LIF, VALUE
+from mimarsinan.chip_simulation.membrane_leak import SHIFT_LEAK, STEP_LEAK, MembraneLeak
 from mimarsinan.models.nn.activations.integer_law import apply_law_int64
+from mimarsinan.models.spiking.membrane_leak import apply_membrane_leak
 
 from unit.certification.program_check import source_run_vehicles as S
 
@@ -56,6 +60,59 @@ def test_the_edges_hold_every_step_of_a_window():
         steps = np.flatnonzero(np.diff(counts))
         assert set(q[steps]) | set(q[steps + 1]) <= set(mine)
     assert np.array_equal(twice, 2 * charge + held)
+
+
+@pytest.mark.parametrize("start", [0.0, 0.5])
+@pytest.mark.parametrize("leak", [MembraneLeak(SHIFT_LEAK, 1), MembraneLeak(SHIFT_LEAK, 3), MembraneLeak(STEP_LEAK, 1),
+                                  MembraneLeak(STEP_LEAK, 40)])
+def test_the_edges_hold_every_step_of_a_leak(leak, start):
+    """Between two neighbouring points the membrane kept moves by one line: no break of the leak's map is missed."""
+    bound, theta = 300, np.array([4.0, 7.0])
+    blocks = list(leak_kernels.leak_blocks(theta, start, leak, bound))
+    held = np.concatenate([b[0] for b in blocks])
+    charge = np.concatenate([b[1] for b in blocks])
+    q = np.arange(-bound, bound + 1 - int(theta[0]))
+    twice = 2 * q + int(2 * start * theta[0])
+    kept = leak_kernels.leaked(twice - 2 * int(theta[0]) * (twice >= 2 * theta[0]), leak)
+    bends = np.flatnonzero(np.diff(np.diff(kept))) + 1
+    assert len(bends) >= 2 and set(q[bends]) <= set(charge[held == theta[0]])
+
+
+@pytest.mark.parametrize("leak", [MembraneLeak(SHIFT_LEAK, 1), MembraneLeak(SHIFT_LEAK, 4), MembraneLeak(SHIFT_LEAK, 31),
+                                  MembraneLeak(STEP_LEAK, 1), MembraneLeak(STEP_LEAK, 77)])
+def test_the_leaks_integer_law_is_the_toolchain_s_on_the_half_unit_lattice(leak):
+    twice = np.arange(-4097, 4098, dtype=np.int64)
+    memb = torch.from_numpy(twice / 2.0)
+    apply_membrane_leak(memb, leak)
+    assert np.array_equal(2 * memb.numpy(), leak_kernels.leaked(twice, leak))
+
+
+def _towards_zero(memb, leak):
+    """A division in place of the arithmetic shift: it rounds a negative membrane the other way."""
+    memb.sub_(torch.trunc(memb * 2.0 ** -leak.amount))
+
+
+def _far_membranes_unleaked(memb, leak):
+    held = memb.clone()
+    apply_membrane_leak(memb, leak)
+    memb.copy_(torch.where(held.abs() > 40_000, held, memb))
+
+
+def _past_zero(memb, leak):
+    memb.sub_(torch.sign(memb) * leak.amount)
+
+
+@pytest.mark.parametrize("form, fault", [(SHIFT_LEAK, _towards_zero), (SHIFT_LEAK, _far_membranes_unleaked),
+                                         (STEP_LEAK, _past_zero)])
+def test_a_leak_off_its_integer_law_is_caught(form, fault):
+    import mimarsinan.models.spiking.lif_core_step as lif_core_step
+
+    arm = {SHIFT_LEAK: ON_LEAK_SHIFT, STEP_LEAK: ON_LEAK_STEP}[form]
+    deployment = S.leaking(arm, STREAMED_LIF)[0]
+    assert S.executor_results(deployment)["kernels"].status == ESTABLISHED
+    with S.patched((lif_core_step, "apply_membrane_leak", fault)):
+        result = S.executor_results(deployment)["kernels"]
+    assert _rules(result) == {"neuron_update"} and "the membrane kept" in result.violations[0].detail
 
 
 def _strict_fire(memb, threshold, *, thresholding_mode, firing_mode, output_dtype=None):
