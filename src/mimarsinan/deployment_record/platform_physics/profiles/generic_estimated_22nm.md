@@ -102,6 +102,24 @@ because unpriced host work makes moving a layer host-side look free.
   Horowitz-scale on-chip wire energy (about 0.1 - 0.2 pJ per bit per mm, a 1 mm link) plus the router, banded on
   this profile's own `e_inter_tile_hop` envelope because a value byte and a spike flit cross the same link.
 
+## The on-chip carry buffer and the store beside a host
+
+**Carry buffer** (`carry_buffer`, rows at 8 KB, 32 KB and 1 MB). A run declares the capacity (`carry_buffer_bytes`),
+and a capacity outside the rows refuses the energy and the area by name.
+
+| constant, per byte | 8 KB | 32 KB | 1 MB | basis |
+|---|---|---|---|---|
+| `e_carry_buffer_per_byte` | 0.94 / 1.12 / 1.25 pJ | 1.06 / 1.80 / 2.5 pJ | 1.75 / 5.87 / 12.5 pJ | jouppi2021ten Table 2 p.3 states SRAM accesses at 45 nm (10, 20, 100 pJ per 64 bits) and at 7 nm (7.5, 8.5, 14 pJ). They are the band's ends, and the nominal interpolates them in log-log at 22 nm. |
+| `p_carry_buffer_static_per_byte` | 0.015 / 0.76 / 7.6 nW | the same | the same | `p_static_per_core` over the 65,536 bytes of cells of one core, an upper bound. |
+| `area_carry_buffer_per_byte` | 0.93 / 1.80 / 3.42 um2 | 0.93 / 1.01 / 1.91 um2 | as 32 KB | ODIN's 28 nm foundry memories with their periphery (frenkel2019odin: 32 KB in 50% and 4 KB in 15% of 86,400 um2), scaled by the published push-rule cells (0.116 over 0.152 um2). Low end: bit cells alone. High end: the logic-rule cell (0.22 um2). |
+
+The access energy falls less with the node than the ratio 22/45 that `e_local_mem_read_per_byte` uses, because the
+published SRAM figures do. At 32 KB that ratio would give 1.22 pJ per byte, inside the band.
+
+**Backing store** (`backing_store`, host-owned, `beside_link`). The projection declares no DRAM interface. Beside an
+edge host its weights and the values it keeps off chip lie in the host's memory, over the host-chip link. Without a
+host block nothing changes: the chip's transfer rows price that traffic, as before. A run may restate the store.
+
 ## Chip Area by the Area Rule (`area_rule`)
 
 [U-AREA] `chip_area_mm2` of this description is priced from its `area_rule` block (the area rule from published silicon per technology type, `platform_physics/area_rule`; design revision 3). Where the rows or notes above describe another chip-area path (a per-core footprint, `area_global_fixed`, or a refusal outside the footprint's validity), the block supersedes them for chip area; the other constants keep their uses.

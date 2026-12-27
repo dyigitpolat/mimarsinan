@@ -592,7 +592,9 @@ beside the store's place:
   at `e_carry_buffer_per_byte` and never crosses the link. A program that writes weights in a period, or whose peak
   live carry (`carry_peak_live_bytes`) exceeds `carry_buffer_bytes`, is refused by name.
 - **Beside the link** (`beside_link: true`): the store applies where the physics prices the host-chip link; without
-  one the chip prices on its own channel rows, as undeclared.
+  one the chip prices on its own channel rows, as undeclared. The generic 22 nm projection states its host-owned store
+  this way, with carry-buffer rows at 8 KB, 32 KB and 1 MB, so a plan with a declared buffer has an energy and an area
+  on it with and without an edge host.
 
 **The store rule's scope, a declared rule** (U-J4 K-2: U-J3's departure D2, accepted by the conductor on 2026-10-30,
 vetoable). The no-store refusal applies only where the physics prices the host-chip link (`hosts.store.LINK_ROWS`).
