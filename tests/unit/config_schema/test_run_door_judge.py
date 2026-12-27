@@ -80,7 +80,6 @@ from mimarsinan.config_schema.validation import (
     non_declarable_key_errors,
     validate_deployment_config,
 )
-from mimarsinan.data_handling.ffcv.spec_builder import _PIL_INTERP, _PILResize
 from mimarsinan.data_handling.preprocessing import PreprocessingSpec, interpolation_mode_names, resolve_preprocessing
 from mimarsinan.pipelining.core import platform_constraints_resolver as resolver_module
 from mimarsinan.pipelining.core import simulation_factory
@@ -1113,11 +1112,17 @@ class TestNestedFieldConsumersAgree:
         assert str(refusal.value) == stated[0]
 
     def test_the_absent_interpolation_is_the_consumers_default(self):
-        """The field's absent meaning is read from its consumers, never written by hand: the spec's default, the
-        document reading's fallback and the FFCV writer's fallback agree."""
+        """The field's absent meaning is read from its consumers, never written by hand: the spec's default and the
+        document reading's fallback agree."""
         absent = REGISTRY["preprocessing"].value_schema.fields["interpolation"].absent_means
         assert absent == PreprocessingSpec().interpolation
         assert resolve_preprocessing({"resize_to": 32}).interpolation == absent
+
+    def test_the_absent_interpolation_is_the_ffcv_writers_fallback(self):
+        pytest.importorskip("ffcv", reason="optional ffcv backend not installed")
+        from mimarsinan.data_handling.ffcv.spec_builder import _PIL_INTERP, _PILResize
+
+        absent = REGISTRY["preprocessing"].value_schema.fields["interpolation"].absent_means
         assert _PILResize(None, 32, None)._interp == _PIL_INTERP[absent]
 
     @pytest.mark.parametrize("value", interpolation_mode_names())
