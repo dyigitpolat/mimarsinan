@@ -5,6 +5,7 @@ to be evaluated one sample at a time; the record prints what is trusted."""
 from __future__ import annotations
 
 import copy
+import dataclasses
 import functools
 import json
 
@@ -22,6 +23,7 @@ from mimarsinan.mapping.support.host_kernel_evaluation import PER_SAMPLE, declar
 
 from unit.certification.program_check import programs as P
 from unit.certification.program_check import source_run_vehicles as S
+from unit.certification.program_check import unit_vehicles as U
 
 
 @functools.lru_cache(maxsize=None)
@@ -105,6 +107,21 @@ def test_a_tiling_that_drops_one_weight_is_no_exact_result_without_the_untiled_i
         assert given.theorem1.startswith("failed") and "ir-tiling" in given.theorem1
         seen += 1
     assert seen >= 3
+
+
+def test_an_operand_payload_is_bounded_by_the_laws_of_the_cores_it_copies():
+    """The write hands its producers' codes on: their law's range is the payload's. A wider law, or a bank of fewer
+    bits, leaves the width to the sampled operand certificate."""
+    program, ir, declaration = U.operand()
+    held = P.run(program, ir, declaration)
+    assert held.results["payload-width"].status == ESTABLISHED and held.results["payload-width"].checked
+    assert "operand payload width" not in [a.name for a in held.assumed("theorem1")]
+    narrow = copy.deepcopy(program)
+    narrow.dynamic_bank_bindings = {b: dataclasses.replace(v, payload_bits=v.payload_bits - 1)
+                                    for b, v in program.dynamic_bank_bindings.items()}
+    report = P.run(narrow, ir, declaration)
+    assert report.results["payload-width"].status == ASSUMED_CONDITION
+    assert "operand payload width assumed" in report.open_reasons("theorem1")
 
 
 def test_every_assumed_clause_has_the_condition_that_discharges_it():
