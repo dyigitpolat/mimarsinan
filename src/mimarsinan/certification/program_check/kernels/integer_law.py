@@ -60,8 +60,8 @@ def _law_edges(m0: int, bias: int, shift: int, lo: int, hi: int, bound: int) -> 
     each, and the ends; all of them where the law steps at every accumulator (``|M0| >= 2^s``)."""
     if abs(m0) >= 1 << shift:
         return np.arange(-bound, bound + 1, dtype=np.int64)
-    reach = sorted(int(apply_law_int64(np.int64(end), m0=m0, bias=bias, shift=shift, lo=lo, hi=hi))
-                   for end in (-bound, bound))
+    ends = np.array([-bound, bound], dtype=np.int64)
+    reach = sorted(int(code) for code in apply_law_int64(ends, m0=m0, bias=bias, shift=shift, lo=lo, hi=hi))
     codes = np.arange(reach[0], reach[1] + 1, dtype=np.int64)
     half = 0 if shift == 0 else 1 << (shift - 1)
     z = (codes << shift) - half
@@ -86,11 +86,11 @@ def check_laws(view: ProgramView, bound: int, result: ConditionResult) -> int:
         if not points:
             return
         acc, law = np.concatenate(points), np.concatenate(rows)
-        kwargs = dict(m0=law[:, 0], bias=law[:, 1], shift=law[:, 2], lo=law[:, 3], hi=law[:, 4])
-        got = apply_law(torch.from_numpy(acc.astype(np.float64)),
-                        **{k: torch.from_numpy(v.astype(np.float64)) for k, v in kwargs.items()})
-        differ(result, "value_law", f"{len(columns)} law columns", got.numpy() != apply_law_int64(acc, **kwargs), acc,
-             "the output code")
+        m0, bias, shift, lo, hi = law.T
+        real = [torch.from_numpy(v.astype(np.float64)) for v in (acc, m0, bias, shift, lo, hi)]
+        got = apply_law(real[0], m0=real[1], bias=real[2], shift=real[3], lo=real[4], hi=real[5]).numpy()
+        want = apply_law_int64(acc, m0=m0, bias=bias, shift=shift, lo=lo, hi=hi)
+        differ(result, "value_law", f"{len(columns)} law columns", got != want, acc, "the output code")
         result.checked += len(acc)
         rows.clear()
         points.clear()

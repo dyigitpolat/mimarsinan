@@ -9,11 +9,12 @@ import torch
 
 from mimarsinan.certification.program_check.declaration import CheckDeclaration
 from mimarsinan.certification.program_check.source_run.buckets import BucketReading
-from mimarsinan.certification.program_check.source_run.names import RAW_INPUT, SourceNameRefusal, SourceNames
+from mimarsinan.certification.program_check.source_run.names import RAW_INPUT, SourceNameRefusal, SourceNames, source_arrays
 from mimarsinan.certification.program_check.source_run.probe import ProgramProbe
 from mimarsinan.certification.program_check.view import ProgramView
 from mimarsinan.chip_simulation.hybrid_run.hybrid_execution import compute_op_owns_scale_domain
 from mimarsinan.mapping.ir.deployment_dtype import SPIKING_ARITHMETIC
+from mimarsinan.mapping.packing.executed_reads import CACHED
 from mimarsinan.spiking.segment_boundary import boundary_normalization_scales
 
 GATED, PER_CYCLE, PER_EVENT = "integrate then emit", "one compare per cycle", "one compare per event"
@@ -64,6 +65,8 @@ class LifProbe(ProgramProbe):
         self.settings: set = set()
         #: The deployment's own neuron update and compare, for the enumeration of its kernel.
         self.policy: Tuple[Any, str] = (None, "")
+        #: The half step the membrane decode of the final read removes, None where the run decodes counts alone.
+        self.readout: Optional[float] = None
         self._buckets: Dict[int, BucketReading] = {}
         self._pending: Tuple[Optional[BucketReading], Optional[torch.Tensor]] = (None, None)
         self._entry: List[Tuple[int, int, int]] = []
@@ -119,18 +122,34 @@ class LifProbe(ProgramProbe):
         if int(window) != self.names.window:
             self.fail("kernel_settings", self.where(), f"the encode runs {window} steps of a window of "
                       f"{self.names.window}")
-        for node, offset, size in self._entry if channels is not None and self.channels is not None else ():
-            want = self.channels(node, size)
-            got = tuple(int(c) for c in channels[offset:offset + size].tolist())
-            cached = any(d.node == node and d.kind == "cached" for d in self.deliveries[self.unit.index]) \
-                if self.unit is not None else False
-            if want is not None and got != want and not cached:
-                self.fail("encode_channel", self.where(), f"node {node} is rotated by channels {list(got[:6])}, its "
-                          f"neurons' channels are {list(want[:6])}")
+        if channels is not None and self.channels is not None and self.unit is not None:
+            self._check_channels(channels.tolist(), self.channels, self.deliveries[self.unit.index])
         return self.names.train(torch.round(rates.to(torch.float64) * self.wire))
 
+    def _check_channels(self, held: List[int], channels_of: Channels, deliveries: Any) -> None:
+        """Each encoded slice is rotated by its neurons' channels; a slice that takes a published train is not encoded."""
+        trains = {d.node for d in deliveries if d.kind == CACHED}
+        for node, offset, size in self._entry:
+            want, got = channels_of(node, size), tuple(int(c) for c in held[offset:offset + size])
+            if want is not None and got != want and node not in trains:
+                self.fail("encode_channel", self.where(), f"node {node} is rotated by channels {list(got[:6])}, its "
+                          f"neurons' channels are {list(want[:6])}")
+
+    def _read_by_the_output_alone(self) -> np.ndarray:
+        """Per program output, whether its node is a core's that no stage and no host op reads."""
+        read = {node for unit in self.view.units for node, _, _ in unit.slices}
+        for op in self.hosts.values():
+            read |= set(np.unique(source_arrays(op.input_sources)[0]).tolist())
+        nodes, _ = source_arrays(self.program.output_sources)
+        return np.isin(nodes, sorted(set(self.view.placements) - read))
+
     def output_values(self, values: torch.Tensor) -> torch.Tensor:
-        return values.to(SPIKING_ARITHMETIC.final_read_dtype) * float(self.names.window)
+        """The final read of the named counts, plus each output neuron's own membrane where the run decodes it."""
+        out = values.to(SPIKING_ARITHMETIC.final_read_dtype) * float(self.names.window)
+        if self.readout is not None:
+            at = np.flatnonzero(self._read_by_the_output_alone())
+            out[:, at] += (values[:, at] - self.readout).to(out.dtype)
+        return out
 
     # -- the neuron update ---------------------------------------------------------------------------------------------
     def neuron_policy(self, flow: Any, seg: dict, policy: Any) -> NamesPolicy:
@@ -141,8 +160,10 @@ class LifProbe(ProgramProbe):
             "window": int(flow.simulation_length), "start": float(flow.lif_membrane_init),
             "carry": str(flow.pass_transfer), "dithered": bool(flow._boundary_config.phase_dither),
             "trains": bool(flow._boundary_config.use_cycle_accurate_trains),
+            "decode": f"membrane, half step {flow.membrane_readout_half_step}" if flow.membrane_readout else "counts",
         }.items())))
         self.policy = (policy, str(flow.thresholding_mode))
+        self.readout = (0.5 if flow.membrane_readout_half_step else 0.0) if flow.membrane_readout else None
         return NamesPolicy(self, policy)
 
     def core_reads(self, bucket: Any, reads: torch.Tensor) -> None:
@@ -170,10 +191,12 @@ class LifProbe(ProgramProbe):
         if not held.checked_kernel:
             held.check_kernel(self._weights, state["memb"].to(torch.float64), float(self.declaration.membrane_init))
 
-    def _spikes(self, held: BucketReading, dtype: Optional[torch.dtype]) -> torch.Tensor:
+    def _spikes(self, held: BucketReading, state: Dict[str, torch.Tensor], dtype: Optional[torch.dtype]) -> torch.Tensor:
         step = held.updates
         held.updates += 1
         named = held.columns.reshape(held.columns.shape[0], -1)
+        if held.updates == self.names.window:  # what a membrane decode reads: the neuron's name in threshold units
+            state["memb"].copy_(named * held.threshold.reshape(-1))
         out = named + self.names.step(step) * (named != 0)
         return out if dtype is None else out.to(dtype)
 
@@ -187,7 +210,7 @@ class LifProbe(ProgramProbe):
             held.check_step(reads)
             held.check_charge(reads, contribution, every_cycle=True)
         held.check_threshold(threshold)
-        return self._spikes(held, dtype)
+        return self._spikes(held, state, dtype)
 
     def integrate(self, state, contribution) -> None:
         self.disciplines.add(GATED)
@@ -204,7 +227,7 @@ class LifProbe(ProgramProbe):
         if held.window_open:
             held.close_window()
         held.check_threshold(threshold)
-        return self._spikes(held, dtype)
+        return self._spikes(held, state, dtype)
 
     def end_stage(self) -> None:
         for held in self._buckets.values():

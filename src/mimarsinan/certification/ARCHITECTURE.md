@@ -55,8 +55,8 @@ the batch, the result is not strict.
 
 `check/evidence.check_executor` fills the three executor conditions; `source_run.DeployedExecutor(flow)` is the executor
 given (`static_program_gate.deployed_executor`: the run's own). They cover the value executor, the per-cycle LIF executor
-(streamed, windowed) and the gated executor of integrate then emit; every other semantics, a per-event fold's kernel and a
-membrane decode stay `assumed` with the reason.
+(streamed, windowed) and the gated executor of integrate then emit, with the count or the membrane decode of the final
+read; every other semantics and a per-event fold's kernel stay `assumed` with the reason.
 
 - **Names** (`source_run/names`): each neuron `(node, index)` has a number, carried in digits so that a name is exact in
   the narrowest format the executor casts it to (float32 at a spiking host gather and at the final read). A batch row holds

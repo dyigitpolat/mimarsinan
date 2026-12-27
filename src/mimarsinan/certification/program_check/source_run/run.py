@@ -81,14 +81,16 @@ def _reach_bits(dtype: str) -> int:
     return EXACT_INTEGER_REACH[dtype].bit_length() - 1
 
 
-def names_of(program: Any, view: ProgramView, declaration: CheckDeclaration) -> SourceNames:
-    """Names for every neuron of ``program``, exact in every format its executor holds or casts a value in."""
+def names_of(program: Any, view: ProgramView, declaration: CheckDeclaration, *, readout: bool = False) -> SourceNames:
+    """Names for every neuron of ``program``, exact in every format its executor holds or casts a value in.
+    ``readout``: the final read adds each output neuron's membrane to its count, so ``T + 1`` names and the half step
+    stand in one float32."""
     window = declaration.window if not declaration.value else 1
     if declaration.value:
         bits = _reach_bits("float64") - MARK_BITS
     else:
         steps = int(2 * window - 1).bit_length()
-        bits = min(_reach_bits("float32") - TRANSCODE_BITS,
+        bits = min(_reach_bits("float32") - (int(window + 1).bit_length() + 1 if readout else TRANSCODE_BITS),
                    _reach_bits("float64") - 1 - steps - max(_charge_bits(view), int(window).bit_length()))
     return SourceNames(node_widths(program, view), slots=program_slots(program.stages) or 1, window=window, bits=bits)
 
@@ -117,8 +119,6 @@ def _settings(label: str, probe: LifProbe, declaration: CheckDeclaration, result
 def bare_flow(executor: DeployedExecutor, program: Any) -> nn.Module:
     """The deployment's executor of ``program`` from the raw input on: the host's input scaling precedes the program."""
     flow = executor.flow(program)
-    if bool(getattr(flow, "membrane_readout", False)):
-        raise SourceNameRefusal("the membrane readout decodes the output from a membrane, which names do not hold")
     if hasattr(flow, "preprocessor"):
         setattr(flow, "preprocessor", nn.Identity())
     return flow
@@ -128,14 +128,14 @@ def run_on_names(label: str, program: Any, view: ProgramView, deliveries: Dict[i
                  declaration: CheckDeclaration, executor: DeployedExecutor, result: ConditionResult,
                  channels: Optional[Channels] = None) -> ProgramProbe:
     """One program's run, its failures in ``result``; returns what stood in for the kernels."""
-    names = names_of(program, view, declaration)
+    copy, origin = executed_copy(program)
+    flow = bare_flow(executor, copy)
+    names = names_of(program, view, declaration, readout=bool(getattr(flow, "membrane_readout", False)))
     probe: ProgramProbe = ValueProbe(label, program, view, deliveries, names, result) if declaration.value else LifProbe(
         label, program, view, deliveries, names, result, declaration, channels)
-    copy, origin = executed_copy(program)
     units = {id(u.stage): u for u in view.units}
     probe.units = {key: units[id(stage)] for key, stage in origin.items() if id(stage) in units}
-    probe.executed = copy
-    probe.flow = flow = bare_flow(executor, copy)
+    probe.executed, probe.flow = copy, flow
     try:
         with names_run_armed(cast(NamesRun, probe)), torch.no_grad(), contextlib.redirect_stdout(io.StringIO()):
             probe.finish(flow(names.raw_input(names.widths[RAW_INPUT])))

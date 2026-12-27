@@ -173,8 +173,8 @@ def check_identity_ir(ir_graph: Any, identity: Any, iota: ProgramView, ident: Id
     if not np.array_equal(got, ref.codes(ir_graph.output_sources)):
         fail_at("the plan")("program_outputs", "the program reads other neurons than the IR's outputs")
     tables = {name: compute(ir_graph) for name, compute in NODE_MAPS}
-    tables["node_output_shifts"] = {nid: np.asarray(op._negative_shift, dtype=np.float64) for nid, op in wanted.items()
-                                    if getattr(op, "_negative_shift", None) is not None}
+    shifts = {nid: getattr(op, "_negative_shift", None) for nid, op in wanted.items()}
+    tables["node_output_shifts"] = {nid: np.asarray(s, dtype=np.float64) for nid, s in shifts.items() if s is not None}
     for name, theirs in tables.items():
         mine = getattr(identity, name, None) or {}
         result.checked += 1

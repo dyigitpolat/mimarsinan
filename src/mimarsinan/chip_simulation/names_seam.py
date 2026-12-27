@@ -20,36 +20,47 @@ class NamesRun(Protocol):
 
     def begin_run(self, x: torch.Tensor) -> None:
         """One run of the program (one input slot's rows) starts on the raw input ``x`` ``(rows, width)``."""
+        ...
 
     def begin_stage(self, stage: Any) -> None:
         """The executor starts an executed unit."""
+        ...
 
     def value_kernel(self, core: int, signal: torch.Tensor, law: Any, weight: Optional[torch.Tensor]) -> torch.Tensor:
         """In place of ``run_core_law`` on core ``core`` of the unit."""
+        ...
 
     def entry_transform(self, core: int, transform: Any) -> Any:
         """In place of the entry snap ``transform`` (None: the core has none) of a core's input columns."""
+        ...
 
     def payload(self, block: torch.Tensor, binding: Any) -> torch.Tensor:
         """In place of a bound bank's payload codes: ``block`` is its write's values as the executor laid them out."""
+        ...
 
     def host_kernel(self, op: Any, gathered: torch.Tensor) -> torch.Tensor:
         """In place of a host op's kernel on its gathered input."""
+        ...
 
     def host_train(self, op: Any, value: torch.Tensor, window: int) -> torch.Tensor:
         """In place of the spike train a host op's boundary publishes, ``(window, rows, width)``."""
+        ...
 
     def entry_rates(self, stage: Any, rates: torch.Tensor) -> torch.Tensor:
         """A stage's input in the wire domain, before the clamp and the encode."""
+        ...
 
     def encode(self, rates: torch.Tensor, window: int, channels: Optional[torch.Tensor]) -> torch.Tensor:
         """In place of the encode of clamped rates, ``(window, rows, width)``."""
+        ...
 
     def neuron_policy(self, flow: Any, seg: dict, policy: Any) -> Any:
         """In place of the per-cycle neuron policy of the unit's cores."""
+        ...
 
     def core_reads(self, bucket: Any, reads: torch.Tensor) -> None:
         """What a bucket of cores ``(rows, cores, axons)`` received this cycle, after the gather."""
+        ...
 
 
 _ARMED: "contextvars.ContextVar[Optional[NamesRun]]" = contextvars.ContextVar("names_run", default=None)

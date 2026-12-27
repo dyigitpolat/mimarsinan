@@ -50,6 +50,8 @@ KERNEL_SITES: Dict[Site, FrozenSet[str]] = {
     ("models/spiking/hybrid/rate_forward.py", "_on_neural_rate"): _ops("clamp"),
     ("models/spiking/hybrid/rate_forward.py", "_forward_rate"): _ops("mul"),
     ("models/spiking/hybrid/carry.py", "replay_raster"): _ops("mul"),
+    ("models/spiking/hybrid/membrane_readout.py", "accumulate_membrane_correction"): _ops("div", "sub", "add_"),
+    ("models/spiking/hybrid/membrane_readout.py", "apply_membrane_corrections_to_logits"): _ops("add_"),
 }
 
 #: The one function that runs a host op's kernel; every operation below it is the host library's.
