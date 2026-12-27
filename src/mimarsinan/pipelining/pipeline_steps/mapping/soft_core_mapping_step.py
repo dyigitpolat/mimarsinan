@@ -1,6 +1,6 @@
 from mimarsinan.common.reporter import emit_reporter_event
 import warnings
-from typing import Iterable, cast
+from typing import Any, Iterable, cast
 
 import mimarsinan.pipelining.core.nf_scm_parity as nf_scm_parity
 from mimarsinan.config_schema.registry import effective_value as _effective
@@ -157,6 +157,7 @@ class SoftCoreMappingStep(PipelineStep):
         super().__init__(self.REQUIRES, self.PROMISES, self.UPDATES, self.CLEARS, pipeline)
         self.trainer: BasicTrainer | None = None
         self._soft_core_spiking_metric = None
+        self._law_inputs: Any = None
 
     def _validation_sample_batches(self, n_batches: int) -> list:
         """Inputs-only validation batches for calibration/parity sampling; process() must construct the trainer first."""
@@ -224,8 +225,9 @@ class SoftCoreMappingStep(PipelineStep):
                 q_max=q_max, firing_mode=self.pipeline.config["firing_mode"], max_axons=None, max_neurons=None,
                 allow_coalescing=False, hardware_bias=resolved_hardware_bias,
             )
-            self.add_entry("ir_graph_unbounded", self._derive_unbounded_ir(
-                reference_source, unbounded_mapping, plan, platform_constraints, bits), 'pickle')
+            reference = self._derive_unbounded_ir(reference_source, unbounded_mapping, plan, platform_constraints, bits)
+            reference["law_inputs"] = self._law_inputs  # what the static check solves the program's laws again from
+            self.add_entry("ir_graph_unbounded", reference, 'pickle')
 
         write_ir_graph_visualizations(self, model, ir_graph)
 
@@ -462,9 +464,11 @@ class SoftCoreMappingStep(PipelineStep):
         ir_graph = apply_ir_pruning_if_enabled(self, model, ir_graph,
                                                _PHASE_TAG_SCM if report else f"{_PHASE_TAG_SCM}.unbounded_ir",
                                                report=report)
-        install_readout_laws(  # [E282.S] declared-only: absent readout_law is a no-op
+        law_inputs = install_readout_laws(  # [E282.S] declared-only: absent readout_law is a no-op
             ir_graph, model, platform_constraints, weight_quantization=plan.weight_quantization, weight_bits=bits,
         )
+        if report:
+            self._law_inputs = law_inputs
         validate_bindings(ir_graph, packaging=packaging_contract_for(plan))  # [N2] no-op without operand banks
         if bind_core_types(ir_graph, model, platform_constraints):  # [WI-5g] lane cores bind too; codes checked
             check_core_codes(ir_graph)

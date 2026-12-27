@@ -4,8 +4,8 @@ refusals (shared by the per-core solver ``law_solver`` and the lane solver ``map
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
-from typing import Any, Mapping, Tuple
+from dataclasses import dataclass, field
+from typing import Any, Callable, Dict, Hashable, Mapping, Tuple
 
 import numpy as np
 import torch
@@ -55,6 +55,28 @@ class ReadoutLawSpec:
             adc_bits=int(readout_law["adc_bits"]), mult_bits=int(readout_law["mult_bits"]),
             activation_bits=int(activation_bits), weight_bits=int(weight_bits),
         )
+
+
+@dataclass(frozen=True)
+class LawInputs:
+    """What a program's laws were solved from: the solver and its arguments beside the IR (the calibrated ranges, the
+    declared spec, floors, the outputs under the identity law), so a reader of the program can solve them again."""
+
+    solver: Callable[..., Mapping[int, Any]]
+    arguments: Mapping[str, Any]
+
+    def solve(self, ir_graph) -> Mapping[int, Any]:
+        return self.solver(ir_graph, **self.arguments)
+
+
+@dataclass(frozen=True)
+class ColumnChannels:
+    """Per core, per column, the channel whose one law the column reads, held for the cores a solver asks it of."""
+
+    held: Dict[int, Tuple[Hashable, ...]] = field(default_factory=dict)
+
+    def __call__(self, core: NeuralCore) -> Tuple[Hashable, ...]:
+        return self.held[int(core.id)]
 
 
 def _round_ints(values) -> np.ndarray:

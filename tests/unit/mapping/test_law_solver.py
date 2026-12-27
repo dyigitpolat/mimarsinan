@@ -224,7 +224,7 @@ class TestInstallRefusals:
         for node in program.ir.nodes:
             node.__dict__.pop("readout_law", None)
         before = pickle.dumps(program.ir)
-        assert install_readout_laws(program.ir, program.model, {}, weight_quantization=True, weight_bits=8) == 0
+        assert install_readout_laws(program.ir, program.model, {}, weight_quantization=True, weight_bits=8) is None
         assert pickle.dumps(program.ir) == before
 
     def test_without_activation_bits_refuses(self):

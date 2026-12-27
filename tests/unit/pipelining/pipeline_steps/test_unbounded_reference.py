@@ -83,7 +83,9 @@ def test_the_deployed_ir_and_model_are_those_of_a_run_without_the_second_mapping
         _ir_fingerprint(without.cache["Soft Core Mapping.ir_graph"])
     state_a, state_b = model_a.state_dict(), model_b.state_dict()
     assert state_a.keys() == state_b.keys() and all(torch.equal(state_a[k], state_b[k]) for k in state_a)
-    assert without.cache["Soft Core Mapping.ir_graph_unbounded"] == {"ir": None, "note": "not derived (test)"}
+    entry = without.cache["Soft Core Mapping.ir_graph_unbounded"]
+    assert (entry["ir"], entry["note"]) == (None, "not derived (test)")
+    assert entry["law_inputs"] is None      # a spiking run solves no readout law
 
 
 def test_a_second_mapping_that_cannot_run_is_recorded_by_name(tmp_path, monkeypatch):
