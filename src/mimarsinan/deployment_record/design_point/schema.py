@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Mapping
 
-from mimarsinan.deployment_record.design_point.wear import wear_problems
+from mimarsinan.deployment_record.design_point.wear import ORDER, wear_problems
 from mimarsinan.deployment_record.platform_physics.loader import COMBINE_RULES
 from mimarsinan.deployment_record.design_point.schema_types import (
     ANY, BAND, BOOL, INT, NUMBER, STR, Enum, ListOf, MapOf, Nullable, Obj, errors, json_schema,
@@ -50,8 +50,9 @@ CHIP = Obj(
     {"permissions": MapOf(ANY), "physics_profile": Nullable(STR), "notes": STR,
      # [fix_b, W24] the function the row's program computes at its readout beside the converter the bundle declares
      "readout": Obj({"declared_law": STR, "bundle_converter": STR}, {"note": STR})})
+#: ``verdicts``: where the run requires a rate, the verdicts the row's own is the worst of, by name.
 ADMISSION = Obj({"verdict": Enum(VERDICTS), "at_K": Nullable(INT), "reasons": ListOf(STR),
-                 "refusals": ListOf(REFUSAL)})
+                 "refusals": ListOf(REFUSAL)}, {"verdicts": MapOf(Enum(VERDICTS))})
 #: [E-6, targeted pass] A row declared by core types states its counts (no footprint F, no fraction: null).
 BUDGET = Obj({"packed_tiles_F": Nullable(INT), "fraction": Nullable(NUMBER), "cores": INT, "rule": STR},
              {"x_fluid": Nullable(NUMBER), "x_packed": Nullable(NUMBER), "replication": Nullable(NUMBER)})
@@ -103,8 +104,8 @@ PRICED_VARIANT = Obj(
      "latency_s": Nullable(BAND), "refusals": MapOf(Nullable(STR))},
     {"host_share": Nullable(NUMBER), "time_per_inference_s": Nullable(BAND), "request_latency_s": Nullable(BAND),
      "throughput_inferences_per_s": Nullable(BAND), "lifetime_verdict": Nullable(STR),
-     "rate_verdict": STR, "split_closes": Nullable(BOOL), "dynamic_shares_mj": MapOf(Nullable(BAND)),
-     "dynamic_shares_refusals": MapOf(STR),
+     "rate_verdict": STR, "rate_reason": STR, "split_closes": Nullable(BOOL),
+     "dynamic_shares_mj": MapOf(Nullable(BAND)), "dynamic_shares_refusals": MapOf(STR),
      "energy_without_writes_mj": Nullable(BAND), "latency_without_writes_s": Nullable(BAND)},
     doc="one override-block variant at one batch K: the headlines at K (writes of a period over K included), their "
         "refusals by name, the energy split into the headline's parts, the dynamic part's MAC and carry shares (each "
@@ -144,10 +145,25 @@ INSTANCE = Obj(
     doc="one network on several chip rows, each certified, censused, priced and judged, or refused by name")
 
 
+def own_price(row: Mapping[str, Any], pricing: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The price of the row's own variant, the first of its ``pricing`` block, at the row's batch; empty where none."""
+    variants = pricing.get("variants") or []
+    return next((v for v in variants if v["variant"] == variants[0]["variant"]
+                 and v["K"] == row["admission"]["at_K"]), {})
+
+
+def rate_problems(row: Mapping[str, Any]) -> List[str]:
+    """A row whose own price misses the required rate is never admitted beside that verdict."""
+    rate = own_price(row, row.get("pricing") or {}).get("rate_verdict")
+    if rate is None or ORDER[row["admission"]["verdict"]] >= ORDER[rate]:
+        return []
+    return [f"admission.verdict {row['admission']['verdict']!r} is better than the required rate's {rate!r}"]
+
+
 def validate_instance(document: Mapping[str, Any]) -> List[str]:
     """Every violation: the closed field rules, then the row rules (a judged row carries every judged field, a
     refused row names a refusal, the energy split names each part, [U-SH] a dynamic share is priced or names its
-    refusal, never both, every executor named in a census is declared)."""
+    refusal, never both, every executor named in a census is declared, a missed required rate is in the verdict)."""
     out = errors(document, INSTANCE)
     if out:
         return out
@@ -177,6 +193,8 @@ def validate_instance(document: Mapping[str, Any]) -> List[str]:
                 out.append(f"{path}.activity[{a}]: undeclared executors {unknown}")
         if verdict not in ("refused", "above_cap"):
             out.extend(f"{path}: {p}" for p in wear_problems(row, document["declarations"]))
+        if verdict in ORDER:
+            out.extend(f"{path}: {p}" for p in rate_problems(row))
         planes = row.get("planes")
         if planes is not None and not planes["agree"]:
             named = {n["field"] for n in planes.get("named", [])}

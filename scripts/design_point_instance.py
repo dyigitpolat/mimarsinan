@@ -58,7 +58,7 @@ from mimarsinan.deployment_record.build.partition import compute_partition_recor
 from mimarsinan.config_schema.runtime import run_config  # noqa: E402
 from mimarsinan.mapping.latency.ir import IRLatency  # noqa: E402
 from mimarsinan.pipelining.core.platform_constraints_resolver import build_platform_constraints_resolved  # noqa: E402
-from mimarsinan.deployment_record.design_point.rows import judged_row, plane_agreement  # noqa: E402
+from mimarsinan.deployment_record.design_point.rows import judged_row, plane_agreement, priced_row  # noqa: E402
 from mimarsinan.deployment_record.design_point.schema import SCHEMA_ID, SCHEMA_VERSION, validate_instance  # noqa: E402
 from mimarsinan.deployment_record.platform_physics import PlatformPhysics  # noqa: E402
 from mimarsinan.deployment_record.platform_physics.resolve import merge_override_blocks  # noqa: E402
@@ -315,7 +315,8 @@ def judged_part(spec: Mapping[str, Any], row: Mapping[str, Any]) -> Dict[str, An
                         "rule": "max(1, floor(fraction x F)) cores, F the packed tile count of the ladder's packer on "
                                 "the target's declared geometry", "x_fluid": at_one.get("x_fluid"),
                         "x_packed": at_one.get("x_packed"), "replication": at_one.get("replication")}
-    judged["pricing"] = ladder_pricing(rows, operand_cells=judged["writes"]["operand_written_cells_per_inference"])
+    judged = priced_row(judged, ladder_pricing(
+        rows, operand_cells=judged["writes"]["operand_written_cells_per_inference"]), platform)
     judged["planes"] = plane_agreement(executed_facts(judged, cores), candidate_facts(at_one))
     judged["chip"] = chip_block(spec, row, cores, resolved=platform)
     return judged
@@ -376,7 +377,7 @@ def judged_declared_part(spec: Mapping[str, Any], row: Mapping[str, Any]) -> Dic
                         "rule": ("the row's declaration states its core counts (" + ", ".join(
                             f"{ct['role']} {ct.get('write_physics')}: {ct.get('count')}" for ct in types) + "); "
                                  "no footprint F: the ladder's packer plans no operand regions")}
-    judged["pricing"] = record_pricing(records, spec["k_grid"])
+    judged = priced_row(judged, record_pricing(records, spec["k_grid"]), platform)
     judged["chip"] = chip_block(spec, row, cores, resolved=platform)
     if row.get("network"):
         judged["network"] = network_block(row["network"])

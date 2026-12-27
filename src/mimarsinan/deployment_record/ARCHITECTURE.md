@@ -263,7 +263,9 @@ registry directly (W5.1).
   inference alone takes 1 / r) and the lifetime at min(r, r_max) (`lifetime_hours_at_served_rate`, judged against the
   floor as `lifetime_admissible_at_served_rate`). `lifetime_hours` and `lifetime_admissible` stay at
   `inference_rate_hz`. The ladder's write-law columns carry these names only where the rate is declared, and a design
-  point's priced variant carries `rate_verdict`.
+  point's priced variant carries `rate_verdict`. A design point's admission joins it (`design_point.rows.priced_row`):
+  the row's verdict is the worse of the lifetime's and the rate's at the row's batch, both stated by name, and a
+  required rate that no price judges refuses the row.
 - **Per-core-type write technology** (N2b: `quantities/write_technology.py`, `cost/write_lifetime.py`,
   `platform_physics/resolve.with_write_technology`). A core type declares `write_physics`, a shipped profile whose
   write rows (`WRITE_TECHNOLOGY_KEYS`: the CH-A1 rows and `e_program_per_byte`) price its cells beside its own

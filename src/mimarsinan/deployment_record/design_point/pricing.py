@@ -2,18 +2,16 @@
 that plane's program with the executed program's census.
 
 The exploration prices the program the search prices (the candidate plane). A variant's headlines are the write law's
-at the variant's batch K (``write_law``: the energy and the latency with the writes of a period over K, refused by
-name where the write law refuses them); the ladder's steady headlines without writes ride beside. The energy split
-is the headline's own parts at K (``ENERGY_PARTS``): dynamic (MACs, periphery and carry; ``mac`` and ``carry`` are
-its compute-only and boundary shares), static power over the priced latency, static writes, operand writes (the write
-law's energy, apart only where the census separates them) and host; the host share is the nominal host part over the
-nominal headline at K. A part the pricer leaves unpriced because its
-constant is undeclared contributes nothing to the priced headline and reads 0; ``split_closes`` checks the sum
-against the headline per corner. A ladder row that refused or ran above its budget becomes the pricing refusal by
-name. [E-6, targeted pass] A row the exploration plane cannot price (operand cores) prices on the record plane:
-``executed_record`` seals its executed program's record, ``record_pricing`` prices each variant at each batch.
-[U-SH] Both planes price the ``mac`` and ``carry`` shares by one rule (``cost.absolute.host_split``); a null share
-names its refusal in ``dynamic_shares_refusals``.
+at the variant's batch K (``write_law``: with the writes of a period over K, refused by name where the write law
+refuses them); the ladder's steady headlines without writes ride beside. The energy split is the headline's own parts
+at K (``ENERGY_PARTS``): dynamic (MACs, periphery and carry; ``mac`` and ``carry`` are its compute-only and boundary
+shares), static power over the priced latency, static writes, operand writes (the write law's energy, apart only where
+the census separates them) and host; the host share is the nominal host part over the nominal headline at K. A part the
+pricer leaves unpriced because its constant is undeclared contributes nothing to the priced headline and reads 0;
+``split_closes`` checks the sum against the headline per corner. A ladder row that refused or ran above its budget
+becomes the pricing refusal by name. A row the exploration plane cannot price (operand cores) prices on the record
+plane (``executed_record``, ``record_pricing``). Both planes price the ``mac`` and ``carry`` shares by one rule
+(``cost.absolute.host_split``); a null share names its refusal in ``dynamic_shares_refusals``.
 """
 
 from __future__ import annotations
@@ -106,13 +104,14 @@ def priced_variant(row: Mapping[str, Any], *, operand_cells: int) -> Dict[str, A
     assert set(split) == set(ENERGY_PARTS)
     semantics, headlines = row.get("latency_semantics") or {}, row.get("headlines") or {}
     verdicts = write_law.get("verdicts") or []
+    rate_refusal = {k: why for k, why in (write_law.get("refusals") or {}).items() if k == RATE_VERDICT}
     absent = absent_shares(row.get("energy") or {})  # [U-SH] each null share's name, by the one share rule
     refused = {share: absent[term] for share, term in (("mac", "compute_only"), ("carry", "boundary"))
                if term in absent}
     return {
         "variant": str(row.get("variant") or "shipped"), "K": int(row["inference_batch_K"]),
         "energy_mj": energy, "energy_split_mj": split, "latency_s": latency,
-        "refusals": {"energy_per_inference_mj": energy_refusal, "e2e_latency_s": latency_refusal},
+        "refusals": {"energy_per_inference_mj": energy_refusal, "e2e_latency_s": latency_refusal, **rate_refusal},
         "split_closes": _closes(split, energy),
         "dynamic_shares_mj": {"mac": _terms(row, "compute_only"), "carry": _terms(row, "boundary")},
         **({"dynamic_shares_refusals": refused} if refused else {}),
@@ -123,7 +122,8 @@ def priced_variant(row: Mapping[str, Any], *, operand_cells: int) -> Dict[str, A
         "request_latency_s": semantics.get("request_latency_s"),
         "throughput_inferences_per_s": semantics.get("throughput_inferences_per_s"),
         "lifetime_verdict": next((v.get("verdict") for v in verdicts if v.get("name") == "lifetime_admissible"), None),
-        **{"rate_verdict": v.get("verdict") for v in verdicts if v.get("name") == RATE_VERDICT},
+        **{f"rate_{part}": str(v.get(part, "")) for v in verdicts if v.get("name") == RATE_VERDICT
+           for part in ("verdict", "reason")},
     }
 
 

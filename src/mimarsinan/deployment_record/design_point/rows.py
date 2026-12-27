@@ -3,19 +3,23 @@ and the admission verdict at the declared batch, from a built program and its pr
 
 The verdict: ``refused`` when the certificate finds a mismatch (a wrong output is never priced) or the write law
 refuses the lifetime by name; otherwise the write law's lifetime verdict at the declared batch (``admitted``,
-``inadmissible``, ``straddles``). A program that writes no cell per inference is admitted with that reason.
+``inadmissible``, ``straddles``). A program that writes no cell per inference is admitted with that reason. Where the
+run requires a rate (``min_inference_rate_hz``), the priced row's verdict is the worse of that one and
+``rate_admissible`` (``priced_row``).
 """
 
 from __future__ import annotations
 
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
-from mimarsinan.deployment_record.cost.absolute.writes import ENERGY_WRITE, LATENCY_WRITE
+from mimarsinan.deployment_record.cost.absolute.walls.rate import RATE_VERDICT
+from mimarsinan.deployment_record.cost.absolute.writes import ENERGY_WRITE, LATENCY_WRITE, LIFETIME_VERDICT
 from mimarsinan.deployment_record.design_point.endurance import k_star, lifetime_at, priced_at, technology_wear
 from mimarsinan.deployment_record.design_point.executors import ProgramCertificate, certify_program
 from mimarsinan.deployment_record.design_point.placement import operator_of_nodes, operator_placement
+from mimarsinan.deployment_record.design_point.schema import own_price
 from mimarsinan.deployment_record.design_point.timeline import pass_timeline, program_writes, writes_summary
-from mimarsinan.deployment_record.design_point.wear import single_type_wear
+from mimarsinan.deployment_record.design_point.wear import ORDER, single_type_wear
 from mimarsinan.deployment_record.platform_physics import PlatformPhysics
 from mimarsinan.mapping.ir import NeuralCore
 from mimarsinan.mapping.layout.layout_types import ROWS_UPPER_BOUND
@@ -47,6 +51,25 @@ def admission_of(certificate: ProgramCertificate, lifetime: Mapping[str, Any]) -
         return {"verdict": "refused", "at_K": k, "reasons": reasons,
                 "refusals": [dict(r, stage="price") for r in lifetime["refusals"]]}
     return {"verdict": lifetime["verdict"], "at_K": k, "reasons": reasons + [lifetime["reason"]], "refusals": []}
+
+
+def priced_row(judged: Mapping[str, Any], pricing: Mapping[str, Any], platform: Mapping[str, Any]) -> Dict[str, Any]:
+    """The judged row with its ``pricing`` block. A required rate enters its admission: the rate its own variant
+    sustains at the row's batch, writes and host work included, as that price judges it. A rate that no price judges
+    refuses the row by name."""
+    admission, own = judged["admission"], own_price(judged, pricing)
+    if platform.get("min_inference_rate_hz") is not None and admission["verdict"] in ORDER:
+        rate = own.get("rate_verdict")
+        if rate is None:
+            why = (own.get("refusals") or {}).get(RATE_VERDICT) or (
+                f"min_inference_rate_hz is declared, and no price judges it at the row's batch K = {admission['at_K']}")
+            admission = {**admission, "verdict": "refused",
+                         "refusals": [{"name": RATE_VERDICT, "stage": "price", "reason": why}]}
+        else:
+            verdicts = {LIFETIME_VERDICT: admission["verdict"], RATE_VERDICT: rate}
+            admission = {**admission, "verdict": max(verdicts.values(), key=ORDER.__getitem__), "verdicts": verdicts,
+                         "reasons": [*admission["reasons"], f"{RATE_VERDICT}: {rate}, {own['rate_reason']}"]}
+    return {**judged, "pricing": dict(pricing), "admission": admission}
 
 
 def judged_row(*, nf: Any, ir_graph: Any, hybrid: Any, x_int: Any, platform: Mapping[str, Any],
