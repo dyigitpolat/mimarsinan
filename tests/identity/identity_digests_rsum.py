@@ -40,7 +40,8 @@ from typing import Any, Callable, Dict, List, Optional
 
 #: Readings of the wall clock and per-run tokens (an IR build's random cache-trust token, which its mapping echoes),
 #: never part of a plan, an IR, a program or a price.
-WALL_KEYS = frozenset({"wall_s", "created_at", "build_token", "source_ir_build_token"})
+WALL_KEYS = frozenset({"wall_s", "created_at", "build_token", "source_ir_build_token",
+                       "_type_key_cache"})
 #: The physics a vehicle's sealed record is priced with (a shipped profile of every tree) and the batch it declares.
 PHYSICS_PROFILE = "generic_estimated_22nm"
 BATCH_K = 16

@@ -48,8 +48,10 @@ from typing import Any, Callable, Dict, List, Optional
 NEW_KEYS = ("layer_replication", "wavefront_group_cores", "batch_pipeline_slots", "carry_input_slots")
 DECLARATIONS = {"absent": {}, "false": {"layer_replication": False}}
 #: Readings of the wall clock and per-run tokens (an IR build's random cache-trust token, which its mapping echoes),
-#: never part of a plan, a program or a price.
-WALL_KEYS = frozenset({"wall_s", "created_at", "build_token", "source_ir_build_token"})
+#: never part of a plan, a program or a price; and a core's derived cache of its shape key, which a lazily built pool
+#: fills later or never.
+WALL_KEYS = frozenset({"wall_s", "created_at", "build_token", "source_ir_build_token",
+                       "_type_key_cache"})
 #: The digest of a declared platform the sealed record carries (it hashes the declarations, the new keys included).
 DECLARATION_DIGESTS = frozenset({"config_digest"})
 #: W48's pipelined driver (read only): the candidate plane's pricing of a route (b) member on a study chip.

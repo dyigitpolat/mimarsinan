@@ -18,14 +18,22 @@ from pathlib import Path
 
 import pytest
 
+from reference_tree import unpack_reference
 from identity_digests_rsum import FIXTURES
 
 pytestmark = [pytest.mark.rsum_identity, pytest.mark.slow]
 
 BRANCH = Path(__file__).resolve().parents[2]
-#: The export of record: the paper version's tree, never written (the subprocess writes no bytecode).
-REFERENCE = Path("/home/yigit/scratch/tcad_0dc5568f/ce_r3/export_r4/tlif_export_e5f6bb37_composed_6c8db1e4cd29533c")
 SCRIPT = Path(__file__).resolve().parent / "identity_digests_rsum.py"
+
+
+@pytest.fixture(scope="session")
+def reference_tree(tmp_path_factory) -> Path:
+    """The paper version's tree, shared by the session's workers."""
+    root = tmp_path_factory.getbasetemp()
+    return unpack_reference(root.parent if os.environ.get("PYTEST_XDIST_WORKER") else root)
+
+
 DIGESTS = ("plan", "ir", "program", "priced")
 
 
@@ -44,10 +52,9 @@ def _read(run: subprocess.Popen, tree: Path) -> dict:
 
 @pytest.mark.timeout(3600)
 @pytest.mark.parametrize("fixture", sorted(FIXTURES))
-def test_a_resnet_fixture_plans_builds_and_prices_the_paper_version(fixture, tmp_path):
-    assert (REFERENCE / "src" / "mimarsinan").is_dir(), f"the export of record is missing at {REFERENCE}"
-    reference = _start(REFERENCE, fixture, tmp_path)
+def test_a_resnet_fixture_plans_builds_and_prices_the_paper_version(fixture, tmp_path, reference_tree):
+    reference = _start(reference_tree, fixture, tmp_path)
     branch = _start(BRANCH, fixture, tmp_path)
-    want, got = _read(reference, REFERENCE), _read(branch, BRANCH)
+    want, got = _read(reference, reference_tree), _read(branch, BRANCH)
     assert {k: got[k] for k in DIGESTS} == {k: want[k] for k in DIGESTS}, (
         f"{fixture}: the branch {got['facts']} differs from the paper version {want['facts']}")

@@ -18,14 +18,22 @@ from pathlib import Path
 
 import pytest
 
+from reference_tree import unpack_reference
 from identity_digests import FIXTURES, CANDIDATE_FIXTURES
 
 pytestmark = [pytest.mark.thru_identity, pytest.mark.slow]
 
 BRANCH = Path(__file__).resolve().parents[2]
-#: The export of record: the paper version's tree, never written (the subprocess writes no bytecode).
-REFERENCE = Path("/home/yigit/scratch/tcad_0dc5568f/ce_r3/export_r4/tlif_export_e5f6bb37_composed_6c8db1e4cd29533c")
 SCRIPT = Path(__file__).resolve().parent / "identity_digests.py"
+
+
+@pytest.fixture(scope="session")
+def reference_tree(tmp_path_factory) -> Path:
+    """The paper version's tree, shared by the session's workers."""
+    root = tmp_path_factory.getbasetemp()
+    return unpack_reference(root.parent if os.environ.get("PYTEST_XDIST_WORKER") else root)
+
+
 DIGESTS = ("plan", "program", "priced")
 
 
@@ -43,24 +51,23 @@ def _read(run: subprocess.Popen, tree: Path) -> dict:
     return json.loads(out.strip().splitlines()[-1])
 
 
-def _assert_identical(fixture: str, declare: str, tmp_path: Path) -> None:
-    assert (REFERENCE / "src" / "mimarsinan").is_dir(), f"the export of record is missing at {REFERENCE}"
-    reference = _start(REFERENCE, fixture, "absent", declare, tmp_path)
+def _assert_identical(fixture: str, declare: str, tmp_path: Path, reference_tree: Path) -> None:
+    reference = _start(reference_tree, fixture, "absent", declare, tmp_path)
     branch = _start(BRANCH, fixture, declare, declare, tmp_path)
-    want, got = _read(reference, REFERENCE), _read(branch, BRANCH)
+    want, got = _read(reference, reference_tree), _read(branch, BRANCH)
     assert {k: got[k] for k in DIGESTS} == {k: want[k] for k in DIGESTS}, (
         f"{fixture} ({declare}): the branch {got['facts']} differs from the paper version {want['facts']}")
 
 
 @pytest.mark.timeout(3600)
 @pytest.mark.parametrize("fixture", sorted(FIXTURES) + list(CANDIDATE_FIXTURES))
-def test_absent_keys_plan_build_and_price_the_paper_version(fixture, tmp_path):
-    _assert_identical(fixture, "absent", tmp_path)
+def test_absent_keys_plan_build_and_price_the_paper_version(fixture, tmp_path, reference_tree):
+    _assert_identical(fixture, "absent", tmp_path, reference_tree)
 
 
 @pytest.mark.timeout(3600)
 @pytest.mark.parametrize("fixture", sorted(FIXTURES) + list(CANDIDATE_FIXTURES))
-def test_replication_declared_false_plans_builds_and_prices_the_paper_version(fixture, tmp_path):
+def test_replication_declared_false_plans_builds_and_prices_the_paper_version(fixture, tmp_path, reference_tree):
     """[thru:k] layer_replication false (declared on every fixture, on C1's pipelined arms, its own echo left out) is
     the absent program."""
-    _assert_identical(fixture, "false", tmp_path)
+    _assert_identical(fixture, "false", tmp_path, reference_tree)
