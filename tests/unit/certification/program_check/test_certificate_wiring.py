@@ -12,16 +12,13 @@ from mimarsinan.pipelining.core.gates import static_program_gate as gate
 
 from unit.certification.program_check import programs as P
 
-CONFIG = {"spiking_family": "lif", "spiking_variant": "streamed", "simulation_steps": P.T}
-
-
 def _pipeline(tmp_path):
-    return SimpleNamespace(config=dict(CONFIG), working_directory=str(tmp_path))
+    return SimpleNamespace(config=P.gate_config(), working_directory=str(tmp_path))
 
 
 def test_the_gate_reports_both_theorems_and_writes_the_report(tmp_path):
-    program, ir = P.streamed_multipass()
-    report, records = gate.run_static_program_check(_pipeline(tmp_path), ir, program, cores=P.V.cores(3),
+    program, ir = P.streamed_multipass(relays=True)
+    report, records = gate.run_static_program_check(_pipeline(tmp_path), ir, program, cores=P.V.cores(9),
                                                     compile_wall_s=0.25)
     assert report.semantics == "streamed_lif" and report.established("theorem1")
     assert [CertificateRecord.from_dict(r).name for r in records] == [

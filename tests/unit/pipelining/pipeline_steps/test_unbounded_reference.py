@@ -114,6 +114,7 @@ def test_the_static_gate_establishes_ir_tiling_given_the_ir_at_unbounded_geometr
     monkeypatch.setattr(gate.program_check, "declaration_from_config", lambda *a, **k: decl)
     pipeline = SimpleNamespace(config={}, working_directory=str(tmp_path))
     monkeypatch.setattr(gate, "backend_accumulation", lambda _pipeline: {})
+    monkeypatch.setattr(gate, "deployed_executor", lambda _pipeline: None)  # an empty configuration builds none
     report, records = gate.run_static_program_check(pipeline, ir, program, cores=constraints["cores"],
                                                     unbounded_ir=unbounded)
     assert report.results["ir-tiling"].status == ESTABLISHED and report.results["ir-tiling"].checked
@@ -126,8 +127,7 @@ def test_without_it_the_gate_keeps_ir_tiling_assumed_and_names_why(tmp_path):
     from types import SimpleNamespace
 
     program, ir = P.streamed_multipass()
-    pipeline = SimpleNamespace(config={"spiking_family": "lif", "spiking_variant": "streamed",
-                                       "simulation_steps": P.T}, working_directory=str(tmp_path))
+    pipeline = SimpleNamespace(config=P.gate_config(), working_directory=str(tmp_path))
     report, _records = gate.run_static_program_check(pipeline, ir, program, cores=P.V.cores(3), unbounded_ir=None,
                                                      unbounded_note="ValueError: no copy of this model")
     tiling = report.results["ir-tiling"]

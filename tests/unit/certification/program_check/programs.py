@@ -143,6 +143,12 @@ def drive_value_program(passes: Optional[int] = 4, *, law_inputs: bool = False):
                                 "spec": ReadoutLawSpec.from_declaration(LAW, activation_bits=8, weight_bits=8)}
 
 
+def gate_config() -> dict:
+    """What a pipeline's configuration states of a streamed vehicle: enough for the run's own executor to be built."""
+    return {"spiking_family": "lif", "spiking_variant": "streamed", "simulation_steps": T, "input_shape": (V.IN,),
+            "device": "cpu", "cycle_accurate_lif_forward": True, "weight_quantization": True}
+
+
 def identity_of(ir, *, retimed: bool = False):
     return build_identity_hybrid_mapping(ir_graph=ir, retimed_level_stages=retimed)
 
