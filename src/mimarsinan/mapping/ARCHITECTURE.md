@@ -301,6 +301,11 @@ remainder returns to the queue. It runs only where the engine raised before, und
 (`bank_neuron_slice`); `support/schedule/schedule_split.CapacityBound` counts such a core as ceil(n / N) x ceil(a / A)
 cores, under declared coalescing only.
 
+**Token-wise linear layers.** `layout/ir_mapping/`: a linear layer over several positions registers one bank per output
+tile (at most `max_neurons` columns, whole fan-in; `banks._fc_bank_tiles`), read by every position, as a convolution
+does. A fan-in above one core keeps this rule: its cores fuse under declared coalescing, and without it the layer
+refuses by name (`WideFanInUnsupportedError`). A layer of one position keeps its own cores.
+
 **Position multiplexing (W02).** `support/position_multiplexing.py`: the declared cost-only decision
 `position_multiplexing` composes a segment that holds a shared bank's instances as one copy per bank served in turn:
 per dependency level, the level's owned cores take the validated capacity split, and its copy keys (bank, extent) of

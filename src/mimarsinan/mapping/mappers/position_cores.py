@@ -53,8 +53,8 @@ def position_banks(perceptron: Any) -> tuple[torch.Tensor, torch.Tensor, list]:
 
 def map_linear_positions(mapper: Any, ir_mapping: Any, layer_sources: np.ndarray, row_values: Any, common: dict):
     """A linear's positions (the columns of ``layer_sources``, ``(in_features, positions)``) each on a core of its
-    row's bank (``map_fc``'s banked path where the platform tiles banks, else each position an owned core), named and
-    numbered as the shared path numbers them; returns ``(out, positions)``."""
+    row's bank (``map_fc``'s banked path), named and numbered as the shared path numbers them; returns
+    ``(out, positions)``."""
     perceptron = mapper.perceptron
     weights, biases, groups = position_banks(perceptron)
     fan_in, out = int(weights.shape[-1]), int(weights.shape[PER_POSITION.weight])
@@ -73,12 +73,6 @@ def map_linear_positions(mapper: Any, ir_mapping: Any, layer_sources: np.ndarray
         # the bank's layout (the IR's: output neuron first) from the row's per-input view
         weight = outputs_first(weights.select(ROW_AXIS, int(index[group[0]])), PER_INPUT.weight)
         bias = outputs_first(bias_rows.select(ROW_AXIS, group[0]), PER_INPUT.bias)
-        if tiles is None:
-            for p in group:
-                columns[p] = ir_mapping.map_fc(
-                    _column(layer_sources, p), np.array([out, 1]), weight, bias, *scales,
-                    name=f"{name}_col{p}" if name else None, perceptron_output_column=p, **common).flatten()
-            continue
         full = (0, out)
         banks = [ir_mapping.register_weight_bank(
             weights=weight if (s, e) == full else weight[s:e, :],

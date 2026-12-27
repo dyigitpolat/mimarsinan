@@ -128,7 +128,7 @@ class TestTheScopeOfAnalyticalTtfs:
         outcome, verdict = self._judged(STREAMED_LIF, self.WANT + self.STEP)
         assert outcome == COUNTEREXAMPLE and verdict.in_scope
 
-    @pytest.mark.parametrize("seed", [120, 275, 368, 414, 449, 532, 1003])
+    @pytest.mark.parametrize("seed", [120, 275, 368, 449, 532, 1003])
     def test_the_seeds_that_differed_by_rounding_are_no_counterexamples(self, seed):
         verdict = BA.run_instance(seed)
         assert verdict.semantics == ANALYTICAL_TTFS and not verdict.in_scope

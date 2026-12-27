@@ -55,7 +55,7 @@ ARM_KEYS = ("layer_replication", "wavefront_group_cores", "batch_pipeline_slots"
 #: The outcome of a semantics outside the exactness theorem whose outputs differ by float rounding alone.
 OUTSIDE_SCOPE = "outside_scope"
 #: The largest difference rounding explains, relative to the outputs' magnitude (at least 1): eight float32 steps. The
-#: largest of the seven differing instances in seeds 0 to 1099 is four steps (seed 414).
+#: largest of the six differing instances in seeds 0 to 1099 is two steps (seed 368).
 ROUNDING_BOUND = 8 * 2.0 ** -23
 
 

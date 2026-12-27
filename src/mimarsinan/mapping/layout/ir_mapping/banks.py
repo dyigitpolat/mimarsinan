@@ -141,18 +141,12 @@ class _LayoutIRMappingBanks:
         return result
 
     def _fc_bank_tiles(self, in_features, out_features, has_bias, bias_rows=1):
-        """Bank-shareable output tiling for a multi-instance FC; ``None`` = the
-        owned per-column path (wide-fan-in coalescing columns stay owned)."""
-        strategy = MappingStrategy.resolve(ChipCapabilities(
+        """The output tiles of a multi-instance FC, one shared bank each: at most ``max_neurons`` columns, whole
+        fan-in. A fan-in above ``max_axons`` keeps this tiling (its cores fuse) or refuses by name (``tiling_mode``)."""
+        MappingStrategy.resolve(ChipCapabilities(
             max_axons=self.max_axons, max_neurons=self.max_neurons,
             hardware_bias=self.hardware_bias,
-            allow_coalescing=self.allow_coalescing))
-        mode = strategy.tiling_mode(in_features, out_features, has_bias, bias_rows)
-        if mode == "single":
-            return [(0, out_features)]
-        if mode == "output_tiled":
-            assert self.max_neurons is not None
-            chunk = int(self.max_neurons)
-            return [(s, min(s + chunk, out_features))
-                    for s in range(0, out_features, chunk)]
-        return None
+            allow_coalescing=self.allow_coalescing,
+        )).tiling_mode(in_features, out_features, has_bias, bias_rows)
+        chunk = out_features if self.max_neurons is None else int(self.max_neurons)
+        return [(s, min(s + chunk, out_features)) for s in range(0, out_features, chunk)]

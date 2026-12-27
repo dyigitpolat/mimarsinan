@@ -51,7 +51,15 @@ def require_serial_deployment_admissible(
 def _require_fold_invariant_placements(stage: Any, mapping: Any) -> None:
     placements_per_core = getattr(
         mapping, "soft_core_placements_per_hard_core", []) or []
+    cores = getattr(mapping, "cores", []) or []
     for core_index, placements in enumerate(placements_per_core):
+        fused = getattr(cores[core_index], "fused_component_axons", None) if core_index < len(cores) else None
+        if fused is not None:
+            raise MappingTransformRefusalError(
+                f"fan-in splitting is refused under firing_granularity='per_event' (stage {stage.name!r}, hard core "
+                f"{core_index} fuses {len(fused)} physical cores): a neuron's fan-in lies on several cores, and each "
+                f"would fire on its own share of the charge. Declare allow_coalescing=false."
+            )
         if len(placements) > 1:
             raise MappingTransformRefusalError(
                 f"core coalescing is refused under "

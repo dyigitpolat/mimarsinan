@@ -108,6 +108,17 @@ def test_a_fan_in_fragment_is_refused_at_the_executor_seam(field):
         build_flow(mutated, law=PER_EVENT_UNBOUNDED, packed=True)
 
 
+def test_a_fused_fan_in_is_refused_at_the_executor_seam():
+    """A wide layer's core over several physical cores, whose placement names no coalescing group (a shared bank)."""
+    _, hybrid = build_chain()
+    mutated = copy.deepcopy(hybrid)
+    stage = next(s for s in mutated.stages if s.hard_core_mapping is not None)
+    core = stage.hard_core_mapping.cores[0]
+    core.fused_component_axons = [core.axons_per_core // 2, core.axons_per_core // 2]
+    with pytest.raises(MappingTransformRefusalError, match="fuses 2 physical cores"):
+        build_flow(mutated, law=PER_EVENT_UNBOUNDED, packed=True)
+
+
 def test_core_coalescing_is_refused_at_the_executor_seam():
     _, hybrid = build_chain()
     mutated = copy.deepcopy(hybrid)
