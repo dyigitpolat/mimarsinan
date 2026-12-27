@@ -5,6 +5,7 @@ from __future__ import annotations
 import torch
 import torch.nn as nn
 
+from mimarsinan.common.diagnostics import synchronize_cuda
 from mimarsinan.common.env import cuda_debug_enabled
 from mimarsinan.mapping.mappers.base import dependency_postorder
 
@@ -161,7 +162,7 @@ class ModelRepresentation:
                 else:
                     values[node] = node.forward(tuple(values[dep] for dep in d))
                 if cuda_debug:
-                    torch.cuda.synchronize()
+                    synchronize_cuda()
             except Exception as exc:
                 node_name = getattr(node, "name", None) or type(node).__name__
                 raise RuntimeError(

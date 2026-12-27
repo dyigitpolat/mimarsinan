@@ -49,6 +49,21 @@ def _cuda_index(torch, device) -> int:
     return int(torch.cuda.current_device()) if d.index is None else int(d.index)
 
 
+def synchronize_cuda(*where) -> None:
+    """Wait for the kernels queued on each CUDA device of ``where`` (tensors or devices), or, where none is named, on
+    every device this process holds memory on. ``torch.cuda.synchronize()`` waits for the current device alone, and the
+    toolchain never moves that one from card 0."""
+    import torch
+
+    if not torch.cuda.is_available():
+        return
+    held = [w if isinstance(w, int) else torch.device(getattr(w, "device", w)) for w in where]
+    cards = ({_cuda_index(torch, d) for d in held if isinstance(d, int) or d.type == "cuda"} if where else
+             {i for i in range(torch.cuda.device_count()) if torch.cuda.memory_reserved(i)})
+    for card in sorted(cards):
+        torch.cuda.synchronize(card)
+
+
 def _fold(torch, index: int) -> dict[str, int]:
     """Fold the running peaks of device ``index`` into its lifetime maxima (under the lock) and return them."""
     running = {"allocated": int(torch.cuda.max_memory_allocated(index)),
@@ -140,7 +155,7 @@ def phase_profiler(tag: str, name: str, *, sink=None):
 
     cuda_ok = torch.cuda.is_available()
     if cuda_ok:
-        torch.cuda.synchronize()
+        synchronize_cuda()
         reset_cuda_peak_stats()
     t0 = time.perf_counter()
     rss0 = _rss_mib()
@@ -149,7 +164,7 @@ def phase_profiler(tag: str, name: str, *, sink=None):
     finally:
         if cuda_ok:
             with best_effort("cuda synchronize (phase_profiler)"):
-                torch.cuda.synchronize()
+                synchronize_cuda()
         elapsed = time.perf_counter() - t0
         rss_delta = _rss_mib() - rss0
         if cuda_ok:
@@ -171,7 +186,7 @@ def phase_profiler(tag: str, name: str, *, sink=None):
 
 @contextlib.contextmanager
 def cuda_guard(name: str, *, enabled: bool = True):
-    """Bracket a block with ``torch.cuda.synchronize()`` so a CUDA assertion raises
+    """Bracket a block with ``synchronize_cuda()`` so a CUDA assertion raises
     at the boundary (accurate traceback) instead of in a later unrelated kernel.
     """
     import torch
@@ -181,11 +196,11 @@ def cuda_guard(name: str, *, enabled: bool = True):
         return
 
     with best_effort("cuda pre-sync (cuda_guard)"):
-        torch.cuda.synchronize()
+        synchronize_cuda()
 
     try:
         yield
-        torch.cuda.synchronize()
+        synchronize_cuda()
     except Exception:
         print(f"[cuda_guard:{name}] exception; CUDA memory summary:", file=sys.stderr)
         with best_effort("cuda memory summary print (cuda_guard)"):

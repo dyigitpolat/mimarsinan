@@ -8,6 +8,7 @@ from typing import Any
 
 import torch
 
+from mimarsinan.common.diagnostics import synchronize_cuda
 from mimarsinan.tuning.learning_rate_explorer import (
     clone_state_for_trainer,
     restore_state_for_trainer,
@@ -19,7 +20,7 @@ def _to_pinned_host(src: "torch.Tensor") -> "torch.Tensor":
     """Copy ``src`` to a pinned host buffer with a non-blocking d2h (CUDA only).
 
     A fresh pinned buffer per call keeps nested snapshots from aliasing each other;
-    the caller issues a single ``cuda.synchronize`` after launching all copies so
+    the caller waits once for the source's card after launching all copies so
     they overlap. CPU tensors get a plain clone."""
     if src.is_cuda:
         dst = torch.empty(src.shape, dtype=src.dtype, device="cpu", pin_memory=True)
@@ -71,8 +72,7 @@ class CheckpointGuard:
 
         if self.location == "cpu_pinned":
             state = {k: _to_pinned_host(v.detach()) for k, v in items.items()}
-            if torch.cuda.is_available():
-                torch.cuda.synchronize()
+            synchronize_cuda(*items.values())
         else:
             state = {k: v.detach().clone() for k, v in items.items()}
         return Handle(snapshot_model_state(model, state), self.scope, self.location)
@@ -93,7 +93,7 @@ class CheckpointGuard:
             state = ModelState({k: v.to(device, non_blocking=non_blocking) for k, v in state.items()},
                                getattr(handle.state, "records", None))
             if non_blocking:
-                torch.cuda.synchronize()
+                synchronize_cuda(device)
         # ``strict=False``: tunable scope intentionally omits frozen params.
         restore_model_state(self.trainer.model, state, strict=False)
 

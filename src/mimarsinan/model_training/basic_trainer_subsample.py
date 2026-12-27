@@ -5,6 +5,7 @@ from __future__ import annotations
 import torch
 
 from mimarsinan.chip_simulation.subsample import compute_test_subsample_indices
+from mimarsinan.common.diagnostics import synchronize_cuda
 from mimarsinan.common.env import vram_probe_enabled
 from mimarsinan.data_handling import batch_integrity
 
@@ -106,18 +107,18 @@ def test_on_subsample(trainer, *, max_samples: int, seed: int = 0) -> float:
     bs = int(trainer.test_batch_size)
     total = 0
     correct = 0
-    _probe = vram_probe_enabled()
+    _probe = vram_probe_enabled() and torch.cuda.is_available() and torch.device(trainer.device).type == "cuda"
     with torch.no_grad():
         for batch_idx, start in enumerate(range(0, len(xs_all), bs)):
             x = torch.stack(xs_all[start:start + bs]).to(trainer.device)
             y = torch.stack(ys_all[start:start + bs]).to(trainer.device)
             trainer.model.eval()
             trainer.model = trainer.model.to(trainer.device)
-            if _probe and torch.cuda.is_available():
-                torch.cuda.synchronize()
-                alc = torch.cuda.memory_allocated()
-                rsv = torch.cuda.memory_reserved()
-                peak = torch.cuda.max_memory_allocated()
+            if _probe:
+                synchronize_cuda(trainer.device)
+                alc = torch.cuda.memory_allocated(trainer.device)
+                rsv = torch.cuda.memory_reserved(trainer.device)
+                peak = torch.cuda.max_memory_allocated(trainer.device)
                 print(
                     f"[VRAM::batch {batch_idx:03d}] pre_forward  "
                     f"alc={alc/1e6:8.1f} MB  rsv={rsv/1e6:8.1f} MB  "
@@ -125,11 +126,11 @@ def test_on_subsample(trainer, *, max_samples: int, seed: int = 0) -> float:
                     flush=True,
                 )
             _, predicted = trainer.model(x).max(1)
-            if _probe and torch.cuda.is_available():
-                torch.cuda.synchronize()
-                alc = torch.cuda.memory_allocated()
-                rsv = torch.cuda.memory_reserved()
-                peak = torch.cuda.max_memory_allocated()
+            if _probe:
+                synchronize_cuda(trainer.device)
+                alc = torch.cuda.memory_allocated(trainer.device)
+                rsv = torch.cuda.memory_reserved(trainer.device)
+                peak = torch.cuda.max_memory_allocated(trainer.device)
                 print(
                     f"[VRAM::batch {batch_idx:03d}] post_forward "
                     f"alc={alc/1e6:8.1f} MB  rsv={rsv/1e6:8.1f} MB  "

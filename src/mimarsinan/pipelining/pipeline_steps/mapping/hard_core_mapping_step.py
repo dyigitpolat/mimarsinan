@@ -39,10 +39,10 @@ import os
 import time
 from dataclasses import replace
 
-from mimarsinan.common.diagnostics import phase_profiler
+from mimarsinan.common.diagnostics import phase_profiler, synchronize_cuda
 
 
-def _vram_probe(tag: str) -> None:
+def _vram_probe(tag: str, device: "torch.device | str | None") -> None:
     """Opt-in VRAM/RSS probe when ``MIMARSINAN_VRAM_PROBE=1``."""
     if not vram_probe_enabled():
         return
@@ -50,11 +50,10 @@ def _vram_probe(tag: str) -> None:
     with best_effort("read process RSS via psutil"):
         import psutil
         rss = psutil.Process(os.getpid()).memory_info().rss
-    if torch.cuda.is_available():
-        torch.cuda.synchronize()
-        alc = torch.cuda.memory_allocated()
-        rsv = torch.cuda.memory_reserved()
-        peak = torch.cuda.max_memory_allocated()
+    if torch.cuda.is_available() and torch.device(device or "cpu").type == "cuda":
+        synchronize_cuda(device)
+        alc, rsv = torch.cuda.memory_allocated(device), torch.cuda.memory_reserved(device)
+        peak = torch.cuda.max_memory_allocated(device)
     else:
         alc = rsv = peak = 0
     print(
@@ -88,13 +87,13 @@ class HardCoreMappingStep(PipelineStep):
 
     def process(self):
         self._last_metric = None
-        _vram_probe("process_entry")
+        _vram_probe("process_entry", self.pipeline.config.get("device"))
         model = self.get_entry("model")
         ir_graph = self.get_entry('ir_graph')
         sim_len = int(self.pipeline.config["simulation_steps"])
         platform_constraints = self.get_entry("platform_constraints_resolved")
         scm_fragment = self.get_entry("deployment_record_scm")
-        _vram_probe("after_load_entries")
+        _vram_probe("after_load_entries", self.pipeline.config.get("device"))
 
         _HCM = "HardCoreMappingStep"
         compile_source = "loaded" if cached_hybrid_mapping(self.pipeline, self) is not None else "built"
@@ -138,9 +137,9 @@ class HardCoreMappingStep(PipelineStep):
         require_window_sum_held(hybrid_mapping, DeploymentPlan.of(self.pipeline).spiking_point, window=sim_len,
                                 membrane_init=lif_membrane_init(self.pipeline.config))
 
-        _vram_probe("after_build_hybrid")
+        _vram_probe("after_build_hybrid", self.pipeline.config.get("device"))
         self.add_entry("hard_core_mapping", hybrid_mapping, "pickle")
-        _vram_probe("after_pickle_save")
+        _vram_probe("after_pickle_save", self.pipeline.config.get("device"))
 
         # [W15] the static per-deployment check beside the sampled certificates (read-only, never refuses);
         # [E1 open item 1] against Soft Core Mapping's IR at unbounded geometry, so ir-tiling is established.
@@ -181,7 +180,7 @@ class HardCoreMappingStep(PipelineStep):
         )
         write_utilization_record(utilization, self.pipeline.working_directory)
 
-        _vram_probe("before_test")
+        _vram_probe("before_test", self.pipeline.config.get("device"))
         plan = DeploymentPlan.of(self.pipeline)
         # [W49] the sampled certificates run under the host-kernel replay: Theorem 1's host condition, every input alone.
         with host_kernel_replay() as host_replay:
@@ -222,7 +221,7 @@ class HardCoreMappingStep(PipelineStep):
                 outer_oom_retry=True,
             )
         _metric_phase.__exit__(None, None, None)
-        _vram_probe("after_test")
+        _vram_probe("after_test", self.pipeline.config.get("device"))
         self._last_metric = float(acc)
         print(f"[HardCoreMappingStep] Hard-core Spiking Simulation Test: {acc}")
 
