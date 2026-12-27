@@ -25,6 +25,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Set
 
 import numpy as np
 
+from mimarsinan.certification.program_check.check.conditions import _finalize
 from mimarsinan.certification.program_check.declaration import OUTSIDE_SCOPE, CheckDeclaration
 from mimarsinan.certification.program_check.reads import MEMO_CONDITION
 from mimarsinan.certification.program_check.report import (
@@ -121,8 +122,6 @@ def check_slotted(program: Any, *, ir_graph: Any, declaration: CheckDeclaration,
     """``check_deployment`` on a program of input slots: ``check`` (``check.check_program``) on each slot's
     projection against one identity program, H10 and the program's memos on the whole program, and the slots' two
     rules of H9, merged into one report."""
-    from mimarsinan.certification.program_check.check import _finalize
-
     start = time.perf_counter()
     decl = declaration
     slots = int(program_slots(program.stages))

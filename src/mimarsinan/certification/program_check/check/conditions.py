@@ -1,43 +1,19 @@
-"""[W15] The static per-deployment check: the condition map, its named rules, and ``check_deployment``, which reads a
-built program against its identity program (built from the same IR, at the declared geometry), and that IR against the
-IR at unbounded geometry where it is given (E1 F1), and reports every condition of Theorem 1 and Proposition 2.
-
-Input-independent and read-only: it compares what the executors read (executed weights, biases, thresholds, laws,
-wiring, latencies, pass structure, slice deliveries, memos, residency marks), never runs an input."""
+"""[W15] The condition map, its named rules, which semantics need each condition, and the verdicts' finalization."""
 
 from __future__ import annotations
 
-import time
-from typing import Any, Callable, Dict, Mapping, Optional, Tuple
-
-import numpy as np
-
-from mimarsinan.certification.program_check import executor as E
-from mimarsinan.certification.program_check import network as N
-from mimarsinan.certification.program_check import reads as RD
-from mimarsinan.certification.program_check import timing as TM
+from typing import Callable, Dict, Tuple
 from mimarsinan.certification.program_check.declaration import (
-    CASCADED_TTFS, OUTSIDE_SCOPE, STREAMED_LIF, SYNCHRONIZED_TTFS, WINDOWED_LIF, CheckDeclaration,
+    CASCADED_TTFS, STREAMED_LIF, SYNCHRONIZED_TTFS, WINDOWED_LIF, CheckDeclaration,
 )
-from mimarsinan.certification.program_check.forms import run_form_predicates, scan_forms
 from mimarsinan.certification.program_check.report import (
-    ESTABLISHED, FAILED, NOT_REQUIRED, VACUOUS, ConditionResult, ConditionSpec, StaticCheckReport,
+    ESTABLISHED, FAILED, NOT_REQUIRED, VACUOUS, ConditionResult, ConditionSpec,
 )
-from mimarsinan.certification.program_check.residency import check_residency
-from mimarsinan.certification.program_check.tiles import sweep, wiring
-from mimarsinan.certification.program_check.unbounded import check_ir_tiling
-from mimarsinan.certification.program_check.unit_forms.payloads import check_bindings, check_payloads
-from mimarsinan.certification.program_check.unit_forms.per_event import check_per_event
-from mimarsinan.certification.program_check.unit_forms.pruned_rows import check_dropped_offset_rows
-from mimarsinan.certification.program_check.unit_forms.widths import check_cell_widths
-from mimarsinan.certification.program_check.unbounded.latency import IdentityFacts
-from mimarsinan.certification.program_check.view import K_ON, ProgramView, build_view
-from mimarsinan.mapping.packing.hybrid_build_pool import build_identity_hybrid_mapping
-from mimarsinan.mapping.support.wavefront_stages import program_slots
-from mimarsinan.mapping.support.bias_compensation import propagate_negative_shifts_to_hybrid
-from mimarsinan.mapping.support.value_layouts import placement_value
+
 
 T1, P2 = "theorem1", "proposition2"
+
+
 CONDITION_MAP: Tuple[ConditionSpec, ...] = (
     ConditionSpec("tiles", T1, "deployment", "the tiles reassemble to the identity program: every placed neuron's "
                   "executed fan-in summed per source, its bias and the stage and program I/O equal the identity's; "
@@ -103,6 +79,7 @@ CONDITION_MAP: Tuple[ConditionSpec, ...] = (
                   "unbounded geometry is not given)"),
 )
 
+
 #: Every named rule a condition's predicates raise (``test_condition_map`` holds each to a mutant or to ``UNMUTATED``).
 RULES: Dict[str, Tuple[str, ...]] = {
     "tiles": ("fan_in", "coverage", "unplaced_column", "placement_extent", "foreign_node", "output_source",
@@ -132,6 +109,8 @@ RULES: Dict[str, Tuple[str, ...]] = {
                   "extra_neuron", "fan_in", "bias", "threshold", "neuron_scale", "boundary_grid", "law", "activation",
                   "executed_latency", "timing_derivation", "host_op", "program_outputs", "phase_channel"),
 }
+
+
 #: The named rules no seeded program fault breaks, with the reason.
 UNMUTATED: Dict[Tuple[str, str], str] = {
     ("tiles", "identity_placement"): "the identity builder places every IR node once by construction; the rule "
@@ -146,8 +125,11 @@ UNMUTATED: Dict[Tuple[str, str], str] = {
                             "direct calls; the deployed check reads stamped against the IR's law",
 }
 
+
 #: Whether a semantics needs a condition (Lemmas 5, 6 and V; Proposition 2's cases), with the reason when not.
 _SPIKING = lambda d: not d.value  # noqa: E731
+
+
 REQUIRED: Dict[str, Tuple[Callable[[CheckDeclaration], bool], str]] = {
     "H1-latency": (lambda d: d.timed, "timing-free semantics: counts and values carry no spike timing"),
     "R1": (lambda d: d.timed, "timing-free semantics"), "R2": (lambda d: d.timed, "timing-free semantics"),
@@ -164,31 +146,9 @@ REQUIRED: Dict[str, Tuple[Callable[[CheckDeclaration], bool], str]] = {
     "seam-currency": (_SPIKING, "the value domain decodes no spike currency"),
     "half-step": (lambda d: d.semantics == SYNCHRONIZED_TTFS, "P3 and P4 are synchronized TTFS's preconditions"),
 }
+
+
 _VACUOUS_WHEN_EMPTY = ("H5-collapse", "R1", "R2", "H6", "laws", "R3", "R4", "R5", "seam-currency")
-
-
-def _value_levels(iota: ProgramView) -> Callable[[Any, Any], np.ndarray]:
-    """Per row, the input code magnitude the value domain reads: a producer core's law range, or the reading core's
-    armed boundary grid; NaN where neither declares it; 0 on the always-on row (the bias is the law's)."""
-    levels: Dict[int, float] = {}
-    for unit in iota.units:
-        for cv in unit.cores:
-            law = getattr(cv.core, "readout_law", None)
-            if law is None:
-                continue
-            for p in cv.placements:  # [U-PCH3] the law at the placement's columns, by the core's declared layout
-                held = placement_value(cv.core, "readout_law", p.neuron_offset, p.neuron_offset + p.cols, value=law)
-                levels[p.node] = float(max(np.abs(held.lo).max(initial=0), np.abs(held.hi).max(initial=0)))
-
-    def rows(unit, cv) -> np.ndarray:
-        grid = getattr(cv.core, "boundary_grid", None)
-        fallback = float(grid.levels) if grid is not None and getattr(grid, "armed", False) else float("nan")
-        nodes, inverse = np.unique((cv.codes >> 32) - 16, return_inverse=True)
-        out = np.array([levels.get(int(n), fallback) for n in nodes], dtype=np.float64)[inverse]
-        out[cv.kinds == K_ON] = 0.0
-        return out
-
-    return rows
 
 
 def _finalize(decl: CheckDeclaration, results: Dict[str, ConditionResult]) -> None:
@@ -205,92 +165,3 @@ def _finalize(decl: CheckDeclaration, results: Dict[str, ConditionResult]) -> No
     if skew.status != NOT_REQUIRED:
         parts = [results["R1"].status, results["R2"].status]
         skew.status = FAILED if FAILED in parts else (VACUOUS if all(p == VACUOUS for p in parts) else ESTABLISHED)
-
-
-def check_deployment(program: Any, *, ir_graph: Any, declaration: CheckDeclaration, identity: Any = None,
-                     law_inputs: Optional[Mapping[str, Any]] = None, compile_wall_s: Optional[float] = None,
-                     compile_source: str = "built", unbounded_ir: Any = None) -> StaticCheckReport:
-    """Every condition of the condition map on ``program`` against the identity program of ``ir_graph``, and, given
-    ``unbounded_ir`` (the same network's IR at unbounded geometry), ``ir_graph`` against it per neuron (``ir-tiling``,
-    which also reads what that identity program executes: ``report.identity_facts``, so a caller can run it later
-    with ``check_ir_tiling``); a mapping loaded from a cache (``compile_source``) has no compile wall to price the
-    check against. [thru:w4] A program of input slots is read slot by slot (``slots.check_slotted``)."""
-    if program_slots(program.stages) is not None:
-        from mimarsinan.certification.program_check.slots import check_slotted
-
-        return check_slotted(program, ir_graph=ir_graph, declaration=declaration, identity=identity,
-                             law_inputs=law_inputs, compile_wall_s=compile_wall_s, compile_source=compile_source,
-                             unbounded_ir=unbounded_ir, check=check_program)
-    return check_program(program, ir_graph=ir_graph, declaration=declaration, identity=identity,
-                         law_inputs=law_inputs, compile_wall_s=compile_wall_s, compile_source=compile_source,
-                         unbounded_ir=unbounded_ir)
-
-
-def check_program(program: Any, *, ir_graph: Any, declaration: CheckDeclaration, identity: Any = None,
-                  law_inputs: Optional[Mapping[str, Any]] = None, compile_wall_s: Optional[float] = None,
-                  compile_source: str = "built", unbounded_ir: Any = None, residency: bool = True) -> StaticCheckReport:
-    """``check_deployment`` on one program as its stages stand; [thru:w4] ``residency`` False leaves H10 to the caller
-    (an input slot's projection, whose resident stages run on another slot's loads)."""
-    start = time.perf_counter()
-    decl = declaration
-    results = {s.condition: ConditionResult(s.condition, ESTABLISHED) for s in CONDITION_MAP}
-    forms = scan_forms(program, ir_graph)
-    t_ident = time.perf_counter()
-    if identity is None:
-        identity = build_identity_hybrid_mapping(ir_graph=ir_graph, retimed_level_stages=decl.windowed)
-        propagate_negative_shifts_to_hybrid(ir_graph, identity)
-    t_ident = time.perf_counter() - t_ident
-    delta, iota = build_view(program, foreign=-6), build_view(identity, foreign=-7)
-    counts: Dict[str, Any] = {"compile_source": compile_source}
-    levels = _value_levels(iota) if decl.value else (lambda unit, cv: np.ones(cv.used_axons, dtype=np.float64))
-    check_bindings(program, ir_graph, results["tiles"])   # first: a lost table's NaN cells fail every fan-in after it
-    facts = sweep(delta, iota, results, row_levels=levels, include_bias=not decl.value)
-    wiring(delta, iota, program, identity, facts.width, results["tiles"])
-    RD.check_banks(delta, results["tiles"], counts)
-    check_payloads(delta, iota, results["tiles"], counts)
-    RD.check_memos(program, results)
-    deliveries, iota_deliveries = RD.unit_deliveries(program, delta, decl), RD.unit_deliveries(identity, iota, decl)
-    ident = TM.identity_timing(iota, facts, latencies=decl.timed)
-    TM.check_timing(program, delta, facts, ident, results, deliveries, timed=decl.timed)
-    TM.check_slices(program, delta, iota, ident, deliveries, iota_deliveries, decl, results["R4"], ir_graph)
-    E.check_order(program, delta, facts, results["H9"], results["R6"])
-    E.check_semantics(program, ir_graph, delta, iota, ident, decl, results, facts)
-    E.check_transfer(program, delta, facts, deliveries, decl, results["H5-collapse"])
-    if decl.firing_granularity == "per_event":
-        check_per_event(delta, iota, decl, results["H7"])
-    else:
-        results["H7"].status, results["H7"].note = VACUOUS, "no core type declares per-event firing"
-    E.check_accumulation(delta, facts, decl, results["H8"], results["laws"], counts)
-    check_cell_widths({"deployment": delta, "identity": iota}, results["H8"], counts)
-    if residency:
-        check_residency(program, delta, decl, results["H10"])
-    N.check_staircase(facts, results["H8-staircase"])
-    N.check_coverage(ident, results["H2"])
-    N.check_overshoot(facts, results["H3"])
-    N.chase_completion(results["H4"])
-    N.check_identity_network(ir_graph, results["N-identity"])
-    check_dropped_offset_rows(ir_graph, results["N-identity"], counts)
-    N.check_solved_laws(ir_graph, law_inputs, results["laws"])
-    N.check_seams(ir_graph, identity, results["seam-currency"])
-    N.check_half_step(decl, results["half-step"])
-    run_form_predicates(program, delta, iota, decl, results)
-    facts = IdentityFacts(latency=dict(ident.latency) if decl.timed else None, stage=dict(ident.segment),
-                          channels=dict(getattr(identity, "node_phase_channels", None) or {}))
-    t_tiling = time.perf_counter()
-    check_ir_tiling(ir_graph, unbounded_ir, declaration=decl, result=results["ir-tiling"], identity_facts=facts)
-    counts["ir_tiling_s"] = round(time.perf_counter() - t_tiling, 6)
-    _finalize(decl, results)
-    counts.update(units=len(delta.units), host_stages=len(delta.hosts),
-                  cores=sum(len(u.cores) for u in delta.units), placements=sum(len(p) for p in delta.placements.values()),
-                  identity_units=len(iota.units), identity_build_ms=int(1000 * t_ident))
-    report = StaticCheckReport(semantics=decl.semantics, in_scope=decl.in_scope,
-                               scope_note=OUTSIDE_SCOPE.get(decl.semantics, ""), results=results, specs=CONDITION_MAP,
-                               unknown_forms=[v for v in forms if v.condition == "forms"],
-                               unread_forms=[v for v in forms if v.condition == "forms_unread"],
-                               compile_wall_s=compile_wall_s if compile_source == "built" else None, counts=counts,
-                               dithered_encode=decl.dithered_encode, identity_facts=facts,
-                               operand_banks=bool(delta.bindings))
-    report.wall_s = time.perf_counter() - start
-    if decl.semantics == CASCADED_TTFS:
-        report.proposition2_note = "not claimed: cascaded TTFS is in Theorem 1 only (its greedy schedule is lossy)"
-    return report

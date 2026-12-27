@@ -74,7 +74,7 @@ the one reading of a value NoC census on both planes (byte-hops at `activation_b
 grid; other traffic is withheld by the grid's name). `record_value_facts` reads the sealed census as `noc_value_bytes`;
 a record that seals none keeps `NO_RECORD_WIRES`, and the candidate view (`objectives/views.py`) reads the same rule.
 `build/from_mapping.schedule_record_from_mapping(value_noc_wire_hops=)` takes it, and the hard-core mapping step's
-emission passes `record_value_noc_wire_hops` (pipelining). `build/program_census.py`: the candidate's carry census and
+emission passes `record_value_noc_wire_hops` (pipelining). `build/program_census/`: the candidate's carry census and
 period-census rows read the fragments' segmentation (`mapping/noc/fragments.spec_segments(softcores, noc.runs)`) and
 the delayed slices (`delayed_carry_wires`); the built program's boundary widths count `delayed_input_slices`, so both
 planes' carry census and widths are equal on the deployed program (`test_integration_edits.py`). The candidate carry
@@ -84,7 +84,7 @@ integration, re-exported from `program_census`). `introspection/views.py`: `Cand
 ## Physical-tile core counts and the per-tile period census (Wave 2 pack)
 
 From the pack unit's fix round and its integration (fragments `11_wave2/pack/arch_fragments/deployment_record.md` and
-`11_wave2/integration/pack/arch_fragments.md`). `build/program_census.py`: every core count of both planes is of
+`11_wave2/integration/pack/arch_fragments.md`). `build/program_census/`: every core count of both planes is of
 physical tiles (a fused core counts its members). `candidate_programming_census` (`build/payload_sizes.py`, the one
 definition; `program_census` re-exports it) reads one tile accessor, per core `PassProgram.core_tiles` (one tile per
 core on a program that states none), for `segment_cores`, `reprogrammed_cores` and `pass_cores` (the payload stays
@@ -93,7 +93,7 @@ sized per allocated crossbar, as `SegmentCoreRecord.params_bytes` is). [U-F4, U-
 never evaluated; every core when none is dark), as `from_record` leaves a sealed segment's `dark_core_indices` out of
 `segment_cores` and `cells_used`; the written cores, bytes and cells and `pass_cores` keep the dark cores, and the
 candidate plane states `sum(pass_cores)` under `cores_allocated`, the record's allocated crossbars with the dark cores
-(`quantities/from_candidate.py`, `objectives/context.py`). `candidate_program_passes`, `mapping_program_passes` and
+(`quantities/from_candidate/`, `objectives/context.py`). `candidate_program_passes`, `mapping_program_passes` and
 `record_program_passes` state one `PassRow` entry per physical tile, its cells, extent, type and residency mark
 (`mapping/packing/residency_tiles.expand_to_tiles`), with the closure's sign rows split over a fused core's members as
 its used rows fill them (`residency_tiles.tile_rows`; on the candidate plane `PassProgram.core_tile_sign_rows`) and N2's
@@ -232,7 +232,7 @@ registry directly (W5.1).
   plane) places no rewritten core, so its lifetime is the pigeonhole bound below. A sealed record states one
   stage per row and no re-timing, so a re-timed record is placed per row (a stated boundary until the record
   seals its stages).
-  `WriteCensus.pass_core_types` carries each pass's cores per type. Plane adapters in `build/program_census.py`: `candidate_program_passes` (shape-only
+  `WriteCensus.pass_core_types` carries each pass's cores per type. Plane adapters in `build/program_census/`: `candidate_program_passes` (shape-only
   fragments), `mapping_program_passes` (the built program, with per-boundary carried widths) and
   `record_program_passes` (a sealed record, which keeps no per-wire spans); the same module holds the record
   build's programming census and copies the executed residency marks into S0's declared-only record fields.
@@ -546,7 +546,7 @@ source departs from the source rule (a preprint, another module's measurement) i
 
 ## The candidate's schedule census (U-PP)
 
-`quantities/from_candidate.py`: a candidate's `pass_count` and `sync_count` are the schedule census of the pass
+`quantities/from_candidate/`: a candidate's `pass_count` and `sync_count` are the schedule census of the pass
 structure that supplies its `latency_steps` and programming census (`CandidateQuantityContext.pass_count`,
 `sync_count`, set by `objectives/context.py` from `build/payload_sizes.CandidateProgramming.schedule_census`, the
 fragments' `LayoutNocFragments.schedule_census`), so they equal the sealed record's `ScheduleRecord.pass_count` and
@@ -681,7 +681,7 @@ chip-level part (the chip components' sum or a sourced scalar, `fixed_area_refus
 beside the block's converter kind (a flat `area_per_adc`, an override, a converter table row) is refused by name ("the
 converter area is stated twice", review N-6), and a kind resolves at `price_absolute`'s `readout_bits`.
 
-`cost/absolute/metrics.price_area` asks `area_rule.pricing.rule_area` first: a physics without a block keeps R5's path
+`cost/absolute/area/pricing.price_area` asks `area_rule.pricing.rule_area` first: a physics without a block keeps R5's path
 whole, a block prices the census's core types (the declared ones, else one pooled core linear in the totals, a per-core
 ceiling on it refused by name) with the adders (lanes, carry buffer) unchanged beside it. The departures it names
 (identity, beyond or below the published chip, off geometry, off word width, weight bits not stated, the readings) go

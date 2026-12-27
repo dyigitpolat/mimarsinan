@@ -282,7 +282,7 @@ BY_HAND = ("a view a caller states by hand (a published case's census, a chip's 
 PROBE = "every catalog key at a placeholder: a capability question, never a priced value"
 #: Every site that builds a view a pricer reads, by module and function, with its rule.
 VIEW_SITES = {
-    DR + "quantities/from_candidate.py:from_candidate": PLANE,
+    DR + "quantities/from_candidate/__init__.py:from_candidate": PLANE,
     DR + "quantities/from_record.py:from_record": PLANE,
     DR + "quantities/from_level.py:from_level": PLANE,
     DR + "quantities/planes/states.py:plane_view": FOUR_STATE,
