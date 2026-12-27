@@ -1,9 +1,8 @@
 """The stock ODIN core with its leak enabled, against the golden model at every cycle.
 
 A two-core network runs on the vendored RTL with the constant-step leak in every neuron word. The leak is one
-time-reference event per step. The core serves that event before spikes its scheduler still holds, so the exported
-program drains the step's events first, and it reaches a core only once that core's window has started. Each rule has a
-seeded fault here.
+time-reference event per step, behind the step's events, and it reaches a core only once that core's window has
+started. Each of the two rules has a seeded fault here.
 """
 
 from __future__ import annotations
@@ -26,7 +25,7 @@ from integration.odin_rtl_harness import (
 
 from mimarsinan.chip_simulation.membrane_leak import STEP_LEAK
 from mimarsinan.chip_simulation.odin_rtl import cosim
-from mimarsinan.chip_simulation.odin_rtl.stimulus import OP_AER, OP_WAIT, Op, all_neuron_tref_event
+from mimarsinan.chip_simulation.odin_rtl.stimulus import OP_AER, OP_TAG, Op, all_neuron_tref_event
 from mimarsinan.code_generation.cpp_chip_model import SpikeSource
 from mimarsinan.mapping.export.odin.layout import unpack_neuron_word
 from mimarsinan.mapping.latency.chip import ChipLatency
@@ -98,10 +97,17 @@ def _is_time_reference(op):
     return op.code == OP_AER and op.args[1] == all_neuron_tref_event()
 
 
-def _without_the_drain(ops):
-    """The time reference sent right behind the step's events."""
-    return [op for op, after in zip(ops, ops[1:] + [None])
-            if not (op.code == OP_WAIT and after is not None and _is_time_reference(after))]
+def _ahead_of_the_events(ops):
+    """Each step's time references sent ahead of its events, as a leak before the comparison would run."""
+    out, step = [], None
+    for op in ops:
+        if op.code == OP_TAG:
+            step = len(out) + 1
+        if _is_time_reference(op):
+            out.insert(step, op)
+        else:
+            out.append(op)
+    return out
 
 
 def _before_the_window(ops):
@@ -111,7 +117,7 @@ def _before_the_window(ops):
     return ops[:first + 1] + [Op(OP_AER, (1, all_neuron_tref_event()))] + ops[first + 1:]
 
 
-@pytest.mark.parametrize("fault", [_without_the_drain, _before_the_window])
+@pytest.mark.parametrize("fault", [_ahead_of_the_events, _before_the_window])
 def test_a_time_reference_out_of_place_is_caught(leaking, monkeypatch, fault):
     mapping, _l, export, samples, _r = leaking
     build = cosim.build_cosim_ops

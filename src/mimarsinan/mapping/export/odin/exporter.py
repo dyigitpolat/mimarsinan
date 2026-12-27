@@ -152,11 +152,8 @@ def _sample_stages(
     stages.append(gate_stage(on=False))
     for core_index, core in enumerate(mapping.cores):
         stages.append(_inject_stage_for(core, core_index, expansions[core_index]))
-    barrier = barrier_stage(cycles=_drain_bound(mapping, expansions, bounds))
-    if leaks:  # the step's events drain before its leak (program.LEAKS_FIELD)
-        stages.append(barrier)
     stages.append(tref_stage(scope="all", leaks=leaks))
-    stages.append(barrier)
+    stages.append(barrier_stage(cycles=_drain_bound(mapping, expansions, bounds)))
     for core_index, core in enumerate(mapping.cores):
         stages.append(readout_stage(
             core_index=core_index,

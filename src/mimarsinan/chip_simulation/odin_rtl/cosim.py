@@ -220,8 +220,7 @@ def build_cosim_ops(
                     core, plan_cycle_injection(slot_rows[core], counts)))
             for payload in trefs:
                 reached = core_indices
-                if payload.get(LEAKS_FIELD):  # the step's events first, then the leak of the cores whose window has started
-                    ops.extend(barrier_stage_ops({"cycles": bound}))
+                if payload.get(LEAKS_FIELD):  # a core leaks only from its window's start on
                     reached = [core for core in core_indices if cycle >= int(latencies[core])]
                 ops.extend(tref_stage_ops(payload, reached))
             ops.extend(barrier_stage_ops({"cycles": bound}))

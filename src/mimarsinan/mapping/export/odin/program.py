@@ -159,9 +159,10 @@ def inject_stage(
     })
 
 
-#: CROSS-LANGUAGE CONTRACT: the core serves an AER-in request before a spike its scheduler still holds
-#: (src/controller.v:176-189), so a time reference sent behind a step's events runs ahead of those still queued. A leaking
-#: neuron subtracts its leak at a time reference: that stage waits for the drain and reaches a core only once its window has started.
+#: CROSS-LANGUAGE CONTRACT: a leaking neuron subtracts its leak at a time reference, one per step behind the step's
+#: events. The controller pops a pushed spike before it accepts the next AER-in request (src/controller.v: it
+#: acknowledges in WAIT_REQDN alone and leaves that state only once the request is low), so the leak finds every event of
+#: its step applied. A stage that leaks reaches a core only once the core's window has started.
 LEAKS_FIELD = "leaks"
 
 

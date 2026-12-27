@@ -9,11 +9,11 @@ import pytest
 from integration.odin_rtl_harness import ODIN_LAW, export_of, hard_core, mapping_of, traces_for
 from mimarsinan.chip_simulation.membrane_leak import SHIFT_LEAK, STEP_LEAK
 from mimarsinan.chip_simulation.odin_rtl.cosim import build_cosim_ops
-from mimarsinan.chip_simulation.odin_rtl.stimulus import OP_AER, OP_TAG, OP_WAIT, all_neuron_tref_event
+from mimarsinan.chip_simulation.odin_rtl.stimulus import OP_AER, OP_TAG, all_neuron_tref_event
 from mimarsinan.code_generation.cpp_chip_model import SpikeSource
 from mimarsinan.mapping.export.odin.feasibility import KEY_LEAK, OdinFeasibilityError
 from mimarsinan.mapping.export.odin.layout import unpack_neuron_word
-from mimarsinan.mapping.export.odin.program import STAGE_BARRIER, STAGE_INJECT, STAGE_TREF, emit_program
+from mimarsinan.mapping.export.odin.program import emit_program
 from mimarsinan.mapping.export.odin_gen.spec import CoreSpec, CoreSpecError, require_generatable
 from mimarsinan.mapping.latency.chip import ChipLatency
 
@@ -44,40 +44,26 @@ def test_an_export_without_a_leak_names_none():
     assert "leaks" not in str(emit_program(export.program))
 
 
-def test_the_program_drains_the_step_before_it_leaks():
-    def order(export):
-        return [s["kind"] for s in export.program.stages if s["kind"] in (STAGE_INJECT, STAGE_TREF, STAGE_BARRIER)]
-
-    assert order(export_of(_mapping())) == [STAGE_INJECT, STAGE_INJECT, STAGE_TREF, STAGE_BARRIER]
-    assert order(export_of(_mapping(), soma_law=LEAKING)) == [
-        STAGE_INJECT, STAGE_INJECT, STAGE_BARRIER, STAGE_TREF, STAGE_BARRIER]
-
-
 def _time_references(law):
-    """Per cycle, the cores a time reference reaches, and whether a wait comes between it and the step's events."""
+    """Per cycle, the cores a time reference reaches; no event of the cycle comes behind the first one."""
     mapping = _mapping()
     sample = traces_for(mapping, [[[1, 1], [1, 0], [0, 1]]], simulation_length=3, soma_law=law)[0]
     ops = build_cosim_ops(export_of(mapping, soma_law=law), [list(sample.per_cycle)],
                           latencies=sample.trace.latencies).ops
-    cycles, drained = [], True
+    cycles = []
     for op in ops:
         if op.code == OP_TAG:
-            cycles.append([[], True])
-        elif cycles and op.code == OP_WAIT:
-            drained = True
+            cycles.append([])
         elif cycles and op.code == OP_AER and op.args[1] == all_neuron_tref_event():
-            cycles[-1][0].append(op.args[0])
-            cycles[-1][1] &= drained
+            cycles[-1].append(op.args[0])
         elif cycles and op.code == OP_AER:
-            drained = False
+            assert not cycles[-1], "an event behind its step's time reference"
     return cycles
 
 
 def test_a_leak_reaches_a_core_only_once_its_window_has_started():
-    leaking, plain = _time_references(LEAKING), _time_references(ODIN_LAW)
-    assert [cores for cores, _ in plain] == [[0, 1]] * 4
-    assert [cores for cores, _ in leaking] == [[0]] + [[0, 1]] * 3
-    assert all(drained for _, drained in leaking) and not all(drained for _, drained in plain)
+    assert _time_references(ODIN_LAW) == [[0, 1]] * 4
+    assert _time_references(LEAKING) == [[0]] + [[0, 1]] * 3
 
 
 @pytest.mark.parametrize("form,amount", [(SHIFT_LEAK, 2), (STEP_LEAK, 128)])
