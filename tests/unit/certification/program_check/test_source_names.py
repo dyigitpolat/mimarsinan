@@ -158,6 +158,24 @@ def test_a_fault_in_the_executors_code_is_named(name):
         assert named and changed, (mine, named, changed)
 
 
+@pytest.mark.parametrize("semantics", [STREAMED_LIF, SYNCHRONIZED_LIF])
+def test_a_membrane_decode_reads_the_output_neurons_own_membrane(semantics):
+    """The final read of a deployment that adds each output neuron's membrane in threshold units, less the half step."""
+    import mimarsinan.models.spiking.hybrid.membrane_readout as membrane_readout
+
+    fault = S.rewritten(membrane_readout.accumulate_membrane_correction, 'neuron_states[core]["memb"][:, s0',
+                        'neuron_states[core]["memb"].roll(1, dims=1)[:, s0')
+    named = 0
+    for deployment in S.deployments(semantics):
+        decoding = S.executor(deployment, membrane_readout=True)
+        results = S.executor_results(deployment, decoding)
+        assert all(r.status == ESTABLISHED and not r.violation_count for r in results.values()), [
+            v.text() for r in results.values() for v in r.violations]
+        with S.patched((membrane_readout, "accumulate_membrane_correction", fault)):
+            named += "output_name" in _rules(S.executor_results(deployment, decoding)["source-names"])
+    assert named
+
+
 def test_a_flow_of_another_semantics_is_named():
     """H0: a deployment declared to integrate and then emit, run by the per-cycle executor."""
     deployment = S.deployments(SYNCHRONIZED_LIF)[0]
