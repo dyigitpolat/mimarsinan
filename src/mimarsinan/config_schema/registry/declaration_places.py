@@ -1,5 +1,5 @@
-"""Where a run reads each declaration: the run's one layout of a document, and the two rules that keep every reader
-on it (the S0-B and G4 joint closure, review round 1).
+"""Where a run reads each declaration: the run's one layout of a document, and the rules that keep every reader on
+it (the S0-B and G4 joint closure, review round 1).
 
 A run lays a document's declarations once (``run_layers``): the top-level keys it lays beneath the deployment
 parameters (``laid_beneath``), the deployment parameters, the platform default layer (which replaces a
@@ -19,6 +19,7 @@ contract. So a declaration has one reading, or the one judge refuses it by name:
   them, so the other would be a silent misread. A copy its schema refuses is no reading: the rule refuses it by its
   schema, prefixed with its place, where no other judgement states it (a deployment-parameters copy the platform
   constraints' copy shadows, outside the key's own section; review round 3), so no copy is dropped unjudged.
+- **Unknown** (``unknown_platform_errors``): a platform key, or a field of a core type, of no known name in a document.
 
 A declaration in the other section that the run reads (``platform_constraints.lr``, ``platform_constraints.
 hw_config_mode``) is neither: the layout reads it, and every reader reads the layout.
@@ -26,13 +27,15 @@ hw_config_mode``) is neither: the layout reads it, and every reader reads the la
 
 from __future__ import annotations
 
+import difflib
 import json
+import re
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from mimarsinan.config_schema.defaults import get_default_deployment_parameters, get_default_platform_constraints
 from mimarsinan.config_schema.registry.build import REGISTRY
 from mimarsinan.config_schema.registry.consumer_reading import read_like_consumers
-from mimarsinan.config_schema.registry.entries_write import PLATFORM_BIAS_PATHS
+from mimarsinan.config_schema.registry.entries_write import CORE_TYPE_SCHEMA, PLATFORM_BIAS_PATHS
 from mimarsinan.config_schema.registry.parse import parse_deployment_document
 from mimarsinan.config_schema.registry.types import Category
 from mimarsinan.config_schema.registry.value_schema import entry_value_errors
@@ -157,9 +160,40 @@ def unread_section_paths(deployment_parameters: Any, platform_constraints: Any) 
                  if any(message.startswith(f"{path}: ") for message in messages))
 
 
+def _platform_body(platform_constraints: Any) -> Any:
+    """The object that holds the platform's keys: the section itself, or the body the wizard's ``mode`` names."""
+    if not isinstance(platform_constraints, Mapping) or platform_constraints.get("mode") is None:
+        return platform_constraints
+    if platform_constraints["mode"] == "user":
+        return platform_constraints.get("user")
+    return (declared(platform_constraints).get("auto") or {}).get("fixed")
+
+
+def unknown_platform_errors(platform_constraints: Any) -> List[str]:
+    """Every platform key, or field of a core type, that no key or field of the registry is named by: a misspelled
+    declaration would run as an undeclared one. A null one is unset; the nested bias object has its own reader, and a
+    key of another section its own rule."""
+    errors: List[str] = []
+    for path in parse_deployment_document({PC: platform_constraints}).unknown:
+        name = path.split(".", 1)[1]
+        body, known = _platform_body(platform_constraints), [k for k, e in REGISTRY.items() if e.section == PC]
+        if (core := re.fullmatch(r"cores\[(\d+)\]\.(.+)", name)) is not None:
+            body, name, known = body["cores"][int(core[1])], core[2], sorted(CORE_TYPE_SCHEMA.fields)
+        elif name in REGISTRY or name == _BIAS_OBJECT or "." in name:
+            continue
+        value = body.get(name) if isinstance(body, Mapping) and name in body else platform_constraints.get(name)
+        if value is None:
+            continue
+        near = difflib.get_close_matches(name, known, n=1)
+        errors.append(f"{path}: {name} is no platform key or core-type field, and nothing reads it: "
+                      + (f"did you mean {near[0]}? Otherwise remove it" if near else "remove it"))
+    return errors
+
+
 def placement_errors(document: Mapping[str, Any]) -> List[str]:
     """Every declaration of a document no reader reads, refused by name: a section key, or a registry key inside
-    an object, at the top level, and in the two sections as ``section_placement_errors`` refuses them."""
+    an object, at the top level, in the two sections as ``section_placement_errors`` refuses them, and every platform
+    key of no known name (``unknown_platform_errors``)."""
     errors: List[str] = []
     for key, value in document.items():
         if key in (DP, PC) or str(key).startswith("_") or value is None:
@@ -168,7 +202,8 @@ def placement_errors(document: Mapping[str, Any]) -> List[str]:
             errors += _scan(value, str(key), bias_read=False)
         elif REGISTRY[key].section != TOP:
             errors.append(_unread(str(key), key))
-    return [*errors, *section_placement_errors(document.get(DP), document.get(PC))]
+    return [*errors, *section_placement_errors(document.get(DP), document.get(PC)),
+            *unknown_platform_errors(document.get(PC))]
 
 
 def _read_places(top: Mapping[str, Any], deployment_parameters: Any, platform_constraints: Any

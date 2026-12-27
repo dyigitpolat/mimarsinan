@@ -73,7 +73,8 @@ against `FiringStrategy`; `temporal_allocation.S_ALLOCATION_SUPPORTED_MODES`),
 never as per-mode ladders in the derivation, the validators, or JS.
 The wizard renders entirely from `serialize_registry()`;
 `parse_deployment_document` classifies any config document against it
-(unknown keys are reported as dotted paths, never dropped); the
+(unknown keys are reported as dotted paths, never dropped; a platform key or a core-type field of no known name is
+refused by name at both doors, `declaration_places.unknown_platform_errors`); the
 representability unit test (`tests/unit/config_schema/test_wizard_representability.py`)
 round-trips every tier-0/0.1/1/2 config through parse -> emit and pins the
 wizard as the configurability SSOT.
