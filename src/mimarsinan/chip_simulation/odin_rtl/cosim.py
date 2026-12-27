@@ -49,7 +49,7 @@ from mimarsinan.chip_simulation.odin_rtl.toolchain import (
     build_testbench,
     run_testbench,
 )
-from mimarsinan.mapping.export.odin.program import STAGE_BARRIER
+from mimarsinan.mapping.export.odin.program import LEAKS_FIELD, STAGE_BARRIER
 
 #: Tag 0 is what the testbench starts with, so windows are numbered from 1 and
 #: anything captured outside a window (there should be nothing) stays visible.
@@ -219,7 +219,11 @@ def build_cosim_ops(
                 ops.extend(inject_ops(
                     core, plan_cycle_injection(slot_rows[core], counts)))
             for payload in trefs:
-                ops.extend(tref_stage_ops(payload, core_indices))
+                reached = core_indices
+                if payload.get(LEAKS_FIELD):  # the step's events first, then the leak of the cores whose window has started
+                    ops.extend(barrier_stage_ops({"cycles": bound}))
+                    reached = [core for core in core_indices if cycle >= int(latencies[core])]
+                ops.extend(tref_stage_ops(payload, reached))
             ops.extend(barrier_stage_ops({"cycles": bound}))
     return CosimPlan(
         ops=tuple(ops), n_cores=len(core_indices),

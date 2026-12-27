@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Tuple
 
+from mimarsinan.chip_simulation.membrane_leak import MEMBRANE_LEAK_AMOUNT_KEY, MEMBRANE_LEAK_KEY
 from mimarsinan.chip_simulation.soma_law import SomaLaw
 from mimarsinan.mapping.export.odin.feasibility import count_ceiling
 
@@ -39,6 +40,8 @@ def build_manifest(
             "membrane_arithmetic": soma_law.membrane_arithmetic,
             "membrane_bits": int(soma_law.membrane_bits),
             "bias_slot": soma_law.bias_slot,
+            **({} if soma_law.leak is None else {
+                MEMBRANE_LEAK_KEY: soma_law.leak.form, MEMBRANE_LEAK_AMOUNT_KEY: soma_law.leak.amount}),
         },
         "ordering": {
             "version": ORDERING_VERSION,

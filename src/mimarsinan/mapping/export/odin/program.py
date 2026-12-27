@@ -159,9 +159,15 @@ def inject_stage(
     })
 
 
-def tref_stage(*, scope: str) -> Dict[str, Any]:
-    """A time-reference event: ``"all"`` neurons, or one neuron address."""
-    return _stage(STAGE_TREF, {"scope": str(scope)})
+#: CROSS-LANGUAGE CONTRACT: the core serves an AER-in request before a spike its scheduler still holds
+#: (src/controller.v:176-189), so a time reference sent behind a step's events runs ahead of those still queued. A leaking
+#: neuron subtracts its leak at a time reference: that stage waits for the drain and reaches a core only once its window has started.
+LEAKS_FIELD = "leaks"
+
+
+def tref_stage(*, scope: str, leaks: bool = False) -> Dict[str, Any]:
+    """A time-reference event: ``"all"`` neurons, or one neuron address; ``leaks`` where it applies the step's leak."""
+    return _stage(STAGE_TREF, {"scope": str(scope), **({LEAKS_FIELD: True} if leaks else {})})
 
 
 def barrier_stage(*, cycles: int) -> Dict[str, Any]:
