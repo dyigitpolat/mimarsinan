@@ -31,7 +31,7 @@ class LadderScheduleRefusal(ToolchainRefusal, ValueError):
 
 
 #: Declarations a row reads that leave the priced program unchanged.
-ROW_KEYS = ("inference_batch_K", "inference_rate_hz", "min_lifetime_hours")
+ROW_KEYS = ("inference_batch_K", "inference_rate_hz", "min_lifetime_hours", "min_inference_rate_hz")
 #: [CL5] Declarations a priced platform may change against its scheduled program: the row keys and the physics.
 PRICE_KEYS = ROW_KEYS + ("platform_physics_profile", "platform_physics_overrides", "platform_physics_resolved")
 

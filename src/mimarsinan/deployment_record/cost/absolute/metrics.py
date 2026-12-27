@@ -17,6 +17,7 @@ from mimarsinan.deployment_record.cost.absolute.formulas import (
     BUFFER_CAPACITY, LATENCY_COMPONENTS, add_bands, carry_buffer_refusals,
     invert_band, scale_band)
 from mimarsinan.deployment_record.cost.absolute.walls.loads import load_refusals, price_loads
+from mimarsinan.deployment_record.cost.absolute.walls.rate import RATE_NAMES, price_rate
 from mimarsinan.deployment_record.cost.absolute.walls.static_power import static_sum
 from mimarsinan.deployment_record.cost.absolute.validity import (
     judged_geometry)
@@ -199,7 +200,9 @@ def price_absolute(
     if refusals := external_refusals(physics):
         reason = f"{ABSOLUTE_PRICING}: " + "; ".join(r.reason for r in refusals)
         named = tuple(PricingRefusal(h, reason) for h in GATED_HEADLINES) + (
-            () if writes is None else tuple(price_write_inputs(writes, physics).refusals))
+            () if writes is None else tuple(price_write_inputs(writes, physics).refusals)
+            + (() if writes.policy.min_inference_rate_hz is None else tuple(PricingRefusal(n, reason)
+                                                                            for n in RATE_NAMES)))
         gated = tuple(PricingRefusal(name, why) for name, why in load_refusals(loads, physics))  # the law's own gate
         return AbsolutePricing(terms=(), refusals=refusals + named + gated)
     physics, converter_refused, buffer_unstated = resolved_physics(quantities, physics, readout_bits)
@@ -215,10 +218,11 @@ def price_absolute(
     price_system_energy(ctx)  # [U-J2] the whole-system line beside the headline, where the host states one
     price_throughput(ctx, e2e)
     price_loads(ctx, loads)  # [U-ENERGY] the first load and the reprogramming per round, one law
+    rate = [] if writes is None or priced_writes is None else price_rate(ctx, e2e, writes.policy, priced_writes)
     terms, refusals = list(ctx.terms), list(ctx.refusals)
     if priced_writes is not None:
         terms += priced_writes.terms
         refusals += priced_writes.refusals
     return AbsolutePricing(terms=tuple(terms), refusals=tuple(refusals), flags=flags,
-                           verdicts=() if priced_writes is None else tuple(priced_writes.verdicts),
+                           verdicts=() if priced_writes is None else tuple(priced_writes.verdicts) + tuple(rate),
                            static_power=ctx.static)

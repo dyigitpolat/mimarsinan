@@ -344,6 +344,7 @@ class TestPlanClasses:
 
     def test_admissibility_and_reporting_keys(self):
         assert REGISTRY["min_lifetime_hours"].decision_class == ADMISSIBILITY_BEARING
+        assert REGISTRY["min_inference_rate_hz"].decision_class == ADMISSIBILITY_BEARING
         assert REGISTRY["inference_rate_hz"].decision_class == NOT_A_DECISION
         for key in ("target_claim_class", "target_faithfulness_class"):
             assert REGISTRY[key].decision_class == NOT_A_DECISION

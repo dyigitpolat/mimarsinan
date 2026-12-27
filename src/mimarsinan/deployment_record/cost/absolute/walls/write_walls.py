@@ -154,18 +154,25 @@ class PassWalls:
 
 def exposed_write(census: Any, physics: PlatformPhysics, policy: WritePolicy, extents: Any, compute_sealed: bool,
                   pass_types: Any = None, pass_sops: Any = None, walls: Optional[PassWalls] = None,
-                  named: Sequence[str] = ()) -> Tuple[Optional[Band], str]:
+                  named: Sequence[str] = ()) -> Tuple[Optional[Band], str, Optional[Band]]:
     """The exposed write time per inference over the census's per-pass walls (``walls``: read back where priced),
-    with ``named`` (what the walls leave unpriced) in its basis."""
+    with ``named`` (what the walls leave unpriced) in its basis, or why it is refused; and the period's serial wall."""
     priced = pass_write_times(census, physics, policy, extents) if walls is None else walls.walls(
         census, physics, policy, extents)
     pass_walls, producer, reason = priced
     if pass_walls is None or producer is None:
-        return None, reason
+        return None, reason, None
     exposed, reason = expose(pass_walls, producer, census, physics, policy, compute_sealed, pass_types, pass_sops)
+    period = serial_period(pass_walls, policy)
     if exposed is None or not named:
-        return exposed, reason
-    return Band(exposed.low, exposed.nominal, exposed.high, f"{exposed.basis}; unpriced: {', '.join(named)}"), reason
+        return exposed, reason, period
+    return Band(exposed.low, exposed.nominal, exposed.high, f"{exposed.basis}; unpriced: {', '.join(named)}"), reason, (
+        period)
+
+
+def serial_period(walls: Sequence[Band], policy: WritePolicy) -> Optional[Band]:
+    """The write wall of one period, every pass in turn; None where the policy hides writes behind compute."""
+    return add_bands(walls, "sum_q t_w(q)") if walls and policy.overlap_mode == "serial" else None
 
 
 def expose(walls: Sequence[Band], producer: Band, census: Any, physics: PlatformPhysics, policy: WritePolicy,

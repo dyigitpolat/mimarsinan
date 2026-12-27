@@ -26,6 +26,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from mimarsinan.deployment_record.cost.absolute.walls.loads import LOAD_ENERGY
+from mimarsinan.deployment_record.cost.absolute.walls.rate import RATE_NAMES, RATE_VERDICT
 from mimarsinan.deployment_record.cost.absolute.writes import LATENCY_WRITE
 from mimarsinan.deployment_record.cost.host_terms import HOST_DECOMPOSITION
 from mimarsinan.deployment_record.introspection.scaling_ladder_law import layer_pipelined, write_law_absence
@@ -216,8 +217,9 @@ def write_law_columns(pricing: Any, k: Any) -> Dict[str, Any]:
     with the period census), with the headlines at that batch."""
     terms = {t.name: t.band for t in pricing.terms if t.band is not None}
     refused = {r.name: r.reason for r in pricing.refusals}
-    return {"inference_batch_K": k, "terms": {n: _triple(terms.get(n)) for n in WRITE_LAW_TERMS},
-            "refusals": {n: refused[n] for n in WRITE_LAW_TERMS if n in refused},
+    names = WRITE_LAW_TERMS + tuple(n for n in RATE_NAMES if n in terms or n in refused)  # where a rate is required
+    return {"inference_batch_K": k, "terms": {n: _triple(terms.get(n)) for n in names if n != RATE_VERDICT},
+            "refusals": {n: refused[n] for n in names if n in refused},
             "verdicts": [{"name": v.name, "verdict": v.verdict, "reason": getattr(v, "reason", "")}
                          for v in getattr(pricing, "verdicts", ())]}
 

@@ -165,6 +165,7 @@ class TestRegistryEntries:
                                                                 "layer_copies",  # resident
                                                                 "batch_pipeline_slots",  # thru:w2
                                                                 "carry_input_slots",  # thru:w2
+                                                                "min_inference_rate_hz",  # the required rate
                                                                 "quantizer_state", "weight_scale_rule",
                                                                 "bias_resolution",
                                                                 "weight_scale_granularity",  # U-PCH

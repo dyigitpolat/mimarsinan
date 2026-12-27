@@ -16,14 +16,16 @@ import mimarsinan.deployment_record.introspection.scaling_ladder_types as types
 PLATFORM = {"cores": [{"max_axons": 8, "max_neurons": 8, "count": 2}], "weight_bits": 8, "inference_batch_K": 1,
             "inference_rate_hz": 30.0, "min_lifetime_hours": 43_800.0, "platform_physics_profile": "neurram"}
 PRICED = ("a priced platform may differ from its scheduled program only in inference_batch_K, inference_rate_hz, "
-          "min_lifetime_hours, platform_physics_profile, platform_physics_overrides, platform_physics_resolved")
+          "min_lifetime_hours, min_inference_rate_hz, platform_physics_profile, platform_physics_overrides, "
+          "platform_physics_resolved")
 ROW = "a row's platform may differ from its priced program only in inference_batch_K, inference_rate_hz, " \
-      "min_lifetime_hours"
+      "min_lifetime_hours, min_inference_rate_hz"
 
 
 class TestTheKeysAndTheirCheck:
     def test_the_keys_live_with_the_refusal_and_the_ladder_re_exports_them(self):
-        assert types.ROW_KEYS == ("inference_batch_K", "inference_rate_hz", "min_lifetime_hours")
+        assert types.ROW_KEYS == ("inference_batch_K", "inference_rate_hz", "min_lifetime_hours",
+                                  "min_inference_rate_hz")
         assert types.PRICE_KEYS == types.ROW_KEYS + (
             "platform_physics_profile", "platform_physics_overrides", "platform_physics_resolved")
         assert ladder.ROW_KEYS is types.ROW_KEYS and ladder.PRICE_KEYS is types.PRICE_KEYS

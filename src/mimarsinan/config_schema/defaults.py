@@ -154,7 +154,7 @@ CONFIG_KEYS_SET: Set[str] = {
     # defaults, so an absent key leaves every resolution and program byte for byte.
     "decompose_leaf_modules", "target", "target_overrides", "target_claim_class",
     "target_faithfulness_class", "readout_law", "inference_batch_K", "write_overlap",
-    "write_ports", "inference_rate_hz", "min_lifetime_hours", "residency_plan",
+    "write_ports", "inference_rate_hz", "min_lifetime_hours", "min_inference_rate_hz", "residency_plan",
     # Wave 2 N2 declaration (registry/entries_readout.py): no default, absent is G2's per-perceptron law.
     "readout_ranges", "host_kernel_evaluation",  # U-PS (entries_host.py): absent, host kernels run on their batch
     # Wave 2 (registry/entries_residency.py): no default, an absent key leaves every program byte for byte.

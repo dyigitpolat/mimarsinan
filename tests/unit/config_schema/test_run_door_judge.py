@@ -847,6 +847,8 @@ AUDITED_LEGAL_SETS = {
     "max_schedule_passes": "INT >= 1",
     "max_simulation_samples": "INT >= 0",
     "min_lifetime_hours": "FLOAT > 0",
+    # Audited against its one consumer, cost/absolute/walls/rate.py: the rate the priced latency must sustain.
+    "min_inference_rate_hz": "FLOAT > 0",
     "model_config_mode": "ENUM user | search",
     "nf_scm_parity_atol": "FLOAT >= 0",
     "nf_scm_parity_max_mismatch_fraction": "FLOAT in [0, 1]",

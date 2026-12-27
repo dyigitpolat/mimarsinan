@@ -256,6 +256,14 @@ registry directly (W5.1).
   ceil(W / C) prices an UPPER-bound lifetime, which can prove a program inadmissible but never admit one. A
   lifetime floor yields a separate admissibility verdict and suppresses no priced term. With K declared both headlines add the write
   terms.
+- **Required rate** (`cost/absolute/walls/rate.py`). Where the run declares `min_inference_rate_hz` r, the priced
+  latency at K (weight writes, host work and link included) gives the rate the chip sustains, r_max = K / (t_rw + K t_c),
+  and the verdict `rate_admissible` rejects a program that misses r by name, beside the endurance verdict. With it are
+  priced the least batch that meets r (`least_batch_at_required_rate`, r t_rw / (1 - r t_c), refused by name where the
+  inference alone takes 1 / r) and the lifetime at min(r, r_max) (`lifetime_hours_at_served_rate`, judged against the
+  floor as `lifetime_admissible_at_served_rate`). `lifetime_hours` and `lifetime_admissible` stay at
+  `inference_rate_hz`. The ladder's write-law columns carry these names only where the rate is declared, and a design
+  point's priced variant carries `rate_verdict`.
 - **Per-core-type write technology** (N2b: `quantities/write_technology.py`, `cost/write_lifetime.py`,
   `platform_physics/resolve.with_write_technology`). A core type declares `write_physics`, a shipped profile whose
   write rows (`WRITE_TECHNOLOGY_KEYS`: the CH-A1 rows and `e_program_per_byte`) price its cells beside its own

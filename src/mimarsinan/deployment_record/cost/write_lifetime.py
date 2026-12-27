@@ -37,6 +37,10 @@ class WritePricing:
     verdicts: List[AdmissibilityVerdict] = field(default_factory=list)
     energy: Optional[Band] = None
     exposed: Optional[Band] = None
+    #: The write wall of one period, all passes in turn (serial writes only: overlapped ones hide behind compute).
+    period_wall: Optional[Band] = None
+    #: The census bounds the most-written cell's wear from below only, so the lifetime is an upper bound.
+    wear_bounded_below: bool = False
 
     def term(self, name: str, unit: str, band: Band) -> Band:
         self.terms.append(CostTerm(name=name, unit=unit, value=band.nominal, band=band,
@@ -87,6 +91,7 @@ def price_lifetime(out: WritePricing, census: Any, physics: PlatformPhysics, pol
         if floor is not None:
             out.refuse(LIFETIME_VERDICT, f"a lifetime floor is declared but the lifetime is refused: {reason}")
         return
+    out.wear_bounded_below = wear.high is None
     endurance = physics.constants["endurance_cycles"]
     pulses = physics.constants.get("pulses_per_write")
     writes = endurance_in_writes(physics)
@@ -131,6 +136,7 @@ def join_lifetimes(out: WritePricing, parts: Sequence[Tuple[str, WritePricing]],
     shortest-lived technology's, corner by corner; refused, by the technology's name, where any written technology's
     is. The floor verdict is the worst: inadmissible where any technology is, else refused where any refuses, else
     straddling where any straddles, else admitted."""
+    out.wear_bounded_below = any(priced.wear_bounded_below for _label, priced in parts)
     refused = [f"{label}: {r.reason}" for label, priced in parts for r in priced.refusals
                if r.name == LIFETIME_INFERENCES]
     if refused:

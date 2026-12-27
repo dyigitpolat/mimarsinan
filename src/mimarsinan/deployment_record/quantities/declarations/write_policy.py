@@ -12,7 +12,8 @@ from mimarsinan.deployment_record.quantities.batch_rounds import declared_slots,
 from mimarsinan.mapping.platform.weight_cells import CELLS_PER_WEIGHT, WEIGHT_CELL_ROWS
 from mimarsinan.mapping.support.period_census import WRITE_OVERLAP_MODES, natural
 
-WRITE_KEYS = ("inference_batch_K", "write_overlap", "write_ports", "inference_rate_hz", "min_lifetime_hours")
+WRITE_KEYS = ("inference_batch_K", "write_overlap", "write_ports", "inference_rate_hz", "min_lifetime_hours",
+              "min_inference_rate_hz")
 
 
 class WriteLawError(ToolchainRefusal, ValueError):
@@ -34,6 +35,8 @@ class WritePolicy:
     mixed_core_writes: Optional[str] = None
     inference_rate_hz: Optional[float] = None
     min_lifetime_hours: Optional[float] = None
+    #: The rate the chip must sustain at its batch (``cost.absolute.walls.rate``).
+    min_inference_rate_hz: Optional[float] = None
     #: The chip's declared cores per core type, sorted (the overlapped mode's shadow room is per type);
     #: None where a declared type states no geometry.
     core_capacity: Optional[Tuple[Tuple[CoreType, int], ...]] = None
@@ -70,8 +73,11 @@ def _common(cores: Sequence[Mapping[str, Any]], field: str, default: Any) -> Tup
 
 def write_policy_of(platform: Mapping[str, Any]) -> Optional[WritePolicy]:
     """The declared write policy, or None when no ``inference_batch_K`` is declared."""
-    batch = platform.get("inference_batch_K")
+    batch, required = platform.get("inference_batch_K"), platform.get("min_inference_rate_hz")
     if batch is None:
+        if required is not None:
+            raise WriteLawError("min_inference_rate_hz is declared without inference_batch_K: the rate a chip sustains "
+                                "counts a batch's weight writes, so it is judged at a declared batch")
         return None
     overlap = dict(platform.get("write_overlap") or {})
     mode = str(overlap.get("mode", "serial"))
@@ -95,6 +101,7 @@ def write_policy_of(platform: Mapping[str, Any]) -> Optional[WritePolicy]:
         mixed_core_writes=mixed or mixed_units or mix_c or mix_r,
         inference_rate_hz=None if rate is None else float(rate),
         min_lifetime_hours=None if floor is None else float(floor),
+        min_inference_rate_hz=None if required is None else float(required),
         core_capacity=None if capacity is None else tuple(sorted(capacity.items())),
         physical_cores=sum(int(ct.get("count", 1)) for ct in cores) if cores else None,
         producer_write_source=None if operand is None else str(operand.get("write_source", "host")),
