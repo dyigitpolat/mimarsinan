@@ -204,7 +204,7 @@ def warn_once_lossy_negative_clamp(stage_name: str, seg_input: torch.Tensor) -> 
     coverage limit) — never for a config choice."""
     if stage_name in _warned_negative_boundary_stages:
         return
-    if float(seg_input.min()) < -1e-6:
+    if seg_input.numel() and float(seg_input.min()) < -1e-6:  # a pass of bias-driven cores reads no input
         _warned_negative_boundary_stages.add(stage_name)
         print(
             f"[segment_boundary] Warning: neural stage {stage_name!r} receives "

@@ -42,6 +42,12 @@ def test_no_accepted_deployment_departs(arm_id):
     assert sum(v.multipass for v in rows) >= 10 and len({v.leak for v in rows}) >= 3
 
 
+def test_a_pass_that_reads_no_input_runs():
+    """Seed 2216: every weight from its one-neuron producers is zero, so its last pass holds bias-driven cores alone."""
+    verdict = runner.run_instance(2216, ON_LEAK_STEP)
+    assert (verdict.outcome, verdict.semantics) == (runner.EQUAL, WINDOWED_LIF), verdict.detail
+
+
 @pytest.mark.parametrize("fault", LEAK_FAULTS)
 def test_every_fault_is_caught_and_its_paired_control_is_equal(fault):
     outcomes, seed = Counter(), 0
