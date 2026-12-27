@@ -135,7 +135,7 @@ class TestGetRunPipeline:
         run_dir.mkdir()
         (run_dir / "_RUN_CONFIG").mkdir()
         (run_dir / "_RUN_CONFIG" / "config.json").write_text(
-            json.dumps({"experiment_name": "Pipeline Test"}),
+            json.dumps({"experiment_name": "Pipeline Test", "deployment_parameters": {}}),
             encoding="utf-8",
         )
         save_step_to_persisted(
@@ -163,6 +163,16 @@ class TestGetRunPipeline:
         assert step["target_metric"] == 0.95
         assert "config_view" in result
         assert result["config_view"]["summary"]["experiment_name"] == "Pipeline Test"
+
+    def test_a_document_no_run_wrote_serves_the_steps_without_a_config_view(self, tmp_path, monkeypatch):
+        """A saved document without deployment parameters states no point (``stored_run_point`` refuses it by name)."""
+        monkeypatch.setenv("MIMARSINAN_RUNS_ROOT", str(tmp_path))
+        run_dir = _make_run_dir(tmp_path, "unreadable_run", {"experiment_name": "Unreadable"})
+        save_step_to_persisted(str(run_dir), step_name="Build", start_time=1.0, end_time=2.0, target_metric=0.5,
+                               metrics=[], snapshot=None, snapshot_key_kinds=None)
+        result = get_run_pipeline("unreadable_run")
+        assert [step["name"] for step in result["steps"]] == ["Build"]
+        assert result["config_view"] is None
 
 
 def _make_run_dir(root, run_id, config=None):
