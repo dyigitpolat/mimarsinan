@@ -35,6 +35,7 @@ import numpy as np
 import numpy.typing as npt
 import torch
 
+from mimarsinan.chip_simulation.names_seam import armed_names_run
 from mimarsinan.mapping.ir import ComputeOp
 from mimarsinan.mapping.ir.deployment_dtype import (
     DEPLOYED_HOST_DEVICE,
@@ -83,9 +84,13 @@ def evaluate_gathered_host_op(
         gathered = gathered.to(arithmetic.host_kernel_dtype(op))
         if abs(in_scale - 1.0) > 1e-9:
             gathered = gathered * in_scale
-        # The deployed tie rule (module docstring): the plane is the evaluator's, not the caller's.
-        with arithmetic.plane(HOST_KERNELS):
-            result = op.probe_on_gathered(gathered) if analysis else op.execute_on_gathered(gathered)
+        names = armed_names_run()
+        if names is not None:
+            result = names.host_kernel(op, gathered)
+        else:
+            # The deployed tie rule (module docstring): the plane is the evaluator's, not the caller's.
+            with arithmetic.plane(HOST_KERNELS):
+                result = op.probe_on_gathered(gathered) if analysis else op.execute_on_gathered(gathered)
     if abs(out_scale - 1.0) > 1e-9:
         result = result / out_scale
     if output_dtype is not None and result.dtype != output_dtype:

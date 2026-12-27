@@ -12,6 +12,7 @@ from mimarsinan.chip_simulation.hybrid_run.hybrid_execution import (
     compute_input_state_with_shifts,
     compute_op_owns_scale_domain,
 )
+from mimarsinan.chip_simulation.names_seam import armed_names_run
 from mimarsinan.mapping.ir import IRSource
 from mimarsinan.mapping.ir.deployment_dtype import SPIKING_ARITHMETIC
 from mimarsinan.mapping.ir.gather_plan import gather_plan_for
@@ -238,9 +239,7 @@ def decode_segment_output_torch(
 
 
 def _encode_uniform(rates, T, config, channels=None):
-    return uniform_spike_train(
-        rates, T, phase_dither=config.phase_dither, channels=channels,
-    ).to(config.compute_dtype)
+    return uniform_spike_train(rates, T, phase_dither=config.phase_dither, channels=channels).to(config.compute_dtype)
 
 
 def _dither_channels(stage, hybrid_mapping, config: BoundaryConfig, width: int, cached) -> torch.Tensor | None:
@@ -269,9 +268,7 @@ def encode_segment_input(
     if getattr(stage, "is_retimed_level", False):
         state_buffer_spikes = {}
     in_size = seg_input_rates_clamped.shape[1]
-    spike_train = torch.zeros(
-        T, batch_size, in_size, device=device, dtype=config.compute_dtype,
-    )
+    spike_train = torch.zeros(T, batch_size, in_size, device=device, dtype=config.compute_dtype)
 
     filled_ranges: list[tuple[int, int]] = []
     missing = False
@@ -288,7 +285,10 @@ def encode_segment_input(
     if not missing:
         return spike_train
     channels = _dither_channels(stage, hybrid_mapping, config, in_size, cached=state_buffer_spikes)
-    if config.use_cycle_accurate_trains:
+    names = armed_names_run()
+    if names is not None:
+        encoded = names.encode(seg_input_rates_clamped, T, channels).to(config.compute_dtype)
+    elif config.use_cycle_accurate_trains:
         encoded = _encode_uniform(seg_input_rates_clamped, T, config, channels)
     else:
         encoded = rates_to_spike_train(
