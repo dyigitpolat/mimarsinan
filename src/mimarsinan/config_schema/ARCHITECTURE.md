@@ -211,7 +211,9 @@ platform bias rule: `platform_sign_errors` (per-axon weight sign under float wei
 moved from `entries_write`, which re-exports it), `platform_lane_errors` (executed lanes beside an operand core type,
 `mapping/lanes/declaration.lane_operand_conflict`), `platform_operand_plan_errors` (a batch pipeline beside operand
 cores, and resident layer copies where the operand cores are a pool of their own), `platform_residency_errors` (a
-residency plan on a chip that packs per axon); `declaration_judge._layout_errors` calls them all. [exactness review F2 and F3] A declared `residency_plan`
+residency plan on a chip that packs per axon), `platform_array_errors` (a `cell_error` no shipped description states or
+on spiking cores, and a `readout_law.conversion_rows` that is not the rows of every core type);
+`declaration_judge._layout_errors` calls them all. [exactness review F2 and F3] A declared `residency_plan`
 is admitted beside executed lanes of every class and beside an operand core type (the planner orders its units by the
 layer graph and states which cores hold operand banks). [G2] It is refused by name on a chip any of whose core types
 declares per-axon weight sign: the builder places a mixed-sign row as a W+ and a W- row, which the residency planner's

@@ -35,6 +35,8 @@ READERS = {
         "reads a hard core's used neurons (a prefix of its own columns) of its registers",
     "mimarsinan.certification.program_check.unbounded.identity_ir:_check_core":
         "compares a placement's registers with the IR node's at the columns the node keeps; writes no core",
+    "mimarsinan.chip_simulation.array_run.program.flatten:_Flattener._core":
+        "reads each placed tile's columns of a hard core's readout law (placement_value, the declared layout)",
     "mimarsinan.chip_simulation.lava_loihi.segment_runner:LavaSegmentMixin._run_neural_segment_scheduled":
         "reads a hard core's used neurons (a prefix of its own columns) of its bias and registers",
     "mimarsinan.chip_simulation.sanafe.net_synth.build:build_network_for_segment":

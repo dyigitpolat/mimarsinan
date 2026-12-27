@@ -188,6 +188,7 @@ class TestRegistryEntries:
             "compute_physics",  # E-6 key amendment: per-core-type compute technology (N2 follow-up F5)
             "weight_bits",  # Wave 2 WI-5g: a core type's own weight width
             "cells_per_weight", "weight_cell_rows",  # U-C4: the cells one stored weight occupies, and on rows
+            "cell_error",  # the published write error of the cells
         }
 
 

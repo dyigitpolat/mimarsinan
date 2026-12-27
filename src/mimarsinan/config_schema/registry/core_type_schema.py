@@ -7,6 +7,7 @@ from typing import Mapping
 from mimarsinan.config_schema.registry.decision_classes import COST_ONLY, FUNCTION_BEARING
 from mimarsinan.config_schema.registry.types import FieldType as T
 from mimarsinan.config_schema.registry.value_schema import ValueSchema
+from mimarsinan.mapping.platform.cell_error import CELL_ERROR
 from mimarsinan.mapping.platform.platform_constraints import PER_SYNAPSE, WEIGHT_SIGN_GRANULARITIES
 from mimarsinan.mapping.support.period_census import OPERAND_WRITE_SOURCES, WRITE_GRANULARITIES
 
@@ -58,6 +59,24 @@ CELL_FIELDS: Mapping[str, ValueSchema] = {
     "weight_cell_rows": ValueSchema(kind=T.INT, low=1, decision_class=COST_ONLY, doc=(
         "[U-C4] of a weight's cells_per_weight cells, those on adjacent rows of its column (a differential pair 2); "
         "the rest on adjacent columns of its row: cost only"), absent_means="required where cells_per_weight exceeds 1"),
+    CELL_ERROR: ValueSchema(
+        kind=T.JSON, decision_class=FUNCTION_BEARING,
+        doc="the write error of the cells: a shipped description of a chip's published error (mapping/platform/"
+            "cell_error), which the array executor draws per written cell; the outputs then follow a distribution",
+        absent_means="an ideal array: every cell holds its weight, byte-identical",
+        fields={
+            "description": ValueSchema(kind=T.STR, min_length=1, decision_class=FUNCTION_BEARING,
+                                       doc="the shipped cell-error description; a name none ships is refused by name",
+                                       absent_means="required when cell_error is declared"),
+            "curve": ValueSchema(kind=T.STR, min_length=1, decision_class=FUNCTION_BEARING,
+                                 doc="its curve for cells that stay written between batches",
+                                 absent_means="the description's default curve"),
+            "rewritten_curve": ValueSchema(kind=T.STR, min_length=1, decision_class=FUNCTION_BEARING,
+                                           doc="its curve for cells that each batch writes again",
+                                           absent_means="the curve of the cells that stay written"),
+        },
+        required=("description",),
+    ),
 }
 
 #: The physics profiles that price this type's writes and compute.

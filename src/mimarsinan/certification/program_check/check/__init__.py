@@ -26,6 +26,7 @@ from mimarsinan.certification.program_check.source_run import DeployedExecutor
 from mimarsinan.certification.program_check.tiles import sweep, wiring
 from mimarsinan.certification.program_check.timing import neuron_channels
 from mimarsinan.certification.program_check.unbounded import check_ir_tiling
+from mimarsinan.certification.program_check.unit_forms.conversions import check_conversions
 from mimarsinan.certification.program_check.unit_forms.leaks import check_leak_lattice
 from mimarsinan.certification.program_check.unit_forms.payloads import check_bindings, check_payloads
 from mimarsinan.certification.program_check.unit_forms.per_event import check_per_event
@@ -134,6 +135,7 @@ def check_program(program: Any, *, ir_graph: Any, declaration: CheckDeclaration,
         results["H7"].status, results["H7"].note = VACUOUS, "no core type declares per-event firing"
     E.check_accumulation(delta, facts, decl, results["H8"], results["laws"], counts)
     check_cell_widths({"deployment": delta, "identity": iota}, results["H8"], counts)
+    check_conversions(delta, levels, results["H6"])
     check_leak_lattice({"deployment": delta, "identity": iota}, decl, results["H8"])
     if residency:
         check_residency(program, delta, decl, results["H10"])

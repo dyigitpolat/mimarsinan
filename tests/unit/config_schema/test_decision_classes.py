@@ -505,6 +505,8 @@ class TestJoin:
             "write_overlap": {"mode": "serial"},
         }
         assert declared_paths(values) == (
+            "cores.cell_error.curve", "cores.cell_error.description",  # absent: an ideal array (function-bearing)
+            "cores.cell_error.rewritten_curve",
             "cores.cells_per_weight",  # U-C4: absent, one cell per weight (cost-only)
             "cores.compute_physics", "cores.count", "cores.has_bias", "cores.max_axons", "cores.max_neurons",
             "cores.operand.payload_bits", "cores.operand.write_source",
