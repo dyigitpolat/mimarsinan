@@ -17,7 +17,7 @@ from mimarsinan.deployment_record.platform_physics.hosts.admission import ORIGIN
 from mimarsinan.deployment_record.platform_physics.hosts.registry import HostOrigin
 from mimarsinan.deployment_record.platform_physics.hosts.link_ends import link_ends_from_declaration, link_ends_to_dict
 from mimarsinan.deployment_record.platform_physics.hosts.store import (
-    HOST, PAYLOAD_NOTE, TRANSFER_NOTE, BackingStore, judged_store, prices_host_link, store_from_declaration)
+    PAYLOAD_NOTE, TRANSFER_NOTE, BackingStore, host_owned, judged_store, prices_host_link, store_from_declaration)
 # [chain 5b budget layout B-3] CL2's external component lives beside the transfer rows, re-exported here.
 from mimarsinan.deployment_record.platform_physics.hosts.transfer import (
     ExternalComponent as ExternalComponent, TransferPlace, judged_transfer_rows, transfer_rows_from_declaration,
@@ -227,7 +227,7 @@ class PlatformPhysics:
 
     def store_transfer_note(self) -> Optional[str]:
         """[U-J3] Where a host-owned store's write transfer is priced (``hosts.store``), None on any other store."""
-        return TRANSFER_NOTE if self.backing_store is not None and self.backing_store.store == HOST else None
+        return TRANSFER_NOTE if host_owned(self) else None
 
     def payload_link_note(self) -> Optional[str]:
         """[U-J4] Where a host-sourced payload's transfer is priced beside the host-chip link (``hosts.store``: the link

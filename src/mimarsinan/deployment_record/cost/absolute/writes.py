@@ -98,6 +98,9 @@ def _write_energy(census: Any, physics: PlatformPhysics, policy: WritePolicy,
     if dma and (routed is None or (buffer and payload)):  # a chip-buffer row: every arriving byte pays it
         parts.append(scale_band(physics.band("e_dma_per_byte"), payload / k * _J_TO_MJ,
                                 "e_dma_per_byte x period_rewrite_bytes / K" + (BUFFER_BASIS if routed else "")))
+    if payload and (active := next((row for row in chip_byte_rows(physics) if row[1] == "store_active"), None)):
+        parts.append(scale_band(physics.band(active[0]), payload / k * _J_TO_MJ,
+                                f"{active[0]} x period_rewrite_bytes / K"))
     if payload and (routed is not None or not dma):
         notes.append(routed or "unpriced: e_dma_per_byte(write transfer)")
     if producer and policy.producer_write_source == "host" and policy.payload_bits is not None:

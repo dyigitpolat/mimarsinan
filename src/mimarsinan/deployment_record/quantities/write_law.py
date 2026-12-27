@@ -1,4 +1,4 @@
-"""The write-law quantities of a period census at a run's declared write policy (``write_policy``).
+"""The write-law quantities of a period census at a run's declared write policy (``declarations.write_policy``).
 
 Every write quantity is presence-based on ``inference_batch_K``: a run that declares no batch has
 no period, so none of them is emitted on either plane and every existing report is unchanged.
@@ -18,7 +18,7 @@ from mimarsinan.deployment_record.build.write_census import (  # the core counts
 from mimarsinan.deployment_record.quantities.spec import QuantityValue
 from mimarsinan.deployment_record.quantities import write_technology as wt
 from mimarsinan.deployment_record.quantities.value_domain import domain_bytes_of, names_value_domain, value_window
-from mimarsinan.deployment_record.quantities.write_policy import (
+from mimarsinan.deployment_record.quantities.declarations.write_policy import (
     WRITE_KEYS as WRITE_KEYS, WriteLawError as WriteLawError, WritePolicy as WritePolicy,
     write_policy_of as write_policy_of)
 from mimarsinan.mapping.platform.weight_cells import block_factors

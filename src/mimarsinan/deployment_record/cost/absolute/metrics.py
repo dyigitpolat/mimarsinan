@@ -25,6 +25,7 @@ from mimarsinan.deployment_record.cost.compute_time import STEP_LAW, compute_law
 from mimarsinan.deployment_record.cost.host_terms import (
     LATENCY_LINK, host_link_time, price_system_energy, store_refusal, write_link_bytes)
 from mimarsinan.deployment_record.platform_physics.converter import resolve as resolve_converter
+from mimarsinan.deployment_record.platform_physics.hosts.store import carry_time_table
 from mimarsinan.deployment_record.platform_physics.profile import PlatformPhysics
 from mimarsinan.deployment_record.quantities.batch_rounds import SPAN_CORES, SPAN_KEYS, SPAN_STEPS, SPAN_SYNCS
 from mimarsinan.deployment_record.quantities.spec import Quantities
@@ -68,7 +69,7 @@ def price_latency(ctx: PricingContext, writes: Optional[WritePricing] = None) ->
     components = [compute.band]
     evidence = [compute.evidence]
 
-    bands, notes, unpriced = ctx.component_bands(LATENCY_COMPONENTS, 1.0)
+    bands, notes, unpriced = ctx.component_bands(carry_time_table(ctx.physics, LATENCY_COMPONENTS), 1.0)
     components.extend(bands)
     evidence.extend(notes)
 

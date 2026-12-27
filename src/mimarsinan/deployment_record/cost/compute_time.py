@@ -37,7 +37,8 @@ from typing import Any, Callable, List, Mapping, Optional, Sequence, Tuple
 
 from mimarsinan.deployment_record.build.write_census import pass_programmed_cores
 from mimarsinan.deployment_record.cost.absolute.formulas import add_bands, scale_band
-from mimarsinan.deployment_record.platform_physics.hosts.store import host_owned, link_stage, prices_host_link
+from mimarsinan.deployment_record.platform_physics.hosts.store import (
+    host_owned, link_stage, prices_host_link, store_stage)
 from mimarsinan.deployment_record.platform_physics.profile import PlatformPhysics
 from mimarsinan.deployment_record.schema.provenance import Band
 
@@ -174,13 +175,15 @@ def core_program_walls(census: Any, physics: Any) -> Optional[List[Band]]:
 
 
 def store_walls(walls: Optional[List[Band]], census: Any, physics: Any) -> Optional[List[Band]]:
-    """[U-J3] Per pass, the write wall on the declared store: on a host-owned store (``hosts.store``) a written pass's
-    payload streams from host memory over the link, so its wall is the slower of the chip's port wall and the payload
-    at the store's per-byte stage, plus one transfer latency (``t_link_transfer``); ``walls`` elsewhere."""
-    stage = link_stage(physics) if host_owned(physics) else None
+    """[U-J3] Per pass, the write wall on the declared store (``hosts.store.store_stage``): a written pass's payload
+    streams out of it, so its wall is the slower of the chip's port wall and the payload at the store's per-byte
+    stage; on a host-owned store, over the link, plus one transfer latency (``t_link_transfer``). ``walls`` where the
+    store states no stage."""
+    stage = store_stage(physics)
     if stage is None:
         return walls
-    transfer = physics.band("t_link_transfer") if physics.has("t_link_transfer") else None
+    linked = host_owned(physics) and physics.has("t_link_transfer")
+    transfer = physics.band("t_link_transfer") if linked else None
     out: List[Band] = []
     for index, census_pass in enumerate(census.passes):
         own = None if walls is None else walls[index]

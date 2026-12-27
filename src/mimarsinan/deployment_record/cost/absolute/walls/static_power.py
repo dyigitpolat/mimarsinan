@@ -28,8 +28,10 @@ from mimarsinan.deployment_record.schema.provenance import Band
 _J_TO_MJ = 1e3
 #: The chip's own static rows (never the host's).
 STATIC_ROWS = ("p_static_per_core", "p_static_global")
+#: The self refresh of a chip-owned store's declared devices (``platform_physics.store_devices``).
+STORE_IDLE = "p_store_idle"
 #: Every static part the sum may hold, each refusable by the pricing's table of refused constants.
-STATIC_PARTS = STATIC_ROWS + (BUFFER_STATIC,)
+STATIC_PARTS = STATIC_ROWS + (STORE_IDLE, BUFFER_STATIC)
 #: The per-event aggregate that may hold a chip's static power over its events.
 AGGREGATE = "e_synaptic_event_total"
 #: The wall the per-event aggregate's events cover.
@@ -105,9 +107,10 @@ def static_sum(quantities: Any, physics: Any, priced: Callable[[str], bool],
             parts.append("p_static_per_core x cores_physical")
         else:  # [U-ENERGY class 2] never dropped silently: the state's reason
             named.append(f"p_static_per_core(static; {absent_reason(quantities, 'cores_physical')})")
-    if priced("p_static_global"):
-        watts.append(physics.band("p_static_global"))
-        parts.append("p_static_global")
+    for row in ("p_static_global", STORE_IDLE):  # the store's devices refresh whatever the chip runs
+        if priced(row):
+            watts.append(physics.band(row))
+            parts.append(row)
     buffer = carry_buffer_static_watts(quantities, physics)
     zero = ""
     if buffer is not None:
