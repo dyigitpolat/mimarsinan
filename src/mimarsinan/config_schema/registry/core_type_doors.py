@@ -5,11 +5,14 @@ from __future__ import annotations
 
 from typing import Any, List, Mapping
 
+from mimarsinan.chip_simulation.core_semantics import is_mvm_core_semantics, resolve_core_semantics
 from mimarsinan.mapping.lanes.declaration import lane_operand_conflict
+from mimarsinan.mapping.platform.cell_error import CELL_ERROR, cell_error_errors
 from mimarsinan.mapping.platform.platform_constraints import (
     PER_AXON, PER_SYNAPSE, SIGN_GRANULARITY_FIELD, SignGranularityError, operand_sign_conflict, pool_sign_granularity,
 )
 from mimarsinan.mapping.platform.weight_cells import weight_cell_errors
+from mimarsinan.mapping.support.conversion_groups import conversion_row_errors
 from mimarsinan.mapping.support.plan_declarations import (
     PositionMultiplexingError, refuse_resident_copies_on_role_pools, refuse_slots_beside_operands,
 )
@@ -83,3 +86,14 @@ def platform_weight_cell_errors(config: Mapping[str, Any]) -> List[str]:
     """[U-C4] Why a core type's weight cells refuse at both doors, else []: a ``cells_per_weight`` above 1 without its
     ``weight_cell_rows``, or rows that do not divide it (``weight_cells.weight_cell_errors``)."""
     return weight_cell_errors(config.get("cores"))
+
+
+def platform_array_errors(config: Mapping[str, Any]) -> List[str]:
+    """Why the declared error of the cells or the declared conversion groups refuse at both doors, else []: no such
+    shipped description or curve, an error on spiking cores (the array executor runs value programs), or a core type
+    whose rows are not one conversion group."""
+    cores = declared if isinstance(declared := config.get("cores"), (list, tuple)) else ()
+    noisy = [i for i, core in enumerate(cores) if isinstance(core, Mapping) and core.get(CELL_ERROR) is not None]
+    spiking = [] if not noisy or is_mvm_core_semantics(resolve_core_semantics(config)) else [
+        f"cores {noisy} declare {CELL_ERROR} on spiking cores: the write error is modelled on value cores only"]
+    return spiking + cell_error_errors(cores) + conversion_row_errors(config)

@@ -44,7 +44,7 @@ from mimarsinan.config_schema.registry.declaration_places import (
 )
 from mimarsinan.config_schema.registry.domain_rules import mvm_document_errors
 from mimarsinan.config_schema.registry.core_type_doors import (
-    platform_lane_errors, platform_operand_plan_errors, platform_residency_errors, platform_weight_cell_errors,
+    platform_array_errors, platform_lane_errors, platform_operand_plan_errors, platform_residency_errors, platform_weight_cell_errors,
 )
 from mimarsinan.config_schema.registry.entries_write import platform_bias_errors, platform_sign_errors
 from mimarsinan.config_schema.registry.types import Category
@@ -102,7 +102,7 @@ def _layout_errors(config: Mapping[str, Any], run_domain: Optional[str]) -> List
     return _once(*declaration_errors(config, run_domain), *platform_bias_errors(config, REGISTRY["has_bias"]),
                  *floorplan_config_errors(admitted), *platform_sign_errors(admitted), *platform_lane_errors(admitted),
                  *platform_operand_plan_errors(admitted), *platform_residency_errors(admitted),
-                 *platform_weight_cell_errors(admitted))
+                 *platform_weight_cell_errors(admitted), *platform_array_errors(admitted))
 
 
 def run_door_errors(pipeline_config: Mapping[str, Any]) -> List[str]:
