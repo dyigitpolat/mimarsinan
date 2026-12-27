@@ -8,13 +8,15 @@ hand-counted, and its two planes, which state one program. The static check's pi
 from __future__ import annotations
 
 import copy
+from dataclasses import replace
 
 import pytest
 import torch
 
 from mimarsinan.chip_simulation.value_run.int64_golden import run_golden
-from mimarsinan.deployment_record.build.program_census import mapping_program_passes
+from mimarsinan.deployment_record.build.program_census import mapping_program_passes, record_program_passes
 from mimarsinan.deployment_record.build.write_census import period_census
+from mimarsinan.deployment_record.design_point.pricing import executed_record
 from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
 from mimarsinan.mapping.platform.mapping_structure import (
     ChipCapabilities, PoolAdmissionError, PositionMultiplexingError)
@@ -217,6 +219,21 @@ class TestTheLaneProgram:
         assert [len(s.hard_core_mapping.cores) for s in _loading(built["stationary"])] == [1, 2, 8, 1]
         assert _written(built["reload"]) - _written(built["stationary"]) == (3 * 72) * (3 * 8)
         assert len(V.neural(built["reload"])) == len(V.neural(built["stationary"]))
+
+    @pytest.mark.parametrize("name", ["stationary", "slots"])
+    def test_the_sealed_record_writes_the_stationary_cores_once(self, built, name):
+        """The record states the pins, every period after the first load leaves them unwritten whatever the batch, and
+        without the pins the same record would write their 2,592 bytes (216 x 24 cells of 4 bits) every period."""
+        platform = {"cores": V.cores(COUNT), "core_semantics": "mvm", "activation_bits": 4, "weight_bits": 4}
+        record = executed_record(built[name], platform, weight_bits=4, label="stationary")
+        rows = record_program_passes(record)
+        census = period_census(rows, weight_bits=4, capacity={(256, 64): COUNT}).census
+        assert [p.payload_bytes for p in census.passes] == [p.payload_bytes for p in _census(built[name]).passes]
+        pinned = [s for s in record.schedule.segments() if s.programming != "resident" and s.resident_core_indices]
+        assert [len(s.resident_core_indices) for s in pinned] == [1]
+        every = replace(rows, rows=tuple(replace(row, marks=frozenset()) for row in rows.rows))
+        reloaded = period_census(every, weight_bits=4, capacity={(256, 64): COUNT}).census
+        assert sum(p.payload_bytes for p in reloaded.passes) - sum(p.payload_bytes for p in census.passes) == 2592
 
     def test_a_pass_without_a_pin_statement_is_still_judged_beside_the_pins(self, block, built):
         """Seeded fault: on a chip of 8 cores the group of 8 is written over the stationary core and states no pin of
