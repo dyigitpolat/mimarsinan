@@ -93,7 +93,7 @@ def run_slots(stages: Any) -> Optional[int]:
     slots = program_slots(stages)
     for index, stage in enumerate(stages):
         own = input_slot(stage)
-        if own is None or (own.slots == slots and 0 <= own.slot < own.slots):
+        if own is None or slots is None or (own.slots == slots and 0 <= own.slot < slots):
             continue
         raise BatchPipelineError(
             f"batch_pipeline_slots: stage {index} ({getattr(stage, 'name', '?')!r}) states input slot {own.slot} of "
