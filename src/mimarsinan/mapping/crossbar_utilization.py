@@ -23,8 +23,8 @@ def distinct_weight_cells(ir_graph: Any) -> int:
     for core in ir_graph.get_neural_cores():
         if core.perceptron_index is None or core.weight_bank_id in written:
             continue
-        matrix = core.get_core_matrix(ir_graph) if core.weight_bank_id is None else None
-        if matrix is not None:
+        if core.weight_bank_id is None:
+            matrix = core.get_core_matrix(ir_graph)
             owned += (int(matrix.shape[0]) - operand_axons(core)) * int(matrix.shape[1])
             continue
         bank = int(core.weight_bank_id)

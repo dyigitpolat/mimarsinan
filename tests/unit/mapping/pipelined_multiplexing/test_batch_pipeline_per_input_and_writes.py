@@ -11,11 +11,17 @@ import pytest
 
 from mimarsinan.deployment_record.cost.absolute import price_absolute
 from mimarsinan.deployment_record.cost.absolute.report import record_write_inputs
+from mimarsinan.deployment_record.cost.absolute.step_choice import price_step
+from mimarsinan.deployment_record.cost.absolute.walls.static_power import NO_STATIC
 from mimarsinan.deployment_record.cost.absolute.writes import WriteInputs, price_write_inputs
+from mimarsinan.deployment_record.cost.host_terms import write_link_bytes
 from mimarsinan.deployment_record.design_point.endurance import k_star, lifetime_at
 from mimarsinan.deployment_record.design_point.timeline import ProgramWrites
 from mimarsinan.deployment_record.objectives.context import candidate_context_from_platform
 from mimarsinan.deployment_record.platform_physics import get_platform_physics
+from mimarsinan.deployment_record.platform_physics.hosts.description import host_description_block
+from mimarsinan.deployment_record.platform_physics.hosts.store import store_byte_energy
+from mimarsinan.deployment_record.platform_physics.resolve import merge_override_blocks, resolve_platform_physics
 from mimarsinan.deployment_record.quantities import batch_rounds as BR
 from mimarsinan.deployment_record.quantities.from_record import from_record
 from mimarsinan.deployment_record.quantities.write_law import record_write_census
@@ -90,9 +96,6 @@ class TestTheLaneWorkIsPerInput:
         assert not q.has("lane_ops") and "inference_batch_K" in q.withheld_reason("lane_ops")
 
     def test_the_lane_time_per_inference_is_equal_at_every_b(self):
-        physics = get_platform_physics("generic_estimated_22nm")
-        from mimarsinan.deployment_record.platform_physics.resolve import resolve_platform_physics
-
         physics = resolve_platform_physics("generic_estimated_22nm", None, "ng45_os_lane")
 
         def lanes(b):
@@ -131,6 +134,18 @@ class TestEachRunLoadsTheWeights:
         assert exposed(k).exposed.nominal == pytest.approx(exposed(2).exposed.nominal)
         assert exposed(k).energy.nominal == pytest.approx(exposed(2).energy.nominal)
         assert exposed(1).exposed.nominal == pytest.approx(2 * exposed(2).exposed.nominal)
+
+    @pytest.mark.parametrize("k", [2, 5, 6])
+    def test_the_store_s_bytes_over_the_link_are_a_run_s_over_its_inferences(self, records, k):
+        """The payload that streams from a host-owned store, in the estimate and in a step's own price."""
+        host = host_description_block("jetson_orin_nano_8gb")
+        physics = resolve_platform_physics("generic_estimated_22nm", merge_override_blocks({"host": host}))
+        inputs = record_write_inputs(_at(records[2], inference_batch_K=k))
+        payload = sum(p.payload_bytes for p in inputs.census.passes) * ceil(k / 2) / k
+        assert payload > 0 and write_link_bytes(inputs).store == pytest.approx(payload)
+        step = price_step(inputs.census, physics, inputs.policy, static=NO_STATIC)
+        link = step.write.nominal - price_write_inputs(inputs, physics).energy.nominal
+        assert link == pytest.approx(payload * store_byte_energy(physics).nominal * 1e3)
 
     @pytest.mark.parametrize("k", [1, 2, 4])
     def test_both_planes_price_the_same_writes(self, k):
