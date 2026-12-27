@@ -195,11 +195,11 @@ dependencies and dependents.
 
 ## Testing & gates
 
-### The unit suite (≤ ~2 minutes, run it after every change)
+### The unit suite (about 12 minutes at 14 workers; run the touched packages after every change)
 
 ```bash
 source env/bin/activate
-python -m pytest            # default profile from pytest.ini
+PYTHONHASHSEED=0 python -m pytest            # default profile from pytest.ini
 ```
 
 `pytest.ini` defaults: parallel (`-n auto --dist worksteal`), quiet, slow
@@ -207,11 +207,19 @@ tests deselected (`-m "not slow"`), 60 s per-test timeout. Conventions the
 suite enforces:
 
 - **CPU-only by default** — `tests/conftest.py` blanks `CUDA_VISIBLE_DEVICES`
-  unless `MIMARSINAN_TEST_CUDA=1`, and pins one torch thread per xdist worker.
+  unless `MIMARSINAN_TEST_CUDA=1`, and pins one torch thread per xdist worker
+  and two Lava wave workers per test (`MIMARSINAN_LOIHI_WAVE_WORKERS`).
+- **Plugins before workers** — the session's first process builds an absent or
+  stale SANA-FE plugin set (`tests/sanafe_plugins.py`); a test never does.
 - **No network** — `tests/unit/conftest.py` installs an autouse socket guard;
   anything beyond loopback raises. Use local fixtures or an integration tier.
 - Slow/multi-module tests carry the `slow` / `integration` markers; opt in
   with `pytest -m slow`.
+- **Identity with the paper version** — `pytest -m "thru_identity or
+  rsum_identity" tests/identity` plans, builds and prices each fixture on this
+  tree and on the paper version's (unpacked from the history, so a full clone)
+  and compares the digests; `W48_DRIVER_DIR` names the outside driver of the
+  candidate plane's fixture, which skips by name without it.
 - **Golden resolution snapshot** — `tests/unit/config_schema/
   test_golden_resolution_snapshot.py` pins the full resolved numeric surface
   (config, plan, budgets, recipe/policy tables) of every tier config against a
@@ -302,7 +310,7 @@ budget and prints a result table from the run's persisted status/metrics.
     docstrings; 1–3-line class/method docstrings of intent; no multiline `#`
     blocks unless they state a non-obvious invariant or cross-language
     contract.
-11. **Gates before commit.** `python -m pytest` green and
+11. **Gates before commit.** `PYTHONHASHSEED=0 python -m pytest` green and
     `./scripts/typecheck.sh` at zero errors; for pipeline-behavior changes,
     a `templates/` tier-0 spot check is the integration safety net.
 12. **Run from the root.** Activate `env/` and drive the pipeline via

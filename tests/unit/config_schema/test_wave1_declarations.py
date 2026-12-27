@@ -376,7 +376,8 @@ class TestConsumerLegalSets:
     consumer refuses is no option; a value it names but does not run is reserved; both doors refuse
     either by name, through the same value schema."""
 
-    @pytest.mark.parametrize("key,accepted,reserved", CONSUMER_LEGAL_SETS, ids=lambda x: str(x)[:30])
+    @pytest.mark.parametrize("key,accepted,reserved", CONSUMER_LEGAL_SETS,
+                             ids=[key for key, _accepted, _reserved in CONSUMER_LEGAL_SETS])
     def test_the_registry_legal_set_is_the_consumer_s(self, key, accepted, reserved):
         schema = schema_of(REGISTRY[key])
         assert schema is not None and set(schema.options) == accepted

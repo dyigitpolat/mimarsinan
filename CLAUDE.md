@@ -17,8 +17,9 @@ default.
 
 ## Testing & gates
 
-- `python -m pytest tests` is the whole gate: parallel by default (`-n auto`),
-  ≤2 minutes wall, always green. Unit tests are CPU-only and network-free by
+- `PYTHONHASHSEED=0 python -m pytest tests` is the whole gate: parallel by
+  default (`-n auto`), about 12 minutes wall at 14 workers, always green. One
+  hash seed gives every worker the same collection order. Unit tests are CPU-only and network-free by
   design (guards in `tests/conftest.py` and `tests/unit/conftest.py`); GPU
   coverage lives in the integration tiers.
 - Ratchet tests under `tests/unit/architecture/` only ever tighten: lazy-import
