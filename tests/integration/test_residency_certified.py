@@ -5,7 +5,8 @@ same rows as evidence, ``scripts/cl3_certify.py``).
     program's attributes; the record-plane period census equals ``plan_period_census`` at the executed step (the
     builder's composition) in the pass partition, Q, the pins and the carry per boundary, and in cells and bytes
     where both packers pack every phase alike (A1); it equals the candidate plane's census on the unpruned
-    programs, while on t0_44r (pruning) the difference is printed; the value programs run NF = SCM = HCM = the int64
+    programs, less the neurons that the trained weights leave unread (the build leaves their columns out, the shapes
+    cannot), while on t0_44r (pruning) the difference is printed; the value programs run NF = SCM = HCM = the int64
     golden at atol 0 under the integer readout law; t0_53r's pipeline gates and sampled certificates all pass. [fix
     round M1] Every static program check record (W15) is established, outside scope with its stated reason, or
     conditional with its conditions, never failed; under the integer readout law both are established.
@@ -184,7 +185,10 @@ def test_the_pipeline_run_seals_and_certifies_the_executed_step(variant, readout
     assert not [d for d in CF.differences(planes.record, planes.plan)
                 if d.startswith(("Q ", "carry per boundary", "pass")) and "resident_cores" in d or d.startswith("Q ")]
     if variant != "t0_44r":
-        assert CF.differences(planes.record, planes.candidate) == []
+        # the shapes state every cell but those of the neurons that the trained weights leave unread
+        assert CF.differences(planes.record, CF.without_unread_neurons(
+            planes.candidate, hybrid, ir, weight_bits=int(platform["weight_bits"]),
+            element_bytes=CF.bytes_per_element(platform, int(record.timing.s_global)))) == []
     assert RAN[variant] <= set(gates) and all(v != "FAIL" for _, _, v in gates)
     static = {n: v for (n, backend), v in certificate_verdicts(record).items() if backend == STATIC_BACKEND}
     assert set(static) == STATIC_RECORDS

@@ -14,7 +14,7 @@ from mimarsinan.mapping.mappers.operand.followers import RELU, Follower
 from mimarsinan.mapping.mappers.operand.operand_perceptron import OperandPerceptron
 from mimarsinan.mapping.support.operand_form import B_STATIONARY, Lowering, bank_indices
 from mimarsinan.mapping.support.operand_write import OperandWrite
-from mimarsinan.models.nn.activations.integer_law import IntegerLawRangeError, apply_law, grid_codes
+from mimarsinan.models.nn.activations.integer_law import apply_law, grid_codes, integral_accumulator
 
 
 class OperandContractionMapper(Mapper):
@@ -130,9 +130,8 @@ class OperandContractionMapper(Mapper):
         device = product.device
         cs = grid_codes(stream, torch.tensor(stamp.input_step, dtype=torch.float64, device=device), where=op.name)
         cp = grid_codes(payload, torch.tensor(stamp.payload_step, dtype=torch.float64, device=device), where=op.name)
-        acc = cs @ cp if self.lowering.stationary == B_STATIONARY else cp @ cs
-        if not bool(torch.equal(acc, torch.round(acc))):
-            raise IntegerLawRangeError(f"{op.name}: the fp64 operand accumulator is not integral")
+        b_stationary = self.lowering.stationary == B_STATIONARY
+        acc = integral_accumulator(cs, cp, lambda s, p: s @ p if b_stationary else p @ s, where=f"{op.name} (operand)")
         law = stamp.on(device)
         shape = (1, -1) if self.lowering.stationary == B_STATIONARY else (-1, 1)
         per = {k: v.reshape(shape) for k, v in law.items()}

@@ -118,6 +118,45 @@ def bytes_per_element(platform: Mapping[str, Any], timesteps: Optional[int]) -> 
     return (int(timesteps) + 7) // 8
 
 
+def without_unread_neurons(census: Any, hybrid: Any, ir: Any, *, weight_bits: int, element_bytes: int) -> Any:
+    """The shape-only ``census`` less the neurons that nothing reads. Trained weights can leave a neuron unread (every
+    weight it feeds rounds to zero), and the build then places its core without that column (``latency/unread.py``),
+    which no shape states. What is left out is counted apart from every census: the cells from the placed blocks
+    against their unreduced sources, the carried elements from the stages' own maps. Each column left out must be one
+    that no node and no output reads."""
+    read = {(int(s.node_id), int(s.index)) for sources in [ir.output_sources] + [n.input_sources for n in ir.nodes]
+            for s in np.asarray(sources).flatten()}
+    left_out = {int(n.id): [j for j, out in enumerate(getattr(n, "pruned_col_mask", None) or ()) if out]
+                for n in ir.nodes}
+    assert not [(n, j) for n, columns in left_out.items() for j in columns if (n, j) in read]
+    stages = [s for s in hybrid.stages if s.kind == "neural"]
+    passes, placed_out = [], 0
+    for row, stage in zip(census.passes, stages):
+        kept, full = [], []
+        for index, core in enumerate(stage.hard_core_mapping.cores):
+            sizes = [(p.axons, p.neurons, *np.shape(p.source)) for p in core.matrix_placements]
+            assert all(axons == rows for axons, _, rows, _ in sizes)
+            if index not in getattr(stage, SCHEDULE_RESIDENT_CORES):  # a pinned core is written once, before the period
+                placed_out += sum(columns - neurons for _, neurons, _, columns in sizes)
+                kept.append(sum(a * n for a, n, _, _ in sizes))
+                full.append(sum(r * c for _, _, r, c in sizes))
+        assert row.written_cells_backing_store == sum(full)
+        passes.append(dataclasses.replace(row, written_cells_backing_store=sum(kept),
+                                          payload_bytes=sum(params_bytes(c, weight_bits) for c in kept)))
+    assert placed_out == sum(map(len, left_out.values()))
+    out, back = {b.after_pass: 0 for b in census.boundaries}, {b.after_pass: 0 for b in census.boundaries}
+    for node, columns in left_out.items():
+        written = [q for q, s in enumerate(stages) if any(int(m.node_id) == node for m in s.output_map)]
+        readers = [q for q, s in enumerate(stages) if any(int(m.node_id) == node for m in s.input_map)]
+        if columns and written and readers:  # read out once where it is written, injected once for its last reader
+            out[written[0]] += len(columns) * element_bytes
+            back[max(readers) - 1] += len(columns) * element_bytes
+    boundaries = tuple(dataclasses.replace(b, carry_out_bytes=b.carry_out_bytes - out[b.after_pass],
+                                           carry_in_bytes=b.carry_in_bytes - back[b.after_pass])
+                       for b in census.boundaries)
+    return dataclasses.replace(census, passes=tuple(passes), boundaries=boundaries)
+
+
 @dataclass
 class Planes:
     """The executed program's census on each plane, and its composition."""

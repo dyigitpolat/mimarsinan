@@ -98,7 +98,9 @@ def _pipeline(work: Path, mapping):
 
     work.mkdir(parents=True, exist_ok=True)
     pipeline = MockPipeline(working_directory=str(work))
+    # [U-LIF2 W16] the backend fires while integrating; a silent document holds the other form
     pipeline.config.update({"spiking_mode": "lif", "firing_mode": "Default", "spike_generation_mode": "Uniform",
+                            "lif_window_firing": "fire_while_integrating",
                             "thresholding_mode": "<", "simulation_steps": T, "sanafe_sample_count": 1,
                             "sanafe_arch_preset": "loihi", "sanafe_custom_arch_path": None})
 
