@@ -10,6 +10,7 @@ import torch.nn as nn
 
 from mimarsinan.mapping.ir.deployment_dtype import VALUE_ARITHMETIC
 from mimarsinan.chip_simulation.hybrid_run.hybrid_execution import gather_final_output_torch
+from mimarsinan.chip_simulation.hybrid_run.hybrid_stage_runner import StageOrderError
 from mimarsinan.chip_simulation.value_run import ValueHybridCoreFlow
 from mimarsinan.mapping.ir_mapping_class import IRMapping
 from mimarsinan.mapping.packing.hybrid_build_pool import build_identity_hybrid_mapping
@@ -116,7 +117,7 @@ def _locate_in_program(lowered: LoweredProgram) -> Locator:
                     sources, state, x_flat, batch, torch.device(VALUE_ARITHMETIC.device),
                     VALUE_ARITHMETIC.final_read_dtype,
                 )
-            except KeyError:
+            except StageOrderError:  # a mapper the program does not materialize
                 continue
             labelled.append((label, values))
         label = first_disagreement(labelled, native, witness.conversion.absorption_plan, bound)

@@ -22,7 +22,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Dict, FrozenSet, Optional, Tuple
 
-from mimarsinan.mapping.platform.mapping_structure import PositionMultiplexingError
+from mimarsinan.mapping.platform.mapping_structure import BatchPipelineError, PositionMultiplexingError
 
 SCHEDULE_CORE_ORDINALS = "schedule_core_ordinals"
 SCHEDULE_DARK_CORES = "schedule_dark_cores"
@@ -85,6 +85,20 @@ def input_slot(stage: Any) -> Optional[InputSlot]:
 def program_slots(stages: Any) -> Optional[int]:
     """[thru:w2] The inputs a run of the program serves (None without the batch pipeline: one)."""
     return next((slot.slots for slot in map(input_slot, stages) if slot is not None), None)
+
+
+def run_slots(stages: Any) -> Optional[int]:
+    """[thru:w2] ``program_slots`` as the reference executors read it: a stage that states another slot count than the
+    first, or a slot no run of that count serves, is refused by name."""
+    slots = program_slots(stages)
+    for index, stage in enumerate(stages):
+        own = input_slot(stage)
+        if own is None or (own.slots == slots and 0 <= own.slot < own.slots):
+            continue
+        raise BatchPipelineError(
+            f"batch_pipeline_slots: stage {index} ({getattr(stage, 'name', '?')!r}) states input slot {own.slot} of "
+            f"{own.slots}, and a run of this program serves {slots} inputs in slots 0 to {slots - 1}")
+    return slots
 
 
 def serves_slot(stage: Any, slot: int) -> bool:
