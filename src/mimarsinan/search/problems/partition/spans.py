@@ -80,7 +80,8 @@ class Spans:
         if not copies:
             return None
         copies, tiles, size = copies[::-1], tiles[::-1], size[::-1]
-        bound = [unit.wave.lower_bound(first, end - 1, self._per_key(unit, layers, held), self.inputs) for held in copies]
+        bound = [unit.wave.lower_bound(first, end - 1, self._per_key(unit, layers, held), self.inputs)
+                 for held in copies]
         width = sum(w for level in unit.values[first:end] for w, last in level if last >= end)
         return Span(u, first, end, layers, copies, np.array(tiles), np.array(size), np.array(bound),
                     np.zeros(len(copies), dtype=bool), 2 * width * self.inputs * self.times.crossing_per_value)

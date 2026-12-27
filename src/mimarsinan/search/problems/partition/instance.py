@@ -9,9 +9,10 @@ from __future__ import annotations
 
 import functools
 from dataclasses import dataclass, field, replace
-from typing import Any, Collection, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Collection, Dict, List, Optional, Sequence, Tuple
 
 from mimarsinan.common.refusal import ToolchainRefusal
+from mimarsinan.deployment_record.platform_physics.profile import PlatformPhysics
 from mimarsinan.mapping.layout.layout_packer import pack_layout
 from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
 from mimarsinan.mapping.noc.pass_program import packed_pass_program
@@ -36,6 +37,20 @@ class PlanTimes:
     write_per_byte: float
     per_pass: float
     crossing_per_value: float = 0.0
+
+    @classmethod
+    def of(cls, physics: PlatformPhysics, *, steps_per_pass: int = 1, crossing_per_value: float = 0.0) -> "PlanTimes":
+        """The nominal times of a declared physics: its program port, its cycle and its barrier (none where it states
+        none, as the pricer reads it). A chip that programs by the row, the cell or the core states no time per byte
+        and is refused by name."""
+        missing = physics.missing(("t_program_per_byte", "t_cycle"))
+        if missing or physics.has("t_core_program"):
+            what = f"no {' and no '.join(missing)}" if missing else "a time per programmed core (t_core_program)"
+            raise PartitionError(f"the partition planners time a load by its bytes and a pass by its cycles, and "
+                                 f"{physics.name} declares {what}")
+        barrier = physics.band("t_sync_barrier").nominal if physics.has("t_sync_barrier") else 0.0
+        return cls(1e9 * physics.band("t_program_per_byte").nominal,
+                   1e9 * (steps_per_pass * physics.band("t_cycle").nominal + barrier), crossing_per_value)
 
 
 @dataclass(frozen=True)
@@ -62,8 +77,9 @@ class ChipCores:
         """The cores ``specs`` take side by side and the bytes a load of them programs, as the pricer counts them
         (a spec given twice is two copies: the packer tells soft cores apart by identity)."""
         wide = LayoutHardCoreType(self.core_type.max_axons, self.core_type.max_neurons, 1 << 20)
-        pack = pack_layout(softcores=[replace(spec) for spec in specs], core_types=[wide], allow_coalescing=self.allow_coalescing,
-                           allow_neuron_splitting=self.allow_splitting, collect_placements=True)
+        pack = pack_layout(softcores=[replace(spec) for spec in specs], core_types=[wide],
+                           allow_coalescing=self.allow_coalescing, allow_neuron_splitting=self.allow_splitting,
+                           collect_placements=True)
         if not pack.feasible:
             raise PartitionError(f"a soft core of the program fits no core of the chip ({pack.error})")
         port = [0] * len(pack.used_core_snapshots or ())
@@ -215,8 +231,7 @@ def _layers(level: Sequence[int], specs: Sequence[LayoutSoftCoreSpec], keys: Seq
             ) -> List[Layer]:
     tally: Dict[Optional[int], Dict[CopyKey, int]] = {}
     for i in level:
-        index = None if specs[i].perceptron_index is None else int(specs[i].perceptron_index)  # type: ignore[arg-type]
-        held = tally.setdefault(index, {})
+        held = tally.setdefault(specs[i].perceptron_index, {})
         if (key := keys[i]) is not None:
             held[key] = held.get(key, 0) + 1
     return [Layer(index, tuple(held), max(held.values(), default=0)) for index, held in tally.items()]

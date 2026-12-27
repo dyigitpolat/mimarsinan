@@ -182,7 +182,9 @@ class ExactPartition:
         if alone is not None:
             got = before + size * times.write_per_byte + alone[0] * inputs * times.per_pass
         named = all(layer.index is not None for level in unit.levels for layer in level)
-        room = unit.owned_passes(self.spans.chip.count if free is None else free + tiles) if tiles < len(before) else None
+        room = None
+        if tiles < len(before):
+            room = unit.owned_passes(self.spans.chip.count if free is None else free + tiles)
         if (named or free is None) and room is not None and room[1] == 1:
             trial = before[:len(before) - tiles] + room[0] * inputs * times.per_pass
             better = trial < got[tiles:]
@@ -205,7 +207,7 @@ class ExactPartition:
         chosen = [] if free is None else table.layers_at(option, kept)
         span = table.span
         return Group(u, first, end, copies_of(span, option),
-                     frozenset(span.layers[k].index for k in chosen),  # type: ignore[misc]
+                     frozenset(index for k in chosen if (index := span.layers[k].index) is not None),
                      int(span.total_tiles[option]), 0 if free is None else kept, int(span.passes[option]),
                      float(span.size[option].sum() - sum(span.size[option, k] for k in chosen)), span.crossing)
 

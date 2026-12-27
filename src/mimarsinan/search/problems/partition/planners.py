@@ -50,7 +50,8 @@ class PartitionProblem:
             if unit.wave is None:
                 (tiles, size), ran = self.chip.load(unit.specs), unit.owned_passes(self.chip.count)
                 if ran is None:
-                    raise PartitionError(f"segment {unit.segment} packs on no pass of the chip's {self.chip.count} cores")
+                    raise PartitionError(f"segment {unit.segment} packs on no pass of the chip's "
+                                         f"{self.chip.count} cores")
                 groups.append(Group(u, 0, len(unit.levels), {}, frozenset(), tiles, 0, ran[0] * self.inputs, size, 0.0))
                 continue
             for first, end in zip(cuts[u], cuts[u][1:]):

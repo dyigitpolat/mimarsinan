@@ -21,7 +21,8 @@ def partition_keys(rng: random.Random, ir: Any) -> Dict[str, Any]:
     for segment in partition_ir_graph(ir):
         if not isinstance(segment, NeuralSegment):
             continue
-        specs = [ir.layout_softcores[int(node.layout_softcore_index)] for node in segment.nodes]
+        specs = [ir.layout_softcores[node.layout_softcore_index] for node in segment.nodes
+                 if node.layout_softcore_index is not None]
         count = len({int(s.latency_tag or 0) for s in specs})
         if shares_a_bank(specs):
             ends += [level + k for k in range(count - 1) if rng.random() < END_RATE]

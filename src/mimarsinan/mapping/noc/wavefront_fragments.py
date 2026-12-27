@@ -90,13 +90,16 @@ def _group(wave, group, specs, offset, global_index, core_types, allow_neuron_sp
     if stationary:
         head = pinned_layers(head, pack.placements, template, stationary, f"the group of levels {list(group.levels)}")
     out: Dict[int, PlacedPass] = {}
+    index = {id(spec): i for i, spec in enumerate(specs)}
+    of_pass: Dict[int, List[int]] = {}
+    for i, q in enumerate(wave.pass_of):
+        of_pass.setdefault(q, []).append(i)
     for q in range(group.first_pass, group.end_pass):
         if wave.entry_slots is None:
-            placed = [(global_index[id(specs[i])], core) for i in range(len(specs)) if wave.pass_of[i] == q
-                      for core in cores_of[slot_of[i]]]
+            placed = [(global_index[id(specs[i])], core) for i in of_pass.get(q, ()) for core in cores_of[slot_of[i]]]
             inputs = None
         else:
-            placed, inputs = _entries_placed(wave, q, specs, global_index, cores_of)
+            placed, inputs = _entries_placed(wave, q, index, global_index, cores_of)
         if q == group.first_pass:
             used = {core for _, core in placed}
             dark = frozenset(h for h in range(head.cores) if h not in used)
@@ -110,11 +113,11 @@ def _group(wave, group, specs, offset, global_index, core_types, allow_neuron_sp
     return out
 
 
-def _entries_placed(wave, q: int, specs, global_index: Dict[int, int], cores_of: Dict[Any, List[int]]
-                    ) -> Tuple[List, Tuple[int, ...]]:
+def _entries_placed(wave, q: int, index: Dict[int, int], global_index: Dict[int, int],
+                    cores_of: Dict[Any, List[int]]) -> Tuple[List, Tuple[int, ...]]:
     """[thru:w2] Pass ``q``'s placements under the batch pipeline: every entry (one input slot's instance) on its key's
-    cores, or its key's copy's cores under layer copies; [thru:w3] with each placement's input slot."""
-    index = {id(spec): i for i, spec in enumerate(specs)}
+    cores, or its key's copy's cores under layer copies; [thru:w3] with each placement's input slot (``index``: each
+    spec's segment position, by identity)."""
     copies = wave.entry_copies[q] if wave.entry_copies is not None else (None,) * len(wave.pass_lists[q])
     placed = [(global_index[id(spec)], core, int(b)) for spec, c, b in zip(wave.pass_lists[q], copies,
                                                                           wave.entry_slots[q])

@@ -11,6 +11,7 @@ import math
 import pytest
 
 from mimarsinan.deployment_record.build.write_census import period_census
+from mimarsinan.deployment_record.platform_physics import get_platform_physics
 from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
 from mimarsinan.mapping.noc import collect_noc_fragments
 from mimarsinan.mapping.support.schedule.pass_planner import plan_program_passes
@@ -219,6 +220,20 @@ class TestTheGeneticSearch:
         for unit, levels in made.cuts():
             assert cuts[unit][0] == 0 and cuts[unit][-1] == levels
             assert all(made.spans.span(unit, a, b) is not None for a, b in zip(cuts[unit], cuts[unit][1:]))
+
+
+class TestTheChipSTimes:
+    def test_they_are_the_declared_constants(self):
+        times = PlanTimes.of(get_platform_physics("study_compass"))
+        assert times.write_per_byte == pytest.approx(8 / 91 / 0.256) and times.crossing_per_value == 0.0
+        assert times.per_pass == pytest.approx(8 / 91e6 * 1e9 + 465.0)
+        assert PlanTimes.of(get_platform_physics("study_compass"), steps_per_pass=3).per_pass == pytest.approx(
+            3 * 8 / 91e6 * 1e9 + 465.0)
+
+    @pytest.mark.parametrize("name", ["neurram", "hermes_64", "sram_cim_macro"])
+    def test_a_chip_that_programs_by_the_unit_is_refused_by_name(self, name):
+        with pytest.raises(PartitionError, match="declares no t_program_per_byte"):
+            PlanTimes.of(get_platform_physics(name))
 
 
 class TestTheProblem:

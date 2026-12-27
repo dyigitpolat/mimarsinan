@@ -75,16 +75,18 @@ def execution_stage_depths(
     order, read from the wire census: a softcore that reads no softcore of its own stage is level 0, any other one more
     than the deepest stage softcore it reads, and D is one more than the deepest level (a carried or host input is a
     stage input). None without the census: the wiring is unknown, never read from the latency tags. ``program``: the
-    program's ``program_stage_wiring`` when a caller asking pass by pass has it, read once for the program."""
+    program's ``program_stage_wiring`` when a caller asking pass by pass has it, read once for the program. The pass
+    projection walks every wire of the program, and a ``transparent`` pass reads none of it, so it is made only where
+    some given pass is not one."""
     if census is None:
         return None
     wiring = program_stage_wiring(softcores, census, runs) if program is None else program
     segment_of, readers = wiring.segment_of, wiring.readers
+    flat = tuple(transparent) if transparent is not None else (False,) * len(pass_placements)
     pinned = (project_planned_passes(wiring.output_counts, [[i for i, _ in p] for p in pass_placements],
                                      census.pair_wires, segment_of).pinned_spans
-              if not retimed else (None,) * len(pass_placements))
+              if not retimed and not all(flat) else (None,) * len(pass_placements))
     depths: List[int] = []
-    flat = tuple(transparent) if transparent is not None else (False,) * len(pass_placements)
     for placements, span, own in zip(pass_placements, pinned, flat):
         indices = [int(i) for i, _h in placements]
         if own:
