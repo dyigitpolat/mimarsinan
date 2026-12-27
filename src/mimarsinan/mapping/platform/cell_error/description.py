@@ -123,9 +123,9 @@ def description_from(data: Any, *, name: str) -> CellErrorDescription:
     _require(encoding.get("full_scale") == LAYER_MAX, name, f"encoding.full_scale must be {LAYER_MAX!r}: one scale per "
              "layer, or the error would depend on how the layer is cut")
     pair = encoding["kind"] == CONDUCTANCE_PAIR
-    if pair:
-        low, high = encoding.get("g_min"), encoding.get("g_max")
-        _require(_number(low) and _number(high) and 0 <= low < high, name, "a conductance pair states 0 <= g_min < g_max")
+    low, high = (encoding.get("g_min"), encoding.get("g_max")) if pair else (0.0, 1.0)
+    if not (_number(low) and _number(high)) or not 0 <= float(low or 0.0) < float(high or 0.0):
+        raise CellErrorError(f"cell error {name!r}: a conductance pair states 0 <= g_min < g_max")
     curves = {str(k): _curve(name, str(k), v) for k, v in dict(data["curves"]).items()}
     _require(data["default_curve"] in curves, name, f"default_curve {data['default_curve']!r} is no curve of it")
     for field in ("sources", "assumptions", "reading_error"):
@@ -134,7 +134,7 @@ def description_from(data: Any, *, name: str) -> CellErrorDescription:
                  for s in data["sources"]), name, "each source states its location, its quote and what it states")
     return CellErrorDescription(
         name=name, kind=str(encoding["kind"]), curves=MappingProxyType(curves), default_curve=str(data["default_curve"]),
-        g_min=float(encoding["g_min"]) if pair else 0.0, g_max=float(encoding["g_max"]) if pair else 1.0,
+        g_min=float(low or 0.0), g_max=float(high or 0.0),
         iteration_factor=_iteration_factor(name, data.get("programming")))
 
 

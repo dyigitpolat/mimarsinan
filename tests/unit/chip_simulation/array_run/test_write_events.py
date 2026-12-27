@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 import torch
 
-from mimarsinan.chip_simulation.array_run import ArrayExecutor, flatten_program
+from mimarsinan.chip_simulation.array_run import ArrayExecutor, Converter, flatten_program
 from mimarsinan.chip_simulation.array_run.draws import WriteErrors
 from mimarsinan.mapping.platform.cell_error import declared_cell_error
 
@@ -85,7 +85,9 @@ def test_rewritten_tiles_take_the_rewritten_curve(network, plans):
         assert torch.equal(P.outputs(plans[name], x, error=LAW), P.outputs(plans[name], x, error=AGED)) == same
 
 
-def test_exact_layers_hold_no_error(network, plans):
+def test_exact_layers_hold_no_error_and_convert_exactly(network, plans):
     plan, x = plans["one copy, pipelined"], P.inputs(network, 2)
     layers = {t.layer for t in flatten_program(plan).tiles}
-    assert torch.equal(P.outputs(plan, x, error=LAW, exact_layers=layers), P.outputs(plan, x))
+    want, converter = P.outputs(plan, x), Converter(2, ArrayExecutor(plan, device="cpu").calibrate(x))
+    assert torch.equal(P.outputs(plan, x, error=LAW, converter=converter, exact_layers=layers), want)
+    assert not torch.equal(P.outputs(plan, x, converter=converter), want)

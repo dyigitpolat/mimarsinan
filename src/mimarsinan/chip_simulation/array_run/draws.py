@@ -52,7 +52,7 @@ class WriteErrors:
         """Drop the kernel draws held for reuse between the tiles of one layer."""
         self._held.clear()
 
-    def _normal(self, shape: Tuple[int, int], *key: Any) -> torch.Tensor:
+    def _normal(self, shape: Tuple[int, ...], *key: Any) -> torch.Tensor:
         generator = torch.Generator(self.device)
         generator.manual_seed(stream_seed(*key))
         return torch.randn(shape, generator=generator, device=self.device, dtype=torch.float32)

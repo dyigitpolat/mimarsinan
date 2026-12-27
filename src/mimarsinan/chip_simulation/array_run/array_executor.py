@@ -14,7 +14,9 @@ import numpy as np
 import torch
 
 from mimarsinan.chip_simulation.array_run.buckets import IDLE_EXCLUDED, Bucket, build_buckets
-from mimarsinan.chip_simulation.array_run.conversion import Converter, ConverterRanges, RangeRecorder
+from mimarsinan.chip_simulation.array_run.conversion import (
+    EXACT_LEVELS, Converter, ConverterRanges, RangeRecorder,
+)
 from mimarsinan.chip_simulation.array_run.draws import WRITE, WriteErrors
 from mimarsinan.chip_simulation.array_run.program import ArrayProgram, flatten_program
 from mimarsinan.chip_simulation.array_run.program.array_program import RAW_INPUT, HostStep
@@ -48,23 +50,38 @@ class _SlotRun:
                                     "narrower than the sum: build the plan with an exact converter and declare the "
                                     "converter of each core here")
         self.blocks = [torch.as_tensor(b, device=device) for b in program.blocks]
-        self.exponents: List[Optional[torch.Tensor]] = [None if converter is None else torch.as_tensor(
-            _stack([converter.exponents(program.tiles[i], b.groups) for i in b.tiles]), device=device)
-            for b in self.buckets]
+        self.converters = [None if converter is None else self._converters(b, converter) for b in self.buckets]
         self.errors = None if owner.error is None else WriteErrors(
             program, owner.error, device=device, keyed_by=owner.draws, fraction_bits=owner.fraction_bits,
             exact_layers=owner.exact_layers)
-        self.steps: Dict[int, Dict[str, List[Any]]] = {}
-        for kind, items in (("read", list(zip(self.buckets, self.exponents))), ("host", program.hosts),
-                            ("entry", program.entries)):
-            for item in items:
-                level = (item[0] if kind == "read" else item).level
-                self.steps.setdefault(int(level), {"read": [], "host": [], "entry": []})[kind].append(item)
+        self.reads: Dict[int, List[int]] = {}
+        for i, bucket in enumerate(self.buckets):
+            self.reads.setdefault(bucket.level, []).append(i)
+        self.hosts: Dict[int, List[HostStep]] = {}
+        for op in program.hosts:
+            self.hosts.setdefault(op.level, []).append(op)
+        self.entries: Dict[int, List[EntryRead]] = {}
+        for entry in program.entries:
+            self.entries.setdefault(entry.level, []).append(entry)
         self.twins: Dict = {}
         self._held: Dict[tuple, torch.Tensor] = {}
         self._held_load: Optional[Tuple[int, int]] = None
         self._holds_cells = sum(int(np.prod(b.shape)) for b in (
             program.blocks[t.block] for t in program.tiles)) <= _HELD_CELLS
+
+    def _converters(self, bucket: Bucket, converter: Converter) -> Tuple[torch.Tensor, torch.Tensor]:
+        """Per tile, group and column of the bucket, the step exponent and the levels of its converter (an exact layer
+        converts every sum exactly)."""
+        exponents, levels = [], []
+        for i in bucket.tiles:
+            tile = self.program.tiles[i]
+            exact = tile.layer in self.owner.exact_layers
+            t, top = ((np.zeros((bucket.groups, len(tile.columns)), dtype=np.int64), EXACT_LEVELS) if exact
+                      else converter.steps(tile, bucket.groups))
+            exponents.append(t)
+            levels.append(np.full(t.shape, float(top)))
+        return (torch.as_tensor(np.stack(exponents), device=self.owner.device),
+                torch.as_tensor(np.stack(levels), device=self.owner.device))
 
     def values(self, codes: torch.Tensor, columns) -> torch.Tensor:
         """The values (batch, width) of code columns: ``code * step - offset``, 0 where nothing drives them."""
@@ -78,13 +95,12 @@ class _SlotRun:
         """Outputs (fp64) of ``x`` (batch, features)."""
         codes = torch.zeros((self.program.columns.count, len(x)), dtype=VALUE_ARITHMETIC.core_dtype, device=self.owner.device)
         host: Dict[int, torch.Tensor] = {RAW_INPUT: x}
-        for level in sorted(self.steps):
-            step = self.steps[level]
-            for bucket, exponents in step["read"]:
-                self._read(bucket, exponents, codes, deployment, batch, recorder)
-            for op in step["host"]:
+        for level in sorted({*self.reads, *self.hosts, *self.entries}):
+            for i in self.reads.get(level, ()):
+                self._read(self.buckets[i], self.converters[i], codes, deployment, batch, recorder)
+            for op in self.hosts.get(level, ()):
                 self._host(op, codes, host, x)
-            for entry in step["entry"]:
+            for entry in self.entries.get(level, ()):  # after the host values of its level
                 self._encode(entry, codes, host)
         return self._outputs(codes, host, x)
 
@@ -154,8 +170,8 @@ class _SlotRun:
             self._held[key] = weights
         return weights
 
-    def _read(self, bucket: Bucket, exponents: Optional[torch.Tensor], codes: torch.Tensor, deployment: int, batch: int,
-              recorder: Optional[RangeRecorder]) -> None:
+    def _read(self, bucket: Bucket, converters: Optional[Tuple[torch.Tensor, torch.Tensor]], codes: torch.Tensor,
+              deployment: int, batch: int, recorder: Optional[RangeRecorder]) -> None:
         """Every read of the bucket, in pieces that gather at most ``_GATHERED_CODES`` codes."""
         tiles, positions = bucket.inputs.shape[:2]
         per_read = bucket.groups * bucket.width * codes.shape[1]
@@ -165,12 +181,12 @@ class _SlotRun:
             chosen = range(t, min(tiles, t + t_step))
             weights = self._weights(bucket, chosen, deployment, batch)
             for p in range(0, positions, p_step):
-                self._product(bucket, exponents, codes, weights, slice(chosen.start, chosen.stop),
+                self._product(bucket, converters, codes, weights, slice(chosen.start, chosen.stop),
                               slice(p, p + p_step), recorder)
         if self.errors is not None:
             self.errors.forget()
 
-    def _product(self, bucket: Bucket, exponents, codes, weights, t: slice, p: slice, recorder) -> None:
+    def _product(self, bucket: Bucket, converters, codes, weights, t: slice, p: slice, recorder) -> None:
         inputs = bucket.inputs[t, p]
         tiles, positions, groups, width = inputs.shape
         batch, columns = codes.shape[1], weights.shape[-1]
@@ -185,12 +201,11 @@ class _SlotRun:
         law = {name: value[t, p][:, :, None] for name, value in bucket.law.items()}
         if bucket.narrow_law:  # one core holds the whole fan-in: its converter is the law's own
             sums = adc(partial.double().view(tiles, positions, batch, columns), law["adc_shift"], law["adc_levels"])
-        elif exponents is None:
+        elif converters is None:
             sums = round_half_away(partial).double().sum(dim=1).view(tiles, positions, batch, columns)
         else:
-            levels = torch.tensor(float(self.owner.converter.levels), dtype=torch.float64, device=codes.device)
-            sums = adc(partial.double(), exponents[t][:, :, None], levels).sum(dim=1).view(
-                tiles, positions, batch, columns)
+            exponents, levels = (v[t][:, :, None] for v in converters)
+            sums = adc(partial.double(), exponents, levels).sum(dim=1).view(tiles, positions, batch, columns)
         z = sums * law["m0"] + law["bias"]
         if bucket.has_operands:
             z = z + codes[bucket.operands[t, p].reshape(-1)].view(tiles, positions, columns, batch).transpose(2, 3) \
@@ -199,16 +214,13 @@ class _SlotRun:
         codes[bucket.outputs[t, p].reshape(-1)] = out.transpose(2, 3).reshape(-1, batch)
 
 
-def _stack(arrays):
-    return torch.stack([torch.as_tensor(a) for a in arrays])
-
-
 class ArrayExecutor:
     """Runs a deployed program on arrays with a write error (module docstring).
 
     ``error``: the cells' write error (None: an ideal array). ``converter``: the converter of each core (None: exact).
     ``draws`` keys the errors by write event or by kernel cell. ``idle_cells``: whether the unused cells of a core that
-    holds several tiles add their error to tiles read together. ``exact_layers``: layers whose cells hold no error.
+    holds several tiles add their error to tiles read together. ``exact_layers``: layers whose cells hold no error and
+    whose sums are converted exactly.
     """
 
     def __init__(self, mapping: Any, *, device: Any, error: Optional[CellErrorLaw] = None,

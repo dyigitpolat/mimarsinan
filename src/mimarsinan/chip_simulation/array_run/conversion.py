@@ -8,14 +8,14 @@ many rows. The groups are a computation parameter. Core count, neurons per core,
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Hashable, Mapping, Optional
+from typing import Dict, Hashable, Mapping, Optional, Tuple
 
 import numpy as np
 
 from mimarsinan.chip_simulation.array_run.refusals import ArrayProgramError
 from mimarsinan.chip_simulation.array_run.program.tiles import WrittenTile
 from mimarsinan.mapping.export.law_rules import MAX_SHIFT
-from mimarsinan.models.nn.activations.integer_law import grid_levels
+from mimarsinan.models.nn.activations.integer_law import FP64_EXACT_BOUND, grid_levels
 
 
 def conversion_groups(tile: WrittenTile, rows_per_conversion: Optional[int]) -> np.ndarray:
@@ -50,18 +50,18 @@ class Converter:
     def rows_per_conversion(self) -> Optional[int]:
         return self.ranges.rows_per_conversion
 
-    @property
-    def levels(self) -> int:
-        return grid_levels(self.bits)
-
-    def exponents(self, tile: WrittenTile, groups: int) -> np.ndarray:
-        """(groups, columns): the step exponent t of every conversion of a tile."""
-        largest = self.ranges.largest.get(tile.layer)
+    def steps(self, tile: WrittenTile, groups: int) -> Tuple[np.ndarray, int]:
+        """(groups, columns) the step exponent t of every conversion of a tile, and the converter's levels L."""
+        levels, largest = grid_levels(self.bits), self.ranges.largest.get(tile.layer)
         if largest is None or largest.shape[0] < groups or largest.shape[1] <= int(tile.columns.max()):
             raise ArrayProgramError(f"the converter ranges hold no range for layer {tile.layer}: calibrate them on a "
                                     "plan with the same conversion groups")
         need = np.ceil(largest[:groups][:, tile.columns])
-        return np.searchsorted(np.ldexp(float(self.levels), np.arange(MAX_SHIFT)), need).astype(np.int64)
+        return np.searchsorted(np.ldexp(float(levels), np.arange(MAX_SHIFT)), need).astype(np.int64), levels
+
+
+#: The levels of an exact converter: beyond every sum the executor admits.
+EXACT_LEVELS = FP64_EXACT_BOUND
 
 
 class RangeRecorder:
