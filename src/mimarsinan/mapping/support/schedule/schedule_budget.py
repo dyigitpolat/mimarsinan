@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Callable, Iterable, List, Optional, Sequence
 
-from mimarsinan.mapping.layout.layout_types import LayoutSoftCoreSpec
+from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
 
 #: [U-CG] The coalescing role of a core that holds its whole fan-in on fused cores (``layout/ir_mapping/fc.py``).
 WHOLE_FAN_IN_ROLE = "master"
@@ -20,6 +20,11 @@ def effective_core_budget(cores_config: Sequence[dict]) -> int:
     total = sum(int(ct["count"]) for ct in cores_config)
     n_types = len(cores_config)
     return int(total * 0.8) if n_types > 1 else total
+
+
+def declared_core_budget(core_types: Sequence[LayoutHardCoreType]) -> int:
+    """``effective_core_budget`` of the shape-only plane's declared core types."""
+    return effective_core_budget([{"count": ct.count} for ct in core_types])
 
 
 def _coalescing_bundles(

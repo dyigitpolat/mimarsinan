@@ -14,7 +14,7 @@ import torch
 
 import mimarsinan.certification.randomized.batch_arm as BA
 import mimarsinan.certification.randomized.program as RP
-from mimarsinan.certification.randomized.arms import ARMS, ON_SCHEDULED
+from mimarsinan.certification.randomized.arms import ARMS, ON_PARTITION, ON_SCHEDULED
 from mimarsinan.certification.randomized.cost_draws import legal
 from mimarsinan.certification.randomized.generator import generate
 from mimarsinan.certification.randomized.instance import ANALYTICAL_TTFS, IN_SCOPE_SEMANTICS, STREAMED_LIF
@@ -95,6 +95,47 @@ class TestTheRuns:
         assert any(v.slots and v.groups and v.shared_passes for v in equal), [v.to_dict() for v in equal]
         assert any(v.copies for v in equal)
         assert all(v.outputs_compared == 2 * v.inputs * v.output_width for v in equal)
+
+
+class TestThePartitionArm:
+    """[partition] The same comparison with the partition stated as data and layers that stay on the chip."""
+
+    @pytest.fixture(scope="class")
+    def verdicts(self):
+        return [BA.run_instance(seed, arm=ON_PARTITION) for seed in range(60)]
+
+    def test_the_batch_arm_s_own_draws_are_unchanged(self):
+        assert BA.draw(7) == BA.draw(7, BA.ARM_ID) and BA.draw(7)[1] != BA.draw(7, ON_PARTITION)[1]
+        assert ARMS[ON_PARTITION].stream == ON_PARTITION and not ARMS[ON_PARTITION].hypothesis
+
+    def test_no_output_bit_differs_and_refusals_are_named(self, verdicts):
+        assert {v.outcome for v in verdicts} <= {EQUAL, REFUSED, VACUOUS}, [
+            (v.seed, v.outcome, v.detail) for v in verdicts if v.outcome not in (EQUAL, REFUSED, VACUOUS)]
+
+    def test_every_verdict_states_its_partition_legally(self, verdicts):
+        built = [v for v in verdicts if v.outcome == EQUAL]
+        assert built and all({"wavefront_group_ends", "layer_copies"} <= set(v.declaration) for v in built)
+        assert all(not legal({k: v.declaration[k] for k in ("wavefront_group_ends", "layer_copies")}) for v in built)
+
+    def test_the_runs_reach_several_groups_copies_and_partly_pinned_programs(self, verdicts):
+        equal = [v for v in verdicts if v.outcome == EQUAL]
+        assert any(v.groups > 1 and v.copies for v in equal) and any(v.pinned for v in equal)
+        assert any(v.slots and v.shared_passes for v in equal)
+
+    def test_a_wrong_output_of_a_partitioned_program_is_a_counterexample(self, monkeypatch):
+        """Seeded fault: the first output of every program with a wavefront group is one step off."""
+        run = BA.outputs
+
+        def broken(mapping, instance, x):
+            out = run(mapping, instance, x)
+            if any(getattr(s, "schedule_wavefront", None) is not None for s in mapping.stages):
+                out = out.clone()
+                out[..., 0] += 1
+            return out
+
+        monkeypatch.setattr(BA, "outputs", broken)
+        seeds = [v for v in range(60) if BA.run_instance(v, arm=ON_PARTITION).outcome == COUNTEREXAMPLE]
+        assert seeds
 
 
 class TestTheScopeOfAnalyticalTtfs:

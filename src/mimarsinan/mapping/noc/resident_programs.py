@@ -18,16 +18,21 @@ from mimarsinan.mapping.support.schedule.residency_composition import (
     pin_program,
 )
 from mimarsinan.mapping.packing.residency_tiles import CoreTiles
+from mimarsinan.mapping.support.stationary_cores import check_stationary_fit
 
 
 def _resident_programs(programs: Sequence[PassProgram], pass_types: Sequence[Tuple[CoreTiles, ...]],
                        residency: Optional[ResidencyComposition],
-                       core_types: Sequence[LayoutHardCoreType]) -> List[PassProgram]:
+                       core_types: Sequence[LayoutHardCoreType], stationary: bool = False) -> List[PassProgram]:
     """The declared plan's pins (``_pinned_programs``), else [W03] every core of a program whose passes fit the
-    declared cores side by side (``fit_pins``, the floor at r = 0); otherwise none (U1's executed rotation)."""
+    declared cores side by side (``fit_pins``, the floor at r = 0); otherwise none (U1's executed rotation), or
+    [partition] with ``stationary`` layers the pins their passes state, checked on the declared pool."""
     if residency is not None:
         return _pinned_programs(programs, pass_types, residency, core_types)
     pins = fit_pins(list(pass_types), [p.resident for p in programs], declared_pool(core_types))
+    if pins is None and stationary:
+        check_stationary_fit(pass_types, [p.resident for p in programs],
+                             [p.schedule_resident_cores or frozenset() for p in programs], core_types)
     return list(programs) if pins is None else [replace(p, schedule_resident_cores=pin)
                                                 for p, pin in zip(programs, pins)]
 

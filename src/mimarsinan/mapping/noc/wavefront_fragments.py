@@ -6,41 +6,57 @@ of the group places each of its instances on its key's cores of that layout. The
 instances use, each wholly resident, so the pass programs, the period census and the fit rule read the builder's
 program. A W02 group's passes are left to the caller's own packing. [thru:w1] Under layer copies the layout packs each
 key's template once per copy (key by key, then copy by copy, ``layout_specs``) and each instance is placed on its own
-copy's cores; a core holding an instance runs wholly, as the builder runs it (its other copies idle). [thru:w2] Under
+copy's cores; a core holding an instance runs wholly, as the builder runs it (its other copies idle). [partition]
+The cores of declared stationary layers are pinned in every pass of the group. [thru:w2] Under
 the batch pipeline a pass places every input slot's instances it serves, each on its own copy's cores: the plane's one
 pass is the builder's stages of that pass index, one per slot."""
 
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Collection, Dict, List, Optional, Sequence, Tuple
 
 from mimarsinan.mapping.layout.layout_packer import pack_layout
 from mimarsinan.mapping.noc.pass_program import PassProgram, packed_pass_program
 from mimarsinan.mapping.packing.infeasibility_proofs import CoreCapacityRefusal
 from mimarsinan.mapping.packing.residency_tiles import CoreTiles
 from mimarsinan.mapping.support.pipelined_multiplexing import layout_specs
+from mimarsinan.mapping.support.stationary_cores import stationary_pins
 
 #: Per planned pass index: its placements ``(program spec index, pass-local core)``, its program and core tiles, and
 #: [thru:w3] each placement's input slot under the batch pipeline (None without it).
 PlacedPass = Tuple[Tuple[Tuple[int, int], ...], PassProgram, Tuple[CoreTiles, ...], Optional[Tuple[int, ...]]]
 
 
+def pinned_layers(program: PassProgram, placements: Sequence[Tuple[int, int]], specs: Sequence[Any],
+                  stationary: Collection[int], label: str) -> PassProgram:
+    """[partition] ``program`` with the cores that hold ``stationary`` layers pinned (``placements``: (spec, core))."""
+    held: List[List[Optional[int]]] = [[] for _ in range(program.cores)]
+    for origin, core in placements:
+        held[int(core)].append(specs[int(origin)].perceptron_index)
+    return replace(program, schedule_resident_cores=stationary_pins(held, stationary, label))
+
+
 def _select(program: PassProgram, keep: Sequence[int]) -> PassProgram:
     """``program`` restricted to its cores ``keep`` (in that order)."""
+    pins = program.schedule_resident_cores
     def pick(values):
         return tuple(values[i] for i in keep) if values else values
 
     return replace(program, core_cells=pick(program.core_cells), core_sign_rows=pick(program.core_sign_rows),
                    core_tile_cells=pick(program.core_tile_cells), core_tile_sign_rows=pick(program.core_tile_sign_rows),
                    core_geometry=None if program.core_geometry is None else pick(program.core_geometry),
-                   core_used=pick(program.core_used))  # [U-ENERGY] every per-core field follows its core
+                   core_used=pick(program.core_used),  # [U-ENERGY] every per-core field follows its core
+                   schedule_resident_cores=None if pins is None else frozenset(
+                       j for j, i in enumerate(keep) if i in pins))
 
 
 def wavefront_passes(plan: Any, softcores: Sequence[Any], global_index: Dict[int, int], core_types,
                      allow_neuron_splitting: bool, allow_coalescing: bool, declared_cores,
-                     operand_axons: Callable[[Sequence[Any], Any], Tuple[int, ...]]) -> Dict[int, PlacedPass]:
-    """Every pass of a wavefront group of ``plan`` (a ``ProgramPassPlan``), by planned pass index."""
+                     operand_axons: Callable[[Sequence[Any], Any], Tuple[int, ...]],
+                     stationary: Collection[int] = ()) -> Dict[int, PlacedPass]:
+    """Every pass of a wavefront group of ``plan`` (a ``ProgramPassPlan``), by planned pass index; [partition]
+    ``stationary``: the layers whose cores every pass states pinned."""
     out: Dict[int, PlacedPass] = {}
     offset = 0
     for _sid, segment in plan.segments:
@@ -50,13 +66,13 @@ def wavefront_passes(plan: Any, softcores: Sequence[Any], global_index: Dict[int
             for group in wave.groups:
                 if group.pipelined:
                     out.update(_group(wave, group, specs, offset, global_index, core_types, allow_neuron_splitting,
-                                      allow_coalescing, declared_cores, operand_axons))
+                                      allow_coalescing, declared_cores, operand_axons, stationary))
         offset += segment.pass_count
     return out
 
 
 def _group(wave, group, specs, offset, global_index, core_types, allow_neuron_splitting, allow_coalescing,
-           declared_cores, operand_axons) -> Dict[int, PlacedPass]:
+           declared_cores, operand_axons, stationary) -> Dict[int, PlacedPass]:
     template = layout_specs(specs, group.template, group.copies)
     pack = pack_layout(softcores=template, core_types=core_types, allow_neuron_splitting=allow_neuron_splitting,
                        allow_coalescing=allow_coalescing, collect_placements=True)
@@ -71,6 +87,8 @@ def _group(wave, group, specs, offset, global_index, core_types, allow_neuron_sp
         cores_of.setdefault(slots[int(origin)], []).append(int(core))
     head, tiles = packed_pass_program(pack.used_core_snapshots or (), resident=False, core_types=core_types,
                                       declared_cores=declared_cores, operand_axons=operand_axons(template, pack))
+    if stationary:
+        head = pinned_layers(head, pack.placements, template, stationary, f"the group of levels {list(group.levels)}")
     out: Dict[int, PlacedPass] = {}
     for q in range(group.first_pass, group.end_pass):
         if wave.entry_slots is None:

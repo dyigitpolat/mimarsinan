@@ -80,7 +80,10 @@ TABLE = ROOT / "tests" / "fixtures" / "theorem_box" / "hypothesis_table.json"
 #: changed, 39 cost-only rows; RA/10_wave1/thm/ is regenerated from the fixture at integration.
 #: Re-pin (integration of strengthen-split-check with the throughput line): both re-pins hold, 43 cost-only rows and H7's
 #: narrowed statement, nothing else changed.
-TABLE_SHA256 = "9676d4812b5e63217760d1b360898d681120e2469286249ae7c722bc946826bc"
+#: [partition] Re-pin (rw-planner): ``wavefront_group_ends`` (the partition into wavefront groups stated as data) joins
+#: the cost-only list in sorted position (X3a ``DEFERRED``), with the ``cost_only_hypotheses`` row of
+#: wavefront_group_cores after it, nothing else changed, 44 rows.
+TABLE_SHA256 = "129a139e80d09ffe57d29211e31fdc77f6b4ec8987ff8d6d387e68774faa2ac2"
 #: The twelve arms of D17 (RA/04_experiment_portfolio.md:580, :1304).
 D17 = ("H1-theta", "H1-latency", "H2", "H3", "H4", "H5-collapse", "H5-skew", "H6", "H7", "H8", "H9", "H10")
 
@@ -96,7 +99,7 @@ def test_the_fixture_is_the_pinned_one():
 
 def test_the_class_list_is_the_registry_cost_only_set(table):
     assert set(table["cost_only"]) == cost_only_set()
-    assert len(table["cost_only"]) == len(set(table["cost_only"])) == 43  # [merge] both branches' keys, [resident]
+    assert len(table["cost_only"]) == len(set(table["cost_only"])) == 44  # [merge], [resident], [partition]
 
 
 #: The proof check's split (PC1): conditions on the two deployments, and conditions on every run (the

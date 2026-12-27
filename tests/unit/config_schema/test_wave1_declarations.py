@@ -163,6 +163,7 @@ class TestRegistryEntries:
                                                                 "layer_replication",  # thru:k
                                                                 "wavefront_group_cores",  # thru:k
                                                                 "layer_copies",  # resident
+                                                                "wavefront_group_ends",  # partition
                                                                 "batch_pipeline_slots",  # thru:w2
                                                                 "carry_input_slots",  # thru:w2
                                                                 "quantizer_state", "weight_scale_rule",

@@ -332,6 +332,22 @@ pipeline is refused beside operand cores (`plan_declarations.refuse_slots_beside
 where the operand cores are a pool of their own (`refuse_resident_copies_on_role_pools`).
 `ChipCapabilities.position_multiplexing` is declared-only.
 
+**The partition as data, and layers that stay.** `support/wavefront_groups.level_plan` decides where the wavefront
+groups of a segment end: by the closing rule (one copy of the group's banks no longer packs, moved from
+`support/pipelined_multiplexing.py`), or by the declared `wavefront_group_ends`, the program's levels, numbered from 0
+segment by segment, after which a group ends. A declared `layer_copies` may name `stationary` layers, whose copies stay
+on fixed cores over every group and every batch (`support/stationary_cores.py`). The planner reserves those cores per
+segment and level before it plans, and every other group runs on the cores left. `support/segment_keys.py` resolves
+the three program-level declarations (allotment, ends, stationary layers) to what each segment is planned with; the
+shape-only plane (`plan_program_passes`) and the builder (`packing/scheduled_plan_inputs._resolved_keys`) both call it.
+Each pass pins the cores of its stationary layers (`schedule_resident_cores`: `noc/wavefront_fragments.pinned_layers`,
+`packing/pipelined_build._keep`, `packing/schedule_residency_plan.mark_fit_residency`), so the period census writes them
+once, and `check_stationary_fit` holds every loading pass beside the pins on the declared pool. Refused by name: a
+level the program does not have, a group whose banks do not pack together, a level without a shared bank inside a longer
+group, an end inside a segment without a wavefront, ends beside `wavefront_group_cores`, a core that holds a stationary
+layer beside another one, a stationary operand layer, and stationary layers above the chip or outside the wavefront in
+passes that load more than once. Undeclared, every plan is the planner's byte for byte.
+
 **Plane parity (W04).** `layout/`: `pack_layout` is the hard-core packer on shapes: it runs the one greedy engine with
 fusion wired only under declared coalescing (`run_placement(allow_coalescing=)`, as `HardCoreMapping.map` does) and
 keeps a wide spec whole, so a fused core is one used core of k x A axons on both planes. A spec carries what the engine

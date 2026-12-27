@@ -8,7 +8,7 @@ from typing import Any, List, Mapping, Optional, Sequence, Tuple
 from mimarsinan.mapping.layout.layout_packer import pack_layout
 from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
 from mimarsinan.mapping.noc.pass_program import PassProgram, packed_pass_program
-from mimarsinan.mapping.noc.wavefront_fragments import wavefront_passes
+from mimarsinan.mapping.noc.wavefront_fragments import pinned_layers, wavefront_passes
 from mimarsinan.mapping.noc.wire_census import LayoutWireCensus
 from mimarsinan.mapping.packing.infeasibility_proofs import CoreCapacityRefusal
 from mimarsinan.mapping.packing.pass_timing import project_planned_passes
@@ -17,6 +17,7 @@ from mimarsinan.mapping.noc.stages import execution_stage_latencies as execution
 from mimarsinan.mapping.noc.stages import execution_stage_placements as execution_stage_placements
 from mimarsinan.mapping.platform.mapping_structure import ResidencyPlanError
 from mimarsinan.mapping.support.pipelined_multiplexing import census_producers
+from mimarsinan.mapping.support.plan_declarations import stationary_layers
 from mimarsinan.mapping.support.residency_rules import (
     ProgramGraph, fit_rule_applies, unscheduled_pack_holds)
 from mimarsinan.mapping.support.schedule.pass_planner import plan_program_passes
@@ -68,9 +69,7 @@ def collect_noc_fragments(
     softcores: Sequence[LayoutSoftCoreSpec],
     core_types: Sequence[LayoutHardCoreType],
     census: Optional[LayoutWireCensus],
-    allow_scheduling: bool,
-    allow_neuron_splitting: bool,
-    allow_coalescing: bool,
+    allow_scheduling: bool, allow_neuron_splitting: bool, allow_coalescing: bool,
     max_schedule_passes: int,
     residency_plan: Optional[dict] = None,
     program: Optional[ProgramGraph] = None,
@@ -84,6 +83,7 @@ def collect_noc_fragments(
     batch_pipeline_slots: Optional[int] = None,
     carry_input_slots: Optional[int] = None,
     layer_copies: Optional[Mapping[str, Any]] = None,
+    wavefront_group_ends: Optional[Sequence[int]] = None,
 ) -> LayoutNocFragments:
     """Place every pass of the candidate program and seal the placements.
 
@@ -125,8 +125,7 @@ def collect_noc_fragments(
             allow_coalescing=allow_coalescing,
             allow_splitting=allow_neuron_splitting,
             max_schedule_passes=max_schedule_passes,
-            residency=None if residency_plan is None else ShapeOnlyResidency(
-                residency_plan, census, program),
+            residency=None if residency_plan is None else ShapeOnlyResidency(residency_plan, census, program),
             runs=runs,
             position_multiplexing=position_multiplexing,
             pipelined_multiplexing=pipelined_multiplexing,
@@ -134,7 +133,7 @@ def collect_noc_fragments(
             multiplexed_layers=multiplexed_layers,
             layer_replication=layer_replication, wavefront_group_cores=wavefront_group_cores,
             batch_pipeline_slots=batch_pipeline_slots, carry_input_slots=carry_input_slots,
-            layer_copies=layer_copies,
+            layer_copies=layer_copies, wavefront_group_ends=wavefront_group_ends,
         )
         residency = plan.residency
         if not plan.feasible:  # [W04] the capacity refusal both planes name
@@ -149,19 +148,20 @@ def collect_noc_fragments(
         # Residency is a per-SEGMENT question: only a segment whose passes
         # the residency composition produced keeps weights installed.
         pass_resident = list(plan.resident_flags)
+        kept = stationary_layers(layer_copies)  # [partition]
         layouts = wavefront_passes(plan, softcores, global_index, core_types, allow_neuron_splitting,
-                                   allow_coalescing, declared_cores, _core_operand_axons)
+                                   allow_coalescing, declared_cores, _core_operand_axons, kept)
     else:
         pass_lists = [softcores]
         pass_resident = [False]
-        layouts = {}
+        layouts, kept = {}, ()
         input_slots = None
     # [E-3, targeted pass] Without scheduling the one planned pass is packed as the builder's single pool (segment by
     # segment from one pool, ``pack_layout(runs=...)``), the pack ``compute_mapping_stats`` judges.
     pass_runs = [runs] if not allow_scheduling and runs is not None else None
     per_pass, programs, slots = _placed_passes(pass_lists, pass_resident, global_index, core_types, residency,
                                                allow_neuron_splitting, allow_coalescing, declared_cores, pass_runs,
-                                               layouts, input_slots)
+                                               layouts, input_slots, kept)
     fit = allow_scheduling and fit_rule_applies(residency_plan) and not all(
         p.schedule_resident_cores == frozenset(range(p.cores)) for p in programs) and unscheduled_pack_holds(
         pack_layout(softcores=softcores, core_types=core_types, allow_neuron_splitting=allow_neuron_splitting,
@@ -186,13 +186,14 @@ def _input_slots(plan: Any) -> Optional[List[Tuple[int, ...]]]:
 
 
 def _placed_passes(pass_lists, pass_resident, global_index, core_types, residency, allow_neuron_splitting,
-                   allow_coalescing, declared_cores, pass_runs=None, layouts=None, input_slots=None
+                   allow_coalescing, declared_cores, pass_runs=None, layouts=None, input_slots=None, stationary=()
                    ) -> Tuple[List[Tuple[Tuple[int, int], ...]], List[PassProgram], Optional[Tuple]]:
     """Every planned pass packed with its placements, and its programs (``packed_pass_program``: per physical tile
     its cells and signed rows, per core its geometry) with the residency marks. ``pass_runs`` (per pass, its specs'
     builder segments, or None): [E-3, targeted pass] a pass packed as the builder's single pool. [U-F4] ``layouts``:
     the wavefront passes, placed on their group's layout (``wavefront_fragments``). [thru:w3] ``input_slots`` (per
-    pass, each spec's input slot, or None): the third value states each placement's slot (None without them)."""
+    pass, each spec's input slot, or None): the third value states each placement's slot (None without them).
+    ``stationary``: [partition] the layers whose cores stay over the whole program, pinned in every pass."""
     per_pass: List[Tuple[Tuple[int, int], ...]] = []
     programs: List[PassProgram] = []
     pass_types: List[Tuple[CoreTiles, ...]] = []
@@ -213,9 +214,7 @@ def _placed_passes(pass_lists, pass_resident, global_index, core_types, residenc
             runs=None if pass_runs is None else pass_runs[index],
         )
         if not pack.feasible or pack.placements is None:
-            raise CoreCapacityRefusal(
-                f"NoC fragments: a planned pass does not pack ({pack.error})"
-            )
+            raise CoreCapacityRefusal(f"NoC fragments: a planned pass does not pack ({pack.error})")
         per_pass.append(tuple(
             (global_index[id(pass_softcores[local])], hardcore)
             for local, hardcore in pack.placements
@@ -225,9 +224,11 @@ def _placed_passes(pass_lists, pass_resident, global_index, core_types, residenc
         pass_program, tiles = packed_pass_program(pack.used_core_snapshots or (), resident=bool(resident),
                                                   core_types=core_types, declared_cores=declared_cores,
                                                   operand_axons=_core_operand_axons(pass_softcores, pack))
+        if stationary:
+            pass_program = pinned_layers(pass_program, pack.placements, pass_softcores, stationary, f"pass {index}")
         programs.append(pass_program)
         pass_types.append(tiles)
-    return (per_pass, _resident_programs(programs, pass_types, residency, core_types),
+    return (per_pass, _resident_programs(programs, pass_types, residency, core_types, bool(stationary)),
             None if input_slots is None else tuple(slots))
 
 

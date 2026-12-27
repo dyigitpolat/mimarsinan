@@ -164,8 +164,10 @@ def _tally(need: Dict[Any, int], tiles) -> None:
 
 
 def _pinned_fit(program: Any, decl: CheckDeclaration, h10: ConditionResult) -> int:
-    passes = [s for s in program.stages if s.kind == "neural" and getattr(s, SCHEDULE_RESIDENT_CORES, None) is not None]
-    if not passes:
+    """Every pass beside the other groups' pinned cores on the declared pool; once a pass states pins, a pass that
+    states none is judged too (it pins nothing and may still be written over a pin). Returns the passes judged."""
+    passes = [s for s in program.stages if s.kind == "neural"]
+    if all(getattr(s, SCHEDULE_RESIDENT_CORES, None) is None for s in passes):
         return 0
     declared = core_types_from_declaration(list(decl.core_types))
     pool = declared_pool(declared)
@@ -182,7 +184,7 @@ def _pinned_fit(program: Any, decl: CheckDeclaration, h10: ConditionResult) -> i
                                   f"type (or into several ways): the pinned fit is not read on the declared pool"))
                 return len(passes)
         tiles.append(mine)
-    pins = [sorted(int(i) for i in getattr(stage, SCHEDULE_RESIDENT_CORES)) for stage in passes]
+    pins = [sorted(int(i) for i in getattr(stage, SCHEDULE_RESIDENT_CORES, None) or ()) for stage in passes]
     heads = _heads(passes)
     # Per group (a head and its wholly resident passes), its pinned ordinals and their tiles on the head's cores.
     pinned: Dict[int, Dict[int, Tuple[Tuple[int, int], ...]]] = {}

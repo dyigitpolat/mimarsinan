@@ -98,10 +98,25 @@ ENTRIES = (
            "perceptron index, the copies of each of that layer's banks (at most one per instance), which replaces "
            "the planner's rule; under 'resident' without it, the planner allots the cores left after one copy of "
            "every group step by step to the group whose passes drop most per added core, while every loading pass "
-           "fits the chip side by side. The value is judged by one rule (plan_declarations.layer_copies_declaration), "
-           "which refuses a malformed one by name. Outputs are unchanged.",
+           "fits the chip side by side. stationary (optional, under 'group' with copies stated) names the layers, by "
+           "perceptron index, whose copies stay on fixed cores over every group and every batch: they are written once "
+           "and the other layers' groups run in turn on the cores left. The value is judged by one rule "
+           "(plan_declarations.layer_copies_declaration), which refuses a malformed one by name. Outputs are "
+           "unchanged.",
        passthrough=True, relevant=R.when_true("layer_replication"),
        empty_means="each wavefront group's copies fill the chip alone, the planner byte for byte"),
+    _E("wavefront_group_ends", section="platform_constraints", group="mapping_strategy",
+       owner="mapping/support/wavefront_groups", type=T.INT_LIST,
+       category=Category.ADVANCED, exposure="user", label="Wavefront Group Ends",
+       effect="The partition of the program into wavefront groups, stated as data: the levels after which a group ends",
+       doc="Mapping decision under pipelined multiplexing: the program's dependency levels, numbered from 0 segment by "
+           "segment, after which a wavefront group ends, in increasing order; a segment's last level always ends a "
+           "group. It replaces the planner's rule (a group ends where one copy of its banks no longer packs) and its "
+           "bound wavefront_group_cores. A group whose banks do not pack together, a level that shares no bank inside "
+           "a longer group, and a level the program does not have are refused by name. Outputs are unchanged.",
+       value_schema=ValueSchema(kind=T.INT_LIST, item=ValueSchema(kind=T.INT, low=0)),
+       passthrough=True, relevant=R.when_true("pipelined_multiplexing"),
+       empty_means="a group ends where one copy of its banks no longer packs, the planner byte for byte"),
     _E("batch_pipeline_slots", section="platform_constraints", group="mapping_strategy",
        owner="mapping/support/pipelined_multiplexing", type=T.INT,
        category=Category.ADVANCED, exposure="user", label="Batch Pipeline Slots",

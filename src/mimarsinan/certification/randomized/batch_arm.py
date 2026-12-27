@@ -11,7 +11,10 @@ identity program of the same IR run on each input alone, and again with the inpu
 toolchain refuses by name is a refusal; a run that differs is a counterexample (``ablate`` reruns its seed with each of
 the arm's keys taken back, the runner's ablation). Analytical TTFS accumulates real values, so the exactness theorem
 leaves it out by name (``instance.IN_SCOPE_SEMANTICS``): every verdict states whether its semantics is in scope, and an
-analytical run that differs by float rounding alone is ``outside_scope``, counted apart from the theorem's draws."""
+analytical run that differs by float rounding alone is ``outside_scope``, counted apart from the theorem's draws.
+
+[partition] ``run_instance(arm=ON_PARTITION)`` runs the same comparison with the partition stated as data on its own
+stream: where the wavefront groups end, each layer's copies and the layers that stay (``arms/partition``)."""
 
 from __future__ import annotations
 
@@ -25,7 +28,8 @@ import torch
 
 import mimarsinan.certification.randomized.executors as ex
 import mimarsinan.certification.randomized.program as program
-from mimarsinan.certification.randomized.arms import ARMS, ON_BATCH_PIPELINE
+from mimarsinan.certification.randomized.arms import ARMS, ON_BATCH_PIPELINE, ON_PARTITION
+from mimarsinan.certification.randomized.arms.partition import partition_keys
 from mimarsinan.certification.randomized.cost_draws import platform_constraints
 from mimarsinan.certification.randomized.instance import IN_SCOPE_SEMANTICS, VALUE, Instance
 from mimarsinan.certification.randomized.runner import (
@@ -39,6 +43,7 @@ from mimarsinan.config_schema.registry.value_schema import judge_declaration
 from mimarsinan.mapping.ir.deployment_dtype import VALUE_ARITHMETIC
 from mimarsinan.mapping.packing.hybrid_build_pool import build_identity_hybrid_mapping
 from mimarsinan.mapping.platform.platform_constraints import resolve_platform_mapping_params
+from mimarsinan.mapping.support.period_census import SCHEDULE_RESIDENT_CORES
 from mimarsinan.mapping.support.wavefront_stages import input_slot, program_slots, wavefront_head
 from mimarsinan.models.spiking.hybrid.flow import SpikingHybridCoreFlow
 from mimarsinan.pipelining.core.simulation_factory import build_hybrid_mapping_for_pipeline
@@ -73,12 +78,12 @@ class BatchDraw:
     values: Tuple[Tuple[int, ...], ...] = ()
 
 
-def draw(seed: int) -> Tuple[Instance, BatchDraw]:
+def draw(seed: int, arm_id: str = ARM_ID) -> Tuple[Instance, BatchDraw]:
     """The instance of ``seed`` in the arm's stratum and its draw of the four keys and the inputs."""
-    arm = ARMS[ARM_ID]
+    arm = ARMS[arm_id]
     instance = instance_for(seed, arm)
     declaration = targeted_declaration(seed, arm)
-    rng = random.Random(f"{ARM_ID}:{stratum_seed(seed, arm)}")
+    rng = random.Random(f"{arm_id}:{stratum_seed(seed, arm)}")
     positions = rng.randint(*POSITIONS)
     replication = rng.random() < 0.5
     limit = rng.choice(LIMITS)
@@ -100,9 +105,10 @@ def draw(seed: int) -> Tuple[Instance, BatchDraw]:
     return instance, BatchDraw(int(seed), positions, replication, limit, slots, k, declaration, values)
 
 
-def _deployment(instance: Instance, d: BatchDraw, constraints: Dict[str, Any]) -> Tuple[Any, Any, Any]:
-    """The IR at the declared geometry (relabelled), its identity program and the built program."""
-    arm = ARMS[ARM_ID]
+def _deployment(instance: Instance, d: BatchDraw, constraints: Dict[str, Any], arm_id: str) -> Tuple[Any, Any, Any]:
+    """The IR at the declared geometry (relabelled), its identity program and the built program; the partition arm's
+    keys are drawn from the IR into ``constraints``."""
+    arm = ARMS[arm_id]
     geometry = resolve_platform_mapping_params(constraints["cores"],
                                                allow_coalescing=bool(constraints["allow_coalescing"]))
     run = ex.RUNS[instance.semantics]
@@ -112,6 +118,9 @@ def _deployment(instance: Instance, d: BatchDraw, constraints: Dict[str, Any]) -
                             law=run.law)
     program.relabel(ir, d.seed)
     identity = build_identity_hybrid_mapping(ir_graph=ir, retimed_level_stages=run.retimed)
+    if arm_id == ON_PARTITION:
+        constraints.pop("wavefront_group_cores", None)
+        constraints.update(partition_keys(random.Random(f"{arm_id}:keys:{d.seed}"), ir))
     return ir, identity, build_hybrid_mapping_for_pipeline(ir, dict(constraints), pipeline_config=dict(run.config))
 
 
@@ -165,6 +174,7 @@ class BatchVerdict:
     passes: int = 0
     groups: int = 0
     copies: bool = False
+    pinned: bool = False
     shared_passes: int = 0
     program_slots: Optional[int] = None
     output_width: int = 0
@@ -197,6 +207,9 @@ def _structure(mapping: Any, verdict: BatchVerdict) -> None:
     verdict.groups = sum(1 for s in neural if wavefront_head(s) is not None)
     verdict.copies = any(_copies_run(stage) for stage in neural)
     verdict.program_slots = program_slots(mapping.stages)
+    pins = [getattr(s, SCHEDULE_RESIDENT_CORES, None) for s in neural]
+    verdict.pinned = any(pins) and any(p is not None and len(p) < len(s.hard_core_mapping.cores)
+                                       for p, s in zip(pins, neural))
 
 
 def _copies_run(stage: Any) -> bool:
@@ -209,10 +222,10 @@ def _copies_run(stage: Any) -> bool:
     return any(len(nodes) > 1 for nodes in instances.values())
 
 
-def run_instance(seed: int, *, without: Tuple[str, ...] = ()) -> BatchVerdict:
+def run_instance(seed: int, *, without: Tuple[str, ...] = (), arm: str = ARM_ID) -> BatchVerdict:
     """One instance of the arm; ``without`` takes back the named keys of its draw (the ablation)."""
     started = time.perf_counter()
-    instance, d = draw(seed)
+    instance, d = draw(seed, arm)
     declaration = {k: v for k, v in d.declaration.items() if k not in without}
     if "layer_replication" in without:
         declaration.pop("wavefront_group_cores", None)
@@ -224,7 +237,7 @@ def run_instance(seed: int, *, without: Tuple[str, ...] = ()) -> BatchVerdict:
                            in_scope=instance.semantics in IN_SCOPE_SEMANTICS)
     constraints = platform_constraints(declaration, hardware_bias=instance.hardware_bias)
     try:
-        _ir, identity, deployed = _deployment(instance, d, constraints)
+        _ir, identity, deployed = _deployment(instance, d, constraints, arm)
     except ToolchainRefusal as exc:
         verdict.stage = "deployment"
         return _close(verdict, REFUSED, exc, started)
@@ -232,6 +245,7 @@ def run_instance(seed: int, *, without: Tuple[str, ...] = ()) -> BatchVerdict:
         verdict.stage = "deployment"
         return _close(verdict, REFUSED_UNNAMED, exc, started)
     _structure(deployed, verdict)
+    verdict.declaration = {**declaration, **{k: v for k, v in constraints.items() if k != "cores"}}
     try:
         x = inputs(instance, d)
         want = torch.cat([outputs(identity, instance, x[k:k + 1]) for k in range(int(x.shape[0]))])

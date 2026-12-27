@@ -9,7 +9,8 @@ from mimarsinan.mapping.platform.platform_constraints import resolve_platform_ma
 from mimarsinan.mapping.support.plan_declarations import (  # noqa: F401  (re-exported: the plan keys' refusals)
     BatchPipelineError as BatchPipelineError, PoolAdmissionError as PoolAdmissionError, PositionMultiplexingError,
     ResidencyPlanError, layer_copies_declaration, multiplexed_layers_declaration, refuse_batch_slots,
-    refuse_layers_with_copies, refuse_slots_beside_operands as refuse_slots_beside_operands, residency_declaration)
+    refuse_layers_with_copies, refuse_slots_beside_operands as refuse_slots_beside_operands, residency_declaration,
+    wavefront_group_ends_declaration)
 from mimarsinan.mapping.support.tiling_mode import (
     compute_core_input_count as compute_core_input_count,
     TilingMode as TilingMode,
@@ -55,9 +56,12 @@ class ChipCapabilities:
     # statement); None = unstated, so a declared batch_pipeline_slots is refused.
     batch_pipeline_slots: Optional[int] = field(default=None, metadata=DECLARED_ONLY)
     carry_input_slots: Optional[int] = field(default=None, metadata=DECLARED_ONLY)
-    # [resident] Under layer replication, the copies' allocation and allotment ({allocation, copies}); None =
+    # [resident] Under layer replication, the copies' allocation and allotment ({allocation, copies, stationary}); None =
     # undeclared (each wavefront group's copies fill the chip alone, the owner's rule).
     layer_copies: Optional[Mapping[str, Any]] = field(default=None, hash=False, metadata=DECLARED_ONLY)
+    # [partition] Under pipelined multiplexing, the program levels after which a wavefront group ends; None = undeclared
+    # (a group ends where one copy of its banks no longer packs).
+    wavefront_group_ends: Optional[Tuple[int, ...]] = field(default=None, metadata=DECLARED_ONLY)
 
     def __post_init__(self) -> None:
         if self.residency_plan is not None:
@@ -100,6 +104,13 @@ class ChipCapabilities:
             if not self.layer_replication:
                 raise PositionMultiplexingError("layer_copies allots the copies of layer_replication's wavefront "
                                                 "groups: it needs layer_replication")
+        if self.wavefront_group_ends is not None:
+            object.__setattr__(self, "wavefront_group_ends",
+                               wavefront_group_ends_declaration(self.wavefront_group_ends))
+            if not self.pipelined_multiplexing or groups is not None:
+                raise PositionMultiplexingError("wavefront_group_ends states where pipelined multiplexing's wavefront "
+                                                "groups end: it needs pipelined_multiplexing, without the bound "
+                                                "wavefront_group_cores")
 
     @classmethod
     def from_platform_constraints(
@@ -144,6 +155,7 @@ class ChipCapabilities:
             batch_pipeline_slots=constraints.get("batch_pipeline_slots"),
             carry_input_slots=constraints.get("carry_input_slots"),
             layer_copies=constraints.get("layer_copies"),
+            wavefront_group_ends=constraints.get("wavefront_group_ends"),
         )
 
     def declared_fields(self) -> dict[str, Any]:

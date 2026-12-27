@@ -37,11 +37,20 @@ def refuse_without_wire_census(caller: str, pipelined: Optional[bool]) -> None:
 
 
 def refuse_layer_copies(layer_replication: Optional[bool], wavefront_group_cores: Optional[int],
-                        pipelined_multiplexing: Optional[bool] = None, layer_copies: Optional[object] = None) -> None:
+                        pipelined_multiplexing: Optional[bool] = None, layer_copies: Optional[object] = None,
+                        wavefront_group_ends: Optional[Sequence[int]] = None) -> None:
     """[thru:k, thru:w1] The layer copies' keys reach the one planner on both planes, which plans the copies of a
     declared ``layer_replication`` in every wavefront group; a declaration the planner cannot serve refuses by name: a
     group limit without ``layer_replication``, and ``layer_replication`` without the wavefront it copies. [resident]
-    An allocation or allotment (``layer_copies``) without ``layer_replication`` likewise."""
+    An allocation or allotment (``layer_copies``) without ``layer_replication`` likewise. [partition] Declared group
+    ends (``wavefront_group_ends``) need the wavefront whose groups they end, and state what ``wavefront_group_cores``
+    bounds, so the two together refuse."""
+    if wavefront_group_ends is not None and not pipelined_multiplexing:
+        raise PositionMultiplexingError("wavefront_group_ends states where the wavefront groups of "
+                                        "pipelined_multiplexing end: it needs pipelined_multiplexing")
+    if wavefront_group_ends is not None and wavefront_group_cores is not None:
+        raise PositionMultiplexingError("wavefront_group_ends states where every wavefront group ends, and "
+                                        "wavefront_group_cores bounds the rule that would end them: declare one of them")
     if layer_copies is not None and not layer_replication:
         raise PositionMultiplexingError("layer_copies allots the copies of layer_replication's wavefront groups: it "
                                         "needs layer_replication")
