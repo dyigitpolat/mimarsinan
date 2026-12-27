@@ -9,7 +9,8 @@ boundary and always collapses.
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional, Sequence, Tuple
+from itertools import accumulate
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 from mimarsinan.mapping.support.schedule.pass_cut import (
     COLLAPSE,
@@ -140,14 +141,9 @@ def carry_census_from_spans(
     takes room in the buffer until its own group has read it, so the peak counts it; without them the peak counts the
     values read by one group alone.
     """
-    total = sum(carried_wire_bytes(w, timesteps, transfer) for _, w, _, _ in spans)
-    peak = 0
-    for boundary in range(int(boundary_count)):
-        live = sum(
-            carried_wire_bytes(w, timesteps, transfer)
-            for _, w, start, end in spans if start <= boundary < end
-        )
-        peak = max(peak, live)
+    held = [(carried_wire_bytes(w, timesteps, transfer), start, end) for _, w, start, end in spans]
+    total = sum(size for size, _, _ in held)
+    peak = peak_live(held, int(boundary_count))
     crossing = sum(
         boundary_transfer_bytes(width=w, timesteps=timesteps)
         for _, w, _, _ in spans
@@ -167,6 +163,17 @@ def carry_census_from_spans(
     return census
 
 
+def peak_live(held: Iterable[Tuple[int, int, int]], boundary_count: int) -> int:
+    """The most that ``(size, start, end)`` spans hold at once over ``boundary_count`` pass boundaries: a span is live
+    over the boundaries ``start`` to ``end - 1``. One sweep, whatever the number of spans."""
+    change = [0] * (boundary_count + 1)
+    for size, start, end in held:
+        if start < min(end, boundary_count):
+            change[start] += size
+            change[min(end, boundary_count)] -= size
+    return max(accumulate(change[:-1]), default=0)
+
+
 def group_held(spans, extra_in, groups) -> Tuple[list, list]:
     """[U-F4] The spans and delayed slices one wavefront group produces and reads itself (``groups``: per pass
     position, its group or None): the share a declared on-chip carry buffer keeps off the boundary. [U-J targeted M2]
@@ -184,11 +191,10 @@ def _onchip_share(spans, extra_in, groups, own_reads, *, timesteps: int, transfe
     inside, replays = group_held(spans, extra_in, groups)
     out = sum(boundary_transfer_bytes(width=w, timesteps=timesteps) for _, w, _, _ in inside)
     again = sum(boundary_transfer_bytes(width=w, timesteps=timesteps) for _n, w, _reader in replays)
-    live = [[w for _, w, a, b in (inside if own_reads is None else own_reads) if a <= boundary < b]
-            for boundary in range(len(groups))]
-    peak = max((sum(carried_wire_bytes(w, timesteps, transfer) for w in wires) for wires in live), default=0)
+    live = inside if own_reads is None else own_reads
+    peak = peak_live([(carried_wire_bytes(w, timesteps, transfer), a, b) for _, w, a, b in live], len(groups))
     return {"onchip_out_bytes": out, "onchip_in_bytes": out + again, "onchip_peak_live_bytes": peak,
-            "onchip_peak_live_elements": max((sum(wires) for wires in live), default=0)}
+            "onchip_peak_live_elements": peak_live([(w, a, b) for _, w, a, b in live], len(groups))}
 
 
 def pass_carry_census(
