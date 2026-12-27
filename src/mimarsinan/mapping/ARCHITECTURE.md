@@ -312,6 +312,31 @@ tile (at most `max_neurons` columns, whole fan-in; `banks._fc_bank_tiles`), read
 does. A fan-in above one core keeps this rule: its cores fuse under declared coalescing, and without it the layer
 refuses by name (`WideFanInUnsupportedError`). A layer of one position keeps its own cores.
 
+**Layers too wide for the chip.** `support/wide_layers.py`: the declared cost-only decision `split_wide_layers`. A
+shared kernel maps to one soft core per position; a core wider than the chip's cores is neuron-split inside one pass, so a
+kernel that needs more cores than the chip holds is refused. Declared, the walk (`banks.kernel_parts`, read by
+`mappers/conv_helpers.map_shared_weight_conv`) cuts such a kernel along its outputs into parts of at most `max_neurons`
+columns, one bank each, as a linear layer's output tiles, and the planner places the parts of a position in as many
+passes as they need, with a copy per position or on shared copies. `WideLayerSplit.holds` is the packer's verdict on the
+core alone, at the most rows it may take (two per input under per-axon sign, one operand row per output where the chip
+fuses adds); a kernel one pass holds is never cut, and a fan-in no pass holds stays refused by name. The parts keep the
+perceptron, its readout range and the whole fan-in, so the outputs and the inputs each conversion sums are unchanged (the
+lemma on neuron split and output tiling; the static check compares the parts with the unbounded IR neuron by neuron).
+`WideLayerSplit.of(platform)` is read by every walk that holds the chip's declaration: Soft Core Mapping, the search's
+candidate, the scaling ladder, the wizard and the snapshot panel. The key is walk-only (`mapping_structure.WALK_ONLY`):
+`layout_kwargs` leaves it out, since the planner takes the walk's cores. Refused by name
+(`plan_declarations.WideLayerSplitError`) without `allow_scheduling` and beside `layer_core_types`.
+
+**Grouped convolutions on cores.** `mappers/grouped_conv.py`: under a packaging contract that holds
+`grouped_convolutions` (`platform/packaging_contract.py`, declared by the function-bearing key
+`grouped_convolutions_on_cores`, value domain only), a grouped or depthwise convolution becomes a convolution mapper whose
+perceptron holds the compact kernel (the module's own weights, each output's own group). `grouped_banks` cuts the dense
+kernel with zero blocks into tiles of as many consecutive groups as one core's rows and outputs hold (`group_tiles`), one
+bank each, and a position's core reads its own groups' channels (`KernelTile.sources`). A group larger than a core keeps a
+tile of its own, fused, neuron-split, or cut under `split_wide_layers`. Refused by name (`GroupedConvolutionError`): a
+gauge per input channel, a fold per position, pruning masks, and a reader that folds one patch for every output. A padding
+the patch gather cannot express stays the host op of its module, as every grouped convolution does undeclared.
+
 **Position multiplexing (W02).** `support/position_multiplexing.py`: the declared cost-only decision
 `position_multiplexing` composes a segment that holds a shared bank's instances as one copy per bank served in turn:
 per dependency level, the level's owned cores take the validated capacity split, and its copy keys (bank, extent) of

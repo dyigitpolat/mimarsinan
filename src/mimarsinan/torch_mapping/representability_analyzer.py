@@ -93,11 +93,15 @@ class LoweringRequirement:
     reason: str
 
 
-def core_lowering_requirement(module: nn.Module) -> Optional[LoweringRequirement]:
+def core_lowering_requirement(module: Optional[nn.Module], packaging: Optional[PackagingContract] = None
+                              ) -> Optional[LoweringRequirement]:
     """The one conversion-time capability rule, read from the requirement table (``mapping/capability``): a
     convolution with ``groups > 1`` needs the classes of the table's grouped-convolution row (G, work item N5), so it
-    runs on the host with the row's stated boundary; ``None`` for a module the core lowering takes."""
+    runs on the host with the row's stated boundary; ``None`` for a module the core lowering takes, one of numeric zero
+    padding under a contract that holds ``grouped_convolutions`` among them."""
     if not isinstance(module, (nn.Conv1d, nn.Conv2d)) or not is_grouped_convolution(module):
+        return None
+    if packaging and packaging.grouped_convolutions and perceptron_conv_padding(module)[0] is not None:
         return None
     row = requirement_of(GROUPED_CONVOLUTION)
     classes = "".join(sorted(row.classes))
@@ -206,7 +210,7 @@ class RepresentabilityAnalyzer:
             )
             return
 
-        requirement = core_lowering_requirement(mod)
+        requirement = core_lowering_requirement(mod, self._packaging)
         report.supported_ops.append(OpInfo(node.name, "call_module", mod_type.__name__,
                                            reason=None if requirement is None else requirement.reason))
 
@@ -244,7 +248,7 @@ class RepresentabilityAnalyzer:
         targets: Dict[str, str] = {}
         for node in self.gm.graph.nodes:
             module = self._call_module(node, nn.Module)
-            if module is not None and type(module) in _NEURAL_CORE_MODULES and core_lowering_requirement(module) is None:
+            if type(module) in _NEURAL_CORE_MODULES and core_lowering_requirement(module, self._packaging) is None:
                 for member in self._foldable_chain(node):
                     targets[member.name] = node.name
         for node in self.gm.graph.nodes:

@@ -80,10 +80,12 @@ TABLE = ROOT / "tests" / "fixtures" / "theorem_box" / "hypothesis_table.json"
 #: changed, 39 cost-only rows; RA/10_wave1/thm/ is regenerated from the fixture at integration.
 #: Re-pin (integration of strengthen-split-check with the throughput line): both re-pins hold, 43 cost-only rows and H7's
 #: narrowed statement, nothing else changed.
-#: [partition] Re-pin (rw-planner): ``wavefront_group_ends`` (the partition into wavefront groups stated as data) joins
-#: the cost-only list in sorted position (X3a ``DEFERRED``), with the ``cost_only_hypotheses`` row of
-#: wavefront_group_cores after it, nothing else changed, 44 rows.
-TABLE_SHA256 = "129a139e80d09ffe57d29211e31fdc77f6b4ec8987ff8d6d387e68774faa2ac2"
+#: Re-pin (integration of the partition and the wide-layer branches): ``wavefront_group_ends`` (the partition into
+#: wavefront groups stated as data) and ``split_wide_layers`` (a kernel no pass holds, cut along its outputs) join the
+#: cost-only list in sorted position (X3a ``DEFERRED``). The first one's ``cost_only_hypotheses`` row is that of
+#: wavefront_group_cores; the second one's is the union of allow_neuron_splitting's (the tiling) and allow_scheduling's
+#: (its parts in several passes). Nothing else changed, 45 cost-only rows.
+TABLE_SHA256 = "31d03a1cd06bbe68e328a17f19e1ac48ab72f7c234cc4283622464e6475e598f"
 #: The twelve arms of D17 (RA/04_experiment_portfolio.md:580, :1304).
 D17 = ("H1-theta", "H1-latency", "H2", "H3", "H4", "H5-collapse", "H5-skew", "H6", "H7", "H8", "H9", "H10")
 
@@ -99,7 +101,7 @@ def test_the_fixture_is_the_pinned_one():
 
 def test_the_class_list_is_the_registry_cost_only_set(table):
     assert set(table["cost_only"]) == cost_only_set()
-    assert len(table["cost_only"]) == len(set(table["cost_only"])) == 44  # [merge], [resident], [partition]
+    assert len(table["cost_only"]) == len(set(table["cost_only"])) == 45
 
 
 #: The proof check's split (PC1): conditions on the two deployments, and conditions on every run (the
@@ -313,6 +315,13 @@ def test_the_sign_granularity_rests_on_the_packing_hypotheses_and_exact_accumula
     labels = table["cost_only_hypotheses"]["cores.weight_sign_granularity"]
     assert labels == table["cost_only_hypotheses"]["cores.max_axons"]
     assert {"H8", "H7"} <= set(labels)
+
+
+def test_the_cut_of_a_wide_layer_rests_on_the_output_tiling_and_on_the_pass_cut(table):
+    """The lemma on neuron split and output tiling covers the parts, and pass transparency the passes they run in."""
+    labels = set(table["cost_only_hypotheses"]["split_wide_layers"])
+    assert labels == set(table["cost_only_hypotheses"]["allow_neuron_splitting"]) | set(
+        table["cost_only_hypotheses"]["allow_scheduling"])
 
 
 def test_every_cost_only_path_names_known_hypotheses(table):

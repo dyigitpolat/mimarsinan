@@ -160,6 +160,7 @@ class TestRegistryEntries:
                                                                 "carry_buffer_bytes",  # U-F4
                                                                 "reduction_core_banks",  # U-L2
                                                                 "multiplexed_layers",  # the per-layer mask
+                                                                "split_wide_layers",  # the cut of a wide kernel
                                                                 "layer_replication",  # thru:k
                                                                 "wavefront_group_cores",  # thru:k
                                                                 "layer_copies",  # resident

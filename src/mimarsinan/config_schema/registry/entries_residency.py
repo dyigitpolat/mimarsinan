@@ -1,5 +1,5 @@
 """Registry entries: the executed residency plan selection, position multiplexing, its pipelined form with its layer
-copies and its batch pipeline, and its banked reduction cores."""
+copies and its batch pipeline, its banked reduction cores, and the cut of layers too wide for the chip."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from mimarsinan.config_schema.registry.types import (
 from mimarsinan.config_schema.registry.value_schema import RequiredIff, ValueSchema
 from mimarsinan.mapping.lanes.ir.reduction_banks import KEY as REDUCTION_BANKS
 from mimarsinan.mapping.support.period_census import RESIDENCY_STEP_RULES, STEP_INDEX
+from mimarsinan.mapping.support.plan_declarations import CORE_TYPE_RULE_KEY, SPLIT_WIDE_LAYERS_KEY
 from mimarsinan.tuning.orchestration.conversion_policy import ConversionPolicy
 
 RESIDENCY_PLAN_SCHEMA = ValueSchema(
@@ -179,6 +180,18 @@ ENTRIES = (
        value_schema=ValueSchema(kind=T.INT_LIST, item=ValueSchema(kind=T.INT, low=0)),
        passthrough=True, relevant=R.when_true("position_multiplexing"),
        empty_means="every shared bank multiplexed, the planner byte for byte"),
+    _E(SPLIT_WIDE_LAYERS_KEY, section="platform_constraints", group="mapping_strategy",
+       owner="mapping/support/wide_layers", type=T.BOOL,
+       category=Category.ADVANCED, exposure="user", label="Split Wide Layers",
+       effect="A convolution that needs more cores than the chip has runs in parts, in different passes",
+       doc="Mapping decision: true cuts the kernel of a convolution that no pass of the chip holds along its outputs, "
+           "into parts of at most one core's outputs, as a linear layer is cut. Every part reads the whole patch and "
+           "the layer's one readout range, and the parts may run in different passes, with a copy per position or with "
+           "shared kernels. A kernel that one pass holds stays whole. A layer that needs more cores than the chip has "
+           "for a single output stays refused by name. False or absent refuses the wide layer. Outputs are unchanged.",
+       passthrough=True, relevant=R.when_true("allow_scheduling"),
+       legal_values=lambda cfg: (False,) if cfg.get(CORE_TYPE_RULE_KEY) is not None else (False, True),
+       empty_means="every kernel whole, the mapping byte for byte"),
 )
 
 #: Declarations whose cores the shape-only plane cannot see: IR elimination compacts bank instances into owned cores

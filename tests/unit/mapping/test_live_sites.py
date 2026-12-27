@@ -141,6 +141,8 @@ MARK_RETURNS_REVIEWED = {
     "ir_source_codes": "the static check's source codes of IR sources, compared with the single-pass plan's; no schedule",
     "host_reads": "the names run's expected host input: values standing for sources, compared with the executor's gather",
     "_read_by_the_output_alone": "the names run's outputs whose node no stage and no host op reads (the membrane decode)",
+    "law_row_codes": "the program check's neuron per row of a core whose law states fused operands, compared between two "
+                     "IRs for the certificate; no liveness is read from it",
     "of": "builds a source sequence's columnar form; its marks are read back through source_arrays (listed)",
 }
 

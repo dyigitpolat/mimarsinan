@@ -20,6 +20,7 @@ from mimarsinan.mapping.packing.infeasibility_proofs import ensure_verdict_tag
 from mimarsinan.mapping.platform.mapping_structure import ChipCapabilities
 from mimarsinan.mapping.platform.platform_constraints import resolve_platform_mapping_params
 from mimarsinan.mapping.support.residency_rules import spec_runs
+from mimarsinan.mapping.support.wide_layers import WideLayerSplit
 from mimarsinan.mapping.verification.layout_verification_scheduling import compute_mapping_stats
 from mimarsinan.mapping.verification.layout_verification_types import (
     LayoutVerificationStats,
@@ -131,6 +132,7 @@ class JointLayoutMixin(JointHostContract):
             collect_wire_census=collect_census,
             rows_per_input=pmap.rows_per_input,
             sign_rows=sign_row_census(pmap.rows_per_input, pcfg.get("weight_bits")),
+            wide_layers=WideLayerSplit.of(pcfg),
         )
         mapper_repr = model.get_mapper_repr()
         if hasattr(mapper_repr, "assign_perceptron_indices"):

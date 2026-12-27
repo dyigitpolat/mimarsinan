@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Optional
 
 from mimarsinan.mapping.platform.platform_constraints import resolve_platform_mapping_params
+from mimarsinan.mapping.support.wide_layers import WideLayerSplit
 from mimarsinan.mapping.verification.wizard_layout_verify import (
     require_workload_fields,
     resolve_tiling_params_from_body,
@@ -45,6 +46,8 @@ class LayoutMappingRequest:
     encoding_layer_placement: str = "subsume"
     #: Physical rows one logical input takes (2 under per-axon weight sign), so the walk counts physical rows.
     rows_per_input: int = 1
+    #: The chip's declared cut of kernels no pass holds (``split_wide_layers``); None undeclared.
+    wide_layers: Optional[WideLayerSplit] = None
 
     @classmethod
     def from_wizard_body(
@@ -54,9 +57,11 @@ class LayoutMappingRequest:
         tiling_max_axons: int | None = None,
         tiling_max_neurons: int | None = None,
         rows_per_input: int | None = None,
+        chip: dict | None = None,
     ) -> "LayoutMappingRequest":
         """``rows_per_input`` is the declared pool's (``resolve_platform_mapping_params``); a body declaring its core
-        types gives it, a scalar body takes the caller's (1 when none is given)."""
+        types gives it, a scalar body takes the caller's (1 when none is given). ``chip``: the declaration the walk cuts
+        wide kernels by, where the body itself holds no core types."""
         max_ax_default = int(body.get("max_axons", 1024))
         max_neu_default = int(body.get("max_neurons", 1024))
 
@@ -99,6 +104,7 @@ class LayoutMappingRequest:
                 body.get("encoding_layer_placement", "subsume")
             ),
             rows_per_input=int(rows_per_input or 1),
+            wide_layers=WideLayerSplit.of(body if chip is None else chip),
         )
 
     def model_identity_key(self) -> tuple:
@@ -121,6 +127,7 @@ class LayoutMappingRequest:
             self.allow_coalescing,
             self.hardware_bias,
             self.rows_per_input,
+            self.wide_layers,
         )
 
     def to_body(self) -> dict:

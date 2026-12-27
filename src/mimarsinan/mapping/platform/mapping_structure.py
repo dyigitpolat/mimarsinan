@@ -9,8 +9,8 @@ from mimarsinan.mapping.platform.platform_constraints import resolve_platform_ma
 from mimarsinan.mapping.support.plan_declarations import (  # noqa: F401  (re-exported: the plan keys' refusals)
     BatchPipelineError as BatchPipelineError, PoolAdmissionError as PoolAdmissionError, PositionMultiplexingError,
     ResidencyPlanError, layer_copies_declaration, multiplexed_layers_declaration, refuse_batch_slots,
-    refuse_layers_with_copies, refuse_slots_beside_operands as refuse_slots_beside_operands, residency_declaration,
-    wavefront_group_ends_declaration)
+    refuse_layers_with_copies, refuse_slots_beside_operands as refuse_slots_beside_operands, refuse_wide_layer_split,
+    residency_declaration, wavefront_group_ends_declaration)
 from mimarsinan.mapping.support.tiling_mode import (
     compute_core_input_count as compute_core_input_count,
     TilingMode as TilingMode,
@@ -20,6 +20,8 @@ from mimarsinan.mapping.support.tiling_mode import (
 
 #: Field metadata of a capability served only when declared, so an undeclared one leaves every dict unchanged.
 DECLARED_ONLY = {"declared_only": True}
+#: A declared-only capability the mapping walk reads: the pass planner takes the walk's cores and never the key.
+WALK_ONLY = {**DECLARED_ONLY, "walk_only": True}
 
 
 @dataclass(frozen=True)
@@ -62,6 +64,8 @@ class ChipCapabilities:
     # [partition] Under pipelined multiplexing, the program levels after which a wavefront group ends; None = undeclared
     # (a group ends where one copy of its banks no longer packs).
     wavefront_group_ends: Optional[Tuple[int, ...]] = field(default=None, metadata=DECLARED_ONLY)
+    # A kernel no pass holds is cut along its outputs (``support/wide_layers.py``); None = undeclared (it is refused).
+    split_wide_layers: Optional[bool] = field(default=None, metadata=WALK_ONLY)
 
     def __post_init__(self) -> None:
         if self.residency_plan is not None:
@@ -111,6 +115,7 @@ class ChipCapabilities:
                 raise PositionMultiplexingError("wavefront_group_ends states where pipelined multiplexing's wavefront "
                                                 "groups end: it needs pipelined_multiplexing, without the bound "
                                                 "wavefront_group_cores")
+        refuse_wide_layer_split(self.split_wide_layers, self.allow_scheduling)
 
     @classmethod
     def from_platform_constraints(
@@ -156,6 +161,7 @@ class ChipCapabilities:
             carry_input_slots=constraints.get("carry_input_slots"),
             layer_copies=constraints.get("layer_copies"),
             wavefront_group_ends=constraints.get("wavefront_group_ends"),
+            split_wide_layers=constraints.get("split_wide_layers"),
         )
 
     def declared_fields(self) -> dict[str, Any]:
@@ -202,7 +208,7 @@ class ChipCapabilities:
             **self.permission_kwargs(),
             "max_schedule_passes": self.max_schedule_passes,
             **{f.name: declared[f.name] for f in fields(self)
-               if f.metadata.get("declared_only") and f.name in declared},
+               if f.metadata.get("declared_only") and f.name in declared and not f.metadata.get("walk_only")},
         }
 
 

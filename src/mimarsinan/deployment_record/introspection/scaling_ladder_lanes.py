@@ -25,6 +25,7 @@ from mimarsinan.mapping.layout.layout_ir_mapping import LayoutIRMapping
 from mimarsinan.mapping.platform.core_residency import BASIS_PROVENANCE, provenance_group_id, ungrouped_fallback_id
 from mimarsinan.mapping.platform.platform_constraints import resolve_platform_mapping_params
 from mimarsinan.mapping.support.host_boundary import host_boundary_census
+from mimarsinan.mapping.support.wide_layers import WideLayerSplit
 
 
 def layout_walk(network: Any, platform: Mapping[str, Any], *, wire_census: bool,
@@ -39,6 +40,7 @@ def layout_walk(network: Any, platform: Mapping[str, Any], *, wire_census: bool,
         allow_coalescing=geometry.allow_coalescing, hardware_bias=geometry.hardware_bias,
         collect_wire_census=wire_census, rows_per_input=geometry.rows_per_input, lane_walk=lanes,
         sign_rows=sign_row_census(geometry.rows_per_input, platform.get("weight_bits")),
+        wide_layers=WideLayerSplit.of(platform),
     )
     layout.collect_layout_softcores(network.mapper_repr)
     return layout

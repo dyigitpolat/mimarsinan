@@ -29,10 +29,11 @@ DRAWN_BY_FIELDS: Tuple[str, ...] = ("residency_plan",)
 #: certified at atol 0 by its own suite). A later CL1 round draws it (the pack unit's follow-up P5). [U-F4] Its
 #: pipelined form likewise (certified at atol 0 by its own suite); [U-L2] and its banked reduction cores; and its
 #: per-layer mask ``multiplexed_layers`` (certified at atol 0 by its own suite); [thru:k] and its layer copies' two
-#: keys, [thru:w2] and its batch pipeline (drawn by the throughput branch's own arm, PL/thru/design.md (d)).
+#: keys, [thru:w2] and its batch pipeline (drawn by the throughput branch's own arm, PL/thru/design.md (d)); and the
+#: cut of a kernel no pass holds (``split_wide_layers``, certified at atol 0 by its own suite).
 DEFERRED: Tuple[str, ...] = ("position_multiplexing", "pipelined_multiplexing", "reduction_core_banks",
                              "multiplexed_layers", "layer_replication", "wavefront_group_cores",
-                             "batch_pipeline_slots", "layer_copies", "wavefront_group_ends")
+                             "batch_pipeline_slots", "layer_copies", "wavefront_group_ends", "split_wide_layers")
 #: Why each deferred key (by its root) is not drawn.
 DEFERRED_REASONS: Mapping[str, str] = {
     "position_multiplexing": "W02's decision, added after the declared draw space; not drawn on this tree (a later "
@@ -58,6 +59,8 @@ DEFERRED_REASONS: Mapping[str, str] = {
                     "space; not drawn here (drawn with pipelined_multiplexing by the partition's randomized arm)",
     "wavefront_group_ends": "the partition into wavefront groups stated as data, added after the declared draw space; "
                             "not drawn here (drawn with pipelined_multiplexing by the partition's randomized arm)",
+    "split_wide_layers": "the cut of a kernel no pass holds, added after the declared draw space; not drawn on this "
+                         "tree, whose instances hold linear layers alone (certified at atol 0 by its own suite)",
 }
 #: Cost-only paths no program reads: pricing constants, the priced floorplan, the write law, the lane block
 #: (W08: its constants and lane count price the lane rows only) and the event census's sample count (U-S: a

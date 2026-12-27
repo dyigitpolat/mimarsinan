@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Optional
 
 import torch
 
@@ -17,6 +17,7 @@ from mimarsinan.mapping.platform.platform_constraints import (
     resolve_scalar_mapping_params,
 )
 from mimarsinan.mapping.layout.layout_plan import build_layout_plan
+from mimarsinan.mapping.support.wide_layers import WideLayerSplit
 from mimarsinan.models.builders import BUILDERS_REGISTRY, build_model
 from mimarsinan.torch_mapping.converter import convert_torch_model
 from mimarsinan.pipelining.core.registry.model_registry import ModelRegistry
@@ -167,6 +168,7 @@ def verify_layout_for_model_repr(
     allow_coalescing: bool = False,
     hardware_bias: bool = False,
     rows_per_input: int = 1,
+    wide_layers: Optional[WideLayerSplit] = None,
 ) -> MappingVerificationResult:
     return verify_soft_core_mapping(
         model_repr,
@@ -175,6 +177,7 @@ def verify_layout_for_model_repr(
         allow_coalescing=allow_coalescing,
         hardware_bias=hardware_bias,
         rows_per_input=rows_per_input,
+        wide_layers=wide_layers,
     )
 
 
@@ -201,6 +204,7 @@ def verify_planned_mapping_performance(
         allow_coalescing=pmap.allow_coalescing,
         hardware_bias=pmap.hardware_bias,
         rows_per_input=pmap.rows_per_input,
+        wide_layers=WideLayerSplit.of(platform_constraints),
     )
     if not soft.feasible:
         return {"feasible": False}
