@@ -1,5 +1,4 @@
-"""[thru:w1] The copies of a wavefront group's keys: its layout as the packer places it, the fill rule and the
-allotment."""
+"""[thru:w1] The copies of a wavefront group's keys: its layout as packed, the fill rule and the allotment."""
 
 from __future__ import annotations
 
@@ -8,9 +7,7 @@ from typing import Dict, List, Mapping, Optional, Sequence, Tuple, cast
 from mimarsinan.mapping.layout.layout_packer import pack_layout
 from mimarsinan.mapping.layout.layout_types import LayoutSoftCoreSpec
 from mimarsinan.mapping.support.position_multiplexing import CopyKey
-from mimarsinan.mapping.support.wavefront_plan import (
-    WavefrontGroup as WavefrontGroup,
-    WavefrontPlan as WavefrontPlan,
+from mimarsinan.mapping.support.wavefront_rules import (
     segment_producers as segment_producers,
     census_producers as census_producers,
     refuse_without_wire_census as refuse_without_wire_census,

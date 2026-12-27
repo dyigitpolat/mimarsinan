@@ -34,14 +34,13 @@ by name (``refuse_batch_slots``). Undeclared, one input per run, byte for byte.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple, cast
 
 from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
 from mimarsinan.mapping.platform.mapping_structure import PositionMultiplexingError, refuse_batch_slots
 from mimarsinan.mapping.support.position_multiplexing import CopyKey, copy_keys, multiplexed_segment_passes
-from mimarsinan.mapping.support.wavefront_plan import (
-    WavefrontGroup as WavefrontGroup,
-    WavefrontPlan as WavefrontPlan,
+from mimarsinan.mapping.support.wavefront_rules import (
     segment_producers as segment_producers,
     census_producers as census_producers,
     refuse_without_wire_census as refuse_without_wire_census,
@@ -60,6 +59,49 @@ from mimarsinan.mapping.support.wavefront_copies import (
 __all__ = ["WavefrontGroup", "WavefrontPlan", "allotted_copies", "census_producers", "layout_specs",
            "pipelined_segment_passes", "refuse_layer_copies", "refuse_without_wire_census", "segment_producers",
            "slot_turns"]
+
+
+@dataclass(frozen=True)
+class WavefrontGroup:
+    """One group of a segment: its levels, its passes ``[first_pass, end_pass)``, whether it is a wavefront (else
+    W02's runs), its layout's copy keys in order and, per key, the segment position of its first instance. [thru:w1]
+    Under a declared ``layer_replication``, per key its copies (the layout holds them key by key, then copy by copy);
+    None undeclared (one copy per key)."""
+
+    levels: Tuple[int, ...]
+    first_pass: int
+    end_pass: int
+    pipelined: bool
+    keys: Tuple[CopyKey, ...]
+    template: Tuple[int, ...]
+    copies: Optional[Tuple[int, ...]] = None
+
+
+@dataclass(frozen=True)
+class WavefrontPlan:
+    """One segment's composed passes: per pass its specs and whether it programs its weights (a wavefront group's
+    first pass, a W02 run's first pass), the groups, per spec (segment position: ``specs``) its pass and copy key.
+    [thru:w1] Under a declared ``layer_replication``, per spec the copy of its key it runs on (0 outside every
+    wavefront group); None undeclared."""
+
+    pass_lists: Tuple[Tuple[LayoutSoftCoreSpec, ...], ...]
+    run_heads: Tuple[bool, ...]
+    groups: Tuple[WavefrontGroup, ...]
+    pass_of: Tuple[int, ...]
+    keys: Tuple[Optional[CopyKey], ...]
+    feasible: bool
+    specs: Tuple[LayoutSoftCoreSpec, ...] = ()
+    copy_of: Optional[Tuple[int, ...]] = None
+    #: [thru:w2] Under a declared ``batch_pipeline_slots``: B, and per pass the input slot of each of its entries
+    #: (``pass_lists[q][k]`` serves input slot ``entry_slots[q][k]``; a spec appears once per input) and, under layer
+    #: copies, the copy of its key each entry runs on; ``pass_of`` and ``copy_of`` then state input slot 0's. None
+    #: undeclared (one input per run).
+    slots: Optional[int] = None
+    entry_slots: Optional[Tuple[Tuple[int, ...], ...]] = None
+    entry_copies: Optional[Tuple[Tuple[int, ...], ...]] = None
+
+    def group_of_pass(self) -> Tuple[int, ...]:
+        return tuple(g for g, group in enumerate(self.groups) for _ in range(group.first_pass, group.end_pass))
 
 
 def _level_plan(specs, keys, by_level, levels, core_types, allow_coalescing, allow_splitting, limit=None, label=""

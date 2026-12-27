@@ -12,84 +12,55 @@ law's floor) and its sync cost priced where schedules are priced.
 
 from __future__ import annotations
 
-from dataclasses import replace
-from typing import Any, Collection, Dict, List, Mapping, Optional, Sequence
+from dataclasses import dataclass, replace
+from typing import Any, Collection, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from mimarsinan.mapping.packing.canonical import OPERAND_ROLE
 from mimarsinan.mapping.platform.mapping_structure import (
     BatchPipelineError, PositionMultiplexingError, refuse_batch_slots, refuse_layers_with_copies)
-from mimarsinan.mapping.layout.layout_types import (
-    LayoutHardCoreType,
-    LayoutSoftCoreSpec,
-)
+from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
 from mimarsinan.mapping.support.pipelined_multiplexing import (
-    pipelined_segment_passes, refuse_layer_copies, segment_producers, slot_turns)
+    WavefrontPlan, pipelined_segment_passes, refuse_layer_copies, segment_producers, slot_turns)
 from mimarsinan.mapping.support.position_multiplexing import layer_shares, multiplexed_segment_passes, shares_a_bank
 from mimarsinan.mapping.support.resident_copies import resolve_layer_copies
-from mimarsinan.mapping.support.schedule.bank_clustered_law import (
-    BankInstance,
-    compose_bank_clustered_passes,
-    placement_regions_hold,
-)
+from mimarsinan.mapping.support.schedule.bank_clustered_law import placement_regions_hold
 from mimarsinan.mapping.support.schedule.residency_composition import (
-    ShapeOnlyResidency, compose_shape_only_program)
-from mimarsinan.mapping.support.schedule.schedule_budget import (
-    effective_core_budget,
-)
-from mimarsinan.mapping.support.schedule.schedule_partitioner import (
-    estimate_passes_for_layout_validated,
-)
-from mimarsinan.mapping.support.pass_plans import (
+    ResidencyComposition, ShapeOnlyResidency, compose_shape_only_program)
+from mimarsinan.mapping.support.schedule.schedule_budget import effective_core_budget
+from mimarsinan.mapping.support.schedule.schedule_partitioner import estimate_passes_for_layout_validated
+from mimarsinan.mapping.support.pass_rules import (
     resident_passes as resident_passes,
     compute_schedule_sync_count as compute_schedule_sync_count,
-    SegmentPassPlan as SegmentPassPlan,
-    ProgramPassPlan as ProgramPassPlan,
+    _has_intra_segment_dependency as _has_intra_segment_dependency,
+    bank_clustered_layout_passes as bank_clustered_layout_passes,
 )
 
 
-def _has_intra_segment_dependency(softcores: Sequence[LayoutSoftCoreSpec]) -> bool:
-    """True when the segment's cores are not all at one latency level.
+@dataclass(frozen=True)
+class SegmentPassPlan:
+    """One segment's composed passes and how they were composed."""
 
-    Latency is the longest path of NEURAL nodes feeding a core, so a consumer of another core in this segment strictly
-    exceeds it. Equal tags therefore prove independence; unequal tags are treated as a dependency (conservative: a
-    branchy graph could differ without one, and then the capacity path answers — the same answer as before this policy
-    existed).
-    """
-    tags = {0 if sc.latency_tag is None else int(sc.latency_tag) for sc in softcores}
-    return len(tags) > 1
+    pass_lists: Tuple[Tuple[LayoutSoftCoreSpec, ...], ...]
+    feasible: bool
+    residency_applied: bool
+    #: [W02] Under position multiplexing, per pass: True where it programs its weights (a run's first pass).
+    run_heads: Optional[Tuple[bool, ...]] = None
+    #: [U-F4] Under pipelined position multiplexing, the wavefront composition (groups, each spec's pass).
+    wavefront: Optional[WavefrontPlan] = None
+    #: [thru:w2] Under a declared ``batch_pipeline_slots``: B, and per pass the input slot of each of its specs
+    #: (``pass_lists[q][k]`` serves input slot ``input_slots[q][k]``). None undeclared (one input per run).
+    slots: Optional[int] = None
+    input_slots: Optional[Tuple[Tuple[int, ...], ...]] = None
 
+    @property
+    def pass_count(self) -> int:
+        return len(self.pass_lists)
 
-def bank_clustered_layout_passes(
-    softcores: Sequence[LayoutSoftCoreSpec],
-    core_types: Sequence[LayoutHardCoreType],
-    *,
-    max_schedule_passes: int,
-) -> "Optional[List[List[LayoutSoftCoreSpec]]]":
-    """Residency passes over shape-only specs, or ``None`` when inapplicable.
-
-    Applicability with the facts a spec carries: every core must read a shared bank (``bank_id``), and the segment must
-    hold no intra-segment dependency.
-
-    CONSERVATISM (stated, because it is a real asymmetry): an instance is sized by the spec's own ``input_count``/
-    ``output_count``, which a layout walk records BEFORE elimination, while the builder sizes it post-compaction
-    (``compacted_core_extent``). The shape-only extent is therefore >= the deployed one, so this side can only DECLINE a
-    segment the builder would have composed — never claim residency the hardware cannot hold. A caller holding the real
-    cores can pre-shrink the specs (``spec_at_compacted_extent``); the two sides then coincide exactly.
-    """
-    if not softcores:
-        return None
-    if any(sc.bank_id is None for sc in softcores):
-        return None
-    if _has_intra_segment_dependency(softcores):
-        return None
-
-    instances = [BankInstance(bank_id=int(sc.bank_id or 0), axons=int(sc.input_count), neurons=int(sc.output_count))
-                 for sc in softcores]
-    cores_config = [{"max_axons": ct.max_axons, "max_neurons": ct.max_neurons, "count": ct.count} for ct in core_types]
-    chunks = compose_bank_clustered_passes(instances, cores_config, max_schedule_passes=max_schedule_passes)
-    if chunks is None:
-        return None
-    return [[softcores[index] for index in chunk] for chunk in chunks]
+    @property
+    def resident_flags(self) -> Tuple[bool, ...]:
+        if self.run_heads is not None:
+            return tuple(not head for head in self.run_heads)
+        return resident_passes(self.pass_count, policy_applied=self.residency_applied)
 
 
 def plan_segment_passes(
@@ -200,6 +171,51 @@ def _slot_turns(plan: SegmentPassPlan, slots: Optional[int], max_schedule_passes
     return replace(plan, pass_lists=tuple(plan.pass_lists[q] for q, _b, _head in turns),
                    run_heads=None if plan.residency_applied else tuple(head for _q, _b, head in turns), slots=n,
                    input_slots=tuple((b,) * len(plan.pass_lists[q]) for q, b, _head in turns))
+
+
+@dataclass(frozen=True)
+class ProgramPassPlan:
+    """Every segment's plan, in segment order — the program the chip runs."""
+
+    segments: Tuple[Tuple[int, SegmentPassPlan], ...]
+    budget: int
+    residency: Optional[ResidencyComposition] = None  # [E85] set under a declared residency_plan
+    #: [resident] The allotment of the layer copies the program was planned with (per perceptron index, the copies of
+    #: each of its banks), under a declared ``layer_copies``; None undeclared.
+    copies: Optional[Dict[int, int]] = None
+
+    @property
+    def feasible(self) -> bool:
+        return all(plan.feasible for _, plan in self.segments)
+
+    @property
+    def pass_lists(self) -> Tuple[Tuple[LayoutSoftCoreSpec, ...], ...]:
+        return tuple(
+            chunk for _, plan in self.segments for chunk in plan.pass_lists
+        )
+
+    @property
+    def resident_flags(self) -> Tuple[bool, ...]:
+        return tuple(
+            flag for _, plan in self.segments for flag in plan.resident_flags
+        )
+
+    @property
+    def per_segment_passes(self) -> Dict[int, int]:
+        return {
+            sid: max(plan.pass_count, 1) for sid, plan in self.segments
+        }
+
+    @property
+    def total_pass_count(self) -> int:
+        return sum(self.per_segment_passes.values())
+
+    @property
+    def sync_count(self) -> int:
+        return compute_schedule_sync_count(self.per_segment_passes)
+
+    def infeasible_segments(self) -> Tuple[int, ...]:
+        return tuple(sid for sid, plan in self.segments if not plan.feasible)
 
 
 def plan_program_passes(

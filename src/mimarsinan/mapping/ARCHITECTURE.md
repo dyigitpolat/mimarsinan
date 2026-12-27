@@ -306,7 +306,7 @@ cores, under declared coalescing only.
 per dependency level, the level's owned cores take the validated capacity split, and its copy keys (bank, extent) of
 one instance count run together while one instance of each packs on the declared cores; a run of n instances is n
 passes of identical shape multisets, the first programs the copies (`run_heads`), every later one is resident.
-`support/pass_plans.SegmentPassPlan.run_heads` carries it to both planes (`resident_flags`), to the builder
+`support/schedule/pass_planner.SegmentPassPlan.run_heads` carries it to both planes (`resident_flags`), to the builder
 (`packing/hybrid_build_scheduled._flush_scheduled_subsegments`, with the bank-sharing flags of
 `packing/schedule_bank_clustered.multiplexing_shares`) and to the shape-only answers (`plan_program_passes`,
 `collect_noc_fragments`, `compute_mapping_stats`, `verify_hardware_config`, `build_layout_plan` take the keyword).
