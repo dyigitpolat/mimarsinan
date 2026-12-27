@@ -28,7 +28,8 @@ from mimarsinan.deployment_record.quantities.value_domain import (
     value_window,
 )
 from mimarsinan.deployment_record.platform_physics.converter import declared_adc_bits
-from mimarsinan.deployment_record.quantities.batch_rounds import evaluated_tiles, input_span, rounds_per_inference
+from mimarsinan.deployment_record.quantities.batch_rounds import (
+    declared_slots, evaluated_tiles, input_span, rounds_per_inference)
 from mimarsinan.deployment_record.quantities.compute_technology import compute_split
 from mimarsinan.deployment_record.quantities.planes.loads import CANDIDATE_NO_ENTRIES, load_inputs
 from mimarsinan.deployment_record.quantities.write_law import plane_writes
@@ -125,7 +126,7 @@ def _batch_pipeline_context(context: CandidateQuantityContext, pcfg: Mapping[str
         return row.compute_steps
 
     span, withheld = ({}, {}) if passes is None else input_span(passes.rows, steps_of, evaluated_tiles)
-    return replace(context, batch_rounds=rounds, input_span=tuple(sorted(span.items())),
+    return replace(context, batch_rounds=rounds, batch_slots=declared_slots(pcfg), input_span=tuple(sorted(span.items())),
                    input_span_withheld=tuple(sorted(withheld.items())))
 
 

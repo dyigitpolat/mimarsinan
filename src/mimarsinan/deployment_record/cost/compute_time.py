@@ -157,7 +157,7 @@ def busiest_stage(physics: Any, pass_sops: Optional[Sequence[float]]) -> Optiona
                       "t_synaptic_op x the most loaded core's synaptic events of one pass")
 
 
-def exposed_beyond(write: Band, k: int, compute: Band) -> Band:
+def exposed_beyond(write: Band, k: float, compute: Band) -> Band:
     """The write law's overlapped exposure of one pass: max(0, t_w / K - t_c) corner-wise (monotone up in the write,
     down in the compute it hides behind)."""
     return Band(max(0.0, write.low / k - compute.high), max(0.0, write.nominal / k - compute.nominal),

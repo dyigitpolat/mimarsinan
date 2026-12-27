@@ -152,5 +152,6 @@ class CandidateQuantityContext:
     #: count per run read per inference by them, and an input's span (``batch_rounds.input_span``) with what it
     #: withholds. None and empty without it.
     batch_rounds: Optional[Any] = None
+    batch_slots: Optional[int] = None
     input_span: Tuple[Tuple[str, QuantityValue], ...] = ()
     input_span_withheld: Tuple[Tuple[str, str], ...] = ()

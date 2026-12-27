@@ -85,7 +85,7 @@ def chip_byte_rows(physics: PlatformPhysics) -> Tuple[Tuple[str, str], ...]:
 def _write_energy(census: Any, physics: PlatformPhysics, policy: WritePolicy,
                   entries_absent: str = "") -> Tuple[Optional[Band], str]:
     """(per-inference write energy in mJ, or None with the refusal reason)."""
-    k = policy.batch_k
+    k = policy.inferences_per_period
     payload = sum(p.payload_bytes for p in census.passes)
     cells = sum(p.written_cells_backing_store for p in census.passes)
     producer = sum(p.written_cells_producer for p in census.passes)

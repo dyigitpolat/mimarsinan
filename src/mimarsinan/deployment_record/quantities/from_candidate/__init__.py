@@ -156,7 +156,7 @@ def from_candidate(
             **dict(withheld or {}), **writes_held,
             **({ONCHIP_CARRY: context.carry_onchip_refusal} if context.carry_onchip_refusal else {})}
     if context.batch_rounds is not None:  # [thru:w3] every count per run per inference, and an input's span
-        held.update(per_inference(values, context.batch_rounds))
+        held.update(per_inference(values, context.batch_rounds, context.batch_slots))
         values.update(dict(context.input_span))
         held.update(dict(context.input_span_withheld))
     zeros = declared_zeros(context.output_stage is not None, context.carry_buffer_capacity_bytes is not None,

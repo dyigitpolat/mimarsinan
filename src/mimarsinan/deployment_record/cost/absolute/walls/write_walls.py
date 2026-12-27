@@ -171,7 +171,8 @@ def exposed_write(census: Any, physics: PlatformPhysics, policy: WritePolicy, ex
 def expose(walls: Sequence[Band], producer: Band, census: Any, physics: PlatformPhysics, policy: WritePolicy,
            compute_sealed: bool, pass_types: Any, pass_sops: Any = None) -> Tuple[Optional[Band], str]:
     """The exposure rule over per-pass write walls and the per-inference producer wall (serial or overlapped)."""
-    k, tail = policy.batch_k, payload_link_note(census, physics, policy)  # [U-J5 L-5] the payload over the link
+    k = policy.inferences_per_period
+    tail = payload_link_note(census, physics, policy)  # [U-J5 L-5] the payload over the link
     if all(w.high == 0.0 for w in walls) and producer.high == 0.0:
         return zero("nothing is written: no write time is exposed"), ""
     if policy.overlap_mode == "serial" or not walls:  # [U-ENERGY] at K = 1 (a load) each wall is its own share
@@ -186,6 +187,8 @@ def expose(walls: Sequence[Band], producer: Band, census: Any, physics: Platform
     computes, no_compute = pass_compute_walls(physics, census, pass_sops)  # [U-C2 G-2] per step or per event
     if computes is None:
         return None, no_compute
+    if policy.batch_slots is not None:  # a pass of a run computes for the inferences the run serves
+        computes = [scale_band(c, 1.0 / k, c.basis) for c in computes]
     q = len(walls)
     terms = [exposed_beyond(walls[(i + 1) % q], k, computes[i]) for i in range(q)] + [producer]
     return add_bands(terms, "overlapped: sum_q max(0, t_w(q+1) / K - t_c(q)) + producer writes" + tail), ""

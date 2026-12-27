@@ -171,7 +171,7 @@ def write_link_bytes(writes: Any) -> Optional[WriteCrossing]:
     policy, bits = writes.policy, writes.policy.payload_bits
     producer = sum(p.written_cells_producer for p in census.passes)
     host = producer and policy.producer_write_source == "host" and bits is not None
-    return WriteCrossing(float(sum(p.payload_bytes for p in census.passes) / int(policy.batch_k)),
+    return WriteCrossing(float(sum(p.payload_bytes for p in census.passes) / policy.inferences_per_period),
                          float(producer * int(bits) / 8.0) if host and bits is not None else 0.0)
 
 

@@ -102,7 +102,7 @@ def share(part: Optional[Band], total: Optional[Band]) -> Optional[float]:
     return None if part is None or total is None or total.nominal <= 0.0 else part.nominal / total.nominal
 
 
-def per_batch(pi: Optional[Band], k: Optional[int]) -> Optional[Band]:
+def per_batch(pi: Optional[Band], k: Optional[float]) -> Optional[Band]:
     return None if pi is None or not k else scale_band(pi, 1.0 / k, f"({pi.basis}) / K")
 
 
@@ -131,7 +131,7 @@ def _rel(values: List[float], references: List[float]) -> List[float]:
 
 def overhead(
     *, compute: Optional[Band], boundary: Optional[Corners], period_writes: Optional[Band],
-    once: Optional[Band], k: Optional[int], x: float, passes: int,
+    once: Optional[Band], k: Optional[float], x: float, passes: int,
 ) -> Optional[Dict[str, Any]]:
     """Toolchain-priced M at batch K beside the closed forms, per corner, with relative differences
     (``period_writes`` None: the program writes no weights per inference)."""
@@ -176,7 +176,7 @@ def unlike_legs(legs: Optional[Mapping[str, Tuple[str, ...]]], compute_term: Any
 
 def axis_columns(
     terms: Mapping[str, Mapping[str, Band]], refusals: Mapping[str, Mapping[str, str]],
-    names: Sequence[Any], *, k: Optional[int], reading: RegimeReading, multiplexed: bool, x: float,
+    names: Sequence[Any], *, k: Optional[float], reading: RegimeReading, multiplexed: bool, x: float,
     passes: int, axis: str, legs: Optional[Mapping[str, Tuple[str, ...]]] = None,
 ) -> Dict[str, Any]:
     """One axis of a row from the pricings (program, compute_only, no_host) and the write law's tile writes (once,

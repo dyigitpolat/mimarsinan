@@ -38,6 +38,7 @@ from mimarsinan.deployment_record.introspection.scaling_ladder_types import (  #
 from mimarsinan.deployment_record.objectives import CandidateStaticView, declared_core_capacity
 from mimarsinan.deployment_record.objectives.context import candidate_context_from_platform
 from mimarsinan.deployment_record.platform_physics import PlatformPhysics
+from mimarsinan.deployment_record.quantities.batch_rounds import period_inferences
 from mimarsinan.deployment_record.cost.absolute.writes import WriteInputs
 from mimarsinan.deployment_record.schema.provenance import Band
 from mimarsinan.mapping.lanes.shape_walk import LaneWalk
@@ -243,8 +244,7 @@ def ladder_row(
 ) -> Dict[str, Any]:
     """One row: the priced program read at the point's declared K, rate and lifetime. The capacity reading
     (x_packed) and the schedule reading (the period census) side by side; the regime, M's period writes and the
-    write census follow the schedule; M for every program of two or more passes; the CL5 reading columns
-    (``scaling_ladder_reading.row_readings``)."""
+    write census follow the schedule; M for every program of two or more passes; the CL5 reading columns."""
     require_declared_change(point_platform, priced.platform, ROW_KEYS,
                             "a row's platform may differ from its priced program")
     cores = sum(int(c.get("count", 1)) for c in point_platform["cores"])
@@ -252,6 +252,7 @@ def ladder_row(
                    for c in point_platform["cores"])
     x_fluid, x_packed = census.logical_cells / capacity, priced.packed_tiles / cores
     k = point_platform.get("inference_batch_K")
+    serves = period_inferences(point_platform)
     row: Dict[str, Any] = {
         "network": network.name, "resolution": list(network.resolution), "cores": cores,
         "weight_bits": point_platform.get("weight_bits"),
@@ -277,7 +278,7 @@ def ladder_row(
                headlines={h: law.triple(priced.terms.get("program", {}).get(h)) for h in _HEADLINES},
                headline_refusals={h: priced.refusals.get("program", {}).get(h) for h in _HEADLINES})
     for axis, names in _AXES.items():
-        row[axis] = law.axis_columns(priced.terms, priced.refusals, names, k=k, reading=reading,
+        row[axis] = law.axis_columns(priced.terms, priced.refusals, names, k=serves, reading=reading,
                                      multiplexed=multiplexed, x=x_packed, passes=priced.passes, axis=axis,
                                      legs=priced.static_legs)
     row["axes_priced"] = [axis for axis in _AXES if row[axis]["pi"] is not None]
@@ -290,7 +291,7 @@ def ladder_row(
         priced, x_fluid=x_fluid, x_packed=x_packed, k=k, logical_cells=census.logical_cells,
         onchip_macs=(network.host_census or {}).get("onchip_macs"), rate_hz=point_platform.get("inference_rate_hz"),
         lifetime_hours=point_platform.get("min_lifetime_hours"), axes={a: row[a] for a in _AXES},
-        multiplexed=multiplexed))
+        multiplexed=multiplexed, serves=serves))
     if multiplexed and priced.passes >= 2 and priced.packed_tiles > cores:
         f, c, p = priced.packed_tiles, cores, priced.passes
         row["bc4_saving_closed_form"] = (p - 1) * f / (p * (f - c))

@@ -1,4 +1,4 @@
-"""The write policy a run declares (E192 keys) and the write-law quantities of a period census.
+"""The write-law quantities of a period census at a run's declared write policy (``write_policy``).
 
 Every write quantity is presence-based on ``inference_batch_K``: a run that declares no batch has
 no period, so none of them is emitted on either plane and every existing report is unchanged.
@@ -8,105 +8,24 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace
-from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
+from typing import Any, Dict, Mapping, Optional, Sequence, Tuple, Union
 
-from mimarsinan.common.refusal import ToolchainRefusal
 from mimarsinan.deployment_record.build.program_census import record_program_passes
 from mimarsinan.deployment_record.build.write_census import (  # the core counts re-exported for their readers
-    CoreType, ProgramPasses, WriteCensus, WriteCensusError, core_capacity_of, period_census,
+    ProgramPasses, WriteCensus, WriteCensusError, core_capacity_of, period_census,
     programmed_basis as programmed_basis, programmed_cores as programmed_cores, spans_match_carry, written_cores,
 )
 from mimarsinan.deployment_record.quantities.spec import QuantityValue
 from mimarsinan.deployment_record.quantities import write_technology as wt
 from mimarsinan.deployment_record.quantities.value_domain import domain_bytes_of, names_value_domain, value_window
-from mimarsinan.mapping.platform.weight_cells import CELLS_PER_WEIGHT, WEIGHT_CELL_ROWS, block_factors
-from mimarsinan.mapping.support.period_census import WRITE_OVERLAP_MODES, natural
+from mimarsinan.deployment_record.quantities.write_policy import (
+    WRITE_KEYS as WRITE_KEYS, WriteLawError as WriteLawError, WritePolicy as WritePolicy,
+    write_policy_of as write_policy_of)
+from mimarsinan.mapping.platform.weight_cells import block_factors
+from mimarsinan.mapping.support.period_census import natural
 
-WRITE_KEYS = ("inference_batch_K", "write_overlap", "write_ports", "inference_rate_hz", "min_lifetime_hours")
 #: A write unit read off a written core's used (rows, columns).
 _EXTENT_UNITS = {"row": 0, "column": 1}
-
-
-class WriteLawError(ToolchainRefusal, ValueError):
-    """A write declaration the write law cannot price as declared."""
-
-
-@dataclass(frozen=True)
-class WritePolicy:
-    """The run's write declarations, read off its resolved platform."""
-
-    batch_k: int
-    overlap_mode: str = "serial"
-    shadow_capacity_fraction: float = 0.0
-    write_ports: int = 1
-    #: The granularity every core type declares (None: undeclared on every type).
-    write_granularity: Optional[str] = None
-    write_units_in_parallel: int = 1
-    #: Why the core types' write declarations cannot be read as one, or None.
-    mixed_core_writes: Optional[str] = None
-    inference_rate_hz: Optional[float] = None
-    min_lifetime_hours: Optional[float] = None
-    #: The chip's declared cores per core type, sorted (the overlapped mode's shadow room is per type);
-    #: None where a declared type states no geometry.
-    core_capacity: Optional[Tuple[Tuple[CoreType, int], ...]] = None
-    #: The chip's declared cores (every type); bounds the most-written core of a census that
-    #: states no per-core writes.
-    physical_cores: Optional[int] = None
-    #: N2: where an operand core type's payloads come from (``host``: a transfer into the chip per inference,
-    #: ``on_chip``: the producer's write-back) and their width; None without an operand core type.
-    producer_write_source: Optional[str] = None
-    payload_bits: Optional[int] = None
-    #: N2b: per core geometry its write technology; None where every core type writes by one (the chip's one law).
-    core_technologies: Optional[Tuple[wt.CoreTechnology, ...]] = None
-    #: [U-C4] The cells one stored weight occupies and those on adjacent rows (``weight_cells``), every core type's: a
-    #: weight write writes each of them (written cells and units count cells; payload bytes count weights; wear per cell).
-    cells_per_weight: int = 1
-    weight_cell_rows: Optional[int] = None
-
-
-def _common(cores: Sequence[Mapping[str, Any]], field: str, default: Any) -> Tuple[Any, Optional[str]]:
-    declared = [ct.get(field, default) for ct in cores]
-    values = set(declared)
-    if len(values) > 1:
-        return default, (f"the core types declare {field} {declared}: the chip states no one value, so its write "
-                         "terms are priced per core type (write_technology.py)")
-    return (values.pop() if values else default), None
-
-
-def write_policy_of(platform: Mapping[str, Any]) -> Optional[WritePolicy]:
-    """The declared write policy, or None when no ``inference_batch_K`` is declared."""
-    batch = platform.get("inference_batch_K")
-    if batch is None:
-        return None
-    overlap = dict(platform.get("write_overlap") or {})
-    mode = str(overlap.get("mode", "serial"))
-    if mode not in WRITE_OVERLAP_MODES:
-        raise WriteLawError(f"write_overlap.mode {mode!r} is not one of {WRITE_OVERLAP_MODES}")
-    cores = [dict(ct) for ct in platform.get("cores") or ()]
-    granularity, mixed = _common(cores, "write_granularity", None)
-    units, mixed_units = _common(cores, "write_units_in_parallel", 1)
-    (cells, mix_c), (rows, mix_r) = _common(cores, CELLS_PER_WEIGHT, 1), _common(cores, WEIGHT_CELL_ROWS, None)
-    rate = platform.get("inference_rate_hz")
-    floor = platform.get("min_lifetime_hours")
-    capacity = core_capacity_of(platform)
-    operand = next((dict(ct["operand"]) for ct in cores if ct.get("operand") is not None), None)
-    return WritePolicy(
-        batch_k=natural(batch, "inference_batch_K", error=WriteLawError),
-        overlap_mode=mode,
-        shadow_capacity_fraction=float(overlap.get("shadow_capacity_fraction", 0.0)),
-        write_ports=natural(platform.get("write_ports", 1), "write_ports", error=WriteLawError),
-        write_granularity=granularity,
-        write_units_in_parallel=natural(units, "write_units_in_parallel", error=WriteLawError),
-        mixed_core_writes=mixed or mixed_units or mix_c or mix_r,
-        inference_rate_hz=None if rate is None else float(rate),
-        min_lifetime_hours=None if floor is None else float(floor),
-        core_capacity=None if capacity is None else tuple(sorted(capacity.items())),
-        physical_cores=sum(int(ct.get("count", 1)) for ct in cores) if cores else None,
-        producer_write_source=None if operand is None else str(operand.get("write_source", "host")),
-        payload_bits=None if operand is None else int(operand["payload_bits"]),
-        core_technologies=wt.core_technologies(platform),
-        cells_per_weight=natural(cells, CELLS_PER_WEIGHT, error=WriteLawError), weight_cell_rows=rows,
-    )
 
 
 def pass_units(census: Any, policy: WritePolicy,
@@ -132,7 +51,7 @@ def pass_events(units: Sequence[int], policy: WritePolicy) -> Tuple[int, ...]:
     return tuple(math.ceil(u / lanes) for u in units)
 
 
-def placed_wear(batch_k: int, most_written: int, producer_slots: Sequence[Tuple[int, int]] = ()) -> float:
+def placed_wear(batch_k: Union[int, float], most_written: int, producer_slots: Sequence[Tuple[int, int]] = ()) -> float:
     """The most-written cell's writes per inference on a census that places every written core: the slot rule's
     max over physical cores of static writes per period / K plus producer writes per inference. Every written
     tile's used rectangle starts at its core's first row and column, so the core's most-written cell takes every
@@ -148,7 +67,7 @@ def write_quantities(census: Any, policy: WritePolicy, *,
     """The write-law quantities of a period census at the declared batch K (static facts); ``most_written`` and
     ``producer_slots`` are the slot rule's placement (``WriteCensus``), where the plane states it. The most-written
     cell's wear is the lifetime's (``cell_wear``), stated only where it has an upper end."""
-    k, per = policy.batch_k, policy.cells_per_weight  # [U-C4] written cells: every cell of each written weight
+    k, per = policy.inferences_per_period, policy.cells_per_weight  # [U-C4] written cells: every cell of each written weight
     producer = sum(p.written_cells_producer for p in census.passes) * per
     values = {
         "period_rewrite_bytes": float(sum(p.payload_bytes for p in census.passes)),
@@ -203,7 +122,7 @@ def cell_wear(census: Any, policy: WritePolicy, most_written: Optional[int],
     plane on a chip of several types whose tiles exceed every declared core, so it provably rewrites) bounds it
     below by pigeonhole, ceil(W / C) of W core writes on C declared cores: an upper-bound lifetime, which
     proves inadmissibility only."""
-    k = policy.batch_k
+    k = policy.inferences_per_period
     producer = any(p.written_cells_producer for p in census.passes)
     if most_written is not None and not producer:
         wear = placed_wear(k, most_written)
