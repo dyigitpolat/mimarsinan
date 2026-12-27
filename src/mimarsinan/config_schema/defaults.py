@@ -152,7 +152,7 @@ CONFIG_KEYS_SET: Set[str] = {
     "endpoint_floor_lr", "platform_physics_profile", "platform_physics_overrides",
     # Wave 1 declarations (registry/entries_{lowering,target,write,readout,residency}.py): no
     # defaults, so an absent key leaves every resolution and program byte for byte.
-    "decompose_leaf_modules", "target", "target_overrides", "target_claim_class",
+    "decompose_leaf_modules", "grouped_convolutions_on_cores", "target", "target_overrides", "target_claim_class",
     "target_faithfulness_class", "readout_law", "inference_batch_K", "write_overlap",
     "write_ports", "inference_rate_hz", "min_lifetime_hours", "residency_plan",
     # Wave 2 N2 declaration (registry/entries_readout.py): no default, absent is G2's per-perceptron law.

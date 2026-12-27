@@ -8,6 +8,7 @@ import numpy as np
 
 from mimarsinan.mapping.ir import IRSource
 from mimarsinan.mapping.mappers.base import resolve_activation_type
+from mimarsinan.mapping.mappers.grouped_conv import KernelTile, grouped_banks
 from mimarsinan.mapping.mappers.position_cores import position_banks
 from mimarsinan.transformations.perceptron.bias_drive import bias_row_values
 from mimarsinan.transformations.perceptron.perceptron_transformer import PerceptronTransformer
@@ -113,6 +114,19 @@ def _position_label(position: int, output_size: Sequence[int]) -> str:
     return "_".join(reversed(coords))
 
 
+def _kernel_banks(mapper: Any, ir_mapping: Any, weights: Any, biases: Any, bias_scale: Any):
+    """``(tile, weights, biases)`` per bank of one kernel: the whole kernel, its parts where the mapper or the chip cuts
+    it, or a grouped kernel's tiles."""
+    scales = {"parameter_scale": mapper.perceptron.parameter_scale, "bias_scale": bias_scale}
+    if int(getattr(mapper, "groups", 1)) > 1:
+        return grouped_banks(mapper, ir_mapping, weights, biases, **scales)
+    if mapper.max_neurons is None:
+        ranges = ir_mapping.kernel_parts(weights, biases, name=mapper.name, **scales)
+    else:
+        ranges = _chunk_ranges(mapper.out_channels, int(mapper.max_neurons))
+    return [(KernelTile((s, e)), weights[s:e, :], None if biases is None else biases[s:e]) for s, e in ranges]
+
+
 def map_shared_weight_conv(
     mapper: Any,
     ir_mapping: Any,
@@ -178,19 +192,17 @@ def map_shared_weight_conv(
     perceptron_index = getattr(mapper, "perceptron_index", None)
 
     bias_scale = getattr(perceptron, "bias_scale", None)
-    if mapper.max_neurons is None:
-        bank_channel_ranges = ir_mapping.kernel_parts(
-            *bank_inputs[0], parameter_scale=perceptron.parameter_scale, bias_scale=bias_scale, name=mapper.name)
-    else:
-        bank_channel_ranges = _chunk_ranges(out_channels, int(mapper.max_neurons))
 
     bank_sets: list[list[int]] = []
+    tiles: list[KernelTile] = []
     for full_w, full_b in bank_inputs:
         bank_ids: list[int] = []
-        for start_idx, end_idx in bank_channel_ranges:
+        tiles = []
+        for tile, weights, tile_bias in _kernel_banks(mapper, ir_mapping, full_w, full_b, bias_scale):
+            tiles.append(tile)
             bank_ids.append(ir_mapping.register_weight_bank(
-                weights=full_w[start_idx:end_idx, :],
-                biases=full_b[start_idx:end_idx] if has_bias else None,
+                weights=weights,
+                biases=tile_bias,
                 activation_scale=perceptron.activation_scale,
                 parameter_scale=perceptron.parameter_scale,
                 input_activation_scale=perceptron.input_activation_scale,
@@ -207,10 +219,10 @@ def map_shared_weight_conv(
         position_outputs = []
         for g_idx, bank_id in enumerate(bank_sets[0 if group_of is None else group_of[pos]]):
             position_outputs.append(ir_mapping.add_shared_neural_core(
-                input_sources=patches[pos],
+                input_sources=tiles[g_idx].sources(patches[pos]),
                 weight_bank_id=bank_id,
                 has_bias=has_bias,
-                perceptron_output_slice=bank_channel_ranges[g_idx],
+                perceptron_output_slice=tiles[g_idx].outputs,
                 perceptron_output_column=pos,
                 name=f"{mapper.name}_pos{label}_g{g_idx}",
                 activation_type=activation_type,

@@ -93,6 +93,7 @@ class ConvConvertMixin(ConverterContract):
                 use_batchnorm=bn_mod is not None,
                 base_activation_name=act_name,
                 name=node.name,
+                groups=mod.groups,
             )
             if act_name is None:
                 as_affine_package(conv_mapper.perceptron)
@@ -149,6 +150,7 @@ class ConvConvertMixin(ConverterContract):
                 use_batchnorm=bn_mod is not None,
                 base_activation_name=act_name,
                 name=node.name,
+                groups=mod.groups,
             )
             if act_name is None:
                 as_affine_package(conv_mapper.perceptron)

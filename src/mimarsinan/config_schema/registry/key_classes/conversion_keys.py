@@ -27,4 +27,6 @@ KEY_CLASSES: Mapping[str, Tuple[str, str]] = {
     # activation grid; on value (MVM) cores the decomposition is exact (a theorem-box finding).
     "decompose_leaf_modules": (FB, "moves leaf projections onto cores: on spiking cores the projection "
                                    "rides the activation grid (exact on value cores, a theorem-box finding)"),
+    "grouped_convolutions_on_cores": (FB, "moves grouped and depthwise convolutions from the host onto cores, whose "
+                                          "outputs then ride the readout grid"),
 }

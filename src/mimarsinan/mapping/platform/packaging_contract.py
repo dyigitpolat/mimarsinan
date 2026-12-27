@@ -47,6 +47,9 @@ class PackagingContract:
     absorb_activation: bool
     require_activation: bool
     boundary: BoundarySpec
+    #: Declared ``grouped_convolutions_on_cores``: a grouped convolution maps to cores as a dense kernel with zero
+    #: blocks; undeclared it stays the host op of its module.
+    grouped_convolutions: bool = False
 
     @property
     def is_value_domain(self) -> bool:
@@ -84,10 +87,12 @@ def packaging_contract_for(plan) -> PackagingContract:
     """
     if not plan.is_mvm:
         return SPIKING_PACKAGING
+    accepts = (replace(MVM_PACKAGING, grouped_convolutions=True)
+               if getattr(plan, "grouped_convolutions_on_cores", False) else MVM_PACKAGING)
     if not plan.activation_quantization:
-        return MVM_PACKAGING
+        return accepts
     return replace(
-        MVM_PACKAGING,
+        accepts,
         boundary=replace(MVM_PACKAGING.boundary, io_quantization=BOUNDARY_IO_GRID),
     )
 

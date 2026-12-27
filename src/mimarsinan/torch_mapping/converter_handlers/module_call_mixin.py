@@ -68,7 +68,7 @@ class ModuleCallMixin(ConverterContract):
         foreign = node_target_str(node) in self._batch_layouts.purity.foreign_modules
         # Outside the declared set (a user class, a hook, a parameter of a tensor subclass), or needing a capability
         # the cores do not declare (``core_lowering_requirement``): the host op is the module's own call, as natively.
-        own_call = foreign or core_lowering_requirement(mod) is not None
+        own_call = foreign or core_lowering_requirement(mod, self._packaging) is not None
         if own_call or not isinstance(mod, self._SINGLE_INPUT_MODULES) or isinstance(mod, self._HOST_OP_MODULES):
             self._native_operands(node)  # a host op (its own call, a LayerNorm, a BatchNorm) reads native values
         else:
