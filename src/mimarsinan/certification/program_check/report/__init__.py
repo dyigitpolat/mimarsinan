@@ -23,7 +23,8 @@ from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from mimarsinan.certification.program_check.report.assumptions import (
-    ASSUMED as ASSUMED, DITHERED_LISTED, OPERAND_LISTED, P2, T1, TRUSTED, UNBOUNDED_LISTED, Assumption as Assumption,
+    ASSUMED as ASSUMED, DITHERED_LISTED, LAWS_LISTED, OPERAND_LISTED, P2, T1, TRUSTED, UNBOUNDED_LISTED,
+    Assumption as Assumption,
 )
 from mimarsinan.deployment_record.schema import CertificateRecord
 
@@ -120,6 +121,8 @@ class StaticCheckReport:
             return self.reference == UNBOUNDED_REFERENCE
         if a.listed_when == OPERAND_LISTED:
             return self.operand_banks
+        if a.listed_when == LAWS_LISTED:
+            return self.results["laws"].status != NOT_REQUIRED
         return self.dithered_encode if a.listed_when == DITHERED_LISTED else True
 
     def assumed(self, theorem: str) -> List[Assumption]:

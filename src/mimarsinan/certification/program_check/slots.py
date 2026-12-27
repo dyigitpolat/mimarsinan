@@ -42,7 +42,7 @@ from mimarsinan.mapping.support.wavefront_stages import SCHEDULE_INPUT_SLOT, pro
 #: The program's memos: each derives from the whole stage list, so it is read on the program and reset on a projection.
 PROGRAM_MEMOS = ("_consumer_counts_cache", "_carried_output_cache")
 #: Conditions read on the reference alone (the IR against the IR at unbounded geometry): one projection reads them.
-REFERENCE_CONDITIONS = ("ir-tiling", "identity-ir")
+REFERENCE_CONDITIONS = ("ir-tiling", "identity-ir", "solved-laws")
 #: Conditions read on the executor's run of the whole program, every input slot in one batch.
 RUN_CONDITIONS = ("source-names", "value-flow", "kernels")
 
@@ -120,7 +120,7 @@ def _merged(name: str, parts: List[ConditionResult], first: Optional[ConditionRe
 
 
 def check_slotted(program: Any, *, ir_graph: Any, declaration: CheckDeclaration, identity: Any = None,
-                  law_inputs: Optional[Mapping[str, Any]] = None, compile_wall_s: Optional[float] = None,
+                  law_inputs: Any = None, compile_wall_s: Optional[float] = None,
                   compile_source: str = "built", unbounded_ir: Any = None, executor: Any = None,
                   check: Callable[..., StaticCheckReport]) -> StaticCheckReport:
     """``check_deployment`` on a program of input slots: ``check`` (``check.check_program``) on each slot's

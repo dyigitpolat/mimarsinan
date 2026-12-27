@@ -148,6 +148,7 @@ class HardCoreMappingStep(PipelineStep):
                 cores=platform_constraints.get("cores"), compile_wall_s=compile_wall_s,
                 compile_source=compile_source, unbounded_ir=reference.get("ir"),
                 unbounded_note=reference.get("note", "absent from the cache"),
+                law_inputs=reference.get("law_inputs"),
             )
         del reference
 

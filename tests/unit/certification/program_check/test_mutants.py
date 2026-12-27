@@ -180,6 +180,8 @@ MUTANTS = {
     ("source-names", "executor_error"): ("test_a_walk_that_reads_a_producer_too_early_is_named",),
     ("value-flow", "undeclared_operation"): ("test_a_value_that_steers_an_executor_is_named",),
     ("value-flow", "run_error"): ("test_an_executor_that_stops_on_its_own_kernels_is_named",),
+    ("solved-laws", "solved_law"): ("test_a_drive_route_law_stamped_at_another_drive",
+                                    "test_a_law_of_another_range_is_named"),
     # test_enumerated_kernels: one fault per kernel.
     ("kernels", "neuron_update"): ("test_a_neuron_update_that_loses_a_tie_is_caught",),
     ("kernels", "reencode"): ("test_a_reencode_that_drops_a_half_count_is_caught",),
@@ -359,7 +361,7 @@ def test_a_law_stamped_differently():
 
 def test_a_drive_route_law_stamped_at_another_drive():
     """[U-LMP, U-BRG review m-7] The drive form in the fuzz: an IR whose cores read their rows at another drive (here
-    1.0, the raw gauge) than the one the deployed laws were solved at fails ``laws``: the re-solve from the declared
+    1.0, the raw gauge) than the one the deployed laws were solved at fails ``solved-laws``: the re-solve from the declared
     ranges reads each core's drive."""
     program, ir, law_inputs = P.drive_value_program(law_inputs=True)
     bad_ir = copy.deepcopy(ir)
@@ -369,7 +371,7 @@ def test_a_drive_route_law_stamped_at_another_drive():
         node.__dict__["bias_row_drive"] = 1.0
     report = P.run(program, bad_ir, P.decl("value_integer", accumulation={"value_census": "float64"}),
                    law_inputs=law_inputs)
-    _failed(report, "laws", "solved_law")
+    _failed(report, "solved-laws", "solved_law")
 
 
 def _scaled_ir(scale: float):

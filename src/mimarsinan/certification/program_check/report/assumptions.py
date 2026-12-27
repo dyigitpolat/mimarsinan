@@ -8,9 +8,10 @@ from typing import Tuple
 
 T1, P2 = "theorem1", "proposition2"
 ASSUMED_EXECUTOR, ASSUMED_REFERENCE = "assumed_executor", "assumed_reference"
-#: When an assumption is listed: always, only where the verdict is against the IR at unbounded geometry, or only under
-#: a phase-dithered encode.
+#: When an assumption is listed: always, only where the verdict is against the IR at unbounded geometry, only under a
+#: phase-dithered encode, only with operand banks, or only where cores carry readout laws.
 ALWAYS, UNBOUNDED_LISTED, DITHERED_LISTED, OPERAND_LISTED = "", "unbounded_reference", "dithered_encode", "operand_banks"
+LAWS_LISTED = "readout_laws"
 
 
 @dataclass(frozen=True)
@@ -27,7 +28,7 @@ class Assumption:
     tested_by: str = "the sampled run (512 inputs at atol 0 against the int64 golden or the identity program)"
     #: The condition whose established status discharges the assumption (it is then no longer assumed).
     discharged_by: str = ""
-    #: ``ALWAYS``, ``UNBOUNDED_LISTED``, ``DITHERED_LISTED`` or (N2, a program with operand banks) ``OPERAND_LISTED``.
+    #: ``ALWAYS``, ``UNBOUNDED_LISTED``, ``DITHERED_LISTED``, ``OPERAND_LISTED`` or ``LAWS_LISTED``.
     listed_when: str = ALWAYS
 
 
@@ -56,6 +57,10 @@ ASSUMED: Tuple[Assumption, ...] = (
     Assumption("H8-staircase kernel", ASSUMED_EXECUTOR, (P2,), "H8-staircase",
                "models/spiking/wire_semantics.py, chip_simulation/ttfs/ttfs_segment.py (closure fix MJ4)",
                "the staircase kernels take the integer charge", discharged_by="kernels"),
+    Assumption("solved laws", ASSUMED_REFERENCE, (P2,), "solved-laws",
+               "mapping/export/law_solver.py, mapping/lanes/law/solve.py", "every stamped law is the solver's from the "
+               "network's calibrated ranges and the declared spec", "the model against the single-pass plan at zero "
+               "tolerance on the sampled run", discharged_by="solved-laws", listed_when=LAWS_LISTED),
     Assumption("IR tiling", ASSUMED_REFERENCE, (T1, P2), "ir-tiling",
                "pipelining/pipeline_steps/mapping/soft_core_mapping_step.py:216-220 (the IR mapped at the declared "
                "per-core limits)", "the IR at the declared geometry computes what the IR at unbounded geometry "

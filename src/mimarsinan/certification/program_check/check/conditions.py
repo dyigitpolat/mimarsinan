@@ -63,10 +63,13 @@ CONDITION_MAP: Tuple[ConditionSpec, ...] = (
     ConditionSpec("N-identity", P2, "network", "compaction drops only dead rows and columns, and every row it drops "
                   "reads integer 0 under its reader's law (beside an offset grid: value 0 a whole-step code k, "
                   "M0 k = M_o, the ADC passing the dropped term unchanged)"),
-    ConditionSpec("seam-currency", P2, "network", "every core reading a host op's output re-encodes it at its trained "
-                  "entry currency (calculus 11.2): coherent by construction at unit gauges",
-                  "a non-unit seam's coherence depends on how its host op owns its scale domain, which the program "
-                  "does not keep (the install certificate decides it)"),
+    ConditionSpec("seam-currency", P2, "network", "every core reading a host op's output was trained at the gauge the op "
+                  "emits, and every host op that owns its scale domain decodes each source at its producer's gauge "
+                  "(calculus 11.2)",
+                  "a core reading sources of different gauges folds them into its weights, which the program does not "
+                  "tell apart (the install certificate decides it)"),
+    ConditionSpec("solved-laws", P2, "network", "every IR core's law is the law the solver gives it from the network's "
+                  "calibrated ranges and the declared spec"),
     ConditionSpec("half-step", P2, "network", "synchronized TTFS: no half-step folded (P3, P4 vacuous)",
                   "a folded half-step's single fold and bias-lattice representation are the conversion's, not the "
                   "program's (P3, P4)"),
@@ -111,7 +114,8 @@ RULES: Dict[str, Tuple[str, ...]] = {
     "R3": ("carry_scope", "mixed_segments", "boundary_edge_in_unit", "stale_memo"),
     "R4": ("phase_channel", "slice_kind", "multi_home_unit"),
     "R5": ("unit_kind", "mixed_levels", "level_flag"),
-    "laws": ("stamped_law", "solved_law", "law_free_core", "operand_source"),
+    "laws": ("stamped_law", "law_free_core", "operand_source"),
+    "solved-laws": ("solved_law",),
     "H0": ("unlevelled_windowed_stage", "streamed_windowed_pass", "level_unit", "level_flag"),
     "H7": ("co_residency", "fan_in_fragment", "event_order", "fused_fan_in", "level_unit"),
     "H8": ("off_lattice", "input_range", "accumulation_bound", "law_magnitude", "upload_precision", "cell_width"),
@@ -144,8 +148,6 @@ UNMUTATED: Dict[Tuple[str, str], str] = {
                                      "no builder makes one, and a record edit fires mixed_segments first",
     ("R5", "mixed_levels"): "a level unit holding two identity level units is a builder change (merging level "
                             "units), not a program edit",
-    ("laws", "solved_law"): "no deployment passes the calibrated ranges (law_inputs), so the re-solve runs only on "
-                            "direct calls; the deployed check reads stamped against the IR's law",
 }
 
 
@@ -161,6 +163,7 @@ REQUIRED: Dict[str, Tuple[Callable[[CheckDeclaration], bool], str]] = {
     "R4": (_SPIKING, "the value domain has no spike encoder"),
     "R5": (lambda d: d.windowed, "only per-hop re-timed windowed LIF runs level units"),
     "laws": (lambda d: d.value, "spiking cores carry no readout law"),
+    "solved-laws": (lambda d: d.value, "spiking cores carry no readout law"),
     "H2": (lambda d: d.semantics == STREAMED_LIF, "holds inside a re-timed hop and under count or value executors"),
     "H3": (lambda d: d.semantics in (STREAMED_LIF, WINDOWED_LIF), "count and value executors are arrival-free"),
     "H4": (lambda d: d.semantics in (STREAMED_LIF, WINDOWED_LIF), "count and value executors are arrival-free"),
@@ -171,7 +174,7 @@ REQUIRED: Dict[str, Tuple[Callable[[CheckDeclaration], bool], str]] = {
 }
 
 
-_VACUOUS_WHEN_EMPTY = ("H5-collapse", "R1", "R2", "H6", "laws", "R3", "R4", "R5", "seam-currency", "host-per-sample",
+_VACUOUS_WHEN_EMPTY = ("H5-collapse", "R1", "R2", "H6", "laws", "R3", "R4", "R5", "seam-currency", "solved-laws", "host-per-sample",
                        "payload-width")
 
 

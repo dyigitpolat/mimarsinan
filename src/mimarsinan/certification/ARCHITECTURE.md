@@ -50,6 +50,7 @@ the batch, the result is not strict.
 | source-names | `source_run/`: the deployment's own executor runs the deployment and the single-pass plan once on source names, and every read is compared with the program | H0 dispatch, R6 walk, stage-input local time, producer-local carry, per-core output windows, dithered encode, operand payload |
 | value-flow | `value_flow/recorder` on a run with the executor's own kernels | value-free control flow |
 | kernels | `kernels/neuron_update` and `kernels/integer_law` at every step of each kernel's output | H8 operand, H8-staircase kernel, kernel separability |
+| solved-laws, seam-currency (Proposition 2) | `network`: every stamped law solved again from what the solver was given at Soft Core Mapping (`law_rules.LawInputs`, kept in the untiled reference's cache entry); every core that reads a host op trained at the gauge the op emits, a scale-owning host op by its own module | solved laws |
 | host-per-sample, payload-width | `unit_forms/host_ops`, read off the program | host batch independence, operand payload width |
 
 `check/evidence.check_executor` fills the three executor conditions; `source_run.DeployedExecutor(flow)` is the executor

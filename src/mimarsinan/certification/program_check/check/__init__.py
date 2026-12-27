@@ -7,7 +7,7 @@ laws, wiring, latencies, pass structure, slice deliveries, memos, residency mark
 from __future__ import annotations
 
 import time
-from typing import Any, Callable, Dict, Mapping, Optional
+from typing import Any, Callable, Dict, Optional
 import numpy as np
 from mimarsinan.certification.program_check import executor as E
 from mimarsinan.certification.program_check import network as N
@@ -35,6 +35,7 @@ from mimarsinan.certification.program_check.unit_forms.widths import check_cell_
 from mimarsinan.certification.program_check.unbounded.latency import IdentityFacts
 from mimarsinan.certification.program_check.view import K_ON, ProgramView, build_view
 from mimarsinan.mapping.packing.hybrid_build_pool import build_identity_hybrid_mapping
+from mimarsinan.mapping.export.law_rules import LawInputs
 from mimarsinan.mapping.support.wavefront_stages import program_slots
 from mimarsinan.mapping.support.bias_compensation import propagate_negative_shifts_to_hybrid
 from mimarsinan.mapping.support.value_layouts import placement_value
@@ -77,7 +78,7 @@ def _value_levels(iota: ProgramView) -> Callable[[Any, Any], np.ndarray]:
 
 
 def check_deployment(program: Any, *, ir_graph: Any, declaration: CheckDeclaration, identity: Any = None,
-                     law_inputs: Optional[Mapping[str, Any]] = None, compile_wall_s: Optional[float] = None,
+                     law_inputs: Optional[LawInputs] = None, compile_wall_s: Optional[float] = None,
                      compile_source: str = "built", unbounded_ir: Any = None,
                      executor: Optional[DeployedExecutor] = None) -> StaticCheckReport:
     """Every condition of the condition map on ``program`` against the identity program of ``ir_graph``, and, given
@@ -86,7 +87,7 @@ def check_deployment(program: Any, *, ir_graph: Any, declaration: CheckDeclarati
     with ``check_ir_tiling``); a mapping loaded from a cache (``compile_source``) has no compile wall to price the
     check against. ``executor``: the reference executor the deployment reads, run on source names and recorded so that
     the clauses on its code hold for every input (``source_run``); without it they stay assumed and the strict result
-    is not given. [thru:w4] A program of input slots is read slot by slot (``slots.check_slotted``)."""
+    is not given. ``law_inputs``: what the law solver was given, for Proposition 2. [thru:w4] A program of input slots is read slot by slot (``slots.check_slotted``)."""
     if program_slots(program.stages) is not None:
         return check_slotted(program, ir_graph=ir_graph, declaration=declaration, identity=identity,
                              law_inputs=law_inputs, compile_wall_s=compile_wall_s, compile_source=compile_source,
@@ -97,7 +98,7 @@ def check_deployment(program: Any, *, ir_graph: Any, declaration: CheckDeclarati
 
 
 def check_program(program: Any, *, ir_graph: Any, declaration: CheckDeclaration, identity: Any = None,
-                  law_inputs: Optional[Mapping[str, Any]] = None, compile_wall_s: Optional[float] = None,
+                  law_inputs: Optional[LawInputs] = None, compile_wall_s: Optional[float] = None,
                   compile_source: str = "built", unbounded_ir: Any = None, residency: bool = True,
                   executor: Optional[DeployedExecutor] = None, reference: bool = True) -> StaticCheckReport:
     """``check_deployment`` on one program as its stages stand; [thru:w4] ``residency`` False leaves H10 to the caller
@@ -142,7 +143,8 @@ def check_program(program: Any, *, ir_graph: Any, declaration: CheckDeclaration,
     N.chase_completion(results["H4"])
     N.check_identity_network(ir_graph, results["N-identity"])
     check_dropped_offset_rows(ir_graph, results["N-identity"], counts)
-    N.check_solved_laws(ir_graph, law_inputs, results["laws"])
+    if reference:
+        N.check_solved_laws(ir_graph, law_inputs, results["solved-laws"])
     N.check_seams(ir_graph, identity, results["seam-currency"])
     N.check_half_step(decl, results["half-step"])
     run_form_predicates(program, delta, iota, decl, results)
