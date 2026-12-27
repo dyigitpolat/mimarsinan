@@ -465,6 +465,22 @@ so Pi's numerator, M's period writes and the write-bandwidth batch read it. An i
 image per load, whatever the program occupies (ODIN's SPI), declares its image's wall there and no
 `t_program_per_byte`, whose occupied-cell payload would underprice a partly used core.
 
+### A chip driven pass by pass: the measured pass-time law
+
+A run on the card realization declares a third law (`platform_physics/pass_time/`): `pass_time_law` names the core
+(`published`, ODIN's 256 x 256 core, or `generated`, a generated core of the chip's declared geometry) with its source,
+and `t_device_cycle` states the clock. `pass_time_block(core, clock_hz, citation)` forms both as one block of
+`platform_physics_overrides`. The compute is then `t_device_cycle` x `device_cycles`, before the two laws above.
+`quantities/declarations/device_cycles.py` counts the cycles of every core's pass by the measured law
+(`chip_simulation/odin_hacc/pass_time_law.py`, exact on every stored card pass): the input events and output spikes
+modeled from the declared `activity_factor` on the used rows and columns, and the time steps, the CLEAR and the
+barrier counted. One sequencer runs the passes in turn, so the cycles add over cores and passes, and the layer
+pipeline shortens nothing. The program wall `t_core_program` is the law's program stream at the declared core,
+unless the run states its own. Refused by name: another geometry than 256 x 256 on the published core, several core
+types, no `activity_factor`, a sealed record (it states no input events per pass) and an overlapped write (the program
+takes the port of the stimulus). The energy rows stay those of the description, so a run at another clock restates
+its clock-proportional idle power. A physics without the declaration forms no such quantity and keeps its prices.
+
 ## Cells per stored weight (U-C4)
 
 A core type whose stored weight takes several array cells, in the unit its chip description's per-cell rows are

@@ -42,7 +42,7 @@ from mimarsinan.deployment_record.cost.absolute.formulas import add_bands, div_b
 from mimarsinan.deployment_record.cost.absolute.host_split import (  # [U-SH] the share rule, one for every plane
     NO_PHYSICS as NO_PHYSICS, share_column, shares as shares, sub_corners as sub_corners,
 )
-from mimarsinan.deployment_record.cost.compute_time import EVENT_LAW
+from mimarsinan.deployment_record.cost.compute_time import EVENT_LAW, PASS_LAW
 from mimarsinan.deployment_record.schema.provenance import Band
 
 CORNERS = ("low", "nominal", "high")
@@ -225,6 +225,10 @@ PIPELINED = ("layer-pipelined lower bound on the time per inference of a residen
 PIPELINED_ONE_CORE = ("layer-pipelined lower bound on the time per inference of a resident program: one core runs "
                       "every synaptic operation of every stage in turn (t_synaptic_op), so stages cannot overlap and "
                       "the bound is the compute-only time")
+#: On a chip driven pass by pass the one sequencer runs the passes of every stage in turn.
+PIPELINED_PASS_BY_PASS = ("layer-pipelined lower bound on the time per inference of a resident program: one sequencer "
+                          "runs the passes of every stage in turn (t_device_cycle), so the bound is the compute-only "
+                          "time")
 #: [targeted M2] On several event-serial cores a layer pipeline overlaps the cores, never a core with itself.
 PIPELINED_EVENT_CORES = ("layer-pipelined lower bound on the time per inference of a resident program on several "
                          "event-serial cores: each core runs its own synaptic operations one at a time "
@@ -241,9 +245,8 @@ def layer_pipelined(compute_only: Optional[Sequence[float]], latency_steps: Opti
     if not multiplexed and compute_law == EVENT_LAW and event_stage is not None:
         return {"layer_pipelined_bound_s": list(event_stage), "layer_pipelined_label": PIPELINED_EVENT_CORES}
     if not multiplexed and compute_only is not None and latency_steps:
-        one_core = compute_law == EVENT_LAW
-        bound = list(compute_only) if one_core else [v / latency_steps for v in compute_only]
-        label = PIPELINED_ONE_CORE if one_core else PIPELINED
+        label = {EVENT_LAW: PIPELINED_ONE_CORE, PASS_LAW: PIPELINED_PASS_BY_PASS}.get(str(compute_law), PIPELINED)
+        bound = [v / latency_steps for v in compute_only] if label == PIPELINED else list(compute_only)
         return {"layer_pipelined_bound_s": bound, "layer_pipelined_label": label}
     return {"layer_pipelined_bound_s": None,
             "layer_pipelined_absent": (f"multiplexed: {passes} passes rewrite cores in sequence" if multiplexed

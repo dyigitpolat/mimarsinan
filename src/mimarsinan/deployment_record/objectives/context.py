@@ -28,9 +28,11 @@ from mimarsinan.deployment_record.quantities.value_domain import (
     value_window,
 )
 from mimarsinan.deployment_record.platform_physics.converter import declared_adc_bits
+from mimarsinan.deployment_record.platform_physics.pass_time import PASS_TIME_FIELD, PassTimeDeclaration
 from mimarsinan.deployment_record.quantities.batch_rounds import (
     declared_slots, evaluated_tiles, input_span, rounds_per_inference)
 from mimarsinan.deployment_record.quantities.compute_technology import compute_split
+from mimarsinan.deployment_record.quantities.declarations.device_cycles import modeled_device_cycles
 from mimarsinan.deployment_record.quantities.planes.loads import CANDIDATE_NO_ENTRIES, load_inputs
 from mimarsinan.deployment_record.quantities.write_law import plane_writes
 from mimarsinan.mapping.platform.weight_cells import cell_factors
@@ -130,12 +132,25 @@ def _batch_pipeline_context(context: CandidateQuantityContext, pcfg: Mapping[str
                    input_span_withheld=tuple(sorted(withheld.items())))
 
 
+def _pass_time_census(context: CandidateQuantityContext, pcfg: Mapping[str, Any],
+                      passes: Optional[Any]) -> CandidateQuantityContext:
+    """The device cycles of the candidate's passes where the resolved physics declares a pass-time law; the context
+    unchanged on every other chip."""
+    declared = (pcfg.get("platform_physics_resolved") or {}).get(PASS_TIME_FIELD)
+    if declared is None or passes is None:
+        return context
+    cycles, withheld = modeled_device_cycles(passes, pcfg, PassTimeDeclaration.from_dict(declared),
+                                             window=context.timesteps, activity=context.activity_factor)
+    return replace(context, device_cycles=cycles, device_cycles_withheld=withheld or None)
+
+
 def _event_census(context: CandidateQuantityContext, pcfg: Mapping[str, Any],
                   passes: Optional[Any]) -> CandidateQuantityContext:
     """[targeted M2] The per-core event census of a chip priced per synaptic operation (``prices_per_event``): per
     (pass, segment) row its busiest physical core's events by the model ``synaptic_events`` uses (the value rule's one
     event per committed cell, or cells x timesteps x the declared activity_factor), for the latency and, through the
     write law's inputs, the overlapped compute. The context unchanged on every other chip, or without the census."""
+    context = _pass_time_census(context, pcfg, passes)
     if passes is None or not prices_per_event(pcfg.get("platform_physics_resolved")):
         return context
     value_rule = context.mac_events is not None

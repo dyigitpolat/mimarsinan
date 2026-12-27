@@ -30,8 +30,8 @@ PER_RUN: Tuple[str, ...] = (
     "neurons_used", "axons_used", "reprogram_passes", "reprogrammed_bytes", "reprogrammed_cores",
     "connectivity_entries", "local_mem_read_bytes", "local_mem_write_bytes", "carried_raster_bytes",
     "carry_out_bytes", "carry_in_bytes", "carry_onchip_bytes", "total_spikes", "boundary_events", "synaptic_events",
-    "synaptic_events_busiest_core", "noc_total_packets", "noc_intra_tile_packets", "noc_inter_tile_packets",
-    "noc_total_hops", "noc_value_bytes", "adc_conversions",
+    "synaptic_events_busiest_core", "device_cycles", "noc_total_packets", "noc_intra_tile_packets",
+    "noc_inter_tile_packets", "noc_total_hops", "noc_value_bytes", "adc_conversions",
 )
 #: The counts a plane states per input, whatever a run serves: the output stage's element operations.
 PER_INPUT: Tuple[str, ...] = ("lane_ops",)

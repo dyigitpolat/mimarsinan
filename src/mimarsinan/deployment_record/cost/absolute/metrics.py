@@ -29,6 +29,7 @@ from mimarsinan.deployment_record.platform_physics.converter import resolve as r
 from mimarsinan.deployment_record.platform_physics.hosts.store import carry_time_table
 from mimarsinan.deployment_record.platform_physics.profile import PlatformPhysics
 from mimarsinan.deployment_record.quantities.batch_rounds import SPAN_CORES, SPAN_KEYS, SPAN_STEPS, SPAN_SYNCS
+from mimarsinan.deployment_record.quantities.declarations.device_cycles import at_declared_core
 from mimarsinan.deployment_record.quantities.spec import Quantities
 from mimarsinan.deployment_record.schema.provenance import Band
 from mimarsinan.deployment_record.cost.absolute.area.pricing import (
@@ -162,8 +163,9 @@ def resolved_physics(quantities: Quantities, physics: PlatformPhysics,
                      readout_bits: Optional[int]) -> Tuple[PlatformPhysics, Mapping[str, str], Mapping[str, str]]:
     """(the physics a pricing reads, the converter's refused constants, the carry buffer's unstated ones): the
     converter at the run's bits and the carry buffer's table at the view's declared capacity, one rule for every
-    pricer that reads the description (``price_absolute``, the measured model's static leg)."""
-    physics, converter_refused = resolve_converter(physics, readout_bits)
+    pricer that reads the description (``price_absolute``, the measured model's static leg); a declared pass-time law's
+    program wall at the chip's core (``device_cycles.at_declared_core``)."""
+    physics, converter_refused = resolve_converter(at_declared_core(quantities, physics), readout_bits)
     physics, buffer_unstated = physics.at_carry_buffer(
         int(quantities.get(BUFFER_CAPACITY).value) if quantities.has(BUFFER_CAPACITY) else None)
     return physics, converter_refused, buffer_unstated

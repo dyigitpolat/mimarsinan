@@ -22,6 +22,7 @@ from mimarsinan.deployment_record.platform_physics.hosts.store import (
 from mimarsinan.deployment_record.platform_physics.hosts.transfer import (
     ExternalComponent as ExternalComponent, TransferPlace, judged_transfer_rows, transfer_rows_from_declaration,
     transfer_rows_to_dict)
+from mimarsinan.deployment_record.platform_physics.pass_time import PassTimeDeclaration
 from mimarsinan.deployment_record.optional_blocks import blocks_from_dict, blocks_to_dict, optional_block
 from mimarsinan.deployment_record.schema.provenance import Band
 from mimarsinan.deployment_record.schema.serde import require_choice, strict_kwargs
@@ -184,6 +185,8 @@ class PlatformPhysics:
     backing_store: Optional[BackingStore] = optional_block(store_from_declaration, named=True)
     #: [U-AREA] The area rule block (``area_rule.declaration``): the chip area by rule; serialized only when present.
     area_rule: Optional[AreaRuleBlock] = optional_block(AreaRuleBlock.from_dict)
+    #: The ODIN core a chip driven pass by pass builds (``pass_time``); serialized only when present.
+    pass_time_law: Optional[PassTimeDeclaration] = optional_block(PassTimeDeclaration.from_dict)
     #: [U-J5 L-1] Where a transfer row prices, where the chip description places one (``hosts.transfer``: a
     #: chip-internal buffer; undeclared, the backing store); serialized only when present.
     transfer_rows: Mapping[str, TransferPlace] = field(default_factory=dict)
