@@ -17,6 +17,7 @@ The new interface is imported inside each test so that each test fails on its ow
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import pytest
 
@@ -48,6 +49,11 @@ TABLE = {"rows": [_row(SMALL, **{ACCESS: _c(E_SMALL, "pJ")}), _row(LARGE, **{ACC
          "note": "test: a hand table"}
 
 
+def _bare():
+    """generic_estimated_22nm without the buffer table of its own."""
+    return replace(get_platform_physics("generic_estimated_22nm"), carry_buffer=None)
+
+
 def _physics(table=TABLE, flat=FLAT):
     """generic_estimated_22nm with the hand buffer's flat constants (an operator's declaration) and ``table``."""
     from mimarsinan.deployment_record.platform_physics.loader import with_carry_buffer
@@ -68,7 +74,7 @@ def _refusals(pricing):
 
 
 def test_a_profile_without_a_carry_buffer_table_prices_as_before():
-    physics = apply_overrides(get_platform_physics("generic_estimated_22nm"), {**FLAT, ACCESS: _c(4.0, "pJ")})
+    physics = apply_overrides(_bare(), {**FLAT, ACCESS: _c(4.0, "pJ")})
     assert physics.carry_buffer is None
     priced, unstated = physics.at_carry_buffer(SMALL)
     assert priced == physics and unstated == {}
@@ -80,8 +86,7 @@ def test_no_declared_buffer_reads_no_row():
     assert priced == physics and unstated == {} and not physics.has(ACCESS)
     plain = {k: v for k, v in BASE.items() if k != "carry_onchip_bytes"}
     q = Quantities({k: QuantityValue(float(v), "static") for k, v in plain.items()})
-    assert price_absolute(q, physics) == price_absolute(q, apply_overrides(get_platform_physics(
-        "generic_estimated_22nm"), FLAT))
+    assert price_absolute(q, physics) == price_absolute(q, apply_overrides(_bare(), FLAT))
 
 
 def test_the_row_at_the_declared_capacity_prices_the_buffer_access():
@@ -136,8 +141,7 @@ def test_an_operators_flat_override_stands_at_every_capacity():
 
 def test_the_table_round_trips_and_stays_out_of_a_profile_without_it():
     from mimarsinan.deployment_record.platform_physics import PlatformPhysics
-    plain = get_platform_physics("generic_estimated_22nm")
-    assert "carry_buffer" not in plain.to_dict()
+    assert "carry_buffer" not in _bare().to_dict()
     physics = _physics()
     again = PlatformPhysics.from_dict(physics.to_dict())
     assert again.carry_buffer == physics.carry_buffer and again.to_dict() == physics.to_dict()

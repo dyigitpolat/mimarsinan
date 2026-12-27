@@ -134,6 +134,10 @@ class CandidateQuantityContext:
     #: ``synaptic_events`` (``compute_time.busiest_core_events``); formed only where the resolved physics prices
     #: compute per synaptic operation, None elsewhere (so no other chip's quantities change).
     pass_core_events: Optional[Tuple[float, ...]] = None
+    #: The device cycles of the passes by the declared pass-time law (``declarations.device_cycles``), and why they are
+    #: not stated; both None on every chip that declares none.
+    device_cycles: Optional[float] = None
+    device_cycles_withheld: Optional[str] = None
     #: [E-6] The MAC events per core type (``compute_technology.compute_split``), present only when a core type names
     #: a compute physics: each type's MAC energy at its own e_mac.
     compute: Optional[Any] = None
@@ -152,5 +156,6 @@ class CandidateQuantityContext:
     #: count per run read per inference by them, and an input's span (``batch_rounds.input_span``) with what it
     #: withholds. None and empty without it.
     batch_rounds: Optional[Any] = None
+    batch_slots: Optional[int] = None
     input_span: Tuple[Tuple[str, QuantityValue], ...] = ()
     input_span_withheld: Tuple[Tuple[str, str], ...] = ()

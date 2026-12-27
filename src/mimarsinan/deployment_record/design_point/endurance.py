@@ -25,6 +25,7 @@ from mimarsinan.deployment_record.platform_physics.resolve import technology_phy
 from mimarsinan.deployment_record.design_point.timeline import ProgramWrites
 from mimarsinan.deployment_record.introspection.scaling_ladder_reading import min_batch
 from mimarsinan.deployment_record.platform_physics import PlatformPhysics
+from mimarsinan.deployment_record.quantities.batch_rounds import declared_slots, period_inferences
 from mimarsinan.deployment_record.quantities.write_law import cell_wear, write_policy_of
 from mimarsinan.deployment_record.quantities.write_technology import TechnologySplit
 from mimarsinan.deployment_record.schema.provenance import Band
@@ -114,7 +115,8 @@ def lifetime_at(writes: ProgramWrites, physics: PlatformPhysics, platform: Mappi
 
 
 def _smallest_admitting(writes, physics, platform, corner: str, floor: float) -> Tuple[Optional[int], str]:
-    """(the smallest admitting batch at ``corner``, or None with why)."""
+    """(the smallest admitting batch at ``corner``, or None with why). Under the batch pipeline a run loads the weights
+    for at most B inferences, so a batch above B wears no less and the search ends there."""
     def state(k: int) -> Optional[str]:
         return _corner_states(priced_at(writes, physics, platform, k), floor).get(corner)
 
@@ -123,12 +125,14 @@ def _smallest_admitting(writes, physics, platform, corner: str, floor: float) ->
         return None, "the write law refuses the lifetime"
     if first == "admitted":
         return 1, ""
-    high = 2
+    slots = declared_slots(platform)
+    last = K_SEARCH_MAX if slots is None else slots
+    low, high = 1, min(2, last)
     while state(high) != "admitted":
-        if high >= K_SEARCH_MAX:
-            return None, f"no batch up to {K_SEARCH_MAX} admits"
-        high *= 2
-    low = high // 2  # inadmissible at low, admitted at high
+        if high >= last:
+            return None, f"no batch up to {last} admits" + (
+                "" if slots is None else ", and each run of the batch pipeline loads the weights again")
+        low, high = high, min(high * 2, last)  # inadmissible at low, admitted at high
     while high - low > 1:
         middle = (low + high) // 2
         low, high = (low, middle) if state(middle) == "admitted" else (middle, high)
@@ -190,7 +194,8 @@ def k_star(writes: ProgramWrites, physics: PlatformPhysics, platform: Mapping[st
             pulses_per_write=None if endurance is None else endurance.get("pulses_per_write"),
             write_time_per_period=_triple(exposed),
             write_time_source="the write law's exposed write time at K = 1 (serial: the write time of one period)",
-            k=None if declared is None else int(declared.batch_k))
+            k=None if declared is None else int(declared.batch_k),
+            serves=period_inferences(platform))
     return out
 
 

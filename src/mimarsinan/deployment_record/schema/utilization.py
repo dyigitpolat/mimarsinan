@@ -46,7 +46,8 @@ class ComputePartitionRecord:
 
 @dataclass(frozen=True)
 class CrossbarUtilizationRecord:
-    """Typed mirror of ``CrossbarUtilizationReport.to_dict()`` — same 14 keys."""
+    """Typed mirror of ``CrossbarUtilizationReport.to_dict()`` — same 14 keys, and the distinct weight cells where the
+    run declares their census."""
 
     cores_allocated: int
     axons_used: int
@@ -62,9 +63,15 @@ class CrossbarUtilizationRecord:
     macs: int
     weight_bits: Optional[int]
     programming_bits: Optional[int]
+    #: The cells that hold the network's weights once (``crossbar_utilization.distinct_weight_cells``); serialized
+    #: only where counted, so a record without the census keeps its bytes.
+    distinct_weight_cells: Optional[int] = None
 
     def to_dict(self) -> Dict[str, Any]:
-        return asdict(self)
+        data = asdict(self)
+        if self.distinct_weight_cells is None:
+            data.pop("distinct_weight_cells")
+        return data
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "CrossbarUtilizationRecord":
@@ -138,7 +145,7 @@ class UtilizationRecord:
     partition: Optional[ComputePartitionRecord] = None
 
     def to_dict(self) -> Dict[str, Any]:
-        return asdict(self)
+        return {**asdict(self), "crossbar": self.crossbar.to_dict()}
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "UtilizationRecord":

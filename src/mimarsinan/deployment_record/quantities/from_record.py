@@ -7,7 +7,7 @@ from typing import Dict, Optional
 from mimarsinan.chip_simulation.hybrid_run.stage_timing import host_wall
 from mimarsinan.chip_simulation.stage_timesteps import neuron_cycles_per_window
 from mimarsinan.deployment_record.quantities.batch_rounds import (
-    evaluated_tiles, input_span, per_inference, rounds_per_inference)
+    declared_slots, evaluated_tiles, input_span, per_inference, rounds_per_inference)
 from mimarsinan.deployment_record.quantities.lanes import lane_block_quantities
 from mimarsinan.deployment_record.quantities.planes.local_memory import record_local_memory
 from mimarsinan.deployment_record.quantities.planes.states import RECORD_UNPRODUCED, declared_zeros, plane_view
@@ -95,6 +95,7 @@ def from_record(record: DeploymentRecord) -> Quantities:
         values["neurons_used"] = _measured(crossbar.neurons_used - sum(c.neurons_used for c in dark))
         values["axons_used"] = _measured(crossbar.axons_used - sum(c.axons_used for c in dark))
         values["macs"] = _measured(crossbar.macs - sum(c.cells_used for c in dark))
+    _put(values, "distinct_weight_cells", crossbar.distinct_weight_cells)
     # The *_physical totals are the DECLARED chip's — area and static power price
     # the chip as declared, never just the cores this mapping happened to allocate.
     cores = list(record.identity.platform.get("cores") or ())
@@ -215,7 +216,7 @@ def from_record(record: DeploymentRecord) -> Quantities:
         withheld.update(held)
     rounds = rounds_per_inference(platform)
     if rounds != (None, None):  # [thru:w3] every count per run per inference, and an input's span
-        withheld.update(per_inference(values, rounds))
+        withheld.update(per_inference(values, rounds, declared_slots(platform)))
         span, span_withheld = input_span(record_program_passes(record).rows, _row_steps(value_domain),
                                          evaluated_tiles)
         values.update(span)

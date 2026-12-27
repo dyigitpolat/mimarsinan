@@ -154,24 +154,32 @@ class PassWalls:
 
 def exposed_write(census: Any, physics: PlatformPhysics, policy: WritePolicy, extents: Any, compute_sealed: bool,
                   pass_types: Any = None, pass_sops: Any = None, walls: Optional[PassWalls] = None,
-                  named: Sequence[str] = ()) -> Tuple[Optional[Band], str]:
+                  named: Sequence[str] = ()) -> Tuple[Optional[Band], str, Optional[Band]]:
     """The exposed write time per inference over the census's per-pass walls (``walls``: read back where priced),
-    with ``named`` (what the walls leave unpriced) in its basis."""
+    with ``named`` (what the walls leave unpriced) in its basis, or why it is refused; and the period's serial wall."""
     priced = pass_write_times(census, physics, policy, extents) if walls is None else walls.walls(
         census, physics, policy, extents)
     pass_walls, producer, reason = priced
     if pass_walls is None or producer is None:
-        return None, reason
+        return None, reason, None
     exposed, reason = expose(pass_walls, producer, census, physics, policy, compute_sealed, pass_types, pass_sops)
+    period = serial_period(pass_walls, policy)
     if exposed is None or not named:
-        return exposed, reason
-    return Band(exposed.low, exposed.nominal, exposed.high, f"{exposed.basis}; unpriced: {', '.join(named)}"), reason
+        return exposed, reason, period
+    return Band(exposed.low, exposed.nominal, exposed.high, f"{exposed.basis}; unpriced: {', '.join(named)}"), reason, (
+        period)
+
+
+def serial_period(walls: Sequence[Band], policy: WritePolicy) -> Optional[Band]:
+    """The write wall of one period, every pass in turn; None where the policy hides writes behind compute."""
+    return add_bands(walls, "sum_q t_w(q)") if walls and policy.overlap_mode == "serial" else None
 
 
 def expose(walls: Sequence[Band], producer: Band, census: Any, physics: PlatformPhysics, policy: WritePolicy,
            compute_sealed: bool, pass_types: Any, pass_sops: Any = None) -> Tuple[Optional[Band], str]:
     """The exposure rule over per-pass write walls and the per-inference producer wall (serial or overlapped)."""
-    k, tail = policy.batch_k, payload_link_note(census, physics, policy)  # [U-J5 L-5] the payload over the link
+    k = policy.inferences_per_period
+    tail = payload_link_note(census, physics, policy)  # [U-J5 L-5] the payload over the link
     if all(w.high == 0.0 for w in walls) and producer.high == 0.0:
         return zero("nothing is written: no write time is exposed"), ""
     if policy.overlap_mode == "serial" or not walls:  # [U-ENERGY] at K = 1 (a load) each wall is its own share
@@ -186,6 +194,8 @@ def expose(walls: Sequence[Band], producer: Band, census: Any, physics: Platform
     computes, no_compute = pass_compute_walls(physics, census, pass_sops)  # [U-C2 G-2] per step or per event
     if computes is None:
         return None, no_compute
+    if policy.batch_slots is not None:  # a pass of a run computes for the inferences the run serves
+        computes = [scale_band(c, 1.0 / k, c.basis) for c in computes]
     q = len(walls)
     terms = [exposed_beyond(walls[(i + 1) % q], k, computes[i]) for i in range(q)] + [producer]
     return add_bands(terms, "overlapped: sum_q max(0, t_w(q+1) / K - t_c(q)) + producer writes" + tail), ""

@@ -17,11 +17,12 @@ from mimarsinan.deployment_record.platform_physics.hosts.admission import ORIGIN
 from mimarsinan.deployment_record.platform_physics.hosts.registry import HostOrigin
 from mimarsinan.deployment_record.platform_physics.hosts.link_ends import link_ends_from_declaration, link_ends_to_dict
 from mimarsinan.deployment_record.platform_physics.hosts.store import (
-    HOST, PAYLOAD_NOTE, TRANSFER_NOTE, BackingStore, judged_store, prices_host_link, store_from_declaration)
+    PAYLOAD_NOTE, TRANSFER_NOTE, BackingStore, host_owned, judged_store, prices_host_link, store_from_declaration)
 # [chain 5b budget layout B-3] CL2's external component lives beside the transfer rows, re-exported here.
 from mimarsinan.deployment_record.platform_physics.hosts.transfer import (
     ExternalComponent as ExternalComponent, TransferPlace, judged_transfer_rows, transfer_rows_from_declaration,
     transfer_rows_to_dict)
+from mimarsinan.deployment_record.platform_physics.pass_time import PassTimeDeclaration
 from mimarsinan.deployment_record.optional_blocks import blocks_from_dict, blocks_to_dict, optional_block
 from mimarsinan.deployment_record.schema.provenance import Band
 from mimarsinan.deployment_record.schema.serde import require_choice, strict_kwargs
@@ -184,6 +185,8 @@ class PlatformPhysics:
     backing_store: Optional[BackingStore] = optional_block(store_from_declaration, named=True)
     #: [U-AREA] The area rule block (``area_rule.declaration``): the chip area by rule; serialized only when present.
     area_rule: Optional[AreaRuleBlock] = optional_block(AreaRuleBlock.from_dict)
+    #: The ODIN core a chip driven pass by pass builds (``pass_time``); serialized only when present.
+    pass_time_law: Optional[PassTimeDeclaration] = optional_block(PassTimeDeclaration.from_dict)
     #: [U-J5 L-1] Where a transfer row prices, where the chip description places one (``hosts.transfer``: a
     #: chip-internal buffer; undeclared, the backing store); serialized only when present.
     transfer_rows: Mapping[str, TransferPlace] = field(default_factory=dict)
@@ -227,7 +230,7 @@ class PlatformPhysics:
 
     def store_transfer_note(self) -> Optional[str]:
         """[U-J3] Where a host-owned store's write transfer is priced (``hosts.store``), None on any other store."""
-        return TRANSFER_NOTE if self.backing_store is not None and self.backing_store.store == HOST else None
+        return TRANSFER_NOTE if host_owned(self) else None
 
     def payload_link_note(self) -> Optional[str]:
         """[U-J4] Where a host-sourced payload's transfer is priced beside the host-chip link (``hosts.store``: the link

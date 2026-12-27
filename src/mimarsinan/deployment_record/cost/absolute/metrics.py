@@ -17,6 +17,7 @@ from mimarsinan.deployment_record.cost.absolute.formulas import (
     BUFFER_CAPACITY, LATENCY_COMPONENTS, add_bands, carry_buffer_refusals,
     invert_band, scale_band)
 from mimarsinan.deployment_record.cost.absolute.walls.loads import load_refusals, price_loads
+from mimarsinan.deployment_record.cost.absolute.walls.rate import RATE_NAMES, price_rate
 from mimarsinan.deployment_record.cost.absolute.walls.static_power import static_sum
 from mimarsinan.deployment_record.cost.absolute.validity import (
     judged_geometry)
@@ -25,8 +26,10 @@ from mimarsinan.deployment_record.cost.compute_time import STEP_LAW, compute_law
 from mimarsinan.deployment_record.cost.host_terms import (
     LATENCY_LINK, host_link_time, price_system_energy, store_refusal, write_link_bytes)
 from mimarsinan.deployment_record.platform_physics.converter import resolve as resolve_converter
+from mimarsinan.deployment_record.platform_physics.hosts.store import carry_time_table
 from mimarsinan.deployment_record.platform_physics.profile import PlatformPhysics
 from mimarsinan.deployment_record.quantities.batch_rounds import SPAN_CORES, SPAN_KEYS, SPAN_STEPS, SPAN_SYNCS
+from mimarsinan.deployment_record.quantities.declarations.device_cycles import at_declared_core
 from mimarsinan.deployment_record.quantities.spec import Quantities
 from mimarsinan.deployment_record.schema.provenance import Band
 from mimarsinan.deployment_record.cost.absolute.area.pricing import (
@@ -68,7 +71,7 @@ def price_latency(ctx: PricingContext, writes: Optional[WritePricing] = None) ->
     components = [compute.band]
     evidence = [compute.evidence]
 
-    bands, notes, unpriced = ctx.component_bands(LATENCY_COMPONENTS, 1.0)
+    bands, notes, unpriced = ctx.component_bands(carry_time_table(ctx.physics, LATENCY_COMPONENTS), 1.0)
     components.extend(bands)
     evidence.extend(notes)
 
@@ -160,8 +163,9 @@ def resolved_physics(quantities: Quantities, physics: PlatformPhysics,
                      readout_bits: Optional[int]) -> Tuple[PlatformPhysics, Mapping[str, str], Mapping[str, str]]:
     """(the physics a pricing reads, the converter's refused constants, the carry buffer's unstated ones): the
     converter at the run's bits and the carry buffer's table at the view's declared capacity, one rule for every
-    pricer that reads the description (``price_absolute``, the measured model's static leg)."""
-    physics, converter_refused = resolve_converter(physics, readout_bits)
+    pricer that reads the description (``price_absolute``, the measured model's static leg); a declared pass-time law's
+    program wall at the chip's core (``device_cycles.at_declared_core``)."""
+    physics, converter_refused = resolve_converter(at_declared_core(quantities, physics), readout_bits)
     physics, buffer_unstated = physics.at_carry_buffer(
         int(quantities.get(BUFFER_CAPACITY).value) if quantities.has(BUFFER_CAPACITY) else None)
     return physics, converter_refused, buffer_unstated
@@ -198,7 +202,9 @@ def price_absolute(
     if refusals := external_refusals(physics):
         reason = f"{ABSOLUTE_PRICING}: " + "; ".join(r.reason for r in refusals)
         named = tuple(PricingRefusal(h, reason) for h in GATED_HEADLINES) + (
-            () if writes is None else tuple(price_write_inputs(writes, physics).refusals))
+            () if writes is None else tuple(price_write_inputs(writes, physics).refusals)
+            + (() if writes.policy.min_inference_rate_hz is None else tuple(PricingRefusal(n, reason)
+                                                                            for n in RATE_NAMES)))
         gated = tuple(PricingRefusal(name, why) for name, why in load_refusals(loads, physics))  # the law's own gate
         return AbsolutePricing(terms=(), refusals=refusals + named + gated)
     physics, converter_refused, buffer_unstated = resolved_physics(quantities, physics, readout_bits)
@@ -214,10 +220,11 @@ def price_absolute(
     price_system_energy(ctx)  # [U-J2] the whole-system line beside the headline, where the host states one
     price_throughput(ctx, e2e)
     price_loads(ctx, loads)  # [U-ENERGY] the first load and the reprogramming per round, one law
+    rate = [] if writes is None or priced_writes is None else price_rate(ctx, e2e, writes.policy, priced_writes)
     terms, refusals = list(ctx.terms), list(ctx.refusals)
     if priced_writes is not None:
         terms += priced_writes.terms
         refusals += priced_writes.refusals
     return AbsolutePricing(terms=tuple(terms), refusals=tuple(refusals), flags=flags,
-                           verdicts=() if priced_writes is None else tuple(priced_writes.verdicts),
+                           verdicts=() if priced_writes is None else tuple(priced_writes.verdicts) + tuple(rate),
                            static_power=ctx.static)

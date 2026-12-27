@@ -10,6 +10,8 @@ fixture."""
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from mimarsinan.deployment_record.cost.absolute import price_absolute
@@ -29,7 +31,8 @@ def _physics(store):
     return resolve_platform_physics("generic_estimated_22nm", merge_override_blocks(blocks))
 
 
-STORES = {ST.CHIP: _physics(ST.CHIP), ST.HOST: _physics(ST.HOST), None: _physics(None)}
+#: The generic chip states a store beside the link of its own: a chip that states none is it without that store.
+STORES = {ST.CHIP: _physics(ST.CHIP), ST.HOST: _physics(ST.HOST), None: replace(_physics(None), backing_store=None)}
 
 
 def _transfers(physics, passes, segment_transfers=0, **platform):
@@ -125,6 +128,11 @@ class TestBothPlanesRouteTheCarryAlike:
         assert "energy_host_link_mj" not in candidate and "energy_host_link_mj" not in record
         assert "e_link_per_byte(segment I/O" in record["energy_per_inference_mj"].source
         assert "pass carry" not in record["energy_per_inference_mj"].source
+
+    def test_the_generic_chip_s_own_store_is_the_host_s_on_both_planes(self):
+        for plane in (CANDIDATE, RECORD):
+            own, stated = (_terms(physics, plane)[0] for physics in (_physics(None), STORES[ST.HOST]))
+            assert {name: term.value for name, term in own.items()} == {n: t.value for n, t in stated.items()}
 
     def test_no_store_refuses_by_the_same_name_on_both_planes(self):
         _c, candidate = _terms(STORES[None], CANDIDATE)

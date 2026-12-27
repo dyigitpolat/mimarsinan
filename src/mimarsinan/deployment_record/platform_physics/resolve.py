@@ -14,6 +14,7 @@ from mimarsinan.deployment_record.platform_physics.profile import (
     PlatformPhysicsValidity,
 )
 from mimarsinan.deployment_record.platform_physics.registry import get_platform_physics
+from mimarsinan.deployment_record.platform_physics.store_devices import store_device_rows
 
 #: The profile an operator gets when they declare constants for a target we ship none for.
 CUSTOM_PROFILE_NAME = "custom"
@@ -41,7 +42,8 @@ def resolve_platform_physics(
     ``None`` is meaningful: a run that names no profile and overrides nothing must
     report no absolute area/energy number at all, rather than one computed from
     framework defaults wearing a vendor's name. A declared ``lane_block`` (W08) adds
-    the lane rows the physics lacks; it never makes a chip priceable on its own.
+    the lane rows the physics lacks, as a chip-owned store's declared devices add
+    theirs (``store_devices``); neither makes a chip priceable on its own.
     """
     if priced_under(profile_name, overrides) is None:  # [U-CHIPKEYS4] the one reading the faithfulness label takes
         return None
@@ -51,6 +53,8 @@ def resolve_platform_physics(
     validity = physics.validity
     rows = lane_block_rows(lane_block, physics.constants,
                            TargetNode(technology_node_nm=validity.technology_node_nm, supply_v=validity.supply_v))
+    if physics.backing_store is not None:
+        rows.update(store_device_rows(physics.backing_store.devices, physics.constants))
     if not rows:
         return physics
     constants = dict(physics.constants)

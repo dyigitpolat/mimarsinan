@@ -154,7 +154,7 @@ CONFIG_KEYS_SET: Set[str] = {
     # defaults, so an absent key leaves every resolution and program byte for byte.
     "decompose_leaf_modules", "target", "target_overrides", "target_claim_class",
     "target_faithfulness_class", "readout_law", "inference_batch_K", "write_overlap",
-    "write_ports", "inference_rate_hz", "min_lifetime_hours", "residency_plan",
+    "write_ports", "inference_rate_hz", "min_lifetime_hours", "min_inference_rate_hz", "residency_plan",
     # Wave 2 N2 declaration (registry/entries_readout.py): no default, absent is G2's per-perceptron law.
     "readout_ranges", "host_kernel_evaluation",  # U-PS (entries_host.py): absent, host kernels run on their batch
     # Wave 2 (registry/entries_residency.py): no default, an absent key leaves every program byte for byte.
@@ -170,7 +170,7 @@ CONFIG_KEYS_SET: Set[str] = {
     # Wave 2 WI-5g (registry/entries_core_types.py): no default, absent binds no layer to a core type.
     "layer_core_types",
     # U-S (registry/entries_census.py): no default, absent runs no event census and seals every record byte for byte.
-    "event_census_samples",
+    "event_census_samples", "weight_cell_census",
     # U-HV (registry/entries_odin_hacc.py): no default, absent is the development split for both ODIN steps.
     "odin_sample_split",
     "readout_aware_training",  # U-ADC (registry/entries_endpoint.py): no default, absent is the law-free recovery

@@ -18,7 +18,7 @@ from dataclasses import replace
 from typing import Any, Dict, Mapping, Optional, Tuple
 
 from mimarsinan.deployment_record.cost.host_terms import MEMORY_BOUND, TRANSFERS, prices_host_link
-from mimarsinan.deployment_record.platform_physics.hosts.store import CHIP, owner
+from mimarsinan.deployment_record.platform_physics.hosts.store import crosses_link
 from mimarsinan.deployment_record.platform_physics.profile import PlatformPhysics
 from mimarsinan.deployment_record.quantities.batch_rounds import rounds_per_inference
 from mimarsinan.deployment_record.quantities.spec import QuantityValue
@@ -77,7 +77,7 @@ def host_link_context(context: Any, pcfg: Mapping[str, Any], census: Any, passes
                 withheld[key] = NO_GRID
             else:
                 values[key] = 0.0
-        crossing = () if owner(physics) == CHIP else None if passes is None else crossing_widths(passes, pcfg)
+        crossing = () if not crosses_link(physics) else None if passes is None else crossing_widths(passes, pcfg)
         if crossing is None:
             withheld[TRANSFERS] = NO_PASSES if passes is None else NO_SPLIT
         else:

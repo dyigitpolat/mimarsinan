@@ -103,7 +103,7 @@ PRICED_VARIANT = Obj(
      "latency_s": Nullable(BAND), "refusals": MapOf(Nullable(STR))},
     {"host_share": Nullable(NUMBER), "time_per_inference_s": Nullable(BAND), "request_latency_s": Nullable(BAND),
      "throughput_inferences_per_s": Nullable(BAND), "lifetime_verdict": Nullable(STR),
-     "split_closes": Nullable(BOOL), "dynamic_shares_mj": MapOf(Nullable(BAND)),
+     "rate_verdict": STR, "split_closes": Nullable(BOOL), "dynamic_shares_mj": MapOf(Nullable(BAND)),
      "dynamic_shares_refusals": MapOf(STR),
      "energy_without_writes_mj": Nullable(BAND), "latency_without_writes_s": Nullable(BAND)},
     doc="one override-block variant at one batch K: the headlines at K (writes of a period over K included), their "

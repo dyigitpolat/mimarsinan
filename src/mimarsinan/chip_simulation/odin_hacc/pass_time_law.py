@@ -17,12 +17,15 @@ plan's session-3 records (Slurm 71348 and 71352, 7,680 resident passes of the pu
 widened core, every pass reproduced to the cycle with integer constants), and the law then predicted 26,304 later
 passes on other bitstreams, bundles and core splits to the cycle (strengthening campaign, card_existing,
 2026-12-10). The published core's CLEAR write cost equals its programming run's cost per SPI write (6,345,255
-cycles over 36,864 writes). The widened core's CLEAR always writes all of its physical neurons, so its CLEAR and
-its per-pass ops are one term. The published core's per-time-step cost (12 cycles) was invisible in the
-calibration records, which all had 18 time steps: a network at S = 8 (10 steps) measured 96 cycles under the law
-on every pass, which identifies it, and a network at S = 4 (6 steps), predicted from its bundles before it ran,
-matched on all 3,072 passes. The widened core's per-pass constant is measured at 19 time steps only and refuses
-another window.
+cycles over 36,864 writes). Its per-time-step cost (12 cycles) was invisible in the calibration records, which all
+had 18 time steps: a network at S = 8 (10 steps) measured 96 cycles under the law on every pass, which identifies it,
+and a network at S = 4 (6 steps), predicted from its bundles before it ran, matched on all 3,072 passes.
+
+A generated core of any geometry has one law (``generated_core_law``): its sweep is its neurons, one cycle each, and
+every write on its programming port takes 7 cycles, so the CLEAR (a write per physical neuron and two gate writes) and
+the program (its synapse words, a threshold per neuron and two gate writes) follow from the geometry. Its other four
+constants are one set for every geometry. The card's passes of cores of 512 x 16, 1,024 x 64, 1,024 x 256 and
+1,024 x 512, at 18 and 19 time steps, resident and with their program streamed, give them to the cycle.
 
 The locked timing model it replaces priced every stimulus word as a third of an event: that turns the CLEAR
 prefix and the control words into phantom sweeps (up to +381% on the widened core's resident passes) and omits
@@ -32,12 +35,16 @@ the output spikes and the per-event delivery cost.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Mapping, Optional, Sequence
+from typing import Any, Dict, Mapping, Sequence, Tuple
 
 #: The stimulus grammar's op codes (``odin_deployment_bundle``: OP_END, OP_AER, OP_WAIT, OP_TAG) and the words each
 #: op occupies after the CLEAR prefix.
 OP_END, OP_AER, OP_WAIT, OP_TAG = 0, 3, 4, 5
-CLEAR_WRITE_WORDS = 4
+#: The stimulus words of one CLEAR write: an SPI write of the published core, a port write of a generated one.
+CLEAR_WRITE_WORDS, PORT_WRITE_WORDS = 4, 5
+#: A generated core's cycles per programming-port write, the bits of one synapse word and the two gate writes around a
+#: program or a CLEAR.
+PORT_WRITE_CYCLES, SYNAPSE_WORD_BITS, GATE_WRITES = 7, 32, 2
 
 
 class PassTimeLawError(ValueError):
@@ -53,26 +60,49 @@ class PassTimeLaw:
     per_output_spike: int
     per_clear_write: int
     per_pass: int
+    #: Cycles per time step (TAG and WAIT handling).
+    per_time_step: int
     program_stream: int
     source: str
-    #: Cycles per time step (TAG and WAIT handling); None where only one window was measured, which then binds.
-    per_time_step: Optional[int] = None
-    measured_time_steps: Optional[int] = None
+    #: The stimulus words of one CLEAR write.
+    clear_write_words: int = CLEAR_WRITE_WORDS
 
     def cycles(self, *, input_events: int, output_spikes: int, clear_writes: int, barrier_cycles: int,
                time_steps: int, streams_program: bool = False) -> int:
         """Device cycles of one pass."""
-        if self.per_time_step is None and int(time_steps) != int(self.measured_time_steps or -1):
-            raise PassTimeLawError(
-                f"this law's per-pass constant was measured at {self.measured_time_steps} time steps only; a pass "
-                f"of {time_steps} needs the per-time-step cost measured on this core")
-        steps = 0 if self.per_time_step is None else int(time_steps) * self.per_time_step
         return (int(input_events) * (self.sweep_cycles + self.per_input_event)
                 + int(output_spikes) * self.per_output_spike
                 + int(clear_writes) * self.per_clear_write
-                + int(barrier_cycles) + self.per_pass + steps
+                + int(barrier_cycles) + self.per_pass + int(time_steps) * self.per_time_step
                 + (self.program_stream if streams_program else 0))
 
+
+def published_core_clear_writes(used_neurons: int) -> int:
+    """The published core's CLEAR: three state bytes per used neuron, and the gate's two writes."""
+    return 3 * int(used_neurons) + GATE_WRITES
+
+
+def generated_core_clear_writes(neurons: int) -> int:
+    """A generated core's CLEAR: the membrane word of every physical neuron, and the gate's two writes."""
+    return int(neurons) + GATE_WRITES
+
+
+def generated_core_law(axons: int, neurons: int, weight_bits: int) -> PassTimeLaw:
+    """The law of a generated core of ``axons`` rows and ``neurons`` columns of ``weight_bits`` cells."""
+    row_words = -(-int(neurons) * int(weight_bits) // SYNAPSE_WORD_BITS)
+    writes = int(axons) * row_words + int(neurons) + GATE_WRITES
+    return PassTimeLaw(
+        sweep_cycles=int(neurons), per_input_event=14, per_output_spike=8, per_clear_write=PORT_WRITE_CYCLES,
+        per_pass=3, per_time_step=5, program_stream=PORT_WRITE_CYCLES * writes, clear_write_words=PORT_WRITE_WORDS,
+        source="card sessions of 2026-12-10 (Slurm 71352, 72997, 73002 at 1,024 x 256; 73017 to 73056 at 512 x 16, "
+               "1,024 x 64, 1,024 x 256 and 1,024 x 512), residual 0 cycles on every pass at 18 and 19 time steps")
+
+
+#: The generated cores a bitstream was measured with: axons, neurons, weight bits (``odin_fpga.chip_configs``).
+GENERATED_CHIPS: Mapping[str, Tuple[int, int, int]] = {
+    "odin_wide_1024x256_mb16": (1024, 256, 8), "odin_gen_1024x64_mb16": (1024, 64, 8),
+    "odin_gen_1024x512_mb16": (1024, 512, 8), "odin_gen_512x16_mb16": (512, 16, 8),
+}
 
 LAWS: Dict[str, PassTimeLaw] = {
     "odin_stock_256x256": PassTimeLaw(
@@ -80,11 +110,7 @@ LAWS: Dict[str, PassTimeLaw] = {
         per_time_step=12, program_stream=6_345_252,
         source="TCAD session 3 (Slurm 71348), 7,680 resident and 7,680 as-run passes at 18 time steps, residual 0; "
                "per time step from Slurm 73009 (S = 8), tested before the run on Slurm 73010 (S = 4)"),
-    "odin_wide_1024x256_mb16": PassTimeLaw(
-        sweep_cycles=256, per_input_event=14, per_output_spike=8, per_clear_write=0, per_pass=1_904,
-        program_stream=460_558, measured_time_steps=19,
-        source="TCAD session 3 (Slurm 71352), 3,840 resident passes, residual 0 cycles; the CLEAR (1,290 words, "
-               "every physical neuron) is in per_pass"),
+    **{name: generated_core_law(*geometry) for name, geometry in GENERATED_CHIPS.items()},
 }
 
 
@@ -97,11 +123,10 @@ def law_for(chip: str) -> PassTimeLaw:
             f"before pricing its passes") from exc
 
 
-def stimulus_census(tokens: Sequence[int], *, clear_prefix_words: int,
-                    tref_word: Any = None) -> Dict[str, int]:
-    """Count one pass's stimulus by kind: CLEAR words and writes, TAG, spike and TREF deliveries, WAIT, END."""
+def stimulus_census(tokens: Sequence[int], *, clear_prefix_words: int, tref_word: Any = None) -> Dict[str, int]:
+    """Count one pass's stimulus by kind: CLEAR words, TAG, spike and TREF deliveries, WAIT, END."""
     prefix = int(clear_prefix_words)
-    census = {"clear_prefix_words": prefix, "clear_writes": prefix // CLEAR_WRITE_WORDS, "tag_ops": 0,
+    census = {"clear_prefix_words": prefix, "tag_ops": 0,
               "aer_spikes": 0, "aer_trefs": 0, "wait_ops": 0, "wait_cycles": 0, "end_ops": 0,
               "words": len(tokens)}
     position = prefix
@@ -131,7 +156,9 @@ def stimulus_census(tokens: Sequence[int], *, clear_prefix_words: int,
 def pass_cycles(chip: str, census: Mapping[str, int], *, output_spikes: int,
                 streams_program: bool = False) -> int:
     """Device cycles of a pass from its census and the output spikes its core emits."""
-    return law_for(chip).cycles(
+    law = law_for(chip)
+    return law.cycles(
         input_events=int(census["aer_spikes"]) + int(census["aer_trefs"]), output_spikes=int(output_spikes),
-        clear_writes=int(census["clear_writes"]), barrier_cycles=int(census["wait_cycles"]),
-        time_steps=int(census["tag_ops"]), streams_program=streams_program)
+        clear_writes=int(census["clear_prefix_words"]) // law.clear_write_words,
+        barrier_cycles=int(census["wait_cycles"]), time_steps=int(census["tag_ops"]),
+        streams_program=streams_program)

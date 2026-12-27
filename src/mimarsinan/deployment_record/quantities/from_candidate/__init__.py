@@ -147,6 +147,7 @@ def from_candidate(
     if "synaptic_events" in values and context.pass_core_events is not None:
         values["synaptic_events_busiest_core"] = QuantityValue(
             value=float(sum(context.pass_core_events)), provenance=values["synaptic_events"].provenance)
+    _put(values, "device_cycles", context.device_cycles, "modeled")
     values.update(dict(context.lane_quantities))
     values.update(dict(context.host_link_quantities))
     if context.value_rule is not None and "noc_total_packets" not in values:  # [U-ENERGY class 2] values, no spikes
@@ -154,9 +155,10 @@ def from_candidate(
     held = {**candidate_local_memory(values, context), **dict(getattr(context.value_rule, "withheld", ()) or ()),
             **dict(context.lane_withheld), **dict(context.host_link_withheld),
             **dict(withheld or {}), **writes_held,
-            **({ONCHIP_CARRY: context.carry_onchip_refusal} if context.carry_onchip_refusal else {})}
+            **({ONCHIP_CARRY: context.carry_onchip_refusal} if context.carry_onchip_refusal else {}),
+            **({"device_cycles": context.device_cycles_withheld} if context.device_cycles_withheld else {})}
     if context.batch_rounds is not None:  # [thru:w3] every count per run per inference, and an input's span
-        held.update(per_inference(values, context.batch_rounds))
+        held.update(per_inference(values, context.batch_rounds, context.batch_slots))
         values.update(dict(context.input_span))
         held.update(dict(context.input_span_withheld))
     zeros = declared_zeros(context.output_stage is not None, context.carry_buffer_capacity_bytes is not None,

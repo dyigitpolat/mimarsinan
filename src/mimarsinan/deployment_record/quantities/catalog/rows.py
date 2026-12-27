@@ -13,6 +13,10 @@ ROWS: Tuple[Tuple[str, Tuple[str, str], str], ...] = (
     # --- structural: the chip and what the mapping occupies ---------------------
     ("cells_used", _COUNT,
      "Weight cells the mapping actually occupies, post-compaction, as mapped."),
+    ("distinct_weight_cells", _COUNT,
+     "The cells that hold the network's weights once, whatever the copies the mapping makes (a bias where it is a "
+     "row): the capacity a chip needs to keep every weight. Present on a record whose run declares "
+     "weight_cell_census."),
     ("cells_physical", _COUNT,
      "Weight cells the DECLARED chip provides (its parameter capacity over every "
      "declared core) — area prices the chip, not the cores a mapping allocated."),
@@ -119,6 +123,11 @@ ROWS: Tuple[Tuple[str, Tuple[str, str], str], ...] = (
     ("latency_steps", _COUNT,
      "End-to-end latency in timesteps: the sum of per-segment executed timesteps "
      "for one sample — what t_cycle converts to seconds."),
+    ("device_cycles", _COUNT,
+     "Device cycles of the passes of one inference on a chip driven pass by pass, by the measured pass-time law "
+     "(pass_time_law): the events each core's pass receives and emits, its time steps, CLEAR and barrier. MODELED at "
+     "candidate time from the declared activity_factor, and formed only where the physics declares the law; no record "
+     "states it."),
     # [thru:w3] An input's span under the batch pipeline (batch_pipeline_slots): per input, never per round.
     ("input_span_steps", _COUNT,
      "[thru:w3] Under the batch pipeline, the executed steps of the passes from an input's first pass to its last "

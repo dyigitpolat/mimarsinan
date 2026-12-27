@@ -173,6 +173,7 @@ FROZEN_NOT_A_DECISION = frozenset({
     # [U-H] the FPGA backend's transport (RTL co-simulation or the card, the same count refusal on either), the
     # card's index on the host and the bundle's file name: audited against the ODIN device step and the export.
     "odin_fpga_transport", "odin_fpga_device_index", "odin_hacc_bundle_name",
+    "weight_cell_census",  # a count sealed in the record: its one reader is the crossbar report
 })
 
 #: Reserved keys: every ``src/mimarsinan`` file outside ``config_schema/`` and ``gui/`` that names
@@ -344,6 +345,7 @@ class TestPlanClasses:
 
     def test_admissibility_and_reporting_keys(self):
         assert REGISTRY["min_lifetime_hours"].decision_class == ADMISSIBILITY_BEARING
+        assert REGISTRY["min_inference_rate_hz"].decision_class == ADMISSIBILITY_BEARING
         assert REGISTRY["inference_rate_hz"].decision_class == NOT_A_DECISION
         for key in ("target_claim_class", "target_faithfulness_class"):
             assert REGISTRY[key].decision_class == NOT_A_DECISION

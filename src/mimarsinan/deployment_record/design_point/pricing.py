@@ -33,6 +33,7 @@ from mimarsinan.deployment_record.cost.absolute.host_split import (
     absent_shares, price_shares, share_column, shares, sub_corners,
 )
 from mimarsinan.deployment_record.cost.absolute.validity import UNJUDGED
+from mimarsinan.deployment_record.cost.absolute.walls.rate import RATE_VERDICT
 from mimarsinan.deployment_record.cost.absolute.writes import ENERGY_WRITE, price_write_inputs
 from mimarsinan.deployment_record.build.from_mapping import (
     placement_record_from_mapping, schedule_record_from_mapping, utilization_record_from_mapping,
@@ -103,8 +104,7 @@ def priced_variant(row: Mapping[str, Any], *, operand_cells: int) -> Dict[str, A
         "host": _band(law.get("energy_host_mj")) or (_ZERO if priced else None),
     }
     assert set(split) == set(ENERGY_PARTS)
-    semantics = row.get("latency_semantics") or {}
-    headlines = row.get("headlines") or {}
+    semantics, headlines = row.get("latency_semantics") or {}, row.get("headlines") or {}
     verdicts = write_law.get("verdicts") or []
     absent = absent_shares(row.get("energy") or {})  # [U-SH] each null share's name, by the one share rule
     refused = {share: absent[term] for share, term in (("mac", "compute_only"), ("carry", "boundary"))
@@ -123,6 +123,7 @@ def priced_variant(row: Mapping[str, Any], *, operand_cells: int) -> Dict[str, A
         "request_latency_s": semantics.get("request_latency_s"),
         "throughput_inferences_per_s": semantics.get("throughput_inferences_per_s"),
         "lifetime_verdict": next((v.get("verdict") for v in verdicts if v.get("name") == "lifetime_admissible"), None),
+        **{"rate_verdict": v.get("verdict") for v in verdicts if v.get("name") == RATE_VERDICT},
     }
 
 
@@ -224,7 +225,6 @@ def record_at_batch(record: DeploymentRecord, k: int) -> DeploymentRecord:
     """The record with its platform's declared batch ``inference_batch_K`` set to ``k`` (the write law's K)."""
     return replace(record, identity=replace(record.identity, platform={**record.identity.platform,
                                                                        "inference_batch_K": int(k)}))
-
 
 
 RECORD_PLANE = ("record (the executed program's record, sealed from its mapping as the deployment-record step seals "

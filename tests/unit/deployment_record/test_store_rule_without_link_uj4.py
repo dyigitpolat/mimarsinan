@@ -63,7 +63,8 @@ def _k(key, corner):
 
 def test_the_chip_states_no_link_rows_and_no_store():
     assert not any(PHYSICS.has(key) for key in LINK_ROWS)
-    assert getattr(PHYSICS, "backing_store", None) is None
+    store = getattr(PHYSICS, "backing_store", None)
+    assert store is None or store.beside_link  # a store beside the link does not apply without one
 
 
 def test_the_carry_prices_on_the_chips_channel_rows_both_ways():

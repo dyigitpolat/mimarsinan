@@ -8,6 +8,7 @@ from mimarsinan.pipelining.pipeline_steps.mapping.deployment_record_emission imp
 )
 from mimarsinan.mapping.crossbar_utilization import (
     CrossbarUtilizationReport,
+    distinct_weight_cells,
     summarize_utilization,
     write_utilization_record,
 )
@@ -35,6 +36,7 @@ from mimarsinan.pipelining.core.gates.host_condition_gate import host_condition_
 import torch
 import os
 import time
+from dataclasses import replace
 
 from mimarsinan.common.diagnostics import phase_profiler
 
@@ -167,6 +169,8 @@ class HardCoreMappingStep(PipelineStep):
         utilization = CrossbarUtilizationReport.from_hybrid_mapping(
             hybrid_mapping, weight_bits=platform_constraints.get("weight_bits"),
         )
+        if self.pipeline.config.get("weight_cell_census"):
+            utilization = replace(utilization, distinct_weight_cells=distinct_weight_cells(ir_graph))
         print(summarize_utilization(utilization))
         emit_reporter_event(
             self.pipeline.reporter, "crossbar_utilization", utilization.to_dict()

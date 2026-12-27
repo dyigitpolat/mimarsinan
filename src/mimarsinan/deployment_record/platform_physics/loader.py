@@ -32,6 +32,7 @@ from mimarsinan.deployment_record.platform_physics.hosts.store import (
     STORE_FIELD, BackingStoreError, attach_refusal, restated_store, store_from_declaration,
 )
 from mimarsinan.deployment_record.platform_physics.hosts.transfer import TRANSFER_FIELD, transfer_rows_from_declaration
+from mimarsinan.deployment_record.platform_physics.pass_time import PASS_TIME_FIELD, PassTimeDeclaration
 from mimarsinan.deployment_record.platform_physics.profile import (
     PHYSICS_FORMAT_VERSION,
     CarryBufferDeclarationError,
@@ -106,6 +107,7 @@ def profile_from_dict(data: Mapping[str, Any]) -> PlatformPhysics:
                        else store_from_declaration(data[STORE_FIELD], str(data["name"]))),
         transfer_rows=transfer_rows_from_declaration(data.get(TRANSFER_FIELD), str(data["name"])),  # [U-J5 L-1]
         area_rule=block,
+        pass_time_law=PassTimeDeclaration.from_dict(data[PASS_TIME_FIELD]) if PASS_TIME_FIELD in data else None,
     ), data.get("carry_buffer"))
 
 
@@ -165,6 +167,7 @@ def apply_overrides(
     if not overrides:
         return physics
     overrides = dict(overrides)
+    timed = overrides.pop(PASS_TIME_FIELD, None)
     store, components, constants_of_store = _store(physics, overrides.pop(STORE_FIELD, None), overrides)
     replaced = require_one_host(overrides, physics.constants)
     constants = {key: value for key, value in physics.constants.items() if key not in replaced}
@@ -248,6 +251,7 @@ def apply_overrides(
         transfer_rows=physics.transfer_rows,
         link_ends=ends,
         area_rule=physics.area_rule,
+        pass_time_law=physics.pass_time_law if timed is None else PassTimeDeclaration.from_dict(timed),
         host_origin=origin,
     )
 

@@ -129,6 +129,7 @@ def test_compass_and_vr_like_state_the_same_buffer():
 
 
 def test_no_other_chip_description_states_a_buffer():
-    for name in sorted(set(available_profiles()) - set(STUDY)):
+    """But the generic 22 nm projection, whose rows hold at its own node (test_generic_store_and_buffer)."""
+    for name in sorted(set(available_profiles()) - set(STUDY) - {"generic_estimated_22nm"}):
         physics = get_platform_physics(name)
         assert physics.carry_buffer is None and not any(physics.has(k) for k in (ACCESS, STATIC, AREA)), name

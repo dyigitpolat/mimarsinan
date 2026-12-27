@@ -263,6 +263,116 @@
       "note": "[CH-D2] One byte of a value-domain activation over one inter-tile link: Horowitz-scale on-chip wire energy (about 0.1-0.2 pJ per bit per mm at this node, a link of about 1 mm, so 0.8-1.6 pJ per byte) plus the router traversal; banded on this profile's own e_inter_tile_hop envelope (0.5 - 4.0 pJ) because a value byte and a spike flit cross the same link."
     }
   },
+  "carry_buffer": {
+    "rows": [
+      {
+        "bytes": 8192,
+        "e_carry_buffer_per_byte": {
+          "low": 0.9375,
+          "nominal": 1.11908,
+          "high": 1.25,
+          "unit": "pJ",
+          "evidence_kind": "estimated",
+          "citation": "jouppi2021ten Table 2 p.3",
+          "derivation": "The 8 KB SRAM row of Table 2 takes 10 pJ per 64-bit access at 45 nm and 7.5 pJ at 7 nm. The energy at 22 nm is interpolated in log-log over the node: 10 x (22/45)^0.1546 = 8.953 pJ, over 8 bytes 1.119 pJ per byte.",
+          "note": "The band's ends are the two published nodes. A kept byte is written once and read once, both at this figure."
+        },
+        "p_carry_buffer_static_per_byte": {
+          "low": 0.0152588,
+          "nominal": 0.762939,
+          "high": 7.62939,
+          "unit": "nW",
+          "evidence_kind": "estimated",
+          "derivation": "This profile's leakage per core (p_static_per_core, 1 / 50 / 500 uW) over the 65,536 bytes of cells of its declared core (256 x 256 cells of 8 bits).",
+          "note": "The whole core leakage is charged to its cells, so a buffer of the same cells leaks no more per byte. Expected error: an order of magnitude, inherited from p_static_per_core."
+        },
+        "area_carry_buffer_per_byte": {
+          "low": 0.928,
+          "nominal": 1.80353,
+          "high": 3.42048,
+          "unit": "um^2",
+          "evidence_kind": "derived",
+          "citation": "frenkel2019odin Sec. III and Fig. 8, p.5-8 (evidence T1-OD-01, T1-OD-03); published 6T cells (evidence S-SRAM-22, S-SRAM-28)",
+          "derivation": "ODIN's single-port foundry SRAMs at 28 nm with their periphery: interpolated in log-log between its 4 KB neuron memory (15% of the core, 2.41 um2 per byte at 22 nm) and its 32 KB synapse memory (50%). Scaled to 22 nm by the push-rule cells, 0.116/0.152 um2 per bit: 1.804 um2 per byte.",
+          "note": "Low: the bit cells alone (0.116 um2 x 8). High: the nominal at the logic-rule cell of 22 nm (0.22 um2)."
+        }
+      },
+      {
+        "bytes": 32768,
+        "e_carry_buffer_per_byte": {
+          "low": 1.0625,
+          "nominal": 1.79897,
+          "high": 2.5,
+          "unit": "pJ",
+          "evidence_kind": "estimated",
+          "citation": "jouppi2021ten Table 2 p.3",
+          "derivation": "The 32 KB SRAM row of Table 2 takes 20 pJ per 64-bit access at 45 nm and 8.5 pJ at 7 nm. The energy at 22 nm is interpolated in log-log over the node: 20 x (22/45)^0.4598 = 14.39 pJ, over 8 bytes 1.799 pJ per byte.",
+          "note": "The band's ends are the two published nodes. A kept byte is written once and read once, both at this figure."
+        },
+        "p_carry_buffer_static_per_byte": {
+          "low": 0.0152588,
+          "nominal": 0.762939,
+          "high": 7.62939,
+          "unit": "nW",
+          "evidence_kind": "estimated",
+          "derivation": "This profile's leakage per core (p_static_per_core, 1 / 50 / 500 uW) over the 65,536 bytes of cells of its declared core (256 x 256 cells of 8 bits).",
+          "note": "The whole core leakage is charged to its cells, so a buffer of the same cells leaks no more per byte. Expected error: an order of magnitude, inherited from p_static_per_core."
+        },
+        "area_carry_buffer_per_byte": {
+          "low": 0.928,
+          "nominal": 1.00612,
+          "high": 1.90815,
+          "unit": "um^2",
+          "evidence_kind": "derived",
+          "citation": "frenkel2019odin Sec. III and Fig. 8, p.5-8 (evidence T1-OD-01, T1-OD-03); published 6T cells (evidence S-SRAM-22, S-SRAM-28)",
+          "derivation": "ODIN's single-port foundry SRAMs at 28 nm with their periphery: its 32 KB synapse memory, 50% of the 86,400 um2 core. Scaled to 22 nm by the push-rule cells, 0.116/0.152 um2 per bit: 1.006 um2 per byte.",
+          "note": "Low: the bit cells alone (0.116 um2 x 8). High: the nominal at the logic-rule cell of 22 nm (0.22 um2)."
+        }
+      },
+      {
+        "bytes": 1048576,
+        "e_carry_buffer_per_byte": {
+          "low": 1.75,
+          "nominal": 5.86844,
+          "high": 12.5,
+          "unit": "pJ",
+          "evidence_kind": "estimated",
+          "citation": "jouppi2021ten Table 2 p.3",
+          "derivation": "The 1 MB SRAM row of Table 2 takes 100 pJ per 64-bit access at 45 nm and 14 pJ at 7 nm. The energy at 22 nm is interpolated in log-log over the node: 100 x (22/45)^1.0566 = 46.95 pJ, over 8 bytes 5.868 pJ per byte.",
+          "note": "The band's ends are the two published nodes (the 45 nm figure is a single bank, footnote 1). A kept byte is written once and read once, both at this figure."
+        },
+        "p_carry_buffer_static_per_byte": {
+          "low": 0.0152588,
+          "nominal": 0.762939,
+          "high": 7.62939,
+          "unit": "nW",
+          "evidence_kind": "estimated",
+          "derivation": "This profile's leakage per core (p_static_per_core, 1 / 50 / 500 uW) over the 65,536 bytes of cells of its declared core (256 x 256 cells of 8 bits).",
+          "note": "The whole core leakage is charged to its cells, so a buffer of the same cells leaks no more per byte. Expected error: an order of magnitude, inherited from p_static_per_core."
+        },
+        "area_carry_buffer_per_byte": {
+          "low": 0.928,
+          "nominal": 1.00612,
+          "high": 1.90815,
+          "unit": "um^2",
+          "evidence_kind": "derived",
+          "citation": "frenkel2019odin Sec. III and Fig. 8, p.5-8 (evidence T1-OD-01, T1-OD-03); published 6T cells (evidence S-SRAM-22, S-SRAM-28)",
+          "derivation": "ODIN's single-port foundry SRAMs at 28 nm with their periphery: 32 banks of its 32 KB synapse memory, 50% of the 86,400 um2 core. Scaled to 22 nm by the push-rule cells, 0.116/0.152 um2 per bit: 1.006 um2 per byte.",
+          "note": "Low: the bit cells alone (0.116 um2 x 8). High: the nominal at the logic-rule cell of 22 nm (0.22 um2)."
+        }
+      }
+    ],
+    "note": "An on-chip SRAM buffer that a run declares by its capacity (carry_buffer_bytes). A capacity outside these rows refuses the energy and the area by name."
+  },
+  "backing_store": {
+    "host": {
+      "citation": "",
+      "derivation": "",
+      "note": "This projection describes a compute chip without a DRAM interface: it declares no memory PHY. Beside an edge host its weights and the values it keeps off chip lie in the host's memory, over the host-chip link."
+    },
+    "beside_link": true,
+    "note": "Without a host block the chip's own transfer rows (e_dma_per_byte, e_readout_per_byte, t_program_per_byte) price the same traffic."
+  },
   "area_rule": {
     "type": "T2_digital",
     "terms": "type_rule",

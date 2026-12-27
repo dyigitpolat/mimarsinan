@@ -422,6 +422,8 @@ WEIGHT_BITS_READERS = {
     "pipelining/pipeline_steps/verification/deployment_record_assembly.py": "every run",
     "pipelining/pipeline_steps/verification/fidelity_emission.py": "every run",
     "deployment_record/objectives/context.py": "every run",
+    # The core geometry of a declared pass-time law (a chip driven pass by pass): runs that declare one.
+    "deployment_record/quantities/declarations/device_cycles.py": "every run",
     "deployment_record/introspection/scaling_ladder.py": "every run",
     # [U-AX] the per-axon row census: the ladder's walk reads each core's rows on the declared grid (per-axon runs).
     "deployment_record/introspection/scaling_ladder_lanes.py": "every run",

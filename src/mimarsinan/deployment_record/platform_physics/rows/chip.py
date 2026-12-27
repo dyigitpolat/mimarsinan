@@ -19,6 +19,10 @@ ROWS: Tuple[Row, ...] = (
      "latency_steps into seconds, and therefore gates E2E latency and throughput. A chip "
      "without a fixed timestep (an event-driven core that runs its synaptic operations one "
      "at a time) declares t_synaptic_op instead and leaves t_cycle undeclared."),
+    ("t_device_cycle", GLOBAL, TIME, "ns", "device_cycles",
+     "One clock cycle of a chip driven pass by pass, with the device cycles of its passes counted by the measured "
+     "pass-time law the description or the run declares (pass_time_law): the compute time of such a chip, in place of "
+     "t_cycle or t_synaptic_op."),
     ("area_global_fixed", GLOBAL, AREA, "mm^2", "declared, not multiplied",
      "Whole-chip area that scales with neither cores nor tiles (host link and memory PHYs, controller, PLLs, "
      "pads): [U-A] the sum of the chip's declared chip_components at its node (area_components), else a sourced "

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import fields
+from dataclasses import fields, replace
 from types import SimpleNamespace
 
 from mimarsinan.deployment_record.schema import (
@@ -33,15 +33,17 @@ def _tiny_report() -> CrossbarUtilizationReport:
 
 
 def test_crossbar_record_mirrors_report_to_dict_keys():
-    report_dict = _tiny_report().to_dict()
+    report_dict = replace(_tiny_report(), distinct_weight_cells=1).to_dict()  # the declared census last
     mirror = [f.name for f in fields(CrossbarUtilizationRecord)]
     assert mirror == list(report_dict.keys())
 
 
 def test_crossbar_record_accepts_a_real_report_dict():
-    report_dict = _tiny_report().to_dict()
-    record = CrossbarUtilizationRecord.from_dict(report_dict)
-    assert record.to_dict() == report_dict
+    for report in (_tiny_report(), replace(_tiny_report(), distinct_weight_cells=5112)):
+        report_dict = report.to_dict()
+        record = CrossbarUtilizationRecord.from_dict(report_dict)
+        assert record.to_dict() == report_dict
+        assert ("distinct_weight_cells" in report_dict) == (report.distinct_weight_cells is not None)
 
 
 def test_layout_stats_record_accepts_a_real_stats_dict():

@@ -69,4 +69,13 @@ ENTRIES = (
            "inadmissible by name, with every priced term still reported.",
        bounds=(0.0, None), exclusive_bounds=(True, False), passthrough=True,
        empty_means="no lifetime floor"),
+    _E("min_inference_rate_hz", section=_PC, group="hardware", owner=_OWNER, type=T.FLOAT,
+       category=Category.ADVANCED, exposure="user", label="Required Inference Rate", unit="Hz",
+       effect="A program that sustains fewer inferences per second at its batch is inadmissible",
+       doc="The rate floor: a program whose priced latency at inference_batch_K, weight writes and host work "
+           "included, sustains fewer inferences per second is inadmissible by name (rate_admissible), beside the "
+           "endurance verdict. The least batch that meets the rate and the lifetime at the lower of the required and "
+           "the sustained rate are priced with it. It needs inference_batch_K.",
+       bounds=(0.0, None), exclusive_bounds=(True, False), passthrough=True,
+       empty_means="no required rate"),
 )
