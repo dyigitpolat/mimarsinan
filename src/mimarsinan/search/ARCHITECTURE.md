@@ -20,7 +20,7 @@ of truth for the joint NAS + HW search space, rendered per backend.
 | `patch_borders.py` | `get_region_borders`: standalone patch-region border computation utility (no in-repo callers) |
 | `evaluators/` | Fast NAS accuracy evaluators: one-epoch `FastAccuracyEvaluator` and `ExtrapolatingAccuracyEvaluator` with parametric learning-curve fitting |
 | `optimizers/` | `SearchOptimizer` interface and backends: pymoo NSGA-II, the AgentEvolve 1.0 package (`agent_evolve`: `agent_evolve_package/` gives the run's space as typed value ladders with their registry cards and runs the package under its own interpreter, named by `arch_search.agent_evolve_python` or `AGENT_EVOLVE_PYTHON` through `common.env`), the in-house AgentEvolve LLM loop (`agent_evolve_legacy`), compilagent session (with `MimarsinanLayoutBackend`), compilagent's repair layer (`compilagent/repair/`: an archetype harness rewrites a model the conversion refuses, and `certification/repair` checks every candidate), shared LLM utilities (`llm/trace.py` is the ONE model-call path both LLM drivers make their requests through, `llm/trace_format.py` how an exchange is shown, [TS3] `llm/usage.py` the `LlmUsageAccumulator` that counts what those requests spent), [TS1] `budget.py` (the `EvaluationBudget` accountant, `BoundaryStop`, `LlmUsage`, and the `ResourceLedger` a run seals — see "What a search spent" below; the package `__init__` re-exports nothing so this leaf stays importable from `results.py` and the problems without dragging the backends in), `pymoo_bridge.py` (everything the NSGA-II driver says in pymoo's vocabulary — seeded sampling, the goal-carrying ↔ minimize-everything objective translation, the front in user space, and pymoo's history as the report's own 1-based rows — so the driver file describes the SEARCH), [TS2] `sampling_optimizer.py` (the non-evolutionary backends: the `SamplingStrategy` protocol and its `RandomStrategy`/`SobolStrategy`/`GridStrategy` streams behind ONE `SamplingOptimizer` driver — batch = the shared generation frame, the TS1 accountant does the counting, and the front is `results.nondominated_front`) and `catalog.py` (the optimizer CATALOGUE: the seven backend ids and their labels, in a leaf carrying no backend imports so `gui` and `pipelining` can both read the one list), and `search_events.py` — the live search-event channel's SSOT (the `emit_search_event` envelope plus the `generation_start`/`candidates_generated`/`generation_complete`/`search_complete` frame constructors). The classical and LLM backends BUILD their generation frames there, so the panel's vocabulary cannot fork; emission is telemetry and degrades through `best_effort`. The compilagent introspection surface is DERIVED from `deployment_record.introspection`'s registry: one read-only tool per payload the candidate view can answer, each response carrying its `payload`/`payload_version`, so registering a payload reaches the agent without a hand-written tool. These modules import the introspection types and NOTHING from `mapping` (AST-pinned) |
-| `problems/` | Concrete problems: `EncodedProblem` (vector-encoded) protocol and `JointArchHwProblem` for joint architecture + hardware co-search — see "The problem surface" below — and `deployment_plan.py`, one network's per-layer deployment plan on one chip (the cost-only mask `multiplexed_layers`, one yes/no per bank-backed layer, priced by a caller's callable) |
+| `problems/` | Concrete problems: `EncodedProblem` (vector-encoded) protocol and `JointArchHwProblem` for joint architecture + hardware co-search — see "The problem surface" below — and `deployment_plan.py`, one network's per-layer deployment plan on one chip (the cost-only mask `multiplexed_layers`, one yes/no per bank-backed layer, priced by a caller's callable), and `partition/`, the planners that cut a program larger than the chip into groups that share a load (see "Partition planners") |
 
 ## The problem surface
 
@@ -396,3 +396,25 @@ census prices a pinned pass at its pinned span), the stage placements, the carry
 
 Optimizers, evaluators, and concrete problems are imported from their
 subpackages (`search.optimizers`, `search.evaluators`, `search.problems`).
+
+## Partition planners
+
+`problems/partition/` decides where the wavefront groups of a program end, how many copies each layer holds and which
+layers stay on the chip, and states the answer as the platform keys `wavefront_group_ends` and `layer_copies`
+(`PartitionPlan.declaration`). `PLANNERS` holds five planners behind one call, `PartitionProblem -> PartitionPlan`:
+`layerwise`, `greedy`, `genetic` (COMPASS's search with its published parameters), `exact` and `stationary`. All cut
+between levels, take a group's copies from one rule (every layer holds `ceil(instances / passes)` copies, at the number
+of passes of least time, `spans.Spans.best`) and share the caller's times (`PlanTimes`: a programmed byte, a pass with
+its barrier, a value that crosses the chip boundary). So two plans differ in the partition alone.
+
+- `instance.py`: the program as units of levels, and the cores and bytes of a layer's copies, read off the packer. A
+  chip of several core types and a layer of two levels are refused by name.
+- `wave_count.py`: the passes of a group by the planner's own wavefront rule, without composing the group. More copies
+  never take more passes, so a counted option bounds every option of fewer copies.
+- `exact.py`: a dynamic program over the cut positions. For a fixed number of cores held by stationary layers the
+  groups' times add, so each number is one program, and `solve` counts passes only where a best plan uses them. `exact`
+  takes the program without stationary layers and the one loaded once; `stationary` takes every number of cores.
+- `plan.py`: the plan's time by the toolchain's rules (a program whose layouts fit side by side is written once).
+
+The exact plan is never slower than another planner's at the same cut positions, copies rule and times
+(`tests/unit/search/partition/test_planners.py`, against brute force on small programs).
