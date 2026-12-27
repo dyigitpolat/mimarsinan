@@ -93,15 +93,15 @@ class LoweringRequirement:
     reason: str
 
 
-def core_lowering_requirement(module: nn.Module, packaging: Optional[PackagingContract] = None
+def core_lowering_requirement(module: Optional[nn.Module], packaging: Optional[PackagingContract] = None
                               ) -> Optional[LoweringRequirement]:
     """The one conversion-time capability rule, read from the requirement table (``mapping/capability``): a
     convolution with ``groups > 1`` needs the classes of the table's grouped-convolution row (G, work item N5), so it
-    runs on the host with the row's stated boundary; ``None`` for a module the core lowering takes. A contract whose
-    cores hold ``grouped_convolutions`` takes one whose padding the patch gather expresses."""
+    runs on the host with the row's stated boundary; ``None`` for a module the core lowering takes, one of numeric zero
+    padding under a contract that holds ``grouped_convolutions`` among them."""
     if not isinstance(module, (nn.Conv1d, nn.Conv2d)) or not is_grouped_convolution(module):
         return None
-    if packaging is not None and packaging.grouped_convolutions and perceptron_conv_padding(module)[0] is not None:
+    if packaging and packaging.grouped_convolutions and perceptron_conv_padding(module)[0] is not None:
         return None
     row = requirement_of(GROUPED_CONVOLUTION)
     classes = "".join(sorted(row.classes))
