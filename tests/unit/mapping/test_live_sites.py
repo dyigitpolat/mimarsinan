@@ -133,6 +133,8 @@ MARK_RETURNS_REVIEWED = {
     "absorb": "a lane walk's absorbed op: returns its output sources (off windows dropped), not marks",
     "block": "the program check's canonical fan-in of a node by source code (two IRs compared for the certificate); "
              "by name it would be every model's block",
+    "law_row_codes": "the program check's neuron per row of a core whose law states fused operands, compared between two "
+                     "IRs for the certificate; no liveness is read from it",
     "of": "builds a source sequence's columnar form; its marks are read back through source_arrays (listed)",
 }
 

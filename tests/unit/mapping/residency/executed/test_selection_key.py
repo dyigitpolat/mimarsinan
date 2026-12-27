@@ -72,10 +72,12 @@ class TestTheKeyIsDeclaredOnly:
     def test_one_metadata_rule_with_no_branch_on_a_key_name(self):
         declared_only = [f.name for f in fields(ChipCapabilities) if f.metadata.get("declared_only")]
         # [U-F4] pipelined_multiplexing joins the declared-only fields under the same one metadata rule; so does the
-        # per-layer mask, [thru:k] the layer copies' two keys, [thru:w2] and the batch pipeline's two
+        # per-layer mask, [thru:k] the layer copies' two keys, [thru:w2] and the batch pipeline's two; the cut of a wide
+        # kernel joins them as the one key the mapping walk reads and the planner does not (``walk_only``)
         assert declared_only == ["residency_plan", "position_multiplexing", "pipelined_multiplexing",
                                  "multiplexed_layers", "layer_replication", "wavefront_group_cores",
-                                 "batch_pipeline_slots", "carry_input_slots", "layer_copies"]
+                                 "batch_pipeline_slots", "carry_input_slots", "layer_copies", "split_wide_layers"]
+        assert [f.name for f in fields(ChipCapabilities) if f.metadata.get("walk_only")] == ["split_wide_layers"]
         for method in (ChipCapabilities.declared_fields, ChipCapabilities.capability_bits,
                        ChipCapabilities.layout_kwargs):
             assert "residency" not in inspect.getsource(method)
