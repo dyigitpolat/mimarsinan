@@ -110,3 +110,18 @@ def test_bugfix_hotpath_modules_import(module_path: str):
     import importlib
 
     importlib.import_module(module_path)
+
+
+def _modules_of(package: str) -> list:
+    source = ROOT / "src"
+    return sorted(
+        ".".join(path.relative_to(source).with_suffix("").parts).removesuffix(".__init__")
+        for path in (source / "mimarsinan" / package).rglob("*.py")
+    )
+
+
+@pytest.mark.parametrize("module", _modules_of("model_training"))
+def test_a_training_module_imports_first(module: str):
+    """A fresh process: an import cycle shows only when the module is the first one imported."""
+    proc = subprocess.run([sys.executable, "-c", f"import {module}"], capture_output=True, text=True, timeout=240)
+    assert proc.returncode == 0, proc.stderr

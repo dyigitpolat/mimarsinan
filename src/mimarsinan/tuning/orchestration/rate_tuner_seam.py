@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
-from mimarsinan.model_training.basic_trainer import BasicTrainer
 from mimarsinan.tuning.axes.adaptation_axis import AdaptationAxisBase
 from mimarsinan.tuning.orchestration.tuning_budget import TuningBudget
+
+if TYPE_CHECKING:  # typing only: the trainer's module imports chip_simulation, which imports this package
+    from mimarsinan.model_training.basic_trainer import BasicTrainer
 
 
 @runtime_checkable
