@@ -153,6 +153,40 @@ MUTANTS = {
     ("ir-tiling", "program_outputs"): ("test_the_network_reading_other_neurons",),
     ("ir-tiling", "phase_channel"): ("test_a_channel_table_keyed_on_tile_columns_under_a_dithered_encode",
                                      "test_a_reindex_fault_confined_to_the_unbounded_identity_program"),
+    # test_identity_ir: faults in what both builders read, and in the single-pass plan alone.
+    **{("identity-ir", rule): ("test_a_defect_of_the_shared_builder_code_is_seen_against_the_ir_alone",)
+       for rule in ("fan_in", "threshold", "bias", "host_op", "program_outputs")},
+    ("identity-ir", "one_core"): ("test_a_node_the_plan_holds_twice",),
+    ("identity-ir", "stage"): ("test_stages_in_another_order",),
+    ("identity-ir", "start_step"): ("test_a_core_started_a_step_late",),
+    ("identity-ir", "node_maps"): ("test_a_boundary_map_of_another_ir",),
+    ("identity-ir", "boundary_grid"): ("test_a_boundary_grid_of_another_ir",),
+    ("identity-ir", "law"): ("test_a_law_of_another_ir",),
+    ("identity-ir", "payload_cells"): ("test_operand_cells_of_another_bank_slice",),
+    # test_source_names: faults in the executors' own code (``FAULTS``) and in what the executor is given.
+    **{("source-names", rule): ("test_a_fault_in_the_executors_code_is_named",)
+       for rule in ("delivered_name", "stage_entry", "window_train", "neuron_window", "kernel_bias", "kernel_charge",
+                    "kernel_threshold", "kernel_weight", "kernel_law", "unexecuted_core")},
+    ("source-names", "input_rows"): ("test_a_program_of_input_slots_runs_every_slot_in_one_batch",),
+    ("source-names", "executed_unit"): ("test_a_stage_the_program_does_not_hold_is_named",),
+    ("source-names", "unnamed_source"): ("test_a_weighted_row_that_reads_an_unused_neuron_is_named",),
+    ("source-names", "encode_channel"): ("test_a_comb_rotated_by_stage_position_is_named",),
+    ("source-names", "host_read"): ("test_a_host_op_that_gathers_other_inputs_is_named",),
+    ("source-names", "output_name"): ("test_a_program_output_read_from_another_neuron_is_named",),
+    ("source-names", "payload_cells"): ("test_an_operand_bank_written_transposed_is_named",),
+    ("source-names", "kernel_reset"): ("test_a_window_started_from_another_membrane_is_named",),
+    ("source-names", "kernel_grid"): ("test_an_entry_snap_left_out_is_named",),
+    ("source-names", "kernel_settings"): ("test_a_flow_of_another_semantics_is_named",),
+    ("source-names", "executor_error"): ("test_a_walk_that_reads_a_producer_too_early_is_named",),
+    ("value-flow", "undeclared_operation"): ("test_a_value_that_steers_an_executor_is_named",),
+    ("value-flow", "run_error"): ("test_an_executor_that_stops_on_its_own_kernels_is_named",),
+    # test_enumerated_kernels: one fault per kernel.
+    ("kernels", "neuron_update"): ("test_a_neuron_update_that_loses_a_tie_is_caught",),
+    ("kernels", "reencode"): ("test_a_reencode_that_drops_a_half_count_is_caught",),
+    ("kernels", "value_law"): ("test_a_law_that_rounds_ties_to_even_is_caught",),
+    ("kernels", "converter"): ("test_a_converter_that_truncates_is_caught",),
+    ("kernels", "grid_read"): ("test_a_grid_read_off_by_one_code_is_caught",),
+    ("kernels", "kernel_error"): ("test_a_kernel_that_raises_is_named",),
 }
 
 

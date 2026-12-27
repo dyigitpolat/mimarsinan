@@ -72,7 +72,8 @@ def test_a_tiled_relabelled_dithered_deployment_is_established_against_the_ir_at
     report = _check(seed)
     assert report.results["ir-tiling"].status == ESTABLISHED and report.results["ir-tiling"].checked
     assert report.theorem1.startswith("established on the program against the IR at unbounded geometry")
-    assert "IR tiling" not in report.theorem1 and "identity builder" in report.theorem1
+    assert "IR tiling" not in report.theorem1 and "identity builder" not in report.theorem1
+    assert report.results["identity-ir"].status == ESTABLISHED    # the plan is compared with the IR, not assumed
     assert report.reference == "the IR at unbounded geometry"
     detail = report.certificate_records()[0]["detail"]
     assert "IR tiling" not in detail and "the IR at unbounded geometry" in detail
@@ -103,17 +104,23 @@ def test_an_assumed_condition_is_not_counted_as_held():
     assert detail["conditions"]["ir-tiling"] == ASSUMED_CONDITION
     held = sum(s in ("established", "vacuous", "not_required") for s in detail["conditions"].values())
     assert record["exact_match_fraction"] == held / len(detail["conditions"]) < 1.0
-    assert detail["assumed_conditions"] == ["ir-tiling"]
+    assert detail["assumed_conditions"] == ["ir-tiling", "source-names", "value-flow", "kernels", "host-per-sample"]
 
 
 def test_the_verdict_names_the_neuron_keyed_identity_builder_and_the_dithered_encode():
     """[E1 fix round] Against the IR at unbounded geometry the verdict also rests on the identity program being a
-    function of the IR's neurons as ir-tiling keys them; under a dithered encode, on the encoder rotating every encoded
-    channel by the program's channel table (executor code the check does not read)."""
+    function of the IR's neurons as ir-tiling keys them, until ``identity-ir`` compares that program with the IR; under
+    a dithered encode, on the encoder rotating every encoded channel by the program's channel table."""
     unbounded, undithered, declared = _check(7), _check(7, dithered=False), _check(7, given=False)
-    assert "neuron-keyed identity builder" in unbounded.theorem1 and "dithered encode" in unbounded.theorem1
-    assert "neuron-keyed identity builder" in undithered.theorem1 and "dithered encode" not in undithered.theorem1
-    assert "neuron-keyed identity builder" not in declared.theorem1 and "dithered encode" in declared.theorem1
+    assert "dithered encode" in unbounded.theorem1 and "dithered encode" in declared.theorem1
+    assert "dithered encode" not in undithered.theorem1
+    for report in (unbounded, undithered, declared):
+        assert "identity builder" not in report.theorem1
+    for report in (unbounded, undithered):
+        report.results["identity-ir"].status = ASSUMED_CONDITION
+        assert "neuron-keyed identity builder" in report.theorem1
+    declared.results["identity-ir"].status = ASSUMED_CONDITION
+    assert "neuron-keyed" not in declared.theorem1 and "identity builder" in declared.theorem1
 
 
 def _failed(report, rule: str) -> None:

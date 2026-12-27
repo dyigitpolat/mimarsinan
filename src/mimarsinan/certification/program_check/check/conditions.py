@@ -77,6 +77,21 @@ CONDITION_MAP: Tuple[ConditionSpec, ...] = (
                   "in one stage; every host op the same function of the same neurons; the same program outputs; under "
                   "a dithered encode both identity programs key it on its channel (E1 F1; assumed where the IR at "
                   "unbounded geometry is not given)"),
+    ConditionSpec("identity-ir", T1, "reference", "the single-pass plan holds each IR node on one core of its own, in the "
+                  "stage and at the start step the IR gives it, with its fan-in, bias, threshold, boundary grid, law and "
+                  "operand cells; its host ops, outputs and boundary maps are the IR's"),
+    ConditionSpec("source-names", T1, "executor", "run once on source names, two images per input slot, the reference "
+                  "executor delivers to every core row of the deployment and of the single-pass plan the source and the "
+                  "step the program reads there (under integrate then emit each step of one train of its source, once), "
+                  "hands every kernel the program's weights, bias, threshold, law and grids, and returns every output "
+                  "from the neuron the program names"),
+    ConditionSpec("value-flow", T1, "executor", "in a recorded run of both programs only copies touch a value outside the "
+                  "declared kernels, no value indexes a copy, and none becomes a Python number or a shape but at sites "
+                  "that refuse the run or print"),
+    ConditionSpec("kernels", T1, "executor", "every kernel the executor runs equals the integer rule at each step of its "
+                  "output for the program's own thresholds, laws, grids and window, and beside each step"),
+    ConditionSpec("host-per-sample", T1, "program", "every host op of the deployment is evaluated one sample at a time"),
+    ConditionSpec("payload-width", T1, "program", "every operand payload is written on its bank's own payload grid"),
 )
 
 
@@ -108,6 +123,14 @@ RULES: Dict[str, Tuple[str, ...]] = {
     "ir-tiling": ("reference_geometry", "unkeyed_neuron", "duplicate_neuron", "partial_sum_group", "missing_neuron",
                   "extra_neuron", "fan_in", "bias", "threshold", "neuron_scale", "boundary_grid", "law", "activation",
                   "executed_latency", "timing_derivation", "host_op", "program_outputs", "phase_channel"),
+    "identity-ir": ("one_core", "fan_in", "bias", "threshold", "boundary_grid", "law", "payload_cells", "stage",
+                    "start_step", "host_op", "program_outputs", "node_maps"),
+    "source-names": ("input_rows", "executed_unit", "delivered_name", "unnamed_source", "window_train", "neuron_window",
+                     "stage_entry", "encode_channel", "host_read", "output_name", "unexecuted_core", "payload_cells",
+                     "kernel_weight", "kernel_bias", "kernel_charge", "kernel_threshold", "kernel_reset", "kernel_law",
+                     "kernel_grid", "kernel_settings", "executor_error"),
+    "value-flow": ("undeclared_operation", "run_error"),
+    "kernels": ("neuron_update", "reencode", "value_law", "converter", "grid_read", "kernel_error"),
 }
 
 
@@ -148,7 +171,8 @@ REQUIRED: Dict[str, Tuple[Callable[[CheckDeclaration], bool], str]] = {
 }
 
 
-_VACUOUS_WHEN_EMPTY = ("H5-collapse", "R1", "R2", "H6", "laws", "R3", "R4", "R5", "seam-currency")
+_VACUOUS_WHEN_EMPTY = ("H5-collapse", "R1", "R2", "H6", "laws", "R3", "R4", "R5", "seam-currency", "host-per-sample",
+                       "payload-width")
 
 
 def _finalize(decl: CheckDeclaration, results: Dict[str, ConditionResult]) -> None:
