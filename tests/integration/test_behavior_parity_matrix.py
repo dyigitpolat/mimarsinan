@@ -6,10 +6,10 @@ backend on the same single-core toy hybrid mapping:
   * **loihi** — ``LavaLoihiRunner.run_segments_from_reference``
   * **nevresim** — ``NevresimDriver`` compile + execute (rebuilt every run)
   * **sanafe** — ``SanafeRunner`` + ``SanafeRunRecord.to_hcm_subset()``
-    (auto-rebuilds ``libmimarsinan_*.so`` when plugin sources are stale)
+    (on the plugin set the session built before its workers started, ``sanafe_plugins``)
 
-Backends that compile or link artifacts (``nevresim``, ``sanafe``) are
-prepared via :func:`parity_harness.ensure_backend_ready`. Nevresim uses
+Every backend is checked by :func:`parity_harness.ensure_backend_ready`: a missing
+tool or a stale plugin set skips or fails by name. Nevresim uses
 deployment default ``nevresim_connectivity_mode=runtime``. Lava remains
 opt-in (skipped when not installed).
 
@@ -30,6 +30,7 @@ from integration.parity_harness import (
     ensure_backend_ready,
     run_backend_parity,
 )
+from sanafe_plugins import sanafe_plugins_stale
 
 
 _BACKENDS: tuple[BackendName, ...] = ("loihi", "nevresim", "sanafe")
@@ -80,9 +81,10 @@ def test_combined_novena_inclusive_backend_parity_matrix(backend):
 
 @pytest.mark.parametrize("backend", tuple(b for b in _BACKENDS if backend_requires_rebuild(b)))
 @pytest.mark.integration
-def test_rebuild_backends_refresh_stale_plugins(backend):
-    """Rebuild-dependent backends succeed after an explicit stale refresh."""
-    ensure_backend_ready(backend, rebuild_if_stale=True)
+def test_compiled_backends_run_on_current_artifacts(backend):
+    """The backends that run compiled artifacts agree on artifacts no older than their sources."""
+    ensure_backend_ready(backend)
+    assert backend != "sanafe" or not sanafe_plugins_stale()
     behavior = default_behavior(firing_mode="Novena")
     result = run_backend_parity(backend, behavior, T=4)
     assert result.ok, result.first_diff_message()

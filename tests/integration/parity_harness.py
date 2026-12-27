@@ -15,6 +15,8 @@ import pytest
 import torch
 import torch.nn as nn
 
+from sanafe_plugins import REMEDY, sanafe_plugins_stale
+from sanafe_plugins import have_sanafe_plugins as have_sanafe_plugins  # re-exported
 from spiking_points import point_of_mode
 from mimarsinan.chip_simulation.behavior_config import NeuralBehaviorConfig
 from mimarsinan.chip_simulation.recording.compare import Diff, compare_records, format_first_diff
@@ -47,23 +49,6 @@ SUPPORTED_SPIKE_GENERATION_MODES: tuple[str, ...] = (
 )
 
 _REBUILD_BACKENDS: frozenset[BackendName] = frozenset({"nevresim", "sanafe"})
-
-_PLUGIN_BUILD_DIR = "build/mimarsinan_sanafe_plugins"
-_PLUGIN_SOURCE_DIR = Path("src/mimarsinan/chip_simulation/sanafe/plugins")
-_REQUIRED_PLUGIN_LIBS = (
-    "libmimarsinan_dendrite.so",
-    "libmimarsinan_soma.so",
-)
-_PLUGIN_CPP_SOURCES = (
-    "mimarsinan_dendrite.cpp",
-    "mimarsinan_soma.cpp",
-    "mimarsinan_ttfs_continuous_soma.cpp",
-    "mimarsinan_ttfs_quantized_soma.cpp",
-    "mimarsinan_ttfs_cycle_soma.cpp",
-    "mimarsinan_ttfs_cascade_soma.cpp",
-)
-#: Headers the plugins compile from outside their own folder (the timing somas' one timing decision).
-_PLUGIN_SHARED_HEADERS = (Path("nevresim/include/simulator/compute_policy/timing_decision.hpp"),)
 
 
 @dataclass
@@ -127,43 +112,6 @@ def have_sanafe() -> bool:
         return False
 
 
-def have_sanafe_plugins() -> bool:
-    root = mimarsinan_root()
-    return all(
-        (root / _PLUGIN_BUILD_DIR / lib).is_file()
-        for lib in _REQUIRED_PLUGIN_LIBS
-    )
-
-
-def _plugin_sources_dir() -> Path:
-    return mimarsinan_root() / _PLUGIN_SOURCE_DIR
-
-
-def _plugin_build_dir() -> Path:
-    return mimarsinan_root() / _PLUGIN_BUILD_DIR
-
-
-def sanafe_plugins_stale() -> bool:
-    """True when plugin sources are newer than the built ``.so`` artifacts."""
-    if not have_sanafe_plugins():
-        return True
-    build = _plugin_build_dir()
-    src_dir = _plugin_sources_dir()
-    cmake_lists = src_dir / "CMakeLists.txt"
-    source_mtimes = [
-        *(path.stat().st_mtime for name in _PLUGIN_CPP_SOURCES if (path := src_dir / name).is_file()),
-        *(path.stat().st_mtime for rel in _PLUGIN_SHARED_HEADERS if (path := mimarsinan_root() / rel).is_file()),
-        cmake_lists.stat().st_mtime,
-    ]
-    if not source_mtimes:
-        return True
-    newest_source = max(source_mtimes)
-    oldest_plugin = min(
-        (build / lib).stat().st_mtime for lib in _REQUIRED_PLUGIN_LIBS
-    )
-    return newest_source > oldest_plugin
-
-
 def have_cxx_compiler() -> bool:
     if shutil.which("g++"):
         return True
@@ -173,28 +121,9 @@ def have_cxx_compiler() -> bool:
     return False
 
 
-def build_sanafe_plugins() -> Path:
-    """Compile mimarsinan SANA-FE plugins through the project's own build script.
-
-    ``scripts/build_sanafe_plugins.py`` is the single build entry point since the
-    SANA-FE submodule became a declared dependency: CMake fetches the v2.1.1
-    header archive, pinned by SHA256, into ``build/``. ``MIMARSINAN_SANAFE_SRC``
-    still points the build at an existing checkout.
-    """
-    root = mimarsinan_root()
-    plugin_build = _plugin_build_dir()
-    subprocess.run(
-        [sys.executable, str(root / "scripts" / "build_sanafe_plugins.py")],
-        cwd=root,
-        check=True,
-    )
-    if not have_sanafe_plugins():
-        raise RuntimeError(f"plugin build finished but {_PLUGIN_BUILD_DIR} is incomplete")
-    return plugin_build
-
-
-def ensure_sanafe(*, rebuild_if_stale: bool = True) -> None:
-    """Install SANA-FE when missing and build plugins when absent or stale."""
+def ensure_sanafe() -> None:
+    """Install SANA-FE when missing and refuse, by name, an absent or stale plugin set: the session's first process
+    builds it before the workers start (``sanafe_plugins``), and a test never does."""
     if not have_sanafe():
         subprocess.run(
             [sys.executable, "-m", "pip", "install", "sanafe"],
@@ -202,16 +131,8 @@ def ensure_sanafe(*, rebuild_if_stale: bool = True) -> None:
         )
     if not have_sanafe():
         pytest.fail("SANA-FE install failed; run make install SANAFE=1")
-    if rebuild_if_stale and sanafe_plugins_stale():
-        try:
-            build_sanafe_plugins()
-        except (subprocess.CalledProcessError, RuntimeError) as exc:
-            pytest.fail(f"SANA-FE plugin rebuild failed: {exc}")
-    if not have_sanafe_plugins():
-        pytest.fail(
-            "mimarsinan SANA-FE plugins missing after rebuild; "
-            "run make install SANAFE=1"
-        )
+    if sanafe_plugins_stale():
+        pytest.fail(f"the SANA-FE plugins are absent or older than their sources; {REMEDY}")
 
 
 def ensure_nevresim_ready() -> Path:
@@ -224,8 +145,8 @@ def ensure_nevresim_ready() -> Path:
     return path
 
 
-def ensure_backend_ready(backend: BackendName, *, rebuild_if_stale: bool = True) -> None:
-    """Prepare a backend for parity: rebuild artifacts when needed."""
+def ensure_backend_ready(backend: BackendName) -> None:
+    """Check that a backend can run here: skip or fail by name where it cannot."""
     if backend == "loihi":
         if not have_lava():
             pytest.skip("Lava not installed or SubtractiveLIFReset unavailable")
@@ -234,7 +155,7 @@ def ensure_backend_ready(backend: BackendName, *, rebuild_if_stale: bool = True)
         ensure_nevresim_ready()
         return
     if backend == "sanafe":
-        ensure_sanafe(rebuild_if_stale=rebuild_if_stale)
+        ensure_sanafe()
         return
     raise ValueError(f"unknown backend {backend!r}")
 

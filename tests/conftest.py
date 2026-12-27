@@ -49,6 +49,11 @@ from mimarsinan.mapping.mapping_utils import (
 from mimarsinan.mapping.ir import IRGraph, IRSource, NeuralCore
 from mimarsinan.data_handling.data_provider import DataProvider, ClassificationMode
 from mimarsinan.model_training.training_utilities import BasicClassificationLoss
+from sanafe_plugins import build_before_the_workers
+
+
+def pytest_configure(config):
+    build_before_the_workers(config)
 
 
 # ---------------------------------------------------------------------------
