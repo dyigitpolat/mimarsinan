@@ -95,12 +95,44 @@ class ValueHybridCoreFlow(nn.Module):
         if runs == [(None, None)]:
             return self._execute(x, retain_state=retain_state)
         batch = int(x.shape[0])
-        parts = [(rows, self._execute(x[rows], retain_state=retain_state, input_slot=b)) for b, rows in runs]
+        recorder = self.stage_count_recorder
+        if recorder is None:
+            parts = [(rows, self._execute(x[rows], retain_state=retain_state, input_slot=b)) for b, rows in runs]
+        else:
+            parts = self._slot_runs_recorded(x, runs, recorder, batch, retain_state)
         output = scatter_rows([(rows, run[0]) for rows, run in parts], batch)
         if not retain_state:
             return output, None, None
         state = {node: scatter_rows([(rows, run[1][node]) for rows, run in parts], batch) for node in parts[0][1][1]}
         return output, state, scatter_rows([(rows, run[2]) for rows, run in parts], batch)
+
+    def _slot_runs_recorded(self, x, runs, recorder, batch, retain_state):
+        """[portfolio] The stage recorder of a program of input slots hears each node once, over the whole batch in
+        batch order: every slot's run records its rows (the last stage writing a node wins, as in one run), and the
+        node's rows are put back in batch order before the recorder hears them. Without this the recorder heard each
+        slot's rows separately and kept only the last slot's (the twin certificate then compared a slot's rows with
+        the whole batch's)."""
+        per_node: Dict[int, list] = {}
+        parts = []
+        try:
+            for b, rows in runs:
+                seen: Dict[int, torch.Tensor] = {}
+
+                def collect(stage, counts, _seen=seen):
+                    for sl in stage.output_map:
+                        _seen[int(sl.node_id)] = counts[:, sl.offset:sl.offset + sl.size]
+
+                self.stage_count_recorder = collect
+                parts.append((rows, self._execute(x[rows], retain_state=retain_state, input_slot=b)))
+                for node, value in seen.items():
+                    per_node.setdefault(node, []).append((rows, value))
+        finally:
+            self.stage_count_recorder = recorder
+        for node, pieces in per_node.items():
+            whole = scatter_rows(pieces, batch)
+            stage = _RecordedNode(node, int(whole.shape[1]))
+            recorder(stage, whole)
+        return parts
 
     def _execute(self, x: torch.Tensor, *, retain_state: bool, input_slot=None):
         batch = x.shape[0]
@@ -182,3 +214,14 @@ class ValueHybridCoreFlow(nn.Module):
             batch, self.execution_device, self.value_dtype,
         )
         return output, state_buffer, x_flat
+
+
+class _RecordedNode:
+    """[portfolio] A one-node stage view for the recorder of a program of input slots: the node's whole width."""
+
+    class _Slice:
+        def __init__(self, node_id: int, size: int):
+            self.node_id, self.offset, self.size = node_id, 0, size
+
+    def __init__(self, node_id: int, size: int):
+        self.output_map = (self._Slice(node_id, size),)
