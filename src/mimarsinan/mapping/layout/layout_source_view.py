@@ -1,4 +1,13 @@
-"""Deferred-allocation shape descriptor duck-typing as a numpy object-array of ``IRSource``."""
+"""Deferred-allocation shape descriptor duck-typing as a numpy object-array of ``IRSource``.
+
+A view's cells are one program of numpy structural operations (reshape, transpose, basic indexing, stack,
+concatenation) over its producers' outputs. The program does not read the cells, so it runs in either of two
+encodings (``CellEncoding``): ``IRSource`` objects (``np.asarray(view)``, what numpy code reads) and int64 cell codes
+(``cell_codes``, one code per ``IRSource``: ``mapping/ir/source.py``). Cell ``k`` of the codes is the code of cell
+``k`` of the objects, for every operation, because both run the same program. A view keeps its codes once made
+(read-only; a basic index or a reshape of a parent's codes is a numpy view of them), so a reader of many slices of
+one producer pays for the producer's outputs once, where the objects pay for them on every read.
+"""
 
 from __future__ import annotations
 
@@ -7,6 +16,7 @@ from typing import Callable, Iterable, Sequence
 import numpy as np
 
 from mimarsinan.mapping.ir import IRSource
+from mimarsinan.mapping.ir.source import cell_codes
 
 #: One int object per index value, shared by every materialised ``IRSource`` (coverage W9), as Python shares its own
 #: small ints: an IR holds about one source per input-source entry, and a fresh index int cost each one 32 B more. The
@@ -21,16 +31,56 @@ def shared_indices(size: int) -> list:
     return _INDEX_INTS
 
 
+class CellEncoding:
+    """How a view's cells are made: ``leaf`` a producer's outputs (flat), ``of`` a view's whole array."""
+
+    def leaf(self, node_id: int, size: int) -> np.ndarray:
+        raise NotImplementedError
+
+    def of(self, view: "LayoutSourceView") -> np.ndarray:
+        raise NotImplementedError
+
+
+class _SourceObjects(CellEncoding):
+    """``IRSource`` objects, made anew on every read (their index ints shared, ``shared_indices``)."""
+
+    def leaf(self, node_id: int, size: int) -> np.ndarray:
+        arr = np.empty(size, dtype=object)
+        indices = shared_indices(size)
+        for i in range(size):
+            arr[i] = IRSource(node_id, indices[i])
+        return arr
+
+    def of(self, view: "LayoutSourceView") -> np.ndarray:
+        return view._materialiser(self)
+
+
+class _CellCodes(CellEncoding):
+    """Cell codes, made once per view (``LayoutSourceView.cell_codes``)."""
+
+    def leaf(self, node_id: int, size: int) -> np.ndarray:
+        return cell_codes(node_id, np.arange(size, dtype=np.int64))
+
+    def of(self, view: "LayoutSourceView") -> np.ndarray:
+        return view.cell_codes()
+
+
+SOURCE_OBJECTS: CellEncoding = _SourceObjects()
+CELL_CODES: CellEncoding = _CellCodes()
+#: A view's program: its array in the encoding it is given.
+Materialiser = Callable[[CellEncoding], np.ndarray]
+
+
 class LayoutSourceView:
     """Duck-typed numpy object-array of ``IRSource`` that defers allocation."""
 
-    __slots__ = ("_shape", "_size", "_node_ids", "_materialiser")
+    __slots__ = ("_shape", "_size", "_node_ids", "_materialiser", "_codes")
 
     def __init__(
         self,
         shape: tuple[int, ...],
         node_ids: Iterable[int],
-        materialiser: Callable[[], np.ndarray],
+        materialiser: Materialiser,
     ) -> None:
         self._shape = tuple(int(d) for d in shape)
         size = 1
@@ -39,6 +89,7 @@ class LayoutSourceView:
         self._size = size
         self._node_ids = frozenset(int(n) for n in node_ids)
         self._materialiser = materialiser
+        self._codes: np.ndarray | None = None
 
     @classmethod
     def from_producer(
@@ -58,12 +109,8 @@ class LayoutSourceView:
             size *= d
         node_id = int(producer_node_id)
 
-        def _materialise() -> np.ndarray:
-            arr = np.empty(size, dtype=object)
-            indices = shared_indices(size)
-            for i in range(size):
-                arr[i] = IRSource(node_id, indices[i])
-            return arr.reshape(shape_t)
+        def _materialise(cells: CellEncoding) -> np.ndarray:
+            return cells.leaf(node_id, size).reshape(shape_t)
 
         node_ids = (node_id,) if node_id >= 0 else ()
         return cls(shape_t, node_ids, _materialise)
@@ -97,18 +144,18 @@ class LayoutSourceView:
         if len(shape) == 1 and isinstance(shape[0], (tuple, list)):
             shape = tuple(shape[0])
         new_shape = self._resolve_shape(shape)
-        parent = self._materialiser
+        parent = self
         return LayoutSourceView(
             new_shape, self._node_ids,
-            lambda: parent().reshape(new_shape),
+            lambda cells: cells.of(parent).reshape(new_shape),
         )
 
     def flatten(self) -> "LayoutSourceView":
-        parent = self._materialiser
+        parent = self
         size = self._size
         return LayoutSourceView(
             (size,), self._node_ids,
-            lambda: parent().reshape(size),
+            lambda cells: cells.of(parent).reshape(size),
         )
 
     def ravel(self) -> "LayoutSourceView":
@@ -123,10 +170,10 @@ class LayoutSourceView:
         else:
             axes_t = tuple(int(a) for a in axes)
         new_shape = tuple(self._shape[a] for a in axes_t)
-        parent = self._materialiser
+        parent = self
         return LayoutSourceView(
             new_shape, self._node_ids,
-            lambda: parent().transpose(axes_t),
+            lambda cells: cells.of(parent).transpose(axes_t),
         )
 
     def __getitem__(self, idx) -> "LayoutSourceView | IRSource | np.ndarray":
@@ -140,27 +187,37 @@ class LayoutSourceView:
             # Integer-array (advanced) indexing, e.g. an unpadded conv's patch
             # gather: materialised under numpy's rule, as ``np.pad`` already
             # materialises the view a padded conv gathers from.
-            return self._materialiser()[idx]
+            return self._materialiser(SOURCE_OBJECTS)[idx]
 
         new_shape = self._resolve_getitem_shape(idx)
-        parent = self._materialiser
+        parent = self
         return LayoutSourceView(
             new_shape, self._node_ids,
-            lambda: parent()[idx],
+            lambda cells: cells.of(parent)[idx],
         )
 
+    def cell_codes(self) -> np.ndarray:
+        """The view's cells as int64 cell codes (``mapping/ir/source.py``), in the view's shape: cell ``k`` is the
+        code of ``np.asarray(self)``'s cell ``k``. Made once and kept (read-only)."""
+        codes = self._codes
+        if codes is None:
+            codes = self._materialiser(CELL_CODES)
+            codes.flags.writeable = False
+            self._codes = codes
+        return codes
+
     def __array__(self, dtype=None) -> np.ndarray:
-        arr = self._materialiser()
+        arr = self._materialiser(SOURCE_OBJECTS)
         if dtype is not None and arr.dtype != dtype:
             arr = arr.astype(dtype)
         return arr
 
     def __iter__(self):
-        for cell in self._materialiser().ravel():
+        for cell in self._materialiser(SOURCE_OBJECTS).ravel():
             yield cell
 
     def _materialise_cell(self, idx: tuple[int, ...]) -> IRSource:
-        arr = self._materialiser()
+        arr = self._materialiser(SOURCE_OBJECTS)
         return arr[idx]
 
     def _resolve_shape(self, shape: Iterable[int]) -> tuple[int, ...]:
@@ -235,7 +292,10 @@ from mimarsinan.mapping.layout.layout_source_view_ops import (
 )
 
 __all__ = [
+    "CELL_CODES",
+    "CellEncoding",
     "LayoutSourceView",
+    "SOURCE_OBJECTS",
     "concat_source_views",
     "node_ids_of",
     "stack_source_views",

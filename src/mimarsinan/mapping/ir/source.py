@@ -19,8 +19,9 @@ from dataclasses import dataclass
 import numpy as np
 
 __all__ = [
-    "IRSource", "decode_ir_sources", "encode_ir_sources",
-    "is_encoded_ir_sources",
+    "CELL_CODE_SHIFT", "IRSource", "cell_code_indices", "cell_code_nodes", "cell_codes", "cell_codes_of",
+    "decode_ir_sources",
+    "encode_ir_sources", "is_encoded_ir_sources",
 ]
 
 _TAG = "ir_sources_v1"
@@ -46,6 +47,44 @@ class IRSource:
 
     def is_always_on(self) -> bool:
         return self.node_id == -3
+
+
+#: The cell code of an ``IRSource``: one int64, ``node_id * 2**32 + index``. Equal codes are equal sources, and a
+#: code's node id is ``code >> CELL_CODE_SHIFT`` (an arithmetic shift, so the negative sentinels decode too). Codes
+#: cover a node id in the int32 range and an index in [0, 2**32); ``cell_codes`` refuses any other source by name.
+CELL_CODE_SHIFT = 32
+_INDEX_SPAN = 1 << CELL_CODE_SHIFT
+_NODE_SPAN = 1 << 31
+
+
+def cell_codes(node_ids, indices) -> np.ndarray:
+    """The int64 cell codes of the sources ``(node_ids[k], indices[k])`` (broadcast as numpy broadcasts)."""
+    nodes = np.asarray(node_ids, dtype=np.int64)
+    index = np.asarray(indices, dtype=np.int64)
+    if nodes.size and (int(nodes.min()) < -_NODE_SPAN or int(nodes.max()) >= _NODE_SPAN):
+        raise ValueError("cell_codes: a node id outside the int32 range has no cell code")
+    if index.size and (int(index.min()) < 0 or int(index.max()) >= _INDEX_SPAN):
+        raise ValueError("cell_codes: a source index outside [0, 2**32) has no cell code")
+    return (nodes << CELL_CODE_SHIFT) + index
+
+
+def cell_code_nodes(codes) -> np.ndarray:
+    """The node id of each cell code."""
+    return np.asarray(codes, dtype=np.int64) >> CELL_CODE_SHIFT
+
+
+def cell_code_indices(codes) -> np.ndarray:
+    """The source index of each cell code."""
+    return np.asarray(codes, dtype=np.int64) & (_INDEX_SPAN - 1)
+
+
+def cell_codes_of(cells) -> np.ndarray:
+    """The cell codes of an array's ``IRSource`` entries, in flat order; an entry of any other type has no code and
+    is left out."""
+    sources = [s for s in np.asarray(cells, dtype=object).ravel() if isinstance(s, IRSource)]
+    count = len(sources)
+    return cell_codes(np.fromiter((s.node_id for s in sources), dtype=np.int64, count=count),
+                      np.fromiter((s.index for s in sources), dtype=np.int64, count=count))
 
 
 def encode_ir_sources(array) -> object:
