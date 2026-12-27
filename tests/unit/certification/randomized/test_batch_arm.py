@@ -10,13 +10,15 @@ from __future__ import annotations
 from collections import Counter
 
 import pytest
+import torch
 
-from mimarsinan.certification.randomized import batch_arm as BA
-from mimarsinan.certification.randomized import program as RP
+import mimarsinan.certification.randomized.batch_arm as BA
+import mimarsinan.certification.randomized.program as RP
 from mimarsinan.certification.randomized.arms import ARMS, ON_SCHEDULED
 from mimarsinan.certification.randomized.cost_draws import legal
 from mimarsinan.certification.randomized.generator import generate
-from mimarsinan.certification.randomized.runner import EQUAL, REFUSED, instance_for
+from mimarsinan.certification.randomized.instance import ANALYTICAL_TTFS, IN_SCOPE_SEMANTICS, STREAMED_LIF
+from mimarsinan.certification.randomized.runner import COUNTEREXAMPLE, EQUAL, REFUSED, VACUOUS, instance_for
 
 SEEDS = range(40)
 
@@ -80,11 +82,54 @@ class TestTheRuns:
         return [BA.run_instance(seed) for seed in range(16)]
 
     def test_no_output_bit_differs_and_refusals_are_named(self, verdicts):
-        assert {v.outcome for v in verdicts} <= {EQUAL, REFUSED, BA.VACUOUS}, [
-            (v.seed, v.outcome, v.detail) for v in verdicts if v.outcome not in (EQUAL, REFUSED, BA.VACUOUS)]
+        assert {v.outcome for v in verdicts if v.in_scope} <= {EQUAL, REFUSED, VACUOUS}, [
+            (v.seed, v.outcome, v.detail) for v in verdicts if v.outcome not in (EQUAL, REFUSED, VACUOUS)]
+
+    def test_every_verdict_states_whether_the_theorem_covers_its_semantics(self, verdicts):
+        assert all(v.in_scope == (v.semantics in IN_SCOPE_SEMANTICS) for v in verdicts)
+        assert {v.semantics for v in verdicts if not v.in_scope} == {ANALYTICAL_TTFS}
+        assert all(v.to_dict()["in_scope"] == v.in_scope for v in verdicts)
 
     def test_the_runs_reach_shared_passes_of_several_inputs_and_copies(self, verdicts):
         equal = [v for v in verdicts if v.outcome == EQUAL]
         assert any(v.slots and v.groups and v.shared_passes for v in equal), [v.to_dict() for v in equal]
         assert any(v.copies for v in equal)
         assert all(v.outputs_compared == 2 * v.inputs * v.output_width for v in equal)
+
+
+class TestTheScopeOfAnalyticalTtfs:
+    """Analytical TTFS accumulates real values, so the exactness theorem leaves it out by name and the order of a float
+    sum may move an output by rounding: such a run is labelled, and a larger difference stays a counterexample."""
+
+    WANT = torch.tensor([[0.25, 0.5], [1.0, 0.0]], dtype=torch.float64)
+    STEP = 2.0 ** -23
+
+    def _judged(self, semantics, got, back=None):
+        verdict = BA.BatchVerdict(seed=0, semantics=semantics, positions=2, replication=False, limit="all", slots=None,
+                                  inputs=2, declaration={}, in_scope=semantics in IN_SCOPE_SEMANTICS)
+        return BA.judge(verdict, got, self.WANT if back is None else back, self.WANT), verdict
+
+    def test_equal_outputs_are_equal_under_every_semantics(self):
+        assert self._judged(ANALYTICAL_TTFS, self.WANT)[0] == self._judged(STREAMED_LIF, self.WANT)[0] == EQUAL
+
+    def test_a_rounding_difference_is_outside_the_scope_by_name(self):
+        outcome, verdict = self._judged(ANALYTICAL_TTFS, self.WANT + 4 * self.STEP)
+        assert (outcome, verdict.differ, verdict.differ_reverse) == (BA.OUTSIDE_SCOPE, 4, 0)
+        assert verdict.largest_difference == 4 * self.STEP and ANALYTICAL_TTFS in verdict.detail
+
+    def test_the_reversed_inputs_are_judged_alike(self):
+        assert self._judged(ANALYTICAL_TTFS, self.WANT, self.WANT + self.STEP)[0] == BA.OUTSIDE_SCOPE
+
+    @pytest.mark.parametrize("difference", [16 * 2.0 ** -23, 0.25, float("nan")])
+    def test_a_larger_difference_is_a_counterexample(self, difference):
+        assert self._judged(ANALYTICAL_TTFS, self.WANT + difference)[0] == COUNTEREXAMPLE
+
+    def test_a_semantics_in_scope_has_no_rounding(self):
+        outcome, verdict = self._judged(STREAMED_LIF, self.WANT + self.STEP)
+        assert outcome == COUNTEREXAMPLE and verdict.in_scope
+
+    @pytest.mark.parametrize("seed", [120, 275, 368, 414, 449, 532, 1003])
+    def test_the_seeds_that_differed_by_rounding_are_no_counterexamples(self, seed):
+        verdict = BA.run_instance(seed)
+        assert verdict.semantics == ANALYTICAL_TTFS and not verdict.in_scope
+        assert verdict.outcome in (EQUAL, BA.OUTSIDE_SCOPE), (verdict.outcome, verdict.largest_difference)

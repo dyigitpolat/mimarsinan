@@ -9,7 +9,9 @@ as the arm ``on_scheduled`` draws them with both base forms on (``position_multi
 and 2B + 1 (partial rounds included). Every output bit of every input of the built program is compared with the
 identity program of the same IR run on each input alone, and again with the inputs in reverse order. A deployment the
 toolchain refuses by name is a refusal; a run that differs is a counterexample (``ablate`` reruns its seed with each of
-the arm's keys taken back, the runner's ablation)."""
+the arm's keys taken back, the runner's ablation). Analytical TTFS accumulates real values, so the exactness theorem
+leaves it out by name (``instance.IN_SCOPE_SEMANTICS``): every verdict states whether its semantics is in scope, and an
+analytical run that differs by float rounding alone is ``outside_scope``, counted apart from the theorem's draws."""
 
 from __future__ import annotations
 
@@ -25,7 +27,7 @@ import mimarsinan.certification.randomized.executors as ex
 import mimarsinan.certification.randomized.program as program
 from mimarsinan.certification.randomized.arms import ARMS, ON_BATCH_PIPELINE
 from mimarsinan.certification.randomized.cost_draws import platform_constraints
-from mimarsinan.certification.randomized.instance import VALUE, Instance
+from mimarsinan.certification.randomized.instance import IN_SCOPE_SEMANTICS, VALUE, Instance
 from mimarsinan.certification.randomized.runner import (
     COUNTEREXAMPLE, EQUAL, REFUSED, REFUSED_UNNAMED, RUN_ERROR, UNNAMED_FAILURES, VACUOUS, instance_for,
     stratum_seed, targeted_declaration)
@@ -50,6 +52,11 @@ POSITIONS = (2, 6)
 PASS_BUDGET = 1 << 16
 #: The keys the arm draws beyond its stream's declaration (each one its ablation can take back).
 ARM_KEYS = ("layer_replication", "wavefront_group_cores", "batch_pipeline_slots")
+#: The outcome of a semantics outside the exactness theorem whose outputs differ by float rounding alone.
+OUTSIDE_SCOPE = "outside_scope"
+#: The largest difference rounding explains, relative to the outputs' magnitude (at least 1): eight float32 steps. The
+#: largest of the seven differing instances in seeds 0 to 1099 is four steps (seed 414).
+ROUNDING_BOUND = 8 * 2.0 ** -23
 
 
 @dataclass(frozen=True)
@@ -164,11 +171,14 @@ class BatchVerdict:
     outputs_compared: int = 0
     differ: int = 0
     differ_reverse: int = 0
+    largest_difference: float = 0.0
     active: float = 0.0
     wall_s: float = 0.0
     without: Tuple[str, ...] = field(default_factory=tuple)
     #: Where a refusal came: the build (``deployment``) or an executor (``run``).
     stage: str = ""
+    #: Whether the exactness theorem covers the semantics (analytical TTFS is outside it by name).
+    in_scope: bool = True
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -210,7 +220,8 @@ def run_instance(seed: int, *, without: Tuple[str, ...] = ()) -> BatchVerdict:
         declaration.pop("carry_input_slots", None)
     verdict = BatchVerdict(seed=int(seed), semantics=instance.semantics, positions=d.positions,
                            replication=d.replication, limit=d.limit, slots=d.slots, inputs=d.inputs,
-                           declaration=declaration, without=tuple(without))
+                           declaration=declaration, without=tuple(without),
+                           in_scope=instance.semantics in IN_SCOPE_SEMANTICS)
     constraints = platform_constraints(declaration, hardware_bias=instance.hardware_bias)
     try:
         _ir, identity, deployed = _deployment(instance, d, constraints)
@@ -233,11 +244,23 @@ def run_instance(seed: int, *, without: Tuple[str, ...] = ()) -> BatchVerdict:
         return _close(verdict, RUN_ERROR, exc, started)
     verdict.output_width = int(want.shape[1])
     verdict.outputs_compared = 2 * int(want.numel())
+    return _close(verdict, judge(verdict, got, back, want), None, started)
+
+
+def judge(verdict: BatchVerdict, got: torch.Tensor, back: torch.Tensor, want: torch.Tensor) -> str:
+    """The outcome of the built program's outputs (``got``, and ``back`` with the inputs reversed) against the identity
+    program's: any differing bit is a counterexample, except float rounding under a semantics outside the theorem."""
     verdict.differ, verdict.differ_reverse = differing_bits(got, want), differing_bits(back, want)
     verdict.active = float((want != 0).double().mean()) if want.numel() else 0.0
-    outcome = COUNTEREXAMPLE if verdict.differ or verdict.differ_reverse else (
-        EQUAL if verdict.active > 0 else VACUOUS)
-    return _close(verdict, outcome, None, started)
+    if not (verdict.differ or verdict.differ_reverse):
+        return EQUAL if verdict.active > 0 else VACUOUS
+    verdict.largest_difference = max(float((run.reshape(want.shape) - want).abs().max()) for run in (got, back))
+    rounded = verdict.largest_difference <= ROUNDING_BOUND * max(1.0, float(want.abs().max()))
+    if verdict.in_scope or not rounded:
+        return COUNTEREXAMPLE
+    verdict.detail = (f"{verdict.semantics} accumulates real values, outside the exactness theorem by name: outputs "
+                      f"differ by at most {verdict.largest_difference:.3g}, float rounding")
+    return OUTSIDE_SCOPE
 
 
 def ablate(seed: int) -> Dict[str, str]:
