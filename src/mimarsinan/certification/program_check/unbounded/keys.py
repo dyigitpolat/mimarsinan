@@ -164,6 +164,12 @@ class KeyedIR:
     def node_sources(self, node: Any) -> list:
         return np.asarray(node.input_sources, dtype=object).flatten().tolist()
 
+    def law_row_codes(self, node: Any) -> np.ndarray:
+        """The neuron each row of ``node`` reads, where its law states fused operands (else none): an operand's row
+        holds no weight, so the fan-in never shows its source, and its index moves with the tiling."""
+        stated = hasattr(getattr(node, "readout_law", None), "operand_row")
+        return self.source_codes(self.node_sources(node)) if stated else np.empty(0, np.int64)
+
     def block(self, node: NeuralCore) -> Canonical:
         """The node's fan-in per source code over its kept rows (rows summed per code, off rows dropped), every column
         before compaction (a dropped column's weights are never read); a bound bank's node by its payload cells."""

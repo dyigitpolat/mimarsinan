@@ -7,7 +7,8 @@ neuron of the IR at unbounded geometry is held once by the tiled IR (``missing_n
 ``duplicate_neuron``), each with its whole fan-in in one node (``partial_sum_group``), equal to the unbounded neuron's
 summed per source identity (``fan_in``); when each neuron keeps the unbounded neuron's hardware bias, threshold,
 scales, the boundary maps the encode and decode read, boundary grid, readout law (as the function it declares,
-``laws``) and activation kinds (``bias``, ``threshold``, ``neuron_scale``, ``boundary_grid``, ``law``, ``activation``);
+``laws``, a fused operand by the neuron its row reads) and activation kinds (``bias``, ``threshold``,
+``neuron_scale``, ``boundary_grid``, ``law``, ``activation``);
 under timed semantics, when each IR's identity program runs it at the same latency in the same stage
 (``executed_latency``, from each IR's core graph, ``latency``; the derivation held to the check's identity program,
 ``timing_derivation``); when every host op is the same function of the same neurons (``host_op``) and the network
@@ -33,7 +34,7 @@ from mimarsinan.certification.program_check.unbounded.node_values import NeuronP
 from mimarsinan.mapping.support.value_layouts import neuron_entries
 from mimarsinan.certification.program_check.unbounded.laws import column_bounds, output_levels, same_function
 from mimarsinan.certification.program_check.unbounded.reference import check_reference
-from mimarsinan.certification.program_check.unit_forms.lanes import laws_equal as _laws_equal
+from mimarsinan.certification.program_check.unit_forms.lanes import laws_equal, operands_by_source, same_operands
 from mimarsinan.certification.program_check.view import Canonical, first_difference, same
 from mimarsinan.mapping.ir import NeuralCore
 from mimarsinan.mapping.packing.hybrid_build_pool import build_identity_hybrid_mapping
@@ -181,7 +182,11 @@ class _Compare:
             return laws[0] is laws[1]
         a, b = (neuron_entries(node, "readout_law", cols, width=len(cols), value=law)  # [U-PCH3] its declaration
                 for node, cols, law in ((mine, mine_cols, laws[0]), (theirs, their_cols, laws[1])))
-        if _laws_equal(a, b):
+        a, reads_a = operands_by_source(a, self.t.law_row_codes(mine))
+        b, reads_b = operands_by_source(b, self.u.law_row_codes(theirs))
+        if not same_operands(reads_a, reads_b):
+            return False
+        if laws_equal(a, b):
             return True
         if self.levels is None:
             self.levels = (output_levels(self.t), output_levels(self.u))
