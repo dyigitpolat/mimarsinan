@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple, cast
 from mimarsinan.chip_simulation.stage_timesteps import sealed_stage_steps
 from mimarsinan.chip_simulation.stage_wiring import executed_window_arrivals, pass_wiring
 from mimarsinan.deployment_record.build.pass_carry import (  # the candidate's carry census: re-exported
@@ -106,7 +106,7 @@ def segment_record(stage_index: int, segment_index: int, pass_index: int, stage:
         core_ordinals=getattr(stage, SCHEDULE_CORE_ORDINALS, None),  # [U-F4] a later wavefront pass's head ordinals
         dependency_depth=pass_dependency_depth(segment),
         window_arrivals=executed_window_arrivals(stage) or None,  # [U-LIF2 r6, m-2] sealed where a core takes one
-        input_slot=None if input_slot(stage) is None else int(input_slot(stage).slot),  # [thru:w3]
+        input_slot=None if (served := input_slot(stage)) is None else int(served.slot),  # [thru:w3]
     )
 
 
@@ -138,7 +138,7 @@ def record_program_passes(record: Any) -> ProgramPasses:
         span = stage_latency([c.static_delay_levels for c in segment.cores])
         latencies = None if span is None else (span,)
         timed = [measured.get(index) for index in members]
-        steps = None if any(t is None for t in timed) else max(timed)
+        steps = None if any(t is None for t in timed) else max(cast(List[int], timed))
         if steps is None and not measured and firing is not None:
             steps = sealed_stage_steps(timesteps=int(record.timing.s_global), window_firing=firing,
                                        depth=segment.dependency_depth,
@@ -152,7 +152,7 @@ def record_program_passes(record: Any) -> ProgramPasses:
         dark = expand_to_tiles([(0, None, t) for t in tiles], segment.dark_core_indices or ())[1]  # [U-F4]
         rows.append(PassRow(
             segment_index=segment.segment_index, resident=segment.programming == "resident",
-            **producer_split(cells, operand_cells_per_tile(segment.operand_core_cells, tiles) if stated else None),
+            **producer_split(cells, operand_cells_per_tile(cast(Sequence[int], segment.operand_core_cells), tiles) if stated else None),
             marks=marks, core_extents=extents, compute_steps=steps, stage_latencies=latencies, core_types=types,
             operand_only_cores=operand_only_tiles([bool(c.operand_only) for c in segment.cores], tiles), dark=dark,
             core_sign_rows=tuple(r for c, t in zip(segment.cores, tiles)

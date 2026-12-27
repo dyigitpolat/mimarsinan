@@ -38,7 +38,7 @@ def input_slot_runs(stages: Sequence[Any], batch: int) -> List[Tuple[Optional[in
     return [(b, rows) for b in range(slots) if (rows := list(slot_rows(b, slots, batch)))]
 
 
-def scatter_rows(parts: Sequence[Tuple[List[int], Any]], batch: int) -> Any:
+def scatter_rows(parts: Sequence[Tuple[Optional[List[int]], Any]], batch: int) -> Any:
     """[thru:w2] One array (tensor or ndarray, rows first) of ``batch`` rows from each run's ``(rows, value)``."""
     first = parts[0][1]
     if torch.is_tensor(first):

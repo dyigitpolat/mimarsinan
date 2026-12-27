@@ -4,7 +4,7 @@ allotment."""
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Dict, List, Mapping, Optional, Sequence, Tuple, cast
 from mimarsinan.mapping.layout.layout_packer import pack_layout
 from mimarsinan.mapping.layout.layout_types import LayoutSoftCoreSpec
 from mimarsinan.mapping.support.position_multiplexing import CopyKey
@@ -94,7 +94,7 @@ def _replicate(specs, keys, members, order: Sequence[CopyKey], template: Sequenc
             else:
                 hi = mid
         copies, open_, _, failed = walk(copies, open_, lo)
-        open_.remove(failed)  # the key of the first trial that does not pack closes, as the stepwise rule closes it
+        open_.remove(cast(CopyKey, failed))  # the key of the first trial that does not pack closes, as the stepwise rule closes it
     return tuple(copies[k] for k in order)
 
 

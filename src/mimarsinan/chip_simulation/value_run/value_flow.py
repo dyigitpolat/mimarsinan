@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from typing import Dict
+from typing import Dict, Tuple, cast
 
 import torch
 import torch.nn as nn
@@ -86,7 +86,8 @@ class ValueHybridCoreFlow(nn.Module):
 
     def run_retaining_state(self, x: torch.Tensor):
         """``(output, state buffer of every node, flat input)``: the forward without state-buffer pruning."""
-        return self._by_input_slot(x, retain_state=True)
+        return cast(Tuple[torch.Tensor, Dict[int, torch.Tensor], torch.Tensor],
+                    self._by_input_slot(x, retain_state=True))
 
     def _by_input_slot(self, x: torch.Tensor, *, retain_state: bool):
         """[thru:w2] A program of input slots runs once per slot on its rows (``input_slot_runs``), the output, the

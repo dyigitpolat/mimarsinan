@@ -21,7 +21,7 @@ from __future__ import annotations
 import copy
 import time
 from dataclasses import replace
-from typing import Any, Callable, Dict, List, Mapping, Optional, Set
+from typing import Any, Callable, Dict, List, Mapping, Optional, Set, cast
 
 import numpy as np
 
@@ -124,7 +124,7 @@ def check_slotted(program: Any, *, ir_graph: Any, declaration: CheckDeclaration,
     rules of H9, merged into one report."""
     start = time.perf_counter()
     decl = declaration
-    slots = int(program_slots(program.stages))
+    slots = int(cast(int, program_slots(program.stages)))
     if identity is None:
         identity = build_identity_hybrid_mapping(ir_graph=ir_graph, retimed_level_stages=decl.windowed)
         propagate_negative_shifts_to_hybrid(ir_graph, identity)

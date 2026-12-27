@@ -15,7 +15,7 @@ inputs, which the latency prices as ``latency_input_span_s``."""
 from __future__ import annotations
 
 from fractions import Fraction
-from typing import Any, Callable, Dict, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, Mapping, Optional, Sequence, Tuple, cast
 
 from mimarsinan.deployment_record.quantities.spec import QuantityValue
 
@@ -73,7 +73,7 @@ def per_inference(values: Dict[str, QuantityValue], rounds: Rounds) -> Dict[str,
             held[key] = refusal
             continue
         value = values[key]
-        values[key] = QuantityValue(float(Fraction(value.value) * factor), value.provenance)
+        values[key] = QuantityValue(float(Fraction(value.value) * cast(Fraction, factor)), value.provenance)
     return held
 
 

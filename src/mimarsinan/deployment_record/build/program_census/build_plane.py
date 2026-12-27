@@ -101,4 +101,4 @@ def _stage_union(stages: Sequence[Any], members: Sequence[int]) -> Tuple[PassUni
                         for i in members])
     slots = [input_slot(stages[i]) for i in members]
     lead = stages[members[union.loader if union.loader is not None else 0]]
-    return union, lead, None if any(s is None for s in slots) else frozenset(int(s.slot) for s in slots)
+    return union, lead, None if any(s is None for s in slots) else frozenset(int(s.slot) for s in slots if s is not None)

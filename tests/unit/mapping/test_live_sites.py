@@ -97,10 +97,6 @@ HANDOVER = {
     "mimarsinan.mapping.lanes.ir.reduction_banks:bank_ir_cores": "moves reduction cores' matrices into shared banks",
     "mimarsinan.mapping.mappers.operand.emission:emit_operand_product":
         "emits an operand product's write op and bank instances; its producers order the write op's hoist",
-    "mimarsinan.mapping.packing.hybrid_build_pool:_build_single_pool":
-        "builds the pool's stages (packing and placement); hands the banks to the packer",
-    "mimarsinan.mapping.packing.hybrid_build_scheduled:_build_scheduled":
-        "builds the scheduled stages (packing and placement); hands the banks to the packer",
     "mimarsinan.mapping.packing.hybrid_segment_helpers:_remap_external_sources_to_segment_inputs":
         "rewires a segment's external reads to its inputs: the program's wiring",
     "mimarsinan.mapping.packing.schedule_bank_clustered:dedup_resident_stage_matrices":

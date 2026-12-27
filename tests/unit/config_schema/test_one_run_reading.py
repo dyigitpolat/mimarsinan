@@ -426,7 +426,7 @@ WEIGHT_BITS_READERS = {
     # [U-AX] the per-axon row census: the ladder's walk reads each core's rows on the declared grid (per-axon runs).
     "deployment_record/introspection/scaling_ladder_lanes.py": "every run",
     "deployment_record/cost/absolute/energy.py": "every run",
-    "deployment_record/cost/absolute/metrics.py": "every run",
+    "deployment_record/cost/absolute/area/pricing.py": "every run",
     "deployment_record/quantities/from_level.py": "every run",
     "tuning/tuners/ttfs_cycle_adaptation_tuner.py": "every run",
     "tuning/tuners/pruning/pruning_tuner_masks.py": "every run",

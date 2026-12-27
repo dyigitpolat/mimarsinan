@@ -34,7 +34,7 @@ by name (``refuse_batch_slots``). Undeclared, one input per run, byte for byte.
 
 from __future__ import annotations
 
-from typing import Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Dict, List, Mapping, Optional, Sequence, Tuple, cast
 
 from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
 from mimarsinan.mapping.platform.mapping_structure import PositionMultiplexingError, refuse_batch_slots
@@ -200,7 +200,7 @@ def pipelined_segment_passes(
                 heads.append(head)
             groups.append(WavefrontGroup(tuple(group_levels), start, len(pass_lists), False, (), ()))
             continue
-        order = list(dict.fromkeys(keys[i] for i in members))
+        order = cast(List[CopyKey], list(dict.fromkeys(keys[i] for i in members)))
         first = {k: next(i for i in members if keys[i] == k) for k in order}
         template = tuple(first[k] for k in order)
         if layer_replication and layer_copies is not None:

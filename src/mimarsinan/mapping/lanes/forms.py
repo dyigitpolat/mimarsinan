@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import operator
 from dataclasses import dataclass
-from typing import Optional, Sequence, Tuple
+from typing import Any, Dict, Optional, Sequence, Tuple
 
 import torch
 import torch.nn as nn
@@ -70,7 +70,7 @@ def zero_pad_form(module: Optional[nn.Module], input_shape: Optional[Sequence[in
         return None
     if getattr(module, "_bound_count", 0) or module.arg_template is not None or len(module.extra_args) > 3:
         return None
-    call = dict(zip(_PAD_ARGUMENTS, module.extra_args))
+    call: Dict[str, Any] = dict(zip(_PAD_ARGUMENTS, module.extra_args))
     if set(module.kwargs) - set(_PAD_ARGUMENTS) or set(call) & set(module.kwargs):
         return None
     call.update(module.kwargs)

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping, Sequence, cast
 
 
 from mimarsinan.mapping.ir import IRGraph, NeuralCore
@@ -142,7 +142,7 @@ def _flush_scheduled_subsegments(
         chunks = [[spec_to_core[id(spec)] for spec in chunk] for chunk in plan.pass_lists]
         residency_applied, run_heads = plan.residency_applied, plan.run_heads
         if plan.input_slots is not None:  # [thru:w2] each pass serves one input: its slot
-            input_slots = [InputSlot(int(slots[0]), int(plan.slots)) for slots in plan.input_slots]
+            input_slots = [InputSlot(int(slots[0]), int(cast(int, plan.slots))) for slots in plan.input_slots]
     if not chunks:
         return segment_index_start
     refuse_typed_multi_pass(segment_label_base, len(chunks), cores)
