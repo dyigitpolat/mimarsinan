@@ -14,7 +14,6 @@ from mimarsinan.chip_simulation.ttfs.ttfs_cycle_genuine import (
     decode_spike_time_to_activation,
     encode_activation_to_spike_time,
     genuine_total_cycles,
-    latency_groups,
     run_ttfs_cycle_genuine_layers,
     synchronized_window,
     ttfs_cycle_fire_step,
@@ -83,23 +82,7 @@ class TestTimeline:
         assert genuine_total_cycles(4, 16) != 16 + 4
 
 
-class TestLatencyGrouping:
-    def test_groups_by_latency_ascending(self):
-        # latencies: two cores at depth 0, one at depth 1, one at depth 2.
-        num, per_core = latency_groups([0, 0, 1, 2])
-        assert num == 3
-        assert per_core == [0, 0, 1, 2]
-
-    def test_non_contiguous_latencies_ranked(self):
-        num, per_core = latency_groups([0, 5, 5, 2])
-        assert num == 3
-        assert per_core == [0, 2, 2, 1]
-
-    def test_none_latency_goes_to_last_group(self):
-        num, per_core = latency_groups([0, 1, None])
-        assert num == 2
-        assert per_core == [0, 1, 1]
-
+class TestWindows:
     def test_synchronized_windows_non_overlapping(self):
         S = 16
         w0 = synchronized_window(0, S)

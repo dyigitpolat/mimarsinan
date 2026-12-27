@@ -49,21 +49,7 @@ def genuine_total_cycles(num_latency_groups: int, simulation_steps: int) -> int:
     return int(simulation_steps) * int(num_latency_groups)
 
 
-def latency_groups(latencies) -> tuple[int, list[int]]:
-    """Map per-core latency to ascending topological groups (group 0 = input side).
-
-    Cores sharing a latency form one group; unknown latency (``None``) goes last.
-    Returns ``(num_groups, per_core_group)``."""
-    vals = [int(l) for l in latencies if l is not None]
-    distinct = sorted(set(vals))
-    rank = {v: i for i, v in enumerate(distinct)}
-    num_groups = max(len(distinct), 1)
-    last = num_groups - 1
-    per_core = [rank[int(l)] if l is not None else last for l in latencies]
-    return num_groups, per_core
-
-
 def synchronized_window(group: int, simulation_steps: int) -> tuple[int, int]:
-    """Non-overlapping ``S``-cycle window for a latency group: ``[g·S, (g+1)·S)``."""
+    """Non-overlapping ``S``-cycle window for a dependency level: ``[g·S, (g+1)·S)``."""
     s = int(simulation_steps)
     return group * s, s

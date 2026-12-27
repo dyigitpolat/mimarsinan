@@ -1,4 +1,4 @@
-// HACC NUS - ODIN inference-mode executor: what a deployment needs, and nothing else.
+// ODIN inference-mode executor: what a deployment needs, and nothing else.
 //
 // The certified executor (odin_deployment_executor.py) certifies every pass against frozen counts, re-derives
 // and records a census of every stimulus, keeps every pass's rows in Python objects and re-allocates buffers per
@@ -737,7 +737,7 @@ int bench_device(const Options& o) {
         std::fprintf(f, "mode\twait_cycles\truns\twall_ns\tdevice_cycles_per_run\n");
         const uint32_t waits[] = {0, 1000, 10000, 30000, 100000, 300000};
         // Only the blocking wait: a spin on a run's state while a second run is queued behind it never saw the
-        // first complete on the card (session 73034 hung there and was cancelled).
+        // first complete on the card (the recorded run hung there and was cancelled).
         for (const char* mode : {"wait"}) {
             for (uint32_t k : waits) {
                 uint32_t words;
@@ -851,11 +851,11 @@ int main(int argc, char** argv) {
         else if (a == "--batch") o.batch = uint32_t(std::stoul(val()));
         else if (a == "--batches") o.batches = parse_list(val());
         else if (a == "--pipeline") {
-            // Two runs in flight on one unit hung on the card twice (sessions 73034 and 73035, XRT 2.18, this
+            // Two runs in flight on one unit hung on the card twice (two recorded runs, XRT 2.18, this
             // kernel): the second run's start while the first runs is not served. Kept for the fake card only.
             if (!std::getenv("ODIN_LEAN_ALLOW_PIPELINE")) {
                 std::fprintf(stderr, "REFUSING --pipeline: two runs in flight on one unit hung on the card "
-                                     "(sessions 73034, 73035); set ODIN_LEAN_ALLOW_PIPELINE=1 on a fake card only\n");
+                                     "(two recorded runs); set ODIN_LEAN_ALLOW_PIPELINE=1 on a fake card only\n");
                 return 2;
             }
             o.pipeline = true;
@@ -864,7 +864,7 @@ int main(int argc, char** argv) {
     }
     if (o.bench == "ops") return bench_ops(o);
     if (o.bench == "queue" && !std::getenv("ODIN_LEAN_ALLOW_PIPELINE")) {
-        std::fprintf(stderr, "REFUSING --bench queue: it hung on the card (sessions 73034, 73035)\n");
+        std::fprintf(stderr, "REFUSING --bench queue: it hung on the card (two recorded runs)\n");
         return 2;
     }
     if (o.bench == "launch" || o.bench == "sync" || o.bench == "queue") return bench_device(o);

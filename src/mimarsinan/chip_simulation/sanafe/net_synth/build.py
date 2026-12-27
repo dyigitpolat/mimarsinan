@@ -10,6 +10,7 @@ import mimarsinan.chip_simulation.sanafe.net_synth as _net_synth
 from mimarsinan.chip_simulation.sanafe.neuron_model import input_neuron_attributes
 from mimarsinan.chip_simulation.sanafe.noc_geometry import tile_and_local_of_core
 from mimarsinan.chip_simulation.sanafe.presets import SOMA_INPUT_RANGE_NAME, SYNAPSE_NAME
+from mimarsinan.chip_simulation.stage_wiring import synchronized_windows
 from mimarsinan.mapping.support.core_geometry import used_axons as _used_axons
 from mimarsinan.mapping.support.core_geometry import used_neurons as _used_neurons
 from mimarsinan.mapping.support.neuron_thresholds import neuron_thresholds
@@ -55,7 +56,6 @@ def build_network_for_segment(
         requires_ttfs_firing,
     )
     from mimarsinan.chip_simulation.spiking_mode_policy import policy_for_spiking_mode
-    from mimarsinan.chip_simulation.ttfs.ttfs_cycle_genuine import latency_groups
 
     spiking_mode, ttfs_cycle_schedule = point.spiking_mode, point.ttfs_cycle_schedule
     policy = policy_for_spiking_mode(point)
@@ -67,11 +67,7 @@ def build_network_for_segment(
                     and not is_ttfs_cycle_based(spiking_mode))
     log_potential = policy.log_potential
 
-    cycle_core_group = None
-    if is_cycle:
-        _, cycle_core_group = latency_groups(
-            [getattr(c, "latency", None) for c in hcm.cores]
-        )
+    cycle_windows = synchronized_windows(hcm)[1] if is_cycle else None
 
     core_to_group: Dict[int, Any] = {}
     core_input_neurons: Dict[Tuple[int, int], Any] = {}
@@ -98,9 +94,8 @@ def build_network_for_segment(
             # SANA-FE delivers an input spike to its consumer's synapse one cycle
             # after emission, so active_start is shifted +1 (else depth-0 cores
             # miss their first integration step).
-            if cycle_core_group is not None and simulation_length is not None:
-                lat_group = int(cycle_core_group[core_idx])
-                active_start = (lat_group + 1) * int(simulation_length)
+            if cycle_windows is not None and simulation_length is not None:
+                active_start = (cycle_windows[core_idx] + 1) * int(simulation_length)
                 active_length = int(simulation_length)
             elif is_cascade:
                 active_start = ((core_latency + 1)

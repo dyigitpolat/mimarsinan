@@ -79,7 +79,8 @@ def _channel_arrays(cores: List[NeuralCore], laws: Mapping[int, LaneLaw], channe
         steps.update(float(s) for s in law.input_step)
         input_offsets.update(float(o) for o in law.input_offset)
     if len(steps) != 1 or len(input_offsets) != 1:
-        raise ValueError(f"cores {[c.name for c in cores][:4]} of one lane read {len(steps)} input grids")
+        raise LaneStampError(f"cores {[c.name for c in cores][:4]} of one lane read {len(steps)} input grids: the "
+                             "model reads one input grid per lane")
     if offsets.any():
         arrays[OFFSET_MULTIPLIER] = offsets
     return arrays, steps.pop(), input_offsets.pop()
@@ -111,7 +112,7 @@ def _reduced_arrays(cores: List[NeuralCore], laws: Mapping[int, LaneLaw], size: 
         offsets.update(float(v) for v in law.input_offset)
         thetas.add(float(getattr(core, PRODUCER_THETA)))
     if not filled.all() or len(steps) != 1 or len(offsets) != 1 or len(thetas) != 1:
-        raise ValueError(f"reduced cores {[c.name for c in cores][:4]} cover {int(filled.sum())} of {size} outputs "
+        raise LaneStampError(f"reduced cores {[c.name for c in cores][:4]} cover {int(filled.sum())} of {size} outputs "
                          f"with {len(steps)} input grids and {len(thetas)} thresholds")
     return arrays, steps.pop(), offsets.pop(), thetas.pop()
 
