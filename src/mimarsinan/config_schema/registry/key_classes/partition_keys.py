@@ -21,9 +21,12 @@ KEY_CLASSES: Mapping[str, Tuple[str, str]] = {
                               "latency, carry and programmed cells only"),
     "wavefront_group_cores": (CO, "the cores one copy of a wavefront group may take under layer replication: where "
                                   "groups end, so the pass partition, latency, carry and programmed cells only"),
-    # [resident] the layer copies' allocation (a group alone, or every group resident) and allotment per layer.
-    "layer_copies": (CO, "the copies of each layer's banks and whether every wavefront group stays loaded "
-                         "together: the pass partition, latency, carry and programmed cells only"),
+    # [resident] the layer copies' allocation (a group alone, or every group resident), allotment per layer and
+    # stationary layers.
+    "layer_copies": (CO, "the copies of each layer's banks and whether every wavefront group, or some layers, stay "
+                         "loaded together: the pass partition, latency, carry and programmed cells only"),
+    "wavefront_group_ends": (CO, "the partition of the levels into wavefront groups stated as data: where groups "
+                                 "end, so the pass partition, latency, carry and programmed cells only"),
     # [thru:w2] the batch pipeline of pipelined multiplexing (PL/thru/design.md (b)).
     "batch_pipeline_slots": (CO, "the inputs one run serves, sharing the wavefront groups' passes: the pass "
                                  "partition, latency, carry and programmed cells only"),

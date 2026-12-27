@@ -60,6 +60,9 @@ ON_TTFS_OFFLOAD = "on_ttfs_offload"
 #: [thru:w4] The throughput branch's arm: both base forms of position multiplexing and the four keys of layer copies and
 #: the batch pipeline drawn on networks applied at several positions (``batch_arm``), on its own stream.
 ON_BATCH_PIPELINE = "on_batch_pipeline"
+#: [partition] The same networks with the partition stated as data and layers that stay (``arms/partition``), on its own
+#: stream.
+ON_PARTITION = "on_partition"
 
 
 #: The membrane leak's hypothesis-on arms, one per form: relay cores on, small core budgets, over the two semantics
@@ -104,6 +107,8 @@ ARMS: Dict[str, Arm] = {arm.id: arm for arm in (
         stream=ON_TTFS_OFFLOAD, timesteps=(3, 12), encoding_placement="offload"),
     Arm(ON_BATCH_PIPELINE, "", "", semantics=(VALUE, STREAMED_LIF, CASCADED_TTFS, SYNCHRONIZED_TTFS, ANALYTICAL_TTFS),
         declaration=_SCHEDULED, stream=ON_BATCH_PIPELINE),
+    Arm(ON_PARTITION, "", "", semantics=(VALUE, STREAMED_LIF, CASCADED_TTFS, SYNCHRONIZED_TTFS),
+        declaration={**_SCHEDULED, "count": (2, 8)}, stream=ON_PARTITION),
     *(Arm(name, "", "", semantics=_LEAKING, motifs=("chain", "skip"), declaration=_SCHEDULED, stream=name, leak=form,
           relay_cores=True) for name, form in ((ON_LEAK_SHIFT, SHIFT_LEAK), (ON_LEAK_STEP, STEP_LEAK))),
     Arm("leak-order", "", "the leak before the comparison: a relay core's charge falls below its threshold",

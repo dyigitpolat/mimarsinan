@@ -263,14 +263,16 @@ class TestTheIntegerResNet:
         """The allotment the builder resolves under ``resident``, declared as ``copies`` (the form a search sets),
         builds the same passes and the same layouts."""
         from mimarsinan.mapping.layout.segmentation import partition_ir_graph
-        from mimarsinan.mapping.packing.hybrid_build_scheduled import _resolved_copies
+        from mimarsinan.mapping.packing.scheduled_plan_inputs import _resolved_keys
         caps = V.capabilities(True, **RESIDENT)
-        copies = _resolved_copies(
+        keys = _resolved_keys(
             partition_ir_graph(resnet.ir), cores_config=_resnet_cores(24), ir_graph=resnet.ir,
             layer_copies=caps.layer_copies, max_schedule_passes=caps.max_schedule_passes,
             allow_coalescing=caps.allow_coalescing, allow_neuron_splitting=caps.allow_neuron_splitting,
             position_multiplexing=True, pipelined_multiplexing=True, multiplexed_layers=None, layer_replication=True,
-            wavefront_group_cores=None, batch_pipeline_slots=None, carry_input_slots=None)
+            wavefront_group_cores=None, batch_pipeline_slots=None, carry_input_slots=None, wavefront_group_ends=None)
+        copies = keys[0]["layer_copies"]
+        assert all(own == {"layer_copies": copies, "wavefront_group_ends": None, "stationary": None} for own in keys)
         assert copies and all(int(v) > 1 for v in copies.values())
         declared = V.build(resnet.ir, _resnet_cores(24), True, layer_replication=True,
                            layer_copies={"allocation": "resident", "copies": {str(k): v for k, v in copies.items()}})

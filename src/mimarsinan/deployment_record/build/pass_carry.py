@@ -77,12 +77,16 @@ def candidate_carry_census(softcores: Sequence[Any], noc: Any, *, timesteps: Any
     """
     if noc is None or noc.census is None or pass_transfer is None or timesteps is None:
         return None
+    segments, groups = spec_segments(softcores, getattr(noc, "runs", None)), program_groups(noc.pass_programs)
+
+    def spans(own_group: Optional[Sequence[Optional[int]]] = None):
+        return carried_softcore_spans(softcores, noc.pass_placements, noc.census.pair_wires, segments,
+                                      getattr(noc, "pass_slots", None), own_group)  # [thru:w3] per input slot
+
     return carry_census_from_spans(
-        carried_softcore_spans(softcores, noc.pass_placements, noc.census.pair_wires,
-                               spec_segments(softcores, getattr(noc, "runs", None)),
-                               getattr(noc, "pass_slots", None)),  # [thru:w3] per input slot under the batch pipeline
-        boundary_count=len(noc.pass_placements), timesteps=int(timesteps), transfer=str(pass_transfer),
-        extra_in=delayed_carry_wires(softcores, noc), groups=program_groups(noc.pass_programs),
+        spans(), boundary_count=len(noc.pass_placements), timesteps=int(timesteps), transfer=str(pass_transfer),
+        extra_in=delayed_carry_wires(softcores, noc), groups=groups,
+        own_reads=spans(groups) if any(g is not None for g in groups) else None,
     )
 
 

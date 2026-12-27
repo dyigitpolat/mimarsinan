@@ -178,6 +178,7 @@ def build_layout_plan(
     batch_pipeline_slots: Optional[int] = None,
     carry_input_slots: Optional[int] = None,
     layer_copies: Optional[Any] = None,
+    wavefront_group_ends: Optional[Sequence[int]] = None,
 ) -> LayoutPlan:
     """Build a ``LayoutPlan`` from a shape-only ``MappingVerificationResult``.
 
@@ -203,6 +204,7 @@ def build_layout_plan(
         batch_pipeline_slots=batch_pipeline_slots,
         carry_input_slots=carry_input_slots,
         layer_copies=layer_copies,
+        wavefront_group_ends=wavefront_group_ends,
     )
 
     stats_dict = dict(hw.get("stats") or {})

@@ -11,6 +11,7 @@ def carried_softcore_spans(
     pair_wires,
     segment_of: Optional[Sequence[int]] = None,
     pass_slots: Optional[Sequence[Sequence[int]]] = None,
+    groups: Optional[Sequence[Optional[int]]] = None,
 ) -> Tuple[Tuple[int, int, int, int], ...]:
     """[H2] A candidate's carried-wire spans, from its planned pass structure.
 
@@ -25,7 +26,9 @@ def carried_softcore_spans(
     walk's runs), else its depth segment. [thru:w3] ``pass_slots`` (per pass, each
     placement's input slot, the fragments' ``pass_slots``): under the batch pipeline
     membership and spans are per input slot and spec, one span per input, as the
-    record's stages carry them (``carried_wire_spans``).
+    record's stages carry them (``carried_wire_spans``). ``groups`` (per pass, its
+    wavefront group or None): only the reads inside the producer's own group, so a
+    span ends at the last pass that reads the value from the group's buffer.
     """
     segment_of = ([int(s) for s in segment_of] if segment_of is not None
                   else [_softcore_segment(softcore) for softcore in softcores])
@@ -43,6 +46,8 @@ def carried_softcore_spans(
                 continue
             if segment_of[int(producer)] != segment_of[int(consumer)]:
                 continue  # a later SEGMENT is a host boundary, never a carry
+            if groups is not None and (groups[produced] is None or groups[produced] != groups[consumed]):
+                continue
             key = (slot, int(producer))
             last_read[key] = max(last_read.get(key, consumed), consumed)
     return tuple(

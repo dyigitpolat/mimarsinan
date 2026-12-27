@@ -1,4 +1,4 @@
-"""A scheduled segment's inputs to the one planner, and the resident allotment resolved over every segment."""
+"""A scheduled segment's inputs to the one planner, and the program-level plan keys resolved over every segment."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from mimarsinan.mapping.packing.canonical import declared_core_roles
 from mimarsinan.mapping.packing.segment_specs import segment_specs_for
 from mimarsinan.mapping.packing.pipelined_build import ir_producers
 from mimarsinan.mapping.packing.schedule_bank_clustered import multiplexing_shares
-from mimarsinan.mapping.support.resident_copies import resolve_layer_copies
+from mimarsinan.mapping.support.segment_keys import resolve_segment_keys
 from mimarsinan.mapping.support.schedule.pass_planner import plan_segment_passes
 from mimarsinan.mapping.support.schedule.schedule_budget import effective_core_budget
 
@@ -34,30 +34,34 @@ def _planner_inputs(cores, cores_config, ir_graph, label, position_multiplexing,
     return specs, spec_to_core, coalescing_group_ids, hw_types, shares
 
 
-def _resolved_copies(segments, *, cores_config, ir_graph, layer_copies, max_schedule_passes, allow_coalescing,
-                     allow_neuron_splitting, position_multiplexing, pipelined_multiplexing, multiplexed_layers,
-                     layer_replication, wavefront_group_cores, batch_pipeline_slots, carry_input_slots):
-    """[resident] The allotment a declared ``layer_copies`` builds with, resolved once over every neural segment's
-    plan by the rule the shape-only plane applies (``resident_copies.resolve_layer_copies``); None undeclared."""
-    if layer_copies is None:
-        return None
+def _resolved_keys(segments, *, cores_config, ir_graph, layer_copies, wavefront_group_ends, max_schedule_passes,
+                   allow_coalescing, allow_neuron_splitting, position_multiplexing, multiplexed_layers, **declared):
+    """[resident, partition] Per neural segment, the resolved keys its plan takes (``segment_keys``: the allotment of
+    a declared ``layer_copies`` with its stationary layers, the segment's declared group ends), resolved once over
+    every segment by the rule the shape-only plane applies. ``declared``: the other wavefront keys, as declared."""
+    neural = [seg for seg in segments if isinstance(seg, NeuralSegment)]
+    if layer_copies is None and wavefront_group_ends is None:
+        return [{} for _ in neural]
 
-    inputs = [(seg.label, seg.nodes, _planner_inputs(seg.nodes, cores_config, ir_graph, seg.label,
-                                                     position_multiplexing, multiplexed_layers))
-              for seg in segments if isinstance(seg, NeuralSegment) and seg.nodes]
+    planned = [(k, seg.nodes, _planner_inputs(seg.nodes, cores_config, ir_graph, seg.label, position_multiplexing,
+                                              multiplexed_layers))
+               for k, seg in enumerate(neural) if seg.nodes]
     budget = effective_core_budget(list(cores_config))
 
-    def plan_all(copies):
+    def plan_all(keys):
         return [plan_segment_passes(
             specs, budget, core_types=hw_types, allow_coalescing=allow_coalescing,
             allow_splitting=allow_neuron_splitting, max_schedule_passes=max_schedule_passes,
             coalescing_group_ids=groups, position_multiplexing=position_multiplexing, shares=shares,
-            pipelined_multiplexing=pipelined_multiplexing,
-            producers=ir_producers(nodes) if pipelined_multiplexing else None,
-            layer_replication=layer_replication, wavefront_group_cores=wavefront_group_cores,
-            batch_pipeline_slots=batch_pipeline_slots, carry_input_slots=carry_input_slots, layer_copies=copies)
-            for _label, nodes, (specs, _map, groups, hw_types, shares) in inputs]
+            producers=ir_producers(nodes) if declared.get("pipelined_multiplexing") else None, **declared, **own)
+            for (_k, nodes, (specs, _map, groups, hw_types, shares)), own in zip(planned, keys)]
 
-    core_types = inputs[0][2][3] if inputs else []
-    return resolve_layer_copies(layer_copies, plan_all, core_types, allow_coalescing=allow_coalescing,
-                                allow_splitting=allow_neuron_splitting, label="the built program")
+    core_types = planned[0][2][3] if planned else []
+    _copies, keys = resolve_segment_keys(
+        [(specs, shares) for _k, _nodes, (specs, _map, _groups, _types, shares) in planned], plan_all, core_types,
+        layer_copies=layer_copies, wavefront_group_ends=wavefront_group_ends, allow_coalescing=allow_coalescing,
+        allow_splitting=allow_neuron_splitting, label="the built program")
+    out = [{} for _ in neural]
+    for (k, _nodes, _inputs), own in zip(planned, keys):
+        out[k] = own
+    return out

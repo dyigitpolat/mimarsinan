@@ -1,5 +1,5 @@
 """The declaration rules of the pass plan's keys (``residency_plan``, ``multiplexed_layers``, [thru:w2] the batch
-pipeline's, [resident] ``layer_copies``) and the refusals of the plans they declare: read where a key enters (``ChipCapabilities``) and where a plan is selected; re-exported by
+pipeline's, [resident] ``layer_copies``, [partition] ``wavefront_group_ends``) and the refusals of the plans they declare: read where a key enters (``ChipCapabilities``) and where a plan is selected; re-exported by
 ``mapping.platform.mapping_structure``."""
 
 from __future__ import annotations
@@ -98,17 +98,27 @@ COPIES_ALLOCATIONS = (COPIES_GROUP, COPIES_RESIDENT)
 
 
 def layer_copies_declaration(value: Any) -> dict:
-    """[resident] The one rule judging a declared ``layer_copies`` (``{allocation, copies}``): ``allocation`` is
-    ``group`` or ``resident``, ``copies`` (optional) the declared allotment, per perceptron index the copies of each
-    of that layer's banks (an integer >= 1, a layer it names not holding fewer). Returns ``{"allocation": str,
-    "copies": {int: int} or None}``, or a refusal by name."""
-    if not isinstance(value, Mapping) or set(value) - {"allocation", "copies"} or "allocation" not in value:
-        raise PositionMultiplexingError(f"layer_copies must be a mapping {{allocation, copies}}, got {value!r}")
+    """[resident] The one rule judging a declared ``layer_copies`` (``{allocation, copies, stationary}``):
+    ``allocation`` is ``group`` or ``resident``, ``copies`` (optional) the declared allotment, per perceptron index
+    the copies of each of that layer's banks (an integer >= 1, a layer it names not holding fewer), [partition]
+    ``stationary`` (optional) the perceptron indices whose copies stay on the chip over every group and batch: under
+    ``group`` with the allotment stated, since they take a fixed share of the chip. Returns ``{"allocation": str,
+    "copies": {int: int} or None}`` and, where declared, ``"stationary": (int, ...)``, or a refusal by name."""
+    if not isinstance(value, Mapping) or set(value) - {"allocation", "copies", "stationary"} or "allocation" not in value:
+        raise PositionMultiplexingError("layer_copies must be a mapping {allocation, copies, stationary}, got "
+                                        f"{value!r}")
     allocation = value["allocation"]
     if allocation not in COPIES_ALLOCATIONS:
         raise PositionMultiplexingError(f"layer_copies allocation {allocation!r} is not one of "
                                         f"{list(COPIES_ALLOCATIONS)}")
     copies = value.get("copies")
+    kept: dict = {}
+    if value.get("stationary") is not None:
+        kept["stationary"] = _layer_indices("layer_copies stationary", value["stationary"])
+        if allocation != COPIES_GROUP or copies is None:
+            raise PositionMultiplexingError("layer_copies stationary keeps the named layers' copies on the chip beside "
+                                            "the other layers' groups: it needs allocation 'group' and the copies "
+                                            "stated (under 'resident' every layer stays)")
     if copies is None:
         return {"allocation": str(allocation), "copies": None}
     if not isinstance(copies, Mapping):
@@ -127,7 +137,12 @@ def layer_copies_declaration(value: Any) -> dict:
         if index in out:
             raise PositionMultiplexingError(f"layer_copies copies names layer {index} twice")
         out[index] = int(count)
-    return {"allocation": str(allocation), "copies": dict(sorted(out.items()))}
+    return {"allocation": str(allocation), "copies": dict(sorted(out.items())), **kept}
+
+
+def stationary_layers(layer_copies: Any) -> Tuple[int, ...]:
+    """[partition] The layers a declared ``layer_copies`` keeps on the chip over every group and batch; () without."""
+    return () if layer_copies is None else layer_copies_declaration(layer_copies).get("stationary", ())
 
 
 def residency_declaration(value: Any) -> Tuple[str, Optional[int]]:
@@ -148,12 +163,29 @@ def residency_declaration(value: Any) -> Tuple[str, Optional[int]]:
 def multiplexed_layers_declaration(value: Any) -> Tuple[int, ...]:
     """The one rule judging a declared ``multiplexed_layers``: the sorted, distinct perceptron indices whose banks
     share one copy under position multiplexing, or a refusal by name."""
+    return _layer_indices("multiplexed_layers", value)
+
+
+def _layer_indices(name: str, value: Any) -> Tuple[int, ...]:
+    """A declared set of layers (``name``) as sorted, distinct perceptron indices, or a refusal by name."""
     if isinstance(value, (str, bytes, Mapping)) or not hasattr(value, "__iter__"):
-        raise PositionMultiplexingError(f"multiplexed_layers must be a list of perceptron indices, got {value!r}")
+        raise PositionMultiplexingError(f"{name} must be a list of perceptron indices, got {value!r}")
     layers = list(value)
     if any(isinstance(i, bool) or not isinstance(i, int) or i < 0 for i in layers):
-        raise PositionMultiplexingError(f"multiplexed_layers must hold perceptron indices (integers >= 0), "
+        raise PositionMultiplexingError(f"{name} must hold perceptron indices (integers >= 0), "
                                         f"got {layers!r}")
     if len(set(layers)) != len(layers):
-        raise PositionMultiplexingError(f"multiplexed_layers names a layer twice: {layers!r}")
+        raise PositionMultiplexingError(f"{name} names a layer twice: {layers!r}")
     return tuple(sorted(layers))
+
+
+def wavefront_group_ends_declaration(value: Any) -> Tuple[int, ...]:
+    """[partition] The one rule judging a declared ``wavefront_group_ends``: the program's levels (numbered from 0,
+    segment by segment) after which a wavefront group ends, in increasing order, or a refusal by name."""
+    if isinstance(value, (str, bytes, Mapping)) or not hasattr(value, "__iter__"):
+        raise PositionMultiplexingError(f"wavefront_group_ends must be a list of program levels, got {value!r}")
+    ends = list(value)
+    if any(not _whole(i) or i < 0 for i in ends) or any(b <= a for a, b in zip(ends, ends[1:])):
+        raise PositionMultiplexingError("wavefront_group_ends must hold program levels (integers >= 0) in increasing "
+                                        f"order, each once, got {ends!r}")
+    return tuple(ends)

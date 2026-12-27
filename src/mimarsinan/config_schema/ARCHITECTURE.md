@@ -201,7 +201,10 @@ W02); the cost-only set has 35 paths on the integrated tree, U-E's `cores.comput
 `pruning` or `lif_depth_balancing_relays` as the run reads them
 (`_run_value`: the declared value, else the conversion recipe's for the run's mode, which arms the relays on LIF), so
 both planes refuse a declared true there by name (`legal_value_set`). An operand core type is admitted: the planner
-decides per segment.
+decides per segment. The same module holds the partition's two keys, both cost-only and without a default:
+`wavefront_group_ends` (INT_LIST, relevant under `pipelined_multiplexing`: the program levels after which a wavefront
+group ends) and `layer_copies` (JSON, relevant under `layer_replication`: `allocation`, the `copies` per layer and the
+`stationary` layers that stay on the chip). `mapping/support/plan_declarations.py` judges both values.
 `registry/core_type_doors.py` holds the core-type door rules both doors call over the layout they judge, beside the
 platform bias rule: `platform_sign_errors` (per-axon weight sign under float weights or beside an operand core type;
 moved from `entries_write`, which re-exports it), `platform_lane_errors` (executed lanes beside an operand core type,

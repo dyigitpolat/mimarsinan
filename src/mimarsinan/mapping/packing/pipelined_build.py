@@ -39,7 +39,9 @@ from mimarsinan.mapping.packing.softcore.sign_split import apply_sign_split
 from mimarsinan.mapping.packing.type_binding import refuse_typed_multi_pass
 from mimarsinan.mapping.platform.mapping_structure import PositionMultiplexingError
 from mimarsinan.mapping.platform.platform_constraints import pool_sign_granularity
+from mimarsinan.mapping.support.period_census import SCHEDULE_RESIDENT_CORES
 from mimarsinan.mapping.support.spike_source_columns import PlacementNeuronMap
+from mimarsinan.mapping.support.stationary_cores import stationary_pins
 from mimarsinan.mapping.support.wavefront_stages import (
     SCHEDULE_CORE_ORDINALS, SCHEDULE_DARK_CORES, SCHEDULE_IDLE_COLUMNS, SCHEDULE_INPUT_SLOT, SCHEDULE_WAVEFRONT,
     InputSlot, WavefrontHead)
@@ -124,12 +126,15 @@ def _copy_slots(group, standins: List[List[Any]], first_id: int) -> Tuple[List[A
     return slots, per_slot
 
 
-def _keep(stage: Any, standin_ids: frozenset, head: bool, label: str, whole: bool = False) -> None:
+def _keep(stage: Any, standin_ids: frozenset, head: bool, label: str, whole: bool = False,
+          stationary: frozenset = frozenset()) -> None:
     """Strip the stand-ins; a later pass drops the cores they alone held (each keeping its head ordinal), the head
     marks them dark. Every kept core reads only stage inputs (pass transparency), else refused by name. [thru:w1]
     ``whole`` (layer copies): a core that holds an instance beside a stand-in runs wholly, the stand-in on off axons,
-    and the pass declares the stand-in's columns idle."""
+    and the pass declares the stand-in's columns idle. [partition] The cores holding ``stationary`` layers are pinned."""
     hcm = stage.hard_core_mapping
+    pins = stationary_pins([[p["perceptron_index"] for p in ps] for ps in hcm.soft_core_placements_per_hard_core],
+                           stationary, label) if stationary else None
     placements = [[p for p in ps if int(p["ir_node_id"]) not in standin_ids]
                   for ps in hcm.soft_core_placements_per_hard_core]
     placements += [[] for _ in range(len(hcm.cores) - len(placements))]
@@ -139,6 +144,8 @@ def _keep(stage: Any, standin_ids: frozenset, head: bool, label: str, whole: boo
                                         "copies it does not; a core of a wavefront pass runs wholly or not at all")
     keep = list(range(len(hcm.cores))) if head else [i for i, ps in enumerate(placements) if ps]
     new = {old: j for j, old in enumerate(keep)}
+    if pins is not None:
+        setattr(stage, SCHEDULE_RESIDENT_CORES, frozenset(new[i] for i in pins if i in new))
     idle = tuple((new[i], int(p["neuron_offset"]), int(p["neurons"]))
                  for i, full in enumerate(hcm.soft_core_placements_per_hard_core) if placements[i]
                  for p in full if int(p["ir_node_id"]) in standin_ids)
@@ -201,9 +208,10 @@ def _slot_chunks(wave, specs, spec_to_core, q: int) -> List[Tuple[Any, List[Any]
 
 
 def flush_wavefront_segment(*, plan, specs, spec_to_core, cores, ir_graph, segment_index: int, label: str,
-                            **flush) -> None:
+                            stationary: frozenset = frozenset(), **flush) -> None:
     """Materialize every group of ``plan.wavefront`` in pass order; ``flush``: the scheduled flush's keyword arguments
-    (consumed_by, cores_config, weight_banks, allow_neuron_splitting, allow_coalescing, all_reindex_maps, stages)."""
+    (consumed_by, cores_config, weight_banks, allow_neuron_splitting, allow_coalescing, all_reindex_maps, stages).
+    [partition] ``stationary``: the layers whose cores every pass of a group pins (declared)."""
     wave = plan.wavefront
     chunks = [[spec_to_core[id(spec)] for spec in chunk] for chunk in plan.pass_lists]
     refuse_typed_multi_pass(label, len(chunks), cores)
@@ -228,7 +236,8 @@ def flush_wavefront_segment(*, plan, specs, spec_to_core, cores, ir_graph, segme
             slots, standins = _copy_slots(group, standins, first_id)
         ids = frozenset(int(c.id) for cs in standins for c in cs)
         if wave.slots is not None:
-            _flush_slotted_group(wave, group, specs, spec_to_core, slots, standins, ids, label, segment_index, flush)
+            _flush_slotted_group(wave, group, specs, spec_to_core, slots, standins, ids, label, segment_index, flush,
+                                 stationary)
             continue
         arrange = _arranger(slots, node_key, standins, f"segment {label!r}")
         layout = None
@@ -245,10 +254,12 @@ def flush_wavefront_segment(*, plan, specs, spec_to_core, cores, ir_graph, segme
                     f"pipelined_multiplexing: pass {q} of segment {label!r} places its copies elsewhere than its "
                     "group's first pass loaded them, so it cannot run on that layout")
             stage.schedule_weights_resident = q != group.first_pass
-            _keep(stage, ids, q == group.first_pass, f"pass {q} of segment {label!r}", group.copies is not None)
+            _keep(stage, ids, q == group.first_pass, f"pass {q} of segment {label!r}", group.copies is not None,
+                  stationary)
 
 
-def _flush_slotted_group(wave, group, specs, spec_to_core, slots, standins, ids, label, segment_index, flush) -> None:
+def _flush_slotted_group(wave, group, specs, spec_to_core, slots, standins, ids, label, segment_index, flush,
+                         stationary) -> None:
     """[thru:w2] One wavefront group of a batch pipeline: per pass, one stage per input slot it serves, in slot order,
     each on the group's one layout (verified as every pass is) and carrying its slot. The first stage of the group's
     first pass loads the layout; every other stage runs resident on it, each core at its head ordinal. A core of a
@@ -272,5 +283,5 @@ def _flush_slotted_group(wave, group, specs, spec_to_core, slots, standins, ids,
                     f"pipelined_multiplexing: pass {q} (input slot {b}) of segment {label!r} places its copies "
                     "elsewhere than its group's first pass loaded them, so it cannot run on that layout")
             stage.schedule_weights_resident = not head
-            _keep(stage, ids, head, f"pass {q} (input slot {b}) of segment {label!r}", True)
+            _keep(stage, ids, head, f"pass {q} (input slot {b}) of segment {label!r}", True, stationary)
             setattr(stage, SCHEDULE_INPUT_SLOT, InputSlot(int(b), int(wave.slots)))

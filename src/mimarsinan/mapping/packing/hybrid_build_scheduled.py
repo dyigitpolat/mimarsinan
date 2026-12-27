@@ -33,11 +33,13 @@ from mimarsinan.mapping.packing.schedule_residency_plan import (
 from mimarsinan.mapping.platform.mapping_structure import ResidencyPlanError
 from mimarsinan.mapping.packing.type_binding import refuse_typed_multi_pass
 from mimarsinan.mapping.support.period_census import ResidencySegmentPlan
+from mimarsinan.mapping.support.plan_declarations import stationary_layers
 from mimarsinan.mapping.support.schedule.pass_planner import plan_segment_passes
 from mimarsinan.mapping.support.schedule.schedule_budget import effective_core_budget
+from mimarsinan.mapping.support.stationary_cores import kept_layers
 from mimarsinan.mapping.support.wavefront_stages import SCHEDULE_INPUT_SLOT, InputSlot
 from mimarsinan.mapping.layout.segmentation import NeuralSegment, partition_ir_graph, segment_depth_groups
-from mimarsinan.mapping.packing.scheduled_plan_inputs import _planner_inputs, _resolved_copies
+from mimarsinan.mapping.packing.scheduled_plan_inputs import _planner_inputs, _resolved_keys
 
 
 def _pass_levels(
@@ -80,11 +82,7 @@ def _flush_scheduled_subsegments(
     position_multiplexing: "bool | None" = None,
     pipelined_multiplexing: "bool | None" = None,
     multiplexed_layers: "Sequence[int] | None" = None,
-    layer_replication: "bool | None" = None,
-    wavefront_group_cores: "int | None" = None,
-    batch_pipeline_slots: "int | None" = None,
-    carry_input_slots: "int | None" = None,
-    layer_copies: "Mapping[int, int] | None" = None,
+    **plan_keys: Any,
 ) -> int:
     """Flush one IR segment as the planner's passes of one shared budget.
 
@@ -101,7 +99,8 @@ def _flush_scheduled_subsegments(
     serves one input: it carries that input's slot. [thru:w5] The planner
     gives each planned pass to the slots in turn, slot 0's with the pass's own
     load and the others resident on it (``mark_multiplexed_residency``).
-    [resident] ``layer_copies``: the resolved allotment of the layer copies (``_resolved_copies``).
+    ``plan_keys``: the wavefront's keys as the planner takes them, [resident, partition] this segment's resolved ones
+    among them (``_resolved_keys``: the layer copies' allotment, its group ends, its stationary layers).
     """
     if not cores:
         return segment_index_start
@@ -123,9 +122,7 @@ def _flush_scheduled_subsegments(
             coalescing_group_ids=coalescing_group_ids,
             position_multiplexing=position_multiplexing,
             shares=shares, pipelined_multiplexing=pipelined_multiplexing,
-            producers=ir_producers(cores) if pipelined_multiplexing else None,
-            layer_replication=layer_replication, wavefront_group_cores=wavefront_group_cores,
-            batch_pipeline_slots=batch_pipeline_slots, carry_input_slots=carry_input_slots, layer_copies=layer_copies,
+            producers=ir_producers(cores) if pipelined_multiplexing else None, **plan_keys,
         )
         if not plan.feasible:  # [W04] the shape-only plane's verdict and name, before anything is materialized
             if allow_coalescing:  # the specific cause first: a wide core needs more coalescing cores than declared
@@ -137,7 +134,8 @@ def _flush_scheduled_subsegments(
                                     segment_index=segment_index_start, label=segment_label_base,
                                     consumed_by=consumed_by, cores_config=cores_config, weight_banks=weight_banks,
                                     allow_neuron_splitting=allow_neuron_splitting, allow_coalescing=allow_coalescing,
-                                    all_reindex_maps=all_reindex_maps, stages=stages)
+                                    all_reindex_maps=all_reindex_maps, stages=stages,
+                                    stationary=kept_layers(plan_keys.get("stationary")))
             return segment_index_start + 1
         chunks = [[spec_to_core[id(spec)] for spec in chunk] for chunk in plan.pass_lists]
         residency_applied, run_heads = plan.residency_applied, plan.run_heads
@@ -222,6 +220,7 @@ def _build_scheduled(
     batch_pipeline_slots: "int | None" = None,
     carry_input_slots: "int | None" = None,
     layer_copies: "Mapping[str, Any] | None" = None,
+    wavefront_group_ends: "Sequence[int] | None" = None,
 ) -> "tuple[ResidencySegmentPlan, ...] | None":
     """Scheduled compilation: the planner's passes of one shared budget per segment.
 
@@ -251,17 +250,19 @@ def _build_scheduled(
             max_schedule_passes=max_schedule_passes,
         )
     first_stage, ordinal = len(stages), 0
-    copies = _resolved_copies(  # [resident] one allotment for every segment, resolved before any is built
+    wave_keys = dict(pipelined_multiplexing=pipelined_multiplexing, layer_replication=layer_replication,
+                     wavefront_group_cores=wavefront_group_cores, batch_pipeline_slots=batch_pipeline_slots,
+                     carry_input_slots=carry_input_slots)
+    resolved = _resolved_keys(  # [resident, partition] resolved over every segment before any is built
         segments, cores_config=cores_config, ir_graph=ir_graph, layer_copies=layer_copies,
-        max_schedule_passes=max_schedule_passes, allow_coalescing=allow_coalescing,
-        allow_neuron_splitting=allow_neuron_splitting, position_multiplexing=position_multiplexing,
-        pipelined_multiplexing=pipelined_multiplexing, multiplexed_layers=multiplexed_layers,
-        layer_replication=layer_replication, wavefront_group_cores=wavefront_group_cores,
-        batch_pipeline_slots=batch_pipeline_slots, carry_input_slots=carry_input_slots)
+        wavefront_group_ends=wavefront_group_ends, max_schedule_passes=max_schedule_passes,
+        allow_coalescing=allow_coalescing, allow_neuron_splitting=allow_neuron_splitting,
+        position_multiplexing=position_multiplexing, multiplexed_layers=multiplexed_layers, **wave_keys)
 
     for segment in segments:
         if isinstance(segment, NeuralSegment):
             planned = None if builder is None else builder.chunks[ordinal]
+            own_keys = {**wave_keys, **resolved[ordinal]}
             ordinal += 1
             segment_index = _flush_scheduled_subsegments(
                 cores=segment.nodes,
@@ -279,13 +280,8 @@ def _build_scheduled(
                 retimed_level_stages=retimed_level_stages,
                 planned_chunks=planned,
                 position_multiplexing=position_multiplexing,
-                pipelined_multiplexing=pipelined_multiplexing,
                 multiplexed_layers=multiplexed_layers,
-                layer_replication=layer_replication,
-                wavefront_group_cores=wavefront_group_cores,
-                batch_pipeline_slots=batch_pipeline_slots,
-                carry_input_slots=carry_input_slots,
-                layer_copies=copies,
+                **own_keys,
             )
         else:
             stages.append(_compute_stage(segment.compute_op, all_reindex_maps))
@@ -293,6 +289,6 @@ def _build_scheduled(
         project_passes(stages[first_stage:])
     neural = [s for s in stages[first_stage:] if s.kind == "neural"]
     if builder is None:
-        mark_fit_residency(neural, cores_config)
+        mark_fit_residency(neural, cores_config, stationary_layers(layer_copies))
         return None
     return mark_residency_plan(neural, builder, cores_config)

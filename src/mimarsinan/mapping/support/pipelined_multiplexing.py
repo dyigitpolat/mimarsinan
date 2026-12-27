@@ -30,6 +30,10 @@ inputs as slot stages under one load, input slot 0 to B-1 in consecutive passes 
 pass), the first with the pass's own load and every other resident on it. The pass budget is counted per run. The chip
 states how many inputs' carried values it holds at once (``carry_input_slots``): none stated, or fewer than B, refuses B
 by name (``refuse_batch_slots``). Undeclared, one input per run, byte for byte.
+
+[partition] Where the groups end is the closing rule's (``wavefront_groups.level_plan``) or a declaration's
+(``wavefront_group_ends``, resolved per segment). Declared stationary layers (``stationary_cores``) keep their cores
+over every group, and each group plans on the cores the others' leave it. Undeclared, byte for byte.
 """
 
 from __future__ import annotations
@@ -40,6 +44,9 @@ from typing import Dict, List, Mapping, Optional, Sequence, Tuple, cast
 from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
 from mimarsinan.mapping.platform.mapping_structure import PositionMultiplexingError, refuse_batch_slots
 from mimarsinan.mapping.support.position_multiplexing import CopyKey, copy_keys, multiplexed_segment_passes
+from mimarsinan.mapping.support.schedule.schedule_budget import declared_core_budget
+from mimarsinan.mapping.support.stationary_cores import StationaryCores, refuse_reloaded_stationary
+from mimarsinan.mapping.support.wavefront_groups import level_plan
 from mimarsinan.mapping.support.wavefront_rules import (
     segment_producers as segment_producers,
     census_producers as census_producers,
@@ -104,47 +111,6 @@ class WavefrontPlan:
         return tuple(g for g, group in enumerate(self.groups) for _ in range(group.first_pass, group.end_pass))
 
 
-def _level_plan(specs, keys, by_level, levels, core_types, allow_coalescing, allow_splitting, limit=None, label=""
-                ) -> List[Tuple[bool, List[int]]]:
-    """``(wavefront, levels)`` per group: consecutive levels while one copy of each of their keys packs together
-    (within ``limit`` cores, where a group limit is declared)."""
-    first: Dict[CopyKey, int] = {}
-    for i, key in enumerate(keys):
-        if key is not None and key not in first:
-            first[key] = i
-
-    def level_keys(level) -> List[CopyKey]:
-        return list(dict.fromkeys(keys[i] for i in by_level[level] if keys[i] is not None))
-
-    plan: List[Tuple[bool, List[int]]] = []
-    current: List[int] = []
-    current_keys: List[CopyKey] = []
-    for level in levels:
-        mine = level_keys(level)
-        alone = all(keys[i] is not None for i in by_level[level]) and _packs(
-            [specs[first[k]] for k in mine], core_types, allow_coalescing, allow_splitting)
-        if not alone:
-            if current:
-                plan.append((True, current))
-            plan.append((False, [level]))
-            current, current_keys = [], []
-            continue
-        if limit is not None and not _packs([specs[first[k]] for k in mine], core_types, allow_coalescing,
-                                            allow_splitting, limit):
-            raise PositionMultiplexingError(
-                f"layer_replication: wavefront_group_cores {int(limit)} is below one copy of level {level}'s banks in "
-                f"{label}; declare a group limit of at least the cores one copy of every level takes")
-        if current and not _packs([specs[first[k]] for k in current_keys + mine], core_types, allow_coalescing,
-                                  allow_splitting, limit):
-            plan.append((True, current))
-            current, current_keys = [], []
-        current.append(level)
-        current_keys += mine
-    if current:
-        plan.append((True, current))
-    return plan
-
-
 def _wavefront(members: Sequence[int], keys, producers, start: int, coalescing, label: str,
                copies: Optional[Dict[CopyKey, int]] = None, inputs: int = 1
                ) -> Tuple[Dict[Entry, int], Dict[Entry, int]]:
@@ -203,14 +169,18 @@ def pipelined_segment_passes(
     batch_pipeline_slots: Optional[int] = None,
     carry_input_slots: Optional[int] = None,
     layer_copies: Optional[Mapping[int, int]] = None,
+    wavefront_group_ends: Optional[Sequence[int]] = None,
+    stationary: Optional[StationaryCores] = None,
 ) -> WavefrontPlan:
     """The segment's groups in level order, each a wavefront (or W02's runs), the passes numbered across groups.
     [thru:w1] Under ``layer_replication`` each wavefront group's free cores hold copies of its keys
     (``wavefront_group_cores``: the cores one copy of a group may take). [thru:w2] Under ``batch_pipeline_slots`` B
     the run serves B inputs: they share each wavefront group's passes, and [thru:w5] each pass of a W02 group serves
     them in turn under one load (``slot_turns``). [resident] ``layer_copies``: the resolved allotment (per perceptron
-    index, the copies of each of its banks), which replaces the fill rule (``allotted_copies``)."""
-    refuse_layer_copies(layer_replication, wavefront_group_cores, True, layer_copies)
+    index, the copies of each of its banks), which replaces the fill rule (``allotted_copies``). [partition]
+    ``wavefront_group_ends``: the segment's own declared ends (positions in its levels); ``stationary``: its share of
+    the program's stationary layers."""
+    refuse_layer_copies(layer_replication, wavefront_group_cores, True, layer_copies, wavefront_group_ends)
     refuse_batch_slots(batch_pipeline_slots, carry_input_slots, True)
     inputs = 1 if batch_pipeline_slots is None else int(batch_pipeline_slots)
     keys = copy_keys(specs, shares)
@@ -223,19 +193,25 @@ def pipelined_segment_passes(
     pass_of: Dict[Entry, int] = {}
     copy_of: Dict[Entry, int] = {}
     feasible = True
-    for wavefront, group_levels in _level_plan(specs, keys, by_level, levels, core_types, allow_coalescing,
-                                               allow_splitting, wavefront_group_cores if layer_replication else None,
-                                               label):
-        start = len(pass_lists)
+
+    def cores_of(group: Sequence[int]) -> Sequence[LayoutHardCoreType]:
+        return core_types if stationary is None else stationary.cores_of(group)
+
+    for wavefront, group_levels in level_plan(specs, keys, by_level, levels, cores_of, allow_coalescing,
+                                              allow_splitting, wavefront_group_cores if layer_replication else None,
+                                              label, wavefront_group_ends):
+        start, group_cores = len(pass_lists), cores_of(group_levels)
         members = [i for lv in group_levels for i in by_level[lv]]
         if not wavefront:
             sub = [specs[i] for i in members]
             mux = multiplexed_segment_passes(
-                sub, core_types, budget=budget, allow_coalescing=allow_coalescing, allow_splitting=allow_splitting,
-                max_schedule_passes=1 << 62, shares=None if shares is None else [shares[i] for i in members],
+                sub, group_cores, budget=budget if stationary is None else declared_core_budget(group_cores),
+                allow_coalescing=allow_coalescing, allow_splitting=allow_splitting, max_schedule_passes=1 << 62,
+                shares=None if shares is None else [shares[i] for i in members],
                 coalescing_group_ids=None if coalescing_group_ids is None
                 else [coalescing_group_ids[i] for i in members], label=label)
             feasible = feasible and mux.feasible
+            refuse_reloaded_stationary(stationary, group_levels, sum(mux.run_heads), label)
             local = {id(specs[i]): i for i in members}
             for q, b, head in slot_turns(mux.run_heads, inputs):  # [thru:w5] each W02 pass serves the slots in turn
                 pass_lists.append([(b, local[id(s)]) for s in mux.pass_lists[q]])
@@ -247,12 +223,14 @@ def pipelined_segment_passes(
         template = tuple(first[k] for k in order)
         if layer_replication and layer_copies is not None:
             copies = allotted_copies(specs, keys, members, order, template, layer_copies)
-            if not _packs(layout_specs(specs, template, copies), core_types, allow_coalescing, allow_splitting):
+            if not _packs(layout_specs(specs, template, copies), group_cores, allow_coalescing, allow_splitting):
                 raise PositionMultiplexingError(
                     f"layer_copies: the group of levels {list(group_levels)} in {label} with its allotted copies "
-                    f"{list(copies)} does not pack on the declared cores; allot fewer copies to its layers")
+                    f"{list(copies)} does not pack on the declared cores"
+                    f"{'' if stationary is None else ' the stationary layers leave it'}; allot fewer copies to its "
+                    "layers")
         else:
-            copies = _replicate(specs, keys, members, order, template, core_types, allow_coalescing,
+            copies = _replicate(specs, keys, members, order, template, group_cores, allow_coalescing,
                                 allow_splitting) if layer_replication else None
         t, copied = _wavefront(members, keys, producers, start, coalescing_group_ids, label,
                                None if copies is None else dict(zip(order, copies)), inputs)

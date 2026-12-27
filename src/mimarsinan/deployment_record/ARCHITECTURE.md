@@ -428,7 +428,9 @@ with its evidence; a constant that holds at every size (bitcells' leakage and ar
 (`PlatformPhysics.at_carry_buffer`): each row constant at the capacity's row, a flat constant (an operator's override
 included) at every capacity, and a row constant the table leaves unstated there refused by the table's reason through
 `formulas.carry_buffer_refusals`, so only a headline whose buffer work exists is refused. A profile without the
-table, or a run without a buffer, prices exactly as before; the table is serialized only when present. The three
+table, or a run without a buffer, prices exactly as before; the table is serialized only when present. The live carry
+that is compared with the capacity (`onchip_peak_live_*`) counts a value from its producing pass to the last read
+inside its own wavefront group, also where a later group reads the value again off the chip boundary. The three
 study chips state it (45 nm SRAM rows of jouppi2021ten Table 2; static power and area per byte from their own leakage
 and cells per bit).
 

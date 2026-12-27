@@ -31,8 +31,10 @@ from mimarsinan.deployment_record.quantities.value_domain import (
     record_value_facts,
     value_bytes,
 )
-from mimarsinan.mapping.support.schedule.pass_carry import carried_wire_bytes, carry_census_from_spans
+from mimarsinan.mapping.support.schedule.pass_carry import (
+    carried_softcore_spans, carried_wire_bytes, carry_census_from_spans)
 from mimarsinan.mapping.support.schedule.pass_cut import COLLAPSE, VERBATIM
+from mimarsinan.mapping.support.wavefront_stages import program_groups
 from mimarsinan.pipelining.core.simulation_factory import build_hybrid_mapping_for_pipeline
 
 from unit.deployment_record.g3_fixtures import constant, physics
@@ -123,6 +125,52 @@ class TestTheDeclarationDecidesWhereTheCarryIsHeld:
 #: its second.
 SPANS = ((1, 100, 0, 1), (2, 60, 1, 2), (3, 30, 0, 2))
 PEAK_VALUES = 130
+
+
+class TestAValueThatTwoGroupsRead:
+    """Two groups of two passes. Value 1 (100 wide) is read by its own group's second pass and by the later group,
+    value 2 (60) by its own group alone, value 3 (30) by the later group alone. Group 0 holds 160 values over its
+    boundary: value 1 crosses the chip boundary for the later group, and its own group still reads it from the
+    buffer. Before, the peak counted value 2 alone."""
+
+    SPANS = ((1, 100, 0, 3), (2, 60, 0, 1), (3, 30, 0, 2))
+    OWN = ((1, 100, 0, 1), (2, 60, 0, 1))
+
+    def _census(self, own):
+        return carry_census_from_spans(self.SPANS, boundary_count=4, timesteps=1, transfer=COLLAPSE,
+                                       groups=(0, 0, 2, 2), own_reads=own)
+
+    def test_it_takes_room_until_its_own_group_has_read_it(self):
+        with_own, before = self._census(self.OWN), self._census(None)
+        assert (with_own["onchip_peak_live_elements"], before["onchip_peak_live_elements"]) == (160, 60)
+        crossings = ("boundary_out_bytes", "boundary_in_bytes", "onchip_out_bytes", "onchip_in_bytes")
+        assert [with_own[k] for k in crossings] == [before[k] for k in crossings]
+
+    def test_a_buffer_that_misses_it_is_refused_by_name(self):
+        """Seeded fault: the capacity that the count without shared values accepts."""
+        platform = _value_platform(8, value_bytes(60, 8))
+        assert onchip_carry(self._census(None), platform)[1] is None
+        assert "160 B" in onchip_carry(self._census(self.OWN), platform)[1]
+
+    def test_both_planes_count_it(self):
+        """The residual program cut inside its skip connection: the value before the block is read by its own group
+        and by the later one, on the candidate plane and in the sealed record alike."""
+        platform, program = _pipelined("residual", "together")
+        platform["wavefront_group_ends"] = [1]
+        scheduled, specs = _ladder_noc(program, platform, 10)
+        mapping = build_hybrid_mapping_for_pipeline(program.ir, platform)
+        candidate = candidate_carry_census(specs, scheduled.noc, timesteps=STEPS, pass_transfer=TRANSFER)
+        schedule = schedule_record_from_mapping(mapping, weight_bits=4, params_reloaded=0, timesteps=STEPS,
+                                                pass_transfer=TRANSFER)
+        assert candidate["onchip_peak_live_elements"] == max(
+            g.onchip_peak_live_elements for g in schedule.wavefronts) > 0
+        groups = program_groups(scheduled.noc.pass_programs)
+        spans = carried_softcore_spans(specs, scheduled.noc.pass_placements, scheduled.noc.census.pair_wires,
+                                       scheduled.noc.runs, None)
+        own = carried_softcore_spans(specs, scheduled.noc.pass_placements, scheduled.noc.census.pair_wires,
+                                     scheduled.noc.runs, None, groups)
+        shared = {n for n, _w, a, b in spans if groups[a] != groups[b]} & {n for n, *_ in own}
+        assert shared, "no value of this program is read by two groups"
 
 
 def _census(transfer: str, steps: int = 32):

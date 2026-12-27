@@ -9,6 +9,8 @@ program's census on the same graph.
 
 from __future__ import annotations
 
+import random
+
 import pytest
 
 from mimarsinan.mapping.noc import collect_noc_fragments
@@ -16,6 +18,7 @@ from mimarsinan.mapping.support.schedule.pass_carry import (
     carried_softcore_spans,
     carry_census_from_spans,
     pass_carry_census,
+    peak_live,
 )
 from mimarsinan.mapping.support.schedule.pass_cut import COLLAPSE, VERBATIM
 
@@ -132,6 +135,19 @@ class TestTheBoundaryRules:
         layout = problem.candidate_layout(_candidate(problem))
         assert layout.noc is not None and layout.noc.census is None
         assert not layout.view.quantities.has("carried_raster_bytes")
+
+
+class TestThePeakIsOneSweep:
+    @pytest.mark.parametrize("seed", range(20))
+    def test_it_equals_the_boundary_by_boundary_sum(self, seed):
+        rng = random.Random(seed)
+        boundaries = rng.randint(0, 12)
+        spans = [(rng.randint(0, 9), a, a + rng.randint(-1, 6)) for a in (rng.randint(0, 11) for _ in range(30))]
+        want = max((sum(size for size, a, b in spans if a <= at < b) for at in range(boundaries)), default=0)
+        assert peak_live(spans, boundaries) == want
+
+    def test_a_span_that_ends_where_another_starts_frees_its_room(self):
+        assert peak_live([(5, 0, 2), (7, 2, 3)], 4) == 7
 
 
 class TestTheLiveCandidateClaimsCarry:
