@@ -452,3 +452,17 @@ def test_build_network_resolves_each_core_matrix_once(monkeypatch):
         f"{calls['n']} resolutions for one core with 3x4 weights: the "
         "connection loop is re-materializing the grid per element"
     )
+
+
+def test_synchronized_ttfs_opens_a_consumer_window_after_its_producers(monkeypatch):
+    """A producer stored at its consumer's latency (the ALAP raise of a skip) still fires a window earlier."""
+    monkeypatch.setattr(net_synth, "_sanafe", _fake_sanafe_module)
+    producer = _fake_hard_core(axons_per_core=1, neurons_per_core=1,
+                               axon_sources=[SpikeSource(-2, 0, is_input=True)])
+    consumer = _fake_hard_core(axons_per_core=1, neurons_per_core=1, axon_sources=[SpikeSource(0, 0)])
+    producer.latency = consumer.latency = 1
+    _, c2g, _, _ = build_network_for_segment(
+        _fake_arch(2), _fake_hcm(producer, consumer), tile_offset=0, core_offset=0, simulation_length=8,
+        point=point_of_mode("ttfs_cycle_based", "synchronized"),
+    )
+    assert [c2g[i][0].model_attributes["active_start"] for i in (0, 1)] == [8, 16]

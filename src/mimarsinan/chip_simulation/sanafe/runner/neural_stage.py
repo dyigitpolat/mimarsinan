@@ -35,6 +35,7 @@ from mimarsinan.chip_simulation.sanafe.analysis import (
 from mimarsinan.chip_simulation.sanafe.net_synth import apply_ttfs_preset_membranes, stamp_timing_lattice
 from mimarsinan.chip_simulation.sanafe.records import SanafeSegmentRecord
 from mimarsinan.chip_simulation.sanafe.runner.bounded_sim import SPIKE_TRACE_COMPACT, simulate_chip_bounded
+from mimarsinan.chip_simulation.stage_wiring import synchronized_windows
 from mimarsinan.mapping.latency.chip import ChipLatency
 from mimarsinan.chip_simulation.sanafe.runner.carry import present_inputs_in_core_time
 from mimarsinan.models.spiking.hybrid.carry import carry_scope, replay_input_slices, shift_delayed_slices
@@ -135,9 +136,7 @@ class SanafeNeuralStageMixin:
         ) if hcm.cores else 0
         num_groups = chip_latency = None
         if is_cycle:
-            from mimarsinan.chip_simulation.ttfs.ttfs_cycle_genuine import latency_groups
-            num_groups, _ = latency_groups(
-                [getattr(c, "latency", None) for c in hcm.cores])
+            num_groups = synchronized_windows(hcm)[0]
         elif is_cascade:
             # Cascaded windows span the FULL ChipLatency, not the max core latency.
             try:
