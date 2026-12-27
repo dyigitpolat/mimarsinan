@@ -129,7 +129,7 @@ def reference(instance: Instance, arm: Arm, leak: Optional[MembraneLeak] = None)
     mapped = program.mapper_graph(instance, arm.encoding_placement)
     ir = program.integer_ir(mapped, max_axons=None, max_neurons=None, allow_coalescing=False,
                             hardware_bias=instance.hardware_bias, law=ex.RUNS[instance.semantics].law,
-                            relays=arm.relays)
+                            relay_cores=bool(arm.relay_cores))
     mapping = build_identity_hybrid_mapping(ir_graph=ir, retimed_level_stages=ex.RUNS[instance.semantics].retimed)
     return Reference(ir, mapping, _run(mapping, instance, arm, leak, identity=True), dict(mapped.perceptron_of))
 
@@ -179,12 +179,13 @@ def deployment(instance: Instance, constraints: Mapping[str, Any], seed: int, ar
     ir = program.integer_ir(program.mapper_graph(instance, arm.encoding_placement),
                             max_axons=geometry.effective_max_axons,
                             max_neurons=geometry.effective_max_neurons, allow_coalescing=geometry.allow_coalescing,
-                            hardware_bias=geometry.hardware_bias, law=run.law, relays=arm.relays)
+                            hardware_bias=geometry.hardware_bias, law=run.law, relay_cores=bool(arm.relay_cores))
     if relabel:
         program.relabel(ir, seed)
     if identity:
         return ir, build_identity_hybrid_mapping(ir_graph=ir, retimed_level_stages=run.retimed)
-    return ir, build_hybrid_mapping_for_pipeline(ir, dict(constraints), pipeline_config=leaking_config(run.config, leak))
+    return ir, build_hybrid_mapping_for_pipeline(ir, dict(constraints),
+                                                 pipeline_config=leaking_config(run.config, leak))
 
 
 def _run(mapping, instance: Instance, arm: Arm, leak: Optional[MembraneLeak] = None, *,

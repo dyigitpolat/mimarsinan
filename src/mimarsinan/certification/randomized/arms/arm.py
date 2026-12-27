@@ -27,8 +27,8 @@ class Arm:
     disjoint networks; ``timesteps`` replaces the generator's window range (a targeted stratum);
     ``encoding_placement`` places the input encoder on the host or on chip (``mark_encoding_layers``);
     ``leak`` declares a membrane leak of that form on both programs, its amount drawn per instance, and compares the
-    identity program with the step-by-step network too (``stepwise``); ``relays`` inserts the depth-balancing relays
-    on both, as Soft Core Mapping does."""
+    identity program with the step-by-step network too (``stepwise``); ``relay_cores`` maps both programs with the
+    depth-balancing relay cores Soft Core Mapping inserts."""
 
     id: str
     hypothesis: str
@@ -50,7 +50,7 @@ class Arm:
     timesteps: Optional[Tuple[int, int]] = None
     encoding_placement: str = "subsume"
     leak: str = NO_LEAK
-    relays: bool = False
+    relay_cores: Optional[bool] = None
 
     @property
     def harness_setting(self) -> bool:

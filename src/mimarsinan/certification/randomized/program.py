@@ -124,18 +124,19 @@ def _joined(nodes: Dict[str, object], layer: Layer, lead: Tuple[int, ...] = ()):
 def integer_ir(mapped: MappedNetwork, *, max_axons: Optional[int], max_neurons: Optional[int],
                allow_coalescing: bool, hardware_bias: bool,
                constrained: FrozenSet[str] = ALL_SINGLETON_NAMES,
-               law: Optional[Mapping[str, Any]] = None, relays: bool = False) -> IRGraph:
+               law: Optional[Mapping[str, Any]] = None, relay_cores: bool = False) -> IRGraph:
     """The IR as the Soft Core Mapping step maps it, its weights on the integer grid with each layer's theta.
 
     The weights are integers already, so the step's weight quantization is the identity on them and only the
     threshold it stamps is set here; the residency classes the layout finalizer keyed on the pre-stamp
     threshold are re-keyed on the stamped values (the finalizer's own key over ``constrained``), then the IR
-    latency pass runs. ``relays`` balances the depths of every segment's fan-ins as the step does. ``law`` (``activation_bits`` and ``readout_law``) installs the integer readout law as
-    the step's hook does (:func:`install_integer_law`).
+    latency pass runs. ``law`` (``activation_bits`` and ``readout_law``) installs the integer readout law as
+    the step's hook does (:func:`install_integer_law`). ``relay_cores`` runs the mapping's window pass of a per-cycle
+    cascade (``balance_cycle_windows``: dead reads off, then the depth-balancing relays).
     """
     ir = IRMapping(q_max=_Q_MAX, firing_mode="Default", max_axons=max_axons, max_neurons=max_neurons,
                    allow_coalescing=allow_coalescing, hardware_bias=hardware_bias).map(mapped.representation)
-    if relays:
+    if relay_cores:
         balance_cycle_windows(ir, cascade=True, armed=True, thresholding_mode="<=", q_max=int(_Q_MAX))
     for node in ir.get_neural_cores():
         if node.perceptron_index is None:
@@ -231,6 +232,20 @@ def neural_core_count(ir: IRGraph) -> int:
     return sum(1 for n in ir.nodes if isinstance(n, NeuralCore))
 
 
+def golden_relation(mapping, x, nodes: Mapping[int, torch.Tensor]) -> Tuple[int, int]:
+    """``(windows, mismatches)``: a law-carrying program's run (``nodes``, its output at key -1) on the host input
+    ``x`` against G2's int64 golden (``run_golden``, whose ``evaluate`` is its codes) at atol 0, on every program
+    output a core computes (every neural layer is one; an unconsumed host op is no core's output, so no law grid)."""
+    neural = {int(sl.node_id) for s in mapping.stages if s.kind == "neural" for sl in s.output_map}
+    sources = list(mapping.output_sources.flatten())
+    keep = [i for i, src in enumerate(sources) if isinstance(src, IRSource) and int(src.node_id) in neural]
+    view = SimpleNamespace(stages=mapping.stages, output_sources=np.array([sources[i] for i in keep], dtype=object))
+    codes, steps = run_golden(view, np.asarray(x, dtype=np.float64))
+    want = torch.from_numpy(codes * steps)
+    got = nodes[-1][:, keep].double()
+    return int(want.numel()), int((got != want).sum())
+
+
 def structure(mapping) -> Dict[str, bool]:
     """What the deployment exercised: passes, carried wires, co-resident soft cores, fused or split cores."""
     passes: Dict[int, int] = {}
@@ -260,17 +275,3 @@ def _sign_split(mapping) -> bool:
                for stage in mapping.stages if stage.kind == "neural"
                for core in stage.hard_core_mapping.cores for p in core.matrix_placements
                if getattr(p, "row_signs", None) is not None)
-
-
-def golden_relation(mapping, x, nodes: Mapping[int, torch.Tensor]) -> Tuple[int, int]:
-    """``(windows, mismatches)``: a law-carrying program's run (``nodes``, its output at key -1) on the host input
-    ``x`` against G2's int64 golden (``run_golden``, whose ``evaluate`` is its codes) at atol 0, on every program
-    output a core computes (every neural layer is one; an unconsumed host op is no core's output, so no law grid)."""
-    neural = {int(sl.node_id) for s in mapping.stages if s.kind == "neural" for sl in s.output_map}
-    sources = list(mapping.output_sources.flatten())
-    keep = [i for i, src in enumerate(sources) if isinstance(src, IRSource) and int(src.node_id) in neural]
-    view = SimpleNamespace(stages=mapping.stages, output_sources=np.array([sources[i] for i in keep], dtype=object))
-    codes, steps = run_golden(view, np.asarray(x, dtype=np.float64))
-    want = torch.from_numpy(codes * steps)
-    got = nodes[-1][:, keep].double()
-    return int(want.numel()), int((got != want).sum())
