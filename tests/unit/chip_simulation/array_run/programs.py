@@ -3,13 +3,16 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, List
 
 import torch
 
 from mimarsinan.chip_simulation.array_run import ArrayExecutor
+from mimarsinan.mapping.support.quantizer_state import perceptron_fx_names
 
 from unit.chip_simulation.value_run.integer_programs import integer_inputs
+from unit.mapping.lanes.lane_programs import build_lane_program, lane_platform, write_state
 from unit.mapping.pipelined_multiplexing import vehicles as V
 
 #: The plans of the network by name (on 2 and 4 cores a batch rewrites the kernels, on 8 they stay loaded): (pipelined passes, cores, the other capabilities).
@@ -23,9 +26,26 @@ PLANS = {
     "batch pipeline": (True, 8, {"batch_pipeline_slots": 2, "carry_input_slots": 2}),
 }
 
+#: The step of a signed network's input grid (exact in binary).
+STEP = 0.25
+
 
 def network():
     return V.lane_program("block")
+
+
+def signed_network(folder: Path, zero_code: float, adc_bits: int = 40):
+    """The same network with its input on a 4-bit grid of value 0 at ``zero_code`` steps (a signed image)."""
+    platform = lane_platform(["L", "E"], activation_bits=4, readout_law={**V.LAW, "adc_bits": adc_bits})
+
+    def declare(flow, entries, grids, perceptrons, quantizers, lanes):
+        name = {id(p): n for n, p in perceptron_fx_names(flow.get_mapper_repr()).items()}[id(entries[0])]
+        entry = {"scale": 15 * STEP, "codes": [0, 15], "offset": zero_code * STEP, "rounding": "nearest"}
+        platform["quantizer_state"] = write_state(Path(folder) / f"state_{zero_code}_{adc_bits}.json",
+                                                  {name: {"entry": entry}})
+
+    return build_lane_program(V.residual_block_net(), (3, 8, 8), num_classes=10, platform=platform, weight_bits=4,
+                              max_axons=256, max_neurons=64, hardware_bias=True, state_hook=declare)
 
 
 def plan(program, name: str) -> Any:

@@ -72,3 +72,8 @@ class ArrayProgram:
         """The layers no network layer owns: the reductions a chip computes on its own cores (a pool's or a partial
         sum's), whose cells hold no trained weight."""
         return frozenset(tile.layer for tile in self.tiles if tile.layer[0] != LAYER)
+
+    def reads_offset_inputs(self) -> bool:
+        """Whether a row of any tile reads a grid whose value 0 is not code 0: only then does the input drive matter."""
+        zero = self.columns.zero_codes()
+        return any(bool(zero[read.inputs].any()) for read in self.reads)

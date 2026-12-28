@@ -46,9 +46,15 @@ class CodeColumns:
     def grid_of(self, columns: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
         return self._held[0][columns], self._held[1][columns]
 
-    def largest_code(self, columns: np.ndarray) -> float:
-        """The largest |code| any of ``columns`` can hold."""
-        return float(np.abs(self._held[2:4][:, columns]).max(initial=0.0))
+    def largest_code(self, columns: np.ndarray, zero: Optional[np.ndarray] = None) -> float:
+        """The largest |code| any of ``columns`` can hold, or the largest |code - zero|."""
+        held = self._held[2:4][:, columns]
+        return float(np.abs(held if zero is None else held - zero).max(initial=0.0))
+
+    def zero_codes(self) -> np.ndarray:
+        """Per column, the whole code nearest to value 0 on its grid (0 where the grid has no offset)."""
+        step, offset = self._held[0][: self.count], self._held[1][: self.count]
+        return np.rint(np.divide(offset, step, out=np.zeros(self.count), where=offset != 0))
 
     def level_of(self, columns: np.ndarray) -> int:
         return int(self._held[4][columns].max(initial=0.0))

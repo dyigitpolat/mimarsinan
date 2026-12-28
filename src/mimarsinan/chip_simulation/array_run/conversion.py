@@ -15,6 +15,7 @@ import numpy as np
 from mimarsinan.chip_simulation.array_run.refusals import ArrayProgramError
 from mimarsinan.chip_simulation.array_run.program.tiles import WrittenTile
 from mimarsinan.mapping.export.law_rules import MAX_SHIFT
+from mimarsinan.mapping.platform.cell_error import CODE_DRIVE
 from mimarsinan.models.nn.activations.integer_law import FP64_EXACT_BOUND, grid_levels
 
 
@@ -36,6 +37,8 @@ class ConverterRanges:
 
     rows_per_conversion: Optional[int]
     largest: Mapping[Hashable, np.ndarray]
+    #: How the inputs of the summed rows were driven (``ArrayExecutor``).
+    input_drive: str = CODE_DRIVE
 
 
 @dataclass(frozen=True)
@@ -67,8 +70,8 @@ EXACT_LEVELS = FP64_EXACT_BOUND
 class RangeRecorder:
     """Collects ``ConverterRanges`` from the partial sums of a calibration run."""
 
-    def __init__(self, rows_per_conversion: Optional[int]) -> None:
-        self.rows_per_conversion = rows_per_conversion
+    def __init__(self, rows_per_conversion: Optional[int], input_drive: str) -> None:
+        self.rows_per_conversion, self.input_drive = rows_per_conversion, input_drive
         self._largest: Dict[Hashable, np.ndarray] = {}
 
     def record(self, tile: WrittenTile, kernel_columns: int, largest: np.ndarray) -> None:
@@ -80,5 +83,5 @@ class RangeRecorder:
         self._largest[tile.layer] = held
 
     def ranges(self) -> ConverterRanges:
-        return ConverterRanges(self.rows_per_conversion, dict(self._largest))
+        return ConverterRanges(self.rows_per_conversion, dict(self._largest), self.input_drive)
 
