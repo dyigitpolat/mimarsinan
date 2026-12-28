@@ -5,11 +5,22 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any, Dict, Tuple
 from mimarsinan.certification.randomized.instance import (
-    ANALYTICAL_TTFS, CASCADED_TTFS, STREAMED_LIF, SYNCHRONIZED_LIF, SYNCHRONIZED_TTFS, VALUE, WINDOWED_LIF,
+    ANALYTICAL_TTFS, CASCADED_TTFS, EVENT_SEMANTICS, STREAMED_LIF, SYNCHRONIZED_LIF, SYNCHRONIZED_TTFS, VALUE, WINDOWED_LIF,
 )
-from mimarsinan.chip_simulation.membrane_leak import SHIFT_LEAK, STEP_LEAK
+from mimarsinan.chip_simulation.membrane_leak import NO_LEAK, SHIFT_LEAK, STEP_LEAK
 from mimarsinan.mapping.support.schedule.pass_cut import COLLAPSE, VERBATIM
 from mimarsinan.certification.randomized.arms.arm import Arm
+from mimarsinan.certification.randomized.arms.event_switches import (
+    _events_of_the_neighbouring_image,
+    _events_of_the_neighbouring_neuron,
+    _leak_only_after_an_event,
+    _rows_folded_backwards,
+    _rows_placed_backwards,
+    _split_fan_in_unrefused,
+    _stage_input_a_step_late,
+    _surplus_kept_by_a_spike,
+    _visits_of_the_whole_batch,
+)
 from mimarsinan.certification.randomized.arms.leak_switches import (
     _leak_before_the_comparison,
     _leak_per_member_core,
@@ -75,6 +86,15 @@ ON_LEAK_STEP = "on_leak_step"
 LEAK_FAULTS = ("leak-order", "leak-split", "leak-state")
 
 
+#: The per-event cores' hypothesis-on arms, without and with each form of leak, one tile per core and no split fan-in;
+#: and their faults, each one seeded into the deployment's plan or executor.
+ON_EVENT = "on_event"
+ON_EVENT_LEAK_SHIFT = "on_event_leak_shift"
+ON_EVENT_LEAK_STEP = "on_event_leak_step"
+EVENT_FAULTS = ("event-order", "event-placement", "event-neuron", "event-step", "event-image", "event-batch",
+                "event-leak", "event-surplus", "event-split")
+
+
 _SCHEDULED = {"allow_scheduling": True, "max_schedule_passes": 8, "count": (1, 4)}
 
 
@@ -86,6 +106,16 @@ _MODEL_LEVEL = "model level only: "
 
 
 _LEAKING = (STREAMED_LIF, WINDOWED_LIF)
+
+
+_EVENTS = {"allow_scheduling": True, "max_schedule_passes": 8, "count": (2, 12), "axons": (16, 64),
+           "allow_coalescing": False}
+
+
+def _per_event(name: str, off_field: str = "", *, declaration: Any = None, **changes: Any) -> Arm:
+    """An arm on per-event cores: streamed LIF with a zero reset, on an unbounded membrane or ODIN's, relay cores on."""
+    return Arm(name, "", off_field, semantics=EVENT_SEMANTICS, motifs=("skip",), relay_cores=True,
+               declaration=_EVENTS if declaration is None else declaration, **changes)
 
 
 ARMS: Dict[str, Arm] = {arm.id: arm for arm in (
@@ -123,6 +153,19 @@ ARMS: Dict[str, Arm] = {arm.id: arm for arm in (
     Arm("leak-state", "", "a window that starts from the membranes the one before it left", semantics=_LEAKING,
         motifs=("chain",), declaration=_SCHEDULED, leak=SHIFT_LEAK, relay_cores=True,
         switch=_membrane_kept_between_windows),
+    *(_per_event(name, stream=name, leak=form) for name, form in (
+        (ON_EVENT, NO_LEAK), (ON_EVENT_LEAK_SHIFT, SHIFT_LEAK), (ON_EVENT_LEAK_STEP, STEP_LEAK))),
+    _per_event("event-order", "the fold visits the axon rows backwards", switch=_rows_folded_backwards),
+    _per_event("event-placement", "the axon rows of every core placed backwards", switch=_rows_placed_backwards),
+    _per_event("event-neuron", "a row receives another neuron's events", switch=_events_of_the_neighbouring_neuron),
+    _per_event("event-step", "a stage input arrives a step late", switch=_stage_input_a_step_late),
+    _per_event("event-image", "an image receives another image's events", switch=_events_of_the_neighbouring_image),
+    _per_event("event-batch", "a visit reads the events of the whole batch", switch=_visits_of_the_whole_batch),
+    _per_event("event-leak", "no leak in a step without an event", leak=STEP_LEAK, switch=_leak_only_after_an_event),
+    _per_event("event-surplus", "a spike leaves the surplus, so an event of another neuron or image tests it again",
+               switch=_surplus_kept_by_a_spike),
+    _per_event("event-split", "a fan-in split over per-event cores, the refusal off", switch=_split_fan_in_unrefused,
+               declaration={**_EVENTS, "allow_coalescing": True, "axons": (8, 24)}),
     Arm("H2", "H2", _MODEL_LEVEL + "window coverage relates the identity program to N", exercisable=False),
     Arm("H3", "H3", _MODEL_LEVEL + "terminal overshoot relates the identity program to N", exercisable=False),
     Arm("H4", "H4", _MODEL_LEVEL + "chase completion relates the identity program to N", exercisable=False),

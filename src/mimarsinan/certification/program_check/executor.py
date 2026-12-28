@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Set
 import numpy as np
 
 from mimarsinan.certification.program_check.declaration import (
-    EXACT_INTEGER_REACH, GOLDEN_EXECUTORS, REQUIRED_TRANSFER, SYNCHRONIZED_TTFS, VALUE_INTEGER, WINDOWED_LIF,
+    EXACT_INTEGER_REACH, GOLDEN_EXECUTORS, PER_EVENT, REQUIRED_TRANSFER, SYNCHRONIZED_TTFS, VALUE_INTEGER, WINDOWED_LIF,
     CheckDeclaration,
 )
 from mimarsinan.certification.program_check.report import ConditionResult, Violation
@@ -196,8 +196,9 @@ def check_accumulation(delta: ProgramView, facts: SweepFacts, decl: CheckDeclara
 
     The charge is bounded for every input at once, never sampled. Spiking: ``T k (sum |w| + |b|) + theta (1 + |V0|)``,
     an axon delivering at most ``k`` spikes a step (``spikes_per_step``). This bounds the membrane and every partial sum
-    in any order of the rows, since a fire and a leak only lower the membrane's magnitude. Synchronized TTFS: the lattice
-    numerator ``2S (sum |w| + |b|)``. The value domain: ``sum |w| L_in``, with the largest code of each input by its
+    in any order of the rows, since a fire and a leak only lower the membrane's magnitude. A per-event core with a
+    declared register adds one weight at a time to a membrane that the register holds, so no sum passes a rail by more
+    than its fan-in's magnitude. Synchronized TTFS: the lattice numerator ``2S (sum |w| + |b|)``. The value domain: ``sum |w| L_in``, with the largest code of each input by its
     producer's law or its grid, and the law's ``|M0 acc + B|`` on the stamped law.
 
     Theorem 1 speaks of the golden model: past the reach of its executors H8 is violated (``accumulation_bound``), past
@@ -231,6 +232,8 @@ def check_accumulation(delta: ProgramView, facts: SweepFacts, decl: CheckDeclara
             bound = core_facts.magnitude
         elif decl.semantics == SYNCHRONIZED_TTFS:
             bound = 2.0 * decl.window * core_facts.magnitude
+        elif decl.firing_granularity == PER_EVENT and decl.register is not None:
+            bound = max(abs(rail) for rail in decl.register) + core_facts.magnitude + abs(core_facts.theta)
         else:
             bound = (decl.window * decl.spikes_per_step * core_facts.magnitude
                      + abs(core_facts.theta) * (1.0 + abs(decl.membrane_init)))

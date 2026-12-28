@@ -20,25 +20,22 @@ and ``SomaLaw.required_firing_mode``).
 
 from __future__ import annotations
 
-from typing import Optional, Tuple
+from typing import Optional
 
 import torch
 
+from mimarsinan.chip_simulation.names_seam import armed_names_run
 from mimarsinan.chip_simulation.soma_law import BIAS_SLOT_TAIL, SomaLaw
 from mimarsinan.mapping.platform.events.event_order import canonical_slot_order
-from mimarsinan.models.nn.lif_kernels import (
-    CHIP_LATTICE_SCALE,
-    enforce_membrane_rails,
-    in_measurement_plane,
-    lif_fire_and_reset,
-    snap_membrane_to_lattice,
+from mimarsinan.models.spiking.serial.event_update import (
+    EventUpdate as EventUpdate,
+    StepOperations,
+    require_event_counts as require_event_counts,
+    serial_lattice_scale as serial_lattice_scale,
 )
-from mimarsinan.models.spiking.membrane_leak import apply_membrane_leak
 from mimarsinan.models.spiking.serial.refusals import (
-    EmissionBoundExceededError,
     SerialFoldUnsupportedError,
     SerialResetLawError,
-    count_ceiling,
 )
 
 
@@ -74,71 +71,6 @@ def require_serial_law(soma_law: SomaLaw) -> None:
         )
 
 
-def serial_lattice_scale(soma_law: SomaLaw, *, integer_lattice: bool) -> Optional[float]:
-    """[U-DOOR] The scale of the exact arithmetic lattice the fold snaps the membrane onto (inside the measurement
-    plane): a saturating register's own LSB (``SomaLaw.membrane_lattice_quantum``); else, when the program's weights sit
-    on the integer chip lattice (the Weight Quantization step, ``integer_lattice``), that lattice
-    (``CHIP_LATTICE_SCALE``, the one the per-cycle policy and the NF's lattice node snap onto); else none (a float
-    program's membrane is continuous).
-
-    Without the program lattice, the unbounded accumulator's twins decided a true threshold tie differently: the NF
-    slot folds ``W * theta_int`` with float dust, the deployed core the integer weights themselves.
-    """
-    quantum = soma_law.membrane_lattice_quantum
-    if quantum is not None:
-        return 1.0 / float(quantum)
-    return CHIP_LATTICE_SCALE if integer_lattice else None
-
-
-def require_event_counts(events: torch.Tensor) -> None:
-    """Events cross the executor seam as PER-SLOT COUNTS, never a raw order.
-
-    Adjacency is count-changing (§2.3), so an arbitrary arrival sequence has
-    to be normalized by ``mapping.platform.events.event_order`` before it reaches a
-    kernel. A fractional or negative entry is not a multiplicity at all — it
-    is a rate or a sign error, and folding it would silently invent physics.
-    """
-    if not bool(torch.all(events >= 0)):
-        raise SerialFoldUnsupportedError(
-            "lif_serial_fold requires NON-NEGATIVE event multiplicities per "
-            "slot; a negative entry is a sign folded into the wire instead of "
-            "the weight."
-        )
-    if not torch.equal(events, torch.round(events)):
-        raise SerialFoldUnsupportedError(
-            "lif_serial_fold requires INTEGER event multiplicities per slot; "
-            "a fractional entry is a RATE, and the per-event law has no "
-            "fractional occurrence to fold. Normalize the stream through "
-            "mapping.platform.events.event_order first."
-        )
-
-
-def _apply_event(
-    memb: torch.Tensor,
-    counts: torch.Tensor,
-    delta: torch.Tensor,
-    threshold: torch.Tensor,
-    *,
-    soma_law: SomaLaw,
-    bounds: Optional[Tuple[float, float]],
-    lattice_scale: Optional[float],
-) -> None:
-    """One event occurrence: charge, saturate, snap, compare, reset, count."""
-    memb += delta
-    if bounds is not None:
-        if soma_law.asserts_no_saturation:
-            enforce_membrane_rails(memb, bounds)
-        memb.clamp_(bounds[0], bounds[1])
-    if lattice_scale is not None and in_measurement_plane():
-        snap_membrane_to_lattice(memb, lattice_scale)
-    counts += lif_fire_and_reset(
-        memb, threshold,
-        thresholding_mode=soma_law.thresholding_mode,
-        firing_mode=soma_law.firing_mode,
-        output_dtype=memb.dtype,
-    )
-
-
 def lif_serial_fold(
     memb: torch.Tensor,
     weight: torch.Tensor,
@@ -168,6 +100,10 @@ def lif_serial_fold(
     across ``lead`` — every core folds the same columns against its OWN
     membrane, which is what a shared bank is.
 
+    The step is a fixed sequence of operations (``event_update.EventUpdate``):
+    this loop reads no value, so it calls the same operations in the same order
+    for every input, and an event order question is answered by the loop alone.
+
     A masked add carries the occurrence: lanes with ``e[a] <= k`` receive a
     ZERO-magnitude event, which is a no-op for the compare too because every
     fire-path leaves ``m < theta`` (the hard-zero reset the point is REQUIRED
@@ -177,7 +113,6 @@ def lif_serial_fold(
     pass be the serial fold.
     """
     require_serial_law(soma_law)
-    require_event_counts(events)
     n_slots = int(weight.shape[-1])
     if int(events.shape[-1]) != n_slots:
         raise SerialFoldUnsupportedError(
@@ -185,52 +120,18 @@ def lif_serial_fold(
             f"weight's {n_slots} slots: the wire and the core disagree about "
             f"the canonical slot order."
         )
-    bounds = soma_law.membrane_bounds
-    lattice_scale = serial_lattice_scale(soma_law, integer_lattice=integer_lattice)
+    update: StepOperations = EventUpdate(soma_law, threshold, integer_lattice=integer_lattice)
+    names = armed_names_run()
+    if names is not None:
+        update = names.event_update(update)
     counts = torch.zeros_like(memb)
-
-    # ONE host sync for the whole cycle: the per-slot occurrence depth.
-    batch_axes = tuple(range(events.dim() - 1))
-    depths = (
-        events.amax(dim=batch_axes).to(torch.int64).tolist()
-        if events.numel() else [0] * n_slots
-    )
+    visits = update.visits(events).unbind()
+    columns, multiplicities = weight.unbind(-1), events.unsqueeze(-2).unbind(-1)
     for slot in canonical_slot_order(n_slots):
-        depth = int(depths[slot])
-        if depth <= 0:
-            continue
-        slot_weight = weight[..., slot]
-        slot_events = events[..., slot].unsqueeze(-1)
-        for occurrence in range(depth):
-            _apply_event(
-                memb, counts,
-                slot_weight * (slot_events > occurrence).to(memb.dtype),
-                threshold,
-                soma_law=soma_law, bounds=bounds, lattice_scale=lattice_scale,
-            )
+        update.axon(memb, counts, columns[slot], multiplicities[slot], visits[slot])
     if hw_bias is not None:
-        # The always-on (parameter-encoded) bias row sits at the TAIL of the
-        # canonical order (SomaLaw.bias_slot); it arrives exactly once.
-        _apply_event(
-            memb, counts, hw_bias, threshold,
-            soma_law=soma_law, bounds=bounds, lattice_scale=lattice_scale,
-        )
-    leak = soma_law.leak
-    if leak is not None:
-        apply_membrane_leak(memb, leak)
-
-    ceiling = count_ceiling(soma_law)
-    if counts.numel() and float(counts.max()) > ceiling:
-        raise EmissionBoundExceededError(
-            f"a neuron emitted {int(counts.max())} spikes in ONE cycle, above "
-            f"the count-currency ceiling {ceiling} of a chip declaring "
-            f"membrane_bits={soma_law.membrane_bits}: the wire, the records "
-            f"and the exported image all carry a count that no longer fits. "
-            f"This is refused, NEVER clamped — a clamp would report a number "
-            f"the deployment cannot produce. Lower the fan-in, raise theta "
-            f"(plan §2.2's propagated emission bound), or deploy a chip that "
-            f"declares a wider register."
-        )
+        update.bias(memb, counts, hw_bias)
+    update.end(memb, counts)
     if output_dtype is not None and output_dtype != counts.dtype:
         return counts.to(output_dtype)
     return counts

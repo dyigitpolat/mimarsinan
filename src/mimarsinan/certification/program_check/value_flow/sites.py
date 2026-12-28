@@ -21,6 +21,7 @@ def _ops(*names: str) -> FrozenSet[str]:
 _LAW = "models/nn/activations/integer_law.py"
 _CORE_STEP = "models/spiking/lif_core_step.py"
 _FIRE = "models/nn/lif_kernels.py"
+_EVENT = "models/spiking/serial/event_update.py"
 _COMB = "chip_simulation/recording/spike_modes.py"
 _BOUNDARY = "spiking/segment_boundary.py"
 _SEGMENT_OPS = _ops("bmm", "mm", "add", "add_", "sum", "mul")
@@ -37,6 +38,7 @@ KERNEL_SITES: Dict[Site, FrozenSet[str]] = {
     (_FIRE, "lif_fire_and_reset"): ANY,
     (_FIRE, "snap_membrane_to_lattice"): ANY,
     (_FIRE, "enforce_membrane_rails"): ANY,
+    (_EVENT, "*"): ANY,
     ("models/spiking/hybrid/executors/packed_cycle.py", "run_neural_segment_packed"): _SEGMENT_OPS,
     ("models/spiking/hybrid/executors/gated_window.py", "run_neural_segment_gated"): _SEGMENT_OPS,
     (_COMB, "*"): ANY,
@@ -65,6 +67,14 @@ NUMBER_SITES: Dict[Site, str] = {
     (_LAW, "integral_accumulator"): "refuses an accumulator that is no integer",
     (_FIRE, "enforce_membrane_rails"): "refuses a membrane at a rail of its register",
     (_BOUNDARY, "warn_once_lossy_negative_clamp"): "prints a notice",
+    (_EVENT, "require_event_counts"): "refuses events that are no counts",
+    (_EVENT, "require_carried_counts"): "refuses a count past the ceiling of the wire",
+}
+
+#: Sites whose number only says how often a kernel repeats one block. The ``kernels`` condition runs the kernel once for
+#: every number the program can reach and compares the blocks, so no value takes another path through the executor.
+REPEAT_SITES: Dict[Site, str] = {
+    (_EVENT, "axon"): "the visits of one axon row in one step: the most events that an image has on it",
 }
 
 

@@ -29,6 +29,8 @@ SRC = Path(__file__).resolve().parents[3] / "src"
 READERS = {
     "mimarsinan.certification.program_check.check:_value_levels":
         "reads a placement's columns of a hard core's readout law (placement_value, the declared layout)",
+    "mimarsinan.certification.program_check.kernels.event_range:_core_spikes":
+        "reads a hard core's used neurons (a prefix of its own columns) of its registers to bound their spikes; writes no core",
     "mimarsinan.certification.program_check.kernels.neuron_update:thresholds_of":
         "reads a hard core's used neurons of its registers and returns the set of values they hold",
     "mimarsinan.certification.program_check.source_run.reading:CoreReading.threshold":

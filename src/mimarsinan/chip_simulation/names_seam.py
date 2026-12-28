@@ -58,6 +58,11 @@ class NamesRun(Protocol):
         """In place of the per-cycle neuron policy of the unit's cores."""
         ...
 
+    def event_update(self, update: Any) -> Any:
+        """In place of the operations ``update`` (``models/spiking/serial/event_update``) of one step of a per-event
+        core, called by the fold itself."""
+        ...
+
     def core_reads(self, bucket: Any, reads: torch.Tensor) -> None:
         """What a bucket of cores ``(rows, cores, axons)`` received this cycle, after the gather."""
         ...

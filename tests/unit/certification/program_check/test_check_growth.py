@@ -75,7 +75,7 @@ def test_the_sweep_reads_each_slice_once(segment):
 ))
 def test_the_tensors_of_a_tree_are_its_tensor_leaves(tree):
     want = [leaf for leaf in tree_leaves(tree) if isinstance(leaf, torch.Tensor)]
-    assert [id(t) for t in RC._tensors(tree)] == [id(t) for t in want]
+    assert [id(t) for t in RC.tensors_of(tree)] == [id(t) for t in want]
 
 
 def test_the_recorder_forgets_freed_storages_and_no_other(monkeypatch):

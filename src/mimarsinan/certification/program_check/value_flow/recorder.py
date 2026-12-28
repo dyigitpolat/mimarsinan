@@ -21,7 +21,9 @@ from torch.overrides import TorchFunctionMode
 from torch.utils._python_dispatch import TorchDispatchMode
 from torch.utils._pytree import tree_leaves
 
-from mimarsinan.certification.program_check.value_flow.sites import HOST_KERNEL, NUMBER_SITES, Site, declared
+from mimarsinan.certification.program_check.value_flow.sites import (
+    HOST_KERNEL, NUMBER_SITES, REPEAT_SITES, Site, declared,
+)
 
 PACKAGE = "mimarsinan."
 #: Copies, views, casts and constant writes: what an executor may do to a value anywhere.
@@ -42,7 +44,7 @@ SWEEP_FROM = 4096
 RAW_READS = frozenset(("__array__", "__dlpack__", "numpy", "tolist"))
 
 
-def _tensors(tree: Any) -> List[torch.Tensor]:
+def tensors_of(tree: Any) -> List[torch.Tensor]:
     """The tensors of an operation's arguments or result, containers opened (``tree_leaves``' tensors in its order; a
     tensor, a number and a plain list, tuple or dict, which are nearly all of them, need no registry walk)."""
     if isinstance(tree, torch.Tensor):
@@ -51,7 +53,7 @@ def _tensors(tree: Any) -> List[torch.Tensor]:
     if tree is None or kind in _PLAIN:
         return []
     if kind is tuple or kind is list or kind is dict:
-        return [t for leaf in (tree.values() if kind is dict else tree) for t in _tensors(leaf)]
+        return [t for leaf in (tree.values() if kind is dict else tree) for t in tensors_of(leaf)]
     return [leaf for leaf in tree_leaves(tree) if isinstance(leaf, torch.Tensor)]
 
 
@@ -120,7 +122,7 @@ class ValueRecorder(TorchDispatchMode):
         if host:
             self.kernels[("host kernel", "", "")] += 1
         elif number:
-            allowed = (module, function) in NUMBER_SITES
+            allowed = (module, function) in NUMBER_SITES or (module, function) in REPEAT_SITES
             (self.numbers if allowed else self.undeclared)[(module, function, f"{name} at line {line}")] += 1
         elif declared(module, function, name):
             self.kernels[(module, function, name)] += 1
@@ -129,20 +131,20 @@ class ValueRecorder(TorchDispatchMode):
 
     def __torch_dispatch__(self, func, types, args=(), kwargs=None):
         kwargs = kwargs or {}
-        read = [t for t in _tensors((args, kwargs)) if self.holds(t)]
+        read = [t for t in tensors_of((args, kwargs)) if self.holds(t)]
         out = func(*args, **kwargs)
         if not read:
             return out
         name = func.__name__.split(".")[0]
         at = INDEX_ARGUMENT.get(name)
-        steered = at is not None and len(args) > at and any(self.holds(t) for t in _tensors(args[at]))
+        steered = at is not None and len(args) > at and any(self.holds(t) for t in tensors_of(args[at]))
         if name in NUMBERS:
             self._record(name, number=True)
         elif name in MOVES and not steered:
             self.moves += 1
         else:
             self._record(f"{name} indexed by a value" if steered else name, number=False)
-        for tensor in _tensors(out):
+        for tensor in tensors_of(out):
             self.mark(tensor)
         if name.endswith("_") and args and isinstance(args[0], torch.Tensor):
             self.mark(args[0])

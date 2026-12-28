@@ -47,7 +47,8 @@ CONDITION_MAP: Tuple[ConditionSpec, ...] = (
                   "windowed LIF, every multi-depth windowed stage levelled, every level flag its unit's)"),
     ConditionSpec("H7", T1, "executor", "on a per-event core: no co-residency, fan-in fragment, fused fan-in or level "
                   "unit, and every placed neuron folds its identity neuron's own events (source and weight) in its "
-                  "slot order, so an output tile of a neuron split passes and a share of a fan-in does not"),
+                  "slot order, so an output tile of a neuron split passes and a share of a fan-in does not (that the "
+                  "executor folds these events alone, in this order, is source-names' and kernels')"),
     ConditionSpec("H8", T1, "executor", "integral weights and the biases an executor accumulates (a law core's is "
                   "its law's), every weight and code exact in each executor's upload dtype and every typed core's "
                   "codes on its type's grid, every threshold and starting membrane on the lattice of a "
@@ -87,14 +88,17 @@ CONDITION_MAP: Tuple[ConditionSpec, ...] = (
                   "operand cells; its host ops, outputs and boundary maps are the IR's"),
     ConditionSpec("source-names", T1, "executor", "run once on source names, two images per input slot, the reference "
                   "executor delivers to every core row of the deployment and of the single-pass plan the source and the "
-                  "step the program reads there (under integrate then emit each step of one train of its source, once), "
+                  "step the program reads there (under integrate then emit each step of one train of its source, once; on "
+                  "a per-event core each row's events in rank order, then the bias, then one end of the step), "
                   "hands every kernel the program's weights, bias, threshold, law and grids, and returns every output "
                   "from the neuron the program names"),
     ConditionSpec("value-flow", T1, "executor", "in a recorded run of both programs only copies touch a value outside the "
                   "declared kernels, no value indexes a copy, and none becomes a Python number or a shape but at sites "
-                  "that refuse the run or print"),
+                  "that refuse the run or print, and at the visits of an axon row that kernels runs one by one"),
     ConditionSpec("kernels", T1, "executor", "every kernel the executor runs equals the integer rule at each step of its "
-                  "output for the program's own thresholds, laws, grids and window, and beside each step"),
+                  "output for the program's own thresholds, laws, grids and window, and beside each step; the update of a "
+                  "per-event core repeats one elementwise block per event for every number of events an axon can deliver, "
+                  "and a visit without an own event changes nothing"),
     ConditionSpec("host-per-sample", T1, "program", "every host op of the deployment is evaluated one sample at a time"),
     ConditionSpec("payload-width", T1, "program", "every operand payload is written on its bank's own payload grid"),
 )
@@ -136,9 +140,10 @@ RULES: Dict[str, Tuple[str, ...]] = {
     "source-names": ("input_rows", "executed_unit", "delivered_name", "unnamed_source", "window_train", "neuron_window",
                      "stage_entry", "encode_channel", "host_read", "output_name", "unexecuted_core", "payload_cells",
                      "kernel_weight", "kernel_bias", "kernel_charge", "kernel_threshold", "kernel_reset", "kernel_law",
-                     "kernel_grid", "kernel_settings", "executor_error"),
+                     "kernel_grid", "kernel_settings", "event_sequence", "executor_error"),
     "value-flow": ("undeclared_operation", "run_error"),
-    "kernels": ("neuron_update", "update_lattice", "reencode", "value_law", "converter", "grid_read", "kernel_error"),
+    "kernels": ("neuron_update", "update_lattice", "event_update", "absent_event", "event_visits", "visit_range",
+                "unread_operation", "reencode", "value_law", "converter", "grid_read", "kernel_error"),
 }
 
 

@@ -30,6 +30,8 @@ UNDECIDED_RULES: Dict[Rule, str] = {
     ("value-flow", "undeclared_operation"): "whether one run speaks for every input is not shown",
     ("value-flow", "run_error"): "the recorded run stopped",
     ("kernels", "update_lattice"): "off the half integers the integer rule names no spikes to compare with",
+    ("kernels", "visit_range"): "an axon can deliver more events in a step than the check runs",
+    ("kernels", "unread_operation"): "whether an operation computes each neuron and image apart is not known",
     ("kernels", "kernel_error"): "the enumeration of a kernel stopped",
 }
 

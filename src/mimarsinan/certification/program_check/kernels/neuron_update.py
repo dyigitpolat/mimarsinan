@@ -110,10 +110,12 @@ def _check_points(policy: Any, compare: str, declaration: CheckDeclaration, held
     differ(result, "neuron_update", where, 2 * state["memb"].numpy().reshape(-1) != kept, charge, "the membrane kept")
 
 
-def check_reencode(declaration: CheckDeclaration, result: ConditionResult) -> None:
-    """Every count ``0..T`` survives its decode to a rate and its encode to a train, under every comb rotation."""
+def check_reencode(declaration: CheckDeclaration, result: ConditionResult, spikes_per_step: int = 1) -> None:
+    """Every count ``0..T`` survives its decode to a rate and its encode to a train, under every comb rotation, and a
+    train holds zero or one spike in a step. A per-event neuron can count more than ``T`` spikes (``spikes_per_step`` in
+    a step), and a segment boundary encodes such a count as ``T``."""
     window = int(declaration.window)
-    counts = np.arange(window + 1)
+    counts = np.arange(window * spikes_per_step + 1)
     rotations = np.arange(4 * window) if declaration.dithered_encode else np.arange(1)
     rates = decode_segment_output_torch(torch.from_numpy(counts.astype(np.float64)), window)
     grid = rates.reshape(-1, 1).expand(-1, len(rotations)).clone()
@@ -121,6 +123,9 @@ def check_reencode(declaration: CheckDeclaration, result: ConditionResult) -> No
                                 channels=torch.from_numpy(rotations) if declaration.dithered_encode else None)
     result.checked += grid.numel()
     points = np.repeat(counts, len(rotations))
-    differ(result, "reencode", f"window {window}", train.sum(dim=0).numpy().reshape(-1) != points, points,
+    want = np.minimum(points, window)
+    differ(result, "reencode", f"window {window}", train.sum(dim=0).numpy().reshape(-1) != want, points,
          "the spikes of the encoded count")
+    differ(result, "reencode", f"window {window}", ~np.isin(train.numpy(), (0.0, 1.0)).all(axis=0).reshape(-1), points,
+           "a step of a train holds other than zero or one spike")
 

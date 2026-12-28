@@ -80,7 +80,8 @@ class CheckDeclaration:
     bind (a half-step folded into the bias or carried by the compare ladder); ``leak``: the declared membrane leak,
     refused by name outside ``LEAKING``; ``real_weights``: the run quantizes no weights, so it states no integer
     network; ``spikes_per_step``: the most spikes an axon delivers in one step (one on a per-cycle core, the count a
-    per-event fold refuses to pass on a per-event one)."""
+    per-event fold refuses to pass on a per-event one); ``register``: the least and the greatest membrane of a declared
+    fixed-width register, None for the unbounded accumulator."""
 
     semantics: str
     window: int
@@ -97,6 +98,7 @@ class CheckDeclaration:
     leak: Optional[MembraneLeak] = None
     real_weights: bool = False
     spikes_per_step: int = 1
+    register: Optional[Tuple[float, float]] = None
 
     def __post_init__(self) -> None:
         known = IN_SCOPE + tuple(OUTSIDE_SCOPE)
@@ -188,4 +190,4 @@ def declaration_from_config(config: Mapping[str, Any], *, cores: Optional[Sequen
         half_step_folded=ttfs_half_step_folded(config, floor_ceil_convention=semantics == SYNCHRONIZED_TTFS),
         comparator_half_step=bool(config.get("comparator_half_step", False)),
         leak=law.leak, real_weights=real_weights,
-        spikes_per_step=count_ceiling(law) if law.is_per_event else 1)
+        spikes_per_step=count_ceiling(law) if law.is_per_event else 1, register=law.membrane_bounds)

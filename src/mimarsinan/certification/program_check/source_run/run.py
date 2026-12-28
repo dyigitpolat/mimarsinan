@@ -102,7 +102,8 @@ def _settings(label: str, probe: LifProbe, declaration: CheckDeclaration, result
             PER_EVENT if declaration.firing_granularity == EVENT_GRANULARITY else PER_CYCLE)
     declared = {"window": declaration.window, "start": float(declaration.membrane_init),
                 "carry": declaration.pass_transfer, "dithered": declaration.dithered_encode,
-                "trains": declaration.cycle_accurate_trains, "leak": leak_tag(declaration.leak)}
+                "trains": declaration.cycle_accurate_trains, "leak": leak_tag(declaration.leak),
+                "register": str(declaration.register)}
     if declaration.semantics == SYNCHRONIZED_LIF:
         declared.pop("carry")  # a reader of window counts replays no raster
     if probe.disciplines - {want}:

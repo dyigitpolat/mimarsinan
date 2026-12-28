@@ -211,18 +211,3 @@ def test_a_threshold_off_the_half_integers_leaves_the_kernel_open():
         core.threshold = 2.25
     kernels.check_neuron_update(None, "<=", view, deployment.declaration, 100, result)
     assert {v.rule for v in result.undecided} == {"update_lattice"} and not result.checked
-
-
-def test_the_fold_of_a_per_event_core_stays_assumed_by_name():
-    import dataclasses
-
-    from mimarsinan.certification.program_check.report import ASSUMED_CONDITION
-    from mimarsinan.certification.program_check.check import evidence
-
-    deployment = S.deployments(STREAMED_LIF)[0]
-    view = S.build_view(deployment.program, foreign=-6)
-    result = _result()
-    probe = object.__new__(evidence.LifProbe)
-    evidence.check_kernels((deployment.program, view, {}), probe, dataclasses.replace(
-        deployment.declaration, firing_granularity="per_event"), result, {})
-    assert result.status == ASSUMED_CONDITION and "events" in result.note
