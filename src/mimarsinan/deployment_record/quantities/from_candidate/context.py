@@ -86,6 +86,8 @@ class CandidateQuantityContext:
     #: [U-F4] The carried bytes a declared on-chip carry buffer holds, and why the program does not fit it.
     carry_onchip_bytes: Optional[int] = None
     carry_onchip_refusal: Optional[str] = None
+    #: A value-domain program's peak live values beside a declared buffer (``planes.live_carry``), else None.
+    live_values: Optional[Tuple[Optional[int], str]] = None
     #: [U-F4] The declared on-chip carry buffer's capacity (``carry_buffer_bytes``), which its leakage and area price.
     carry_buffer_capacity_bytes: Optional[int] = None
     activity_factor: Optional[float] = None

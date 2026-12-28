@@ -33,6 +33,7 @@ from mimarsinan.deployment_record.quantities.batch_rounds import (
     declared_slots, evaluated_tiles, input_span, rounds_per_inference)
 from mimarsinan.deployment_record.quantities.compute_technology import compute_split
 from mimarsinan.deployment_record.quantities.declarations.device_cycles import modeled_device_cycles
+from mimarsinan.deployment_record.quantities.planes.live_carry import buffered_live_values
 from mimarsinan.deployment_record.quantities.planes.loads import CANDIDATE_NO_ENTRIES, load_inputs
 from mimarsinan.deployment_record.quantities.write_law import plane_writes
 from mimarsinan.mapping.platform.weight_cells import cell_factors
@@ -72,6 +73,7 @@ def candidate_context_from_platform(
     [U-J] ``host_boundary``: the walk's host-chip boundary census, sized where the physics prices the link.
     [U-LIF2 W12] ``window_firing``: the run's resolved value, which sets the neuron cycles per window.
     """
+    census = carry
     carry, carry_refusal = onchip_carry(carry, pcfg)  # [U-F4] each carried value held as the chip declares it
     context = _spiking_rule_context(
         pcfg, host_macs=host_macs, onchip_macs=onchip_macs, host_params=host_params,
@@ -109,6 +111,7 @@ def candidate_context_from_platform(
         latency_steps=rule.latency_steps, mac_events=rule.mac_events, carry_out_bytes=rule.carry_out_bytes,
         carry_in_bytes=rule.carry_in_bytes, value_bits=value_bits(pcfg), value_rule=rule,
         carry_onchip_bytes=sized.get(ONCHIP_CARRY),
+        live_values=None if census is None else buffered_live_values(census, context.timesteps, pcfg),
     ), pcfg, passes)
 
 

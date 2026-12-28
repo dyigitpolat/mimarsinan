@@ -618,7 +618,9 @@ beside the store's place:
   is unchanged.
 - **No store** (`{"none": {<source>}}`): the chip holds every weight. Its carry stays in the declared on-chip buffer
   at `e_carry_buffer_per_byte` and never crosses the link. A program that writes weights in a period, or whose peak
-  live carry (`carry_peak_live_bytes`) exceeds `carry_buffer_bytes`, is refused by name.
+  live carry exceeds `carry_buffer_bytes`, is refused by name. One rule sizes that carry on both planes and for the
+  pass-buffer ceiling (`quantities/planes/live_carry.py`): a value-domain program's values at the value grid
+  (`carry_peak_live_value_bytes`), a spiking program's at the pass transfer's size (`carry_peak_live_bytes`).
 - **Beside the link** (`beside_link: true`): the store applies where the physics prices the host-chip link; without
   one the chip prices on its own channel rows, as undeclared. The generic 22 nm projection states its host-owned store
   this way, with carry-buffer rows at 8 KB, 32 KB and 1 MB, so a plan with a declared buffer has an energy and an area

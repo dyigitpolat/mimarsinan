@@ -116,6 +116,10 @@ ROWS: Tuple[Tuple[str, Tuple[str, str], str], ...] = (
      "buffer a scheduled chip must provision. Wires with disjoint live ranges "
      "share it. A capacity fact for constraints; deliberately not an energy "
      "multiplicand."),
+    ("carry_peak_live_value_bytes", (DATA, "B"),
+     "The peak live carried values of a value-domain program at its value grid (activation_bits): the size a "
+     "declared on-chip carry buffer (carry_buffer_bytes) holds them in. Absent without that buffer, and on a spiking "
+     "program, whose buffer holds carry_peak_live_bytes. A capacity fact, never priced."),
     # --- dynamics: what an execution did ------------------------------------------
     ("timesteps", _COUNT, "Timesteps of one inference window (S)."),
     ("neuron_cycles_per_window", _COUNT, "[U-LIF2 W12] Cycles a neuron runs per window: S, or 2S where a synchronized "

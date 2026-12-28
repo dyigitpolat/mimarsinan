@@ -59,10 +59,12 @@ CARRY_QUANTITIES = ("carry_in_bytes", "carry_out_bytes")
 #: labels), which a host-owned store does not charge.
 CHIP_CARRY_LABELS = ("carry_inject", "carry_readout")
 #: The rows of a chip-owned store's declared devices (``store_devices``), and the on-chip buffer that takes the place
-#: of a store the chip declares it does not have: its access energy, its declared capacity and the live carry it holds.
+#: of a store the chip declares it does not have: its access energy, its declared capacity and the live carry it holds
+#: (at the value grid on a value-domain program, at the transfer's size on a spiking one).
 STORE_ACTIVE, STORE_TIME = "e_store_active_per_byte", "t_store_per_byte"
 BUFFER_ACCESS, BUFFER_CAPACITY, PEAK_LIVE = ("e_carry_buffer_per_byte", "carry_buffer_capacity_bytes",
                                              "carry_peak_live_bytes")
+PEAK_LIVE_VALUES = "carry_peak_live_value_bytes"
 #: The write law's note for a host-owned store's write transfer (``PlatformPhysics.store_transfer_note``).
 TRANSFER_NOTE = ("the write transfer streams from the host-owned store over the host-chip link: priced there "
                  "(energy_host_link_mj, energy_host_mem_mj), refused by name without the link")
@@ -139,18 +141,22 @@ def _without_a_store(ctx: Any) -> Optional[str]:
     if crossing and crossing.store:
         return (f"{STORE_FIELD}: the chip declares no backing store, and the program writes {crossing.store:g} B of "
                 "weights per inference: its weights exceed what the cores hold at once")
-    held = next((q.withheld_reason(k) for k in CARRY_QUANTITIES if q.withheld_reason(k)), None)
+    keeps = any(q.has(k) and q.get(k).value for k in CARRY_QUANTITIES)
+    sized = CARRY_QUANTITIES + ((PEAK_LIVE_VALUES,) if keeps else ())
+    held = next((q.withheld_reason(k) for k in sized if q.withheld_reason(k)), None)
     if held:
         return f"{STORE_FIELD}: the chip declares no backing store, and the values it keeps have no size: {held}"
-    if not any(q.has(k) and q.get(k).value for k in CARRY_QUANTITIES):
+    if not keeps:
         return None
     room = q.get(BUFFER_CAPACITY).value if q.has(BUFFER_CAPACITY) else 0
-    live = q.get(PEAK_LIVE).value if q.has(PEAK_LIVE) else None
+    key, how = ((PEAK_LIVE_VALUES, "at the value grid") if q.has(PEAK_LIVE_VALUES)
+                else (PEAK_LIVE, "at the size the passes transfer"))
+    live = q.get(key).value if q.has(key) else None
     if live is not None and live <= room:
         return None
-    return (f"{STORE_FIELD}: the chip declares no backing store, and the values it keeps between passes "
-            f"({'of no stated size' if live is None else f'{live:g} B at most, at the size the passes transfer'}) do "
-            f"not fit its on-chip carry buffer of {room:g} B")
+    size = "of no stated size" if live is None else f"{live:.0f} B at most, {how}"
+    return (f"{STORE_FIELD}: the chip declares no backing store, and the values it keeps between passes ({size}) do "
+            f"not fit its on-chip carry buffer of {room:.0f} B")
 
 
 def chip_store_table(physics: Any, table: Any) -> Any:

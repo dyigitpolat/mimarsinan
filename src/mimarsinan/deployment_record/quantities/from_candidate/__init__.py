@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Dict, Mapping, Optional
+from mimarsinan.deployment_record.quantities.planes.live_carry import state_live_values
 from mimarsinan.deployment_record.quantities.planes.local_memory import candidate_local_memory
 from mimarsinan.deployment_record.quantities.planes.states import (
     CANDIDATE_UNPRODUCED, VALUE_DOMAIN_ZEROS, declared_zeros, plane_view)
@@ -154,6 +155,7 @@ def from_candidate(
         values.update({key: QuantityValue(0.0, "static") for key in VALUE_DOMAIN_ZEROS})
     held = {**candidate_local_memory(values, context), **dict(getattr(context.value_rule, "withheld", ()) or ()),
             **dict(context.lane_withheld), **dict(context.host_link_withheld),
+            **state_live_values(values, context.live_values),
             **dict(withheld or {}), **writes_held,
             **({ONCHIP_CARRY: context.carry_onchip_refusal} if context.carry_onchip_refusal else {}),
             **({"device_cycles": context.device_cycles_withheld} if context.device_cycles_withheld else {})}

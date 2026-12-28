@@ -36,6 +36,8 @@ NO_RECORD_WIRES = "the sealed record keeps no wire census (KA-G3-1)"
 ONCHIP_CARRY, ONCHIP_CENSUS, CARRY_BUFFER_KEY = "carry_onchip_bytes", "onchip_bytes", "carry_buffer_bytes"
 #: [U-F4] The quantity of the buffer's declared capacity, which its static power and area multiply.
 BUFFER_CAPACITY = "carry_buffer_capacity_bytes"
+#: Why a value carry has no size: its census states no window.
+NO_CARRY_WINDOW = "the carry census states no window"
 #: [U-F4] Why a value-domain group's live carry has no size in a declared on-chip carry buffer without the grid.
 NO_BUFFER_GRID = (f"activation_bits undeclared: the live values a wavefront group holds in the declared "
                   f"{CARRY_BUFFER_KEY} have no grid, so their fit is not decided")
@@ -144,7 +146,7 @@ def value_carry(
         if total == 0:
             sized[key] = 0
         elif bits is None or timesteps is None:
-            withheld[key] = NO_VALUE_GRID if bits is None else "the carry census states no window"
+            withheld[key] = NO_VALUE_GRID if bits is None else NO_CARRY_WINDOW
         else:
             sized[key] = value_bytes(crossing_elements(total, int(timesteps)), bits)
     return sized, withheld
@@ -154,6 +156,12 @@ def declared_buffer_bytes(platform: Mapping[str, Any]) -> Optional[int]:
     """[U-F4] The declared on-chip carry buffer's capacity in bytes (``carry_buffer_bytes``), None when undeclared."""
     capacity = platform.get(CARRY_BUFFER_KEY)
     return None if capacity is None else natural(capacity, CARRY_BUFFER_KEY, error=ValueDomainCensusError)
+
+
+def live_value_bytes(values: int, platform: Mapping[str, Any], no_grid: str = NO_VALUE_GRID) -> Tuple[Optional[int], str]:
+    """``(bytes, what they are)`` of ``values`` live carried values at the value grid; None and ``no_grid`` without it."""
+    bits = value_bits(platform)
+    return (None, no_grid) if bits is None else (value_bytes(int(values), bits), f"live values at activation_bits {bits}")
 
 
 def buffer_live_bytes(carry: Mapping[str, Any], platform: Mapping[str, Any]) -> Tuple[Optional[int], str]:
@@ -166,10 +174,7 @@ def buffer_live_bytes(carry: Mapping[str, Any], platform: Mapping[str, Any]) -> 
     if "onchip_peak_live_elements" not in carry:
         raise ValueDomainCensusError("the carry census states no onchip_peak_live_elements: a value-domain buffer "
                                      "sizes the live carried values, not the transfer's bytes")
-    bits = value_bits(platform)
-    if bits is None:
-        return None, NO_BUFFER_GRID
-    return value_bytes(int(carry["onchip_peak_live_elements"]), bits), f"live values at activation_bits {bits}"
+    return live_value_bytes(carry["onchip_peak_live_elements"], platform, NO_BUFFER_GRID)
 
 
 def onchip_carry(carry: Optional[Mapping[str, Any]], platform: Mapping[str, Any]

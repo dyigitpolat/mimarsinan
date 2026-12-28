@@ -9,6 +9,7 @@ from mimarsinan.chip_simulation.stage_timesteps import neuron_cycles_per_window
 from mimarsinan.deployment_record.quantities.batch_rounds import (
     declared_slots, evaluated_tiles, input_span, per_inference, rounds_per_inference)
 from mimarsinan.deployment_record.quantities.lanes import lane_block_quantities
+from mimarsinan.deployment_record.quantities.planes.live_carry import buffered_live_values, state_live_values
 from mimarsinan.deployment_record.quantities.planes.local_memory import record_local_memory
 from mimarsinan.deployment_record.quantities.planes.states import RECORD_UNPRODUCED, declared_zeros, plane_view
 from mimarsinan.deployment_record.quantities.spec import Quantities, QuantityValue
@@ -206,6 +207,8 @@ def from_record(record: DeploymentRecord) -> Quantities:
     if value_domain:
         refuse_spiking_activity(platform)
         withheld.update(apply_value_rule(values, record_value_facts(record)))
+        withheld.update(state_live_values(values, buffered_live_values(None, None, platform) if carry is None else
+                                          buffered_live_values(carry.to_dict(), carry.timesteps, platform)))
     withheld.update(record_local_memory(values, platform, value_domain))  # [U-ENERGY class 3]
     writes = record_write_census(record)
     if writes is not None and writes.census is not None:  # [U-C4 targeted M2] each core type's cells
