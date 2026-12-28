@@ -414,6 +414,8 @@ WEIGHT_BITS_READERS = {
     "pipelining/pipeline_steps/quantization/quantization_verification_step.py": "grid",
     "pipelining/pipeline_steps/mapping/core_quantization_verification_step.py": "grid",
     "advisories/rules_graph_scale.py": "grid",
+    # The integer grid a stored network's laws are stamped on (a program with operand banks, weight-quantized).
+    "pipelining/core/gates/value_gates.py": "grid",
     "pipelining/core/platform_constraints_resolver.py": "every run",
     "pipelining/pipeline_steps/mapping/soft_core_mapping_step.py": "every run",
     "pipelining/pipeline_steps/mapping/soft_core_structured_pruning.py": "every run",
