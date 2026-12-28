@@ -23,6 +23,7 @@ from mimarsinan.mapping.export.chip_quantize import ParameterGrids, bias_registe
 from mimarsinan.mapping.export.law_solver import install_readout_laws
 from mimarsinan.mapping.ir.dynamic_bank import validate_bindings
 from mimarsinan.mapping.lanes.install import lanes_report
+from mimarsinan.mapping.lanes.law.multiplier_paths import multiplier_bits_note
 from mimarsinan.mapping.lanes.output_stage import output_stage_of_program
 from mimarsinan.mapping.platform.platform_constraints import resolve_platform_mapping_params
 from mimarsinan.mapping.support.core_types import bind_core_types, check_core_codes, refuse_unbuilt_domain
@@ -238,9 +239,10 @@ class SoftCoreMappingStep(PipelineStep):
         print_weight_reuse_report(ir_graph)
         if lanes_report(ir_graph) is not None:  # [WI-5e] fused lanes moved the cores' depths
             max_latency = IRLatency(ir_graph).calculate()
-        self._emit_deployment_record_scm(
-            ir_graph, window_record, int(max_latency), output_stage_of_program(ir_graph, platform_constraints),
-        )
+        output_stage = output_stage_of_program(ir_graph, platform_constraints)
+        if output_stage is not None and output_stage.multiplier_bits is not None:
+            print(f"[SoftCoreMappingStep] {multiplier_bits_note(output_stage.multiplier_bits)}")
+        self._emit_deployment_record_scm(ir_graph, window_record, int(max_latency), output_stage)
         if compute_ops:
             print(f"[SoftCoreMappingStep] Model contains {len(compute_ops)} non-neural operations:")
             for op in compute_ops:

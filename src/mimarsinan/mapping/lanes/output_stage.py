@@ -18,6 +18,7 @@ from mimarsinan.mapping.ir.lane_law import operand_axons
 from mimarsinan.mapping.lanes.declaration import LaneDeclaration, lane_declaration, lanes_executed
 from mimarsinan.mapping.lanes.forms import pool_form
 from mimarsinan.mapping.lanes.ir.fusion import LANE_REPORT
+from mimarsinan.mapping.lanes.law.multiplier_paths import least_multiplier_bits, multiplier_bits_note
 from mimarsinan.mapping.lanes.plan import planned_lanes
 
 EXECUTED, ESTIMATED = "executed", "estimated"
@@ -49,8 +50,9 @@ class StageCensus:
 
 @dataclass(frozen=True)
 class OutputStage:
-    """A point's output stage: its label, the declared lane block, the deployed census and (lanes not executed) the
-    placement at the declared classes."""
+    """A point's output stage: its label, the declared lane block, the deployed census, (lanes not executed) the
+    placement at the declared classes and (fused adds on the cores) the least bits an output multiplier keeps
+    (``least_multiplier_bits``), stored only where it is stated."""
 
     label: str
     classes: Tuple[str, ...]
@@ -59,9 +61,10 @@ class OutputStage:
     deployed: StageCensus
     placed: Optional[StageCensus] = None
     notes: Tuple[str, ...] = field(default_factory=tuple)
+    multiplier_bits: Optional[Dict[str, Any]] = None
 
     def to_dict(self) -> Dict[str, Any]:
-        return asdict(self)
+        return {k: v for k, v in asdict(self).items() if k != "multiplier_bits" or v is not None}
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "OutputStage":
@@ -71,7 +74,8 @@ class OutputStage:
         data = dict(data)
         return cls(label=str(data["label"]), classes=tuple(data["classes"]), lanes_per_core=data["lanes_per_core"],
                    lane_block=data["lane_block"], deployed=census(data["deployed"]),  # type: ignore[arg-type]
-                   placed=census(data.get("placed")), notes=tuple(data.get("notes", ())))
+                   placed=census(data.get("placed")), notes=tuple(data.get("notes", ())),
+                   multiplier_bits=data.get("multiplier_bits"))
 
 
 def stage_census(row: LevelCensus, lane_ops: Optional[Mapping[str, int]] = None) -> StageCensus:
@@ -95,8 +99,8 @@ def output_stage_of_program(ir_graph, platform: Mapping[str, Any]) -> Optional[O
     declaration = lane_declaration(platform)
     if declaration is None:
         return None
-    bits = int(platform.get("activation_bits") or 8)
-    deployed_row = level_census(ir_graph, LADDER[0], value_bits=bits)
+    value_bits = int(platform.get("activation_bits") or 8)
+    deployed_row = level_census(ir_graph, LADDER[0], value_bits=value_bits)
     report = getattr(ir_graph, LANE_REPORT, None)
     executed = lanes_executed(platform) is not None and report is not None
     deployed = stage_census(deployed_row, dict(report["lane_ops"]) if executed and report else {})
@@ -104,14 +108,18 @@ def output_stage_of_program(ir_graph, platform: Mapping[str, Any]) -> Optional[O
     rows = sum(operand_axons(n) for n in ir_graph.nodes) if executed else 0
     if rows:  # every IR core's operand axons (a bank position core holds its bank's whole operand block)
         notes.append(OPERAND_PORT_NOTE.format(rows=rows))
+    bits = least_multiplier_bits(ir_graph, platform["readout_law"]["mult_bits"]) if executed else None
+    if bits is not None:
+        notes.append(multiplier_bits_note(bits))
     if not executed and declaration.any:
-        placed = stage_census(level_census(ir_graph, declared_level(declaration), value_bits=bits))
+        placed = stage_census(level_census(ir_graph, declared_level(declaration), value_bits=value_bits))
         notes.append("lanes declared, not executed: the program is on the float value path (no readout_law)")
     if platform.get("activation_bits") is None:
         notes.append("host bytes at 8 bits per element: the program declares no activation_bits")
     return OutputStage(label=EXECUTED if executed else (ESTIMATED if declaration.any else "no lanes"),
                        classes=tuple(sorted(declaration.classes)), lanes_per_core=declaration.lanes_per_core,
-                       lane_block=declaration.lane_block, deployed=deployed, placed=placed, notes=tuple(notes))
+                       lane_block=declaration.lane_block, deployed=deployed, placed=placed, notes=tuple(notes),
+                       multiplier_bits=bits)
 
 
 def declared_lanes_per_tile(platform: Mapping[str, Any]) -> Optional[int]:

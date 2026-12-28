@@ -88,6 +88,9 @@ def test_a_lane_program_certifies_at_atol_zero_and_records_its_output_stage(tmp_
     assert work["clamp"] > 0 and work["pool"] > 0
     if member.startswith("resnet"):
         assert work["add"] > 0 and stage["deployed"]["host_round_trips"] == 0
+        kept = stage["multiplier_bits"]
+        assert 0 < kept["least_bits"] <= kept["mult_bits"] == 16 and kept["cores"] > 0
+        assert f"keeps at least {kept['least_bits']} of 16 bits (core '{kept['core']}')" in out
     static = json.load(open(glob.glob(os.path.join(str(tmp_path), "**", "static_program_check.json"), recursive=True)[0],
                             encoding="utf-8"))
     if host_ops == 0:  # the run's own executor, the untiled IR and the solver's inputs: exact for every input

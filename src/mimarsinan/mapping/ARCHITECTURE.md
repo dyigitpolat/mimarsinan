@@ -165,7 +165,10 @@ adds `input_offset`, `output_offset` and one operand per column (`operand_row`, 
 `merge_core_law`, and pickles through its own builder, so a `CoreLaw`'s bytes and digests are unchanged.
 `lanes/output_stage.py` (W08) counts a program's output stage with G7's census: lane work (executed by the fusion,
 or a requirement placement at the declared classes, labelled estimated, when the lanes do not run), host boundary
-bytes and host round trips; Soft Core Mapping seals it into the record through its fragment. `planned_lane_ops`
+bytes and host round trips; Soft Core Mapping seals it into the record through its fragment. A program with fused adds
+states the least bits an output multiplier keeps (`multiplier_paths.least_multiplier_bits`, field `multiplier_bits`, one
+printed line): `M0` and `M_1` share one shift, so the smaller of them holds fewer than `mult_bits` bits, and a wider
+declared `readout_law.mult_bits` adds its further bits to both. `planned_lane_ops`
 counts the same lane work on the mapper graph (the lane plan and its traced shapes: a clamp's and an add's output
 elements, a pool's requantized outputs, as the fusion counts them) for the candidate plane.
 
