@@ -5,8 +5,9 @@ The map (``mimarsinan.quantizer_state.v1``, sha-pinned) gains three site section
 * ``perceptrons[<fx>].groups``: a perceptron's consumer groups, each ``{"readers": [[<bank perceptron>, <role>], ...],
   "range": r}``, keyed by its readers (the names ``consumer_group_readers`` gives each group);
 * ``banks[<bank perceptron>]``: an operand bank's host-fed ``entry`` grid and its ``readout_range``;
+* ``host[<fx>]``: the grid the host rounds an operation's output on (a map holding one states the inventory);
 * ``trained``: ``{<grid>: "<kind>:<site key>" or a list of them}``, kind one of entry, readout, group, bank_entry,
-  bank_readout, lane (a group's key is its perceptron's FX name).
+  bank_readout, lane, host (a group's key is its perceptron's FX name).
 
 A grid the inventory places at no site, or at a site the map does not declare, is refused by name: the toolchain would
 recalibrate it. A map without the new sections reads as before.
@@ -1071,7 +1072,12 @@ def _signed_pool_net():
     return SignedPoolNet()
 
 
-def _lane_sites():
+def _host_sites():
+    """The signed-pool net on a chip without the pool's lane: the pool is a host operation, whose output takes a grid."""
+    return _lane_sites(("L", "E"))
+
+
+def _lane_sites(classes=("L", "E", "P")):
     """The signed-pool net on the lane chip through Boundary Quantization's and Readout Law's install and calibration
     (the lanes path, each lane at its end, as ``build_lane_program`` orders them), and for each lane kind the map
     declaring one of its sites at ``value``."""
@@ -1096,7 +1102,7 @@ def _lane_sites():
     from mimarsinan.torch_mapping.encoding_layers import segment_entry_perceptrons
     from unit.mapping.lanes.lane_programs import lane_platform
 
-    platform = lane_platform()
+    platform = lane_platform(classes)
     bits = int(platform["activation_bits"])
     torch.manual_seed(0)
     with contextlib.redirect_stdout(io.StringIO()):
@@ -1118,14 +1124,15 @@ def _lane_sites():
     fx = {id(p): name for name, p in perceptron_fx_names(flow.get_mapper_repr()).items()}
     signed = [fx[id(p)] for p, q in zip(perceptrons, quantizers) if not q.lane_unsigned and not q.lane_continues]
     pools = [name for name, q in lanes if not q.lane_unsigned]
-    assert signed and pools, ("fixture: a signed perceptron lane and a signed pool lane", signed, lanes)
+    assert signed and bool(pools) == ("P" in classes), ("fixture: signed perceptron and pool lanes", signed, lanes)
     outputs = [fx[id(p)] for p in model_output_perceptrons(flow.get_mapper_repr())]   # a value no core reads
     documents = {
-        "unrounded": lambda value: {"perceptrons": {outputs[0]: {"unrounded": True}}, "source": f"state {value}"},
+        "unrounded": lambda value: {"perceptrons": {outputs[0]: {"unrounded": True}}, "trained": {}, "source": f"state {value}"},
         "readout_offset": lambda value: {"perceptrons": {signed[0]: {"readout_range": 1.5, "readout_offset": value}}},
         "lane": lambda value: {"perceptrons": {}, "lanes": {pools[0]: {"readout_range": value}}},
         "lane_offset": lambda value: {"perceptrons": {}, "lanes": {pools[0]: {"readout_range": 1.5,
                                                                                "readout_offset": value}}},
+        "host": lambda value: {"perceptrons": {}, "trained": {}, "host": {"pool": {"scale": value, "codes": [0, 15]}}},
     }
     return flow, platform, (entries, equantizers), (perceptrons, quantizers), lanes, documents
 
@@ -1135,7 +1142,7 @@ def _lane_sites():
 _SITE_FIXTURES = {"entry": _attention_sites, "readout": _attention_sites, "group": _attention_sites,
                   "bank_entry": _attention_sites, "bank_readout": _attention_sites,
                   "readout_offset": _lane_sites, "lane": _lane_sites, "lane_offset": _lane_sites,
-                  "unrounded": _lane_sites}
+                  "unrounded": _lane_sites, "host": _host_sites}
 
 
 def _stale_program(tmp_path, kind, *, declared: bool):

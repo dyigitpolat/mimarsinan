@@ -24,6 +24,7 @@ _PERCEPTRON_FIELDS = frozenset({"readout_range", "readout_offset", "entry", "gro
 _ENTRY_FIELDS = frozenset({"scale", "offset", "rounding", "codes"})
 #: A lane end that is no perceptron (a pool lane, WI-5e), keyed by its op's FX node name.
 _LANE_FIELDS = frozenset({"readout_range", "readout_offset"})
+#: A host operation whose output training rounds, keyed by its FX node name: its grid, declared as an entry's is.
 #: [U-BRANGE2 (d)] An operand bank perceptron (N2), keyed by its own name: its host-fed entry grid and its readout range.
 _BANK_FIELDS = frozenset({"entry", "readout_range"})
 #: [U-BRANGE2 (d)] One consumer group's declared range, keyed by its readers (``consumer_group_readers``' names).
@@ -64,13 +65,15 @@ class QuantizerState:
     trained: Mapping[str, Tuple[str, ...]] = MappingProxyType({})
     #: Perceptrons whose output training does not round: it leaves the chip exact and host operations read it.
     unrounded: Mapping[str, bool] = MappingProxyType({})
+    #: {host operation's FX name: the grid the host rounds its output on}.
+    host_grids: Mapping[str, EntryGridDeclaration] = MappingProxyType({})
 
 
 @dataclass(frozen=True)
 class SiteKind:
     """[U-BRANGE2 stage 1e] One kind of declared site: the ``QuantizerState`` field its map section loads into
     (keyed by the site's key, the field its installer reads), the owner class the key names (``perceptron`` by FX
-    node name, ``bank`` an operand bank by its name, ``lane`` a pool lane by its FX node name) and the tag its
+    node name, ``bank`` an operand bank by its name, ``lane`` a pool lane and ``host`` a host operation, by its FX node name) and the tag its
     installed quantizer carries (``grid``: the declared entry grid's ``state_sha256``; ``range``, ``offset``: the
     readout or lane quantizer's ``DECLARED_STATE_ATTRIBUTE``, ``DECLARED_OFFSET_ATTRIBUTE``)."""
 
@@ -92,6 +95,7 @@ DECLARED_SITES: Mapping[str, SiteKind] = MappingProxyType({
     "lane": SiteKind("lane_ranges", "lane", "range"),
     "lane_offset": SiteKind("lane_offsets", "lane", "offset"),
     "unrounded": SiteKind("unrounded", "perceptron", "range"),
+    "host": SiteKind("host_grids", "host", "grid"),
 })
 #: [U-BRANGE2 (d)] The kinds a trained grid of the checkpoint can be declared at: every kind that holds a grid.
 SITE_KINDS = tuple(kind for kind in DECLARED_SITES if kind != "unrounded")
@@ -207,15 +211,30 @@ def _check_inventory(state: QuantizerState) -> None:
                                   f"declare (they would be recalibrated): {missing}")
 
 
+def _host_grids(document: Mapping[str, Any], unrounded: Mapping[str, bool]) -> Dict[str, EntryGridDeclaration]:
+    """The grids behind host operations. A map that leaves a readout unrounded or rounds on the host states the
+    trained-grid inventory: without it a grid behind a host operation could be left out unseen."""
+    host = document.get("host", {})
+    if not isinstance(host, Mapping):
+        raise QuantizerStateError("quantizer_state host is a mapping of host operations to their grids")
+    if (host or unrounded) and "trained" not in document:
+        raise QuantizerStateError(
+            f"quantizer_state leaves {sorted(unrounded)} unrounded and rounds {sorted(host)} on the host without the "
+            f"trained-grid inventory (trained): a host operation reads the value, and a grid training places behind "
+            f"it would be left out unseen; write the map with support/trained_state.py, or state the inventory "
+            f"(empty where training rounds nowhere)")
+    return {str(name): _entry(str(name), body) for name, body in host.items()}
+
+
 def _state(document: Any, sha256: str) -> QuantizerState:
     if not isinstance(document, Mapping) or document.get("format") != QUANTIZER_STATE_FORMAT:
         raise QuantizerStateError(f"quantizer_state document is not of format {QUANTIZER_STATE_FORMAT!r}")
     perceptrons = document.get("perceptrons")
     lanes = document.get("lanes", {})
     if (not isinstance(perceptrons, Mapping) or not isinstance(lanes, Mapping)
-            or set(document) - {"format", "perceptrons", "lanes", "source", "banks", "trained"}):
-        raise QuantizerStateError("quantizer_state document holds format, perceptrons, optional lanes, banks and "
-                                  "trained, and an optional source only")
+            or set(document) - {"format", "perceptrons", "lanes", "source", "banks", "trained", "host"}):
+        raise QuantizerStateError("quantizer_state document holds format, perceptrons, optional lanes, banks, host "
+                                  "and trained, and an optional source only")
     ranges: Dict[str, float] = {}
     entries: Dict[str, EntryGridDeclaration] = {}
     offsets: Dict[str, float] = {}
@@ -253,7 +272,7 @@ def _state(document: Any, sha256: str) -> QuantizerState:
     state = QuantizerState(sha256=sha256, readout_ranges=ranges, entry_grids=entries, readout_offsets=offsets,
                            lane_ranges=lane_ranges, lane_offsets=lane_offsets, group_ranges=groups,
                            bank_entry_grids=bank_entries, bank_readout_ranges=bank_ranges, trained=trained,
-                           unrounded=unrounded)
+                           unrounded=unrounded, host_grids=_host_grids(document, unrounded))
     _check_inventory(state)
     return state
 
