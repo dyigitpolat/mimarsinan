@@ -7,7 +7,9 @@ feeds (the producer-side reduction, §3.4: the pool sums the perceptron's accumu
 rounding for the pooled value), then a ReLU (the lane's last value's only reader: the clamp); any other average
 pool over an on-chip value is a lane of its own (a requantizing reduction). A fused add also needs its accumulator
 on chip: a perceptron that reads a host value (the network input or a host op, a segment entry) snaps its rows on
-its entry grid, which a core-fed operand row does not share, so its add stays on the host (exact there). A
+its entry grid, which a core-fed operand row does not share, so its add stays on the host (exact there). So does an
+add whose operand a later stage produces: a host op between the perceptron and the operand in execution order ends the
+perceptron's stage (``partition_ir_graph``), and its core would read a value no stage has produced yet. A
 constant-zero pad over an on-chip value is on-chip wiring (``forms.zero_pad_form``): its padded elements are off
 sources, which add 0, so an add whose operand is a zero-padded on-chip value takes its on-chip addition and its sum is
 rounded once (branch tcad/residual-sum-rounding). An add class E would put on chip that stays on the host is noted
@@ -137,6 +139,13 @@ def plan_lanes(model_repr, declaration: LaneDeclaration, unrounded: Collection[s
         sources = [s for s in deps.get(holder, []) if s is not None]
         return bool(sources) and all(id(s) in on_chip for s in sources)
 
+    position = {id(node): i for i, node in enumerate(order)}
+
+    def in_one_stage(holder, operand) -> bool:
+        """No host op lies between ``holder`` and an operand computed after it (one before it is a carried value)."""
+        return not any(_ends_a_stage(n) and id(n) not in on_chip
+                       for n in order[position[id(holder)] + 1:position[id(operand)]])
+
     for node in order:
         sources = [s for s in deps.get(node, []) if s is not None]
         if is_holder(node):
@@ -165,14 +174,15 @@ def plan_lanes(model_repr, declaration: LaneDeclaration, unrounded: Collection[s
                 operand = sources[1 - index]
                 if (lane is not None and lane.holder is sources[index] and lane.add is None and lane.clamp is None
                         and only_reader(sources[index], node) and id(operand) in on_chip
-                        and reads_on_chip(sources[index])):
+                        and reads_on_chip(sources[index]) and in_one_stage(sources[index], operand)):
                     lane.add, lane.operand_index = node, 1 - index
                     del open_lane[id(sources[index])]
                     open_lane[id(node)] = lane
                     on_chip.add(id(node))
                     break
             else:
-                plan.host_adds.extend(_host_adds(node, sources, open_lane, on_chip, only_reader, reads_on_chip))
+                plan.host_adds.extend(_host_adds(node, sources, open_lane, on_chip, only_reader, reads_on_chip,
+                                                 in_one_stage))
             continue
         if declaration.declares(CLAMP) and len(sources) == 1 and is_clamp_form(module):
             lane = open_lane.get(id(sources[0]))
@@ -196,7 +206,12 @@ def plan_lanes(model_repr, declaration: LaneDeclaration, unrounded: Collection[s
     return plan
 
 
-def _host_adds(node, sources, open_lane, on_chip, only_reader, reads_on_chip) -> List[HostAdd]:
+def _ends_a_stage(node) -> bool:
+    """A node that runs on the host unless a lane absorbs it: a compute op, or an encoder (a perceptron on the host)."""
+    return isinstance(node, ComputeOpMapper) or (getattr(node, "perceptron", None) is not None and not is_holder(node))
+
+
+def _host_adds(node, sources, open_lane, on_chip, only_reader, reads_on_chip, in_one_stage) -> List[HostAdd]:
     """The add ``node`` stays on the host: each input it alone reads whose lane is still open (the holder the add's
     lane would end), with why the add does not join that lane."""
     found = []
@@ -210,6 +225,9 @@ def _host_adds(node, sources, open_lane, on_chip, only_reader, reads_on_chip) ->
             f"its operand {getattr(operand, 'name', None) or type(operand).__name__!r} is a host value"]
         if not reads_on_chip(holder):
             reasons.append(f"its holder {getattr(holder, 'name', None)!r} reads host values (a segment entry)")
+        if not reasons and not in_one_stage(holder, operand):
+            reasons.append(f"its operand {getattr(operand, 'name', None) or type(operand).__name__!r} is computed in a "
+                           f"later stage than its holder {getattr(holder, 'name', None)!r}")
         found.append(HostAdd(node, holder, ", and ".join(reasons)))
     return found
 

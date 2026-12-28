@@ -9,6 +9,7 @@ import pytest
 import torch
 import torch.nn as nn
 
+from mimarsinan.chip_simulation.value_run import ValueHybridCoreFlow
 from mimarsinan.mapping.export.law_grids import CoreGrid, ReadoutLawGridError
 from mimarsinan.mapping.export.law_solver import (
     ReadoutLawDeclarationError,
@@ -26,9 +27,12 @@ from mimarsinan.models.nn.activations.integer_law import (
     apply_law_int64,
     round_half_away,
 )
+from mimarsinan.torch_mapping.encoding_layers import segment_entry_perceptrons
 from unit.chip_simulation.value_run.integer_programs import (
     LAW,
+    assert_exact,
     build_integer_program,
+    integer_inputs,
     law_digests_by_core,
     mlp,
 )
@@ -206,9 +210,17 @@ class TestGrids:
         assert len(steps) == 1
         assert steps.pop() == max(float(quantizers[0].range), float(quantizers[1].range)) / 127
 
-    def test_a_concatenation_of_host_values_has_no_entry_grid_and_refuses(self):
-        with pytest.raises(ReadoutLawGridError, match="no armed boundary grid"):
-            build_integer_program(_ConcatOfHostValues().eval(), (6,), num_classes=4)
+    def test_a_concatenation_of_host_values_is_read_on_one_entry_grid(self):
+        """The head is a segment entry whose grid covers both branches, and the program computes the network."""
+        program = build_integer_program(_ConcatOfHostValues().eval(), (6,), num_classes=4)
+        head = next(n for n in program.ir.nodes if isinstance(n, NeuralCore) and n.perceptron_index == 2)
+        assert head.boundary_grid.armed and len(segment_entry_perceptrons(program.model.get_mapper_repr())) == 3
+        x = integer_inputs(program).double()
+        with torch.no_grad():
+            expected = program.nf()(x)
+            assert_exact(program.identity()(x), expected)
+            packed = program.packed_mapping(axons=16, neurons=4)
+            assert_exact(ValueHybridCoreFlow(packed, dtype=torch.float64, device="cpu")(x), expected)
 
     def test_a_core_mixing_host_and_core_sources_refuses(self):
         with pytest.raises(ReadoutLawGridError, match="both host-sourced and core-sourced"):

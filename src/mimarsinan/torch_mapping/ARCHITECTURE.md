@@ -41,7 +41,9 @@ other op flows through one generic host `ComputeOpMapper` path.
 
 `encoding_layers.segment_entry_perceptrons(model_repr, on_chip)` treats a host-op mapper whose `id` is in `on_chip`
 (a lane absorbs it) as on chip: a perceptron reading it reads a core, so it is no segment entry. The default (empty)
-is the walk as before.
+is the walk as before. A perceptron that reads a concatenation is an entry where every branch comes from the host: it has
+one producer per branch (`host_fed_segment_entries` lists them) and one entry grid, calibrated on the concatenated
+values. Where a branch comes from a core it is no entry, and the readout law refuses such a mixed read by name.
 
 ## Batch-free values, batch-merge push-forward and shape-specialized inlining (Wave 2 coverage W6 to W8)
 

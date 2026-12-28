@@ -200,30 +200,40 @@ def resolve_unstamped_encoding_placement(
     return True
 
 
+def _entry_producers(source, on_chip: frozenset) -> list:
+    """The host-side producers that feed ``source`` through structural mappers, in the order of its inputs: a subsumed
+    encoder, the raw input or a host op, one per branch of a concatenation. Empty where a branch comes from a core."""
+    found, waiting, seen = [], [source], set()
+    while waiting:
+        node = waiting.pop(0)
+        if node is None or id(node) in seen:
+            continue
+        seen.add(id(node))
+        encoder = _is_perceptron_holder(node) and getattr(node.perceptron, "is_encoding_layer", False)
+        host_op = isinstance(node, ComputeOpMapper) and id(node) not in on_chip
+        if encoder or host_op or isinstance(node, InputMapper):
+            found.append(node)
+        elif _is_perceptron_holder(node) or isinstance(node, ComputeOpMapper):
+            return []
+        else:
+            waiting[:0] = node.get_source_mappers()
+    return found
+
+
 def _segment_entries(model_repr: ModelRepresentation, on_chip: frozenset) -> list:
-    """``(perceptron, producer)`` for every first on-chip core of a neural segment, in execution order: the producer is
-    the subsumed encoder, the raw input or the host op it reads (structural mappers are transparent)."""
+    """``(perceptron, producers)`` for every first on-chip core of a neural segment, in execution order: the producers
+    are the subsumed encoders, the raw input or the host ops it reads (structural mappers are transparent, and a
+    concatenation has one producer per branch)."""
     model_repr._ensure_exec_graph()
     exec_order = model_repr._exec_order
     assert exec_order is not None  # populated by _ensure_exec_graph
     entries = []
     for node in exec_order:
-        if not _is_perceptron_holder(node):
+        if not _is_perceptron_holder(node) or getattr(node.perceptron, "is_encoding_layer", False):
             continue
-        if getattr(node.perceptron, "is_encoding_layer", False):
-            continue
-        src = node.source_mapper
-        while src is not None:
-            if _is_perceptron_holder(src):
-                if getattr(src.perceptron, "is_encoding_layer", False):
-                    entries.append((node.perceptron, src))
-                break
-            if isinstance(src, ComputeOpMapper) and id(src) in on_chip:
-                break
-            if isinstance(src, (InputMapper, ComputeOpMapper)):
-                entries.append((node.perceptron, src))
-                break
-            src = src.source_mapper
+        producers = _entry_producers(node.source_mapper, on_chip)
+        if producers:
+            entries.append((node.perceptron, producers))
     return entries
 
 
@@ -239,7 +249,7 @@ def segment_entry_perceptrons(model_repr: ModelRepresentation, on_chip: frozense
 
 
 def host_fed_segment_entries(model_repr: ModelRepresentation, on_chip: frozenset = frozenset()) -> list:
-    """``(perceptron, producer)`` for the segment entries a host VALUE feeds (the raw input or a host op): the entries
-    whose deployed encode rounds a float. An entry fed by a subsumed encoder reads its staircase, already on its grid."""
-    return [(p, src) for p, src in _segment_entries(model_repr, on_chip)
-            if isinstance(src, (InputMapper, ComputeOpMapper))]
+    """``(perceptron, producers)`` for the segment entries a host VALUE feeds (the raw input or a host op): the entries
+    whose deployed encode rounds a float. An entry fed by subsumed encoders reads staircases, already on their grid."""
+    return [(p, producers) for p, producers in _segment_entries(model_repr, on_chip)
+            if any(isinstance(src, (InputMapper, ComputeOpMapper)) for src in producers)]

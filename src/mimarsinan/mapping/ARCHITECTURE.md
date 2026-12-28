@@ -163,7 +163,9 @@ elements, a pool's requantized outputs, as the fusion counts them) for the candi
 read on-chip values only: a perceptron that reads a host value (the network input or a host op, a segment entry)
 snaps its rows on its entry grid per core, which a core-fed operand row does not share, so the plan keeps its add on
 the host (`plan_lanes`, `reads_on_chip`; the other input may hold the add) and the fusion refuses such an
-accumulator by name (`_Fuser._refuse_host_fed`). A neuron-split fragment keeps every parent axon but turns the
+accumulator by name (`_Fuser._refuse_host_fed`). The operand must not come from a later stage either (`in_one_stage`):
+a host op between the accumulator's perceptron and the operand in execution order ends the perceptron's stage, so the
+add joins the other input's perceptron or stays on the host. A neuron-split fragment keeps every parent axon but turns the
 sibling columns' operand rows off (`packing/softcore/fragments.sibling_operand_rows`; their weights are 0), so no
 executor decodes a sibling's operand on the fragment's grids. An offset fold re-solves the integers that read the
 bias from the folded one per channel, not per core (`export/entry_offsets.refit_folded_laws`, verification
