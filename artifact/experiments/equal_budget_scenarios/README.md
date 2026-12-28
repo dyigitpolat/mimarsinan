@@ -1,20 +1,12 @@
-# Multi-Pass Execution at Equal Budgets
+# Budget Scenarios under the System Cost Model
 
 ## What the Paper Reports
 
-Section VI-C, Table VII and Fig. 14 report whether multi-pass execution fits a more accurate network into equal area
-and energy budgets: the selections, costs and gains in four budget scenarios at the nominal point of the system cost
-model, the 48 further energy-budget scenarios and the 288 latency-budget scenarios, the limits of the gains and the
-sensitivity range. The five-seed paired tests on test images of the batch-64, batch-16 and loose batch-1 pairs come
-from the read of the test split, whose records are in the zip under
-`records/frozen/gate_and_test_read_t1_20261109T230030/` and `records/frozen/gate_and_test_read_t1_20261124T231409/`.
+Supplement Section S32 reports whether multi-pass execution fits a more accurate network into equal area and energy budgets under a separate system cost model.
+Table S18 gives the selections, costs and gains in four budget scenarios, and Fig. S3 the fronts.
+Section VI-B and the conclusion print the counts of scenarios with the eight networks that we shaped for the comparison at equal chip area.
+The five-seed tests on test images come from the first evaluation (`artifact/experiments/test_read`).
 This folder holds the cost side, the pool and the pairs on the development split.
-
-Printed keys read from the records below include `cellsgain`, `cellsgainzs`, `cellsother`, `cellsgainbox`,
-`boxpoints`, the keys beginning `pz`, `zs`, `th`, `lat`, `fall`, `tile`, `chip` and `temp`, `jointllatdown`,
-`launchrecorddown`, `batchk`, `batchh`, `batchone`, `fopool`, `seeds`, `seedsword`, `boundlevel` and `pzfiveronel`.
-`artifact/numbers/index.json` lists each with its record and field, and the values derived from them (for example
-`pzenergyratiok`, `capareak` and `latgain`) with their derivation records.
 
 ## Setup
 
@@ -73,26 +65,32 @@ Fields are named by their path inside the record, as in `artifact/numbers/index.
 
 | Path in the zip | What it holds | Printed keys |
 |---|---|---|
-| `records/tiers/paper_v6/fix5/study_build/reread/keys.json` | every key of the re-read with its value, display and source field | the `pz`, `zs`, `th`, `lat`, `fall`, `tile`, `chip` and `temp` keys |
+| `records/tiers/paper_v6/fix5/study_build/reread/keys.json` | every key of the re-read with its value, display and source field | `pzunitk`, `pzunith`, `pzunitone`, `pzpassesk`, `pzpassesh`, `pzpassesronep`, `pztimek`, `pztimeh` and 35 more |
 | `records/tiers/paper_v6/fix5/study_build/reread/out/read/P0.json` | the reading at the nominal point | `cellsgain` |
 | `records/tiers/paper_v6/fix5/study_build/reread/out/read/zero_ruled.json` | the reading without static power | `cellsgainzs` |
-| `records/tiers/paper_v6/fix5/study_build/reread/out/read/box_*.json` | the readings of the box of sensitivity settings | `cellsgainbox`, `boxpoints` |
-| `records/tiers/paper_v6/fix5/study_build/reread/out/read/*.json` | the readings of the other named settings | through `keys.json` |
-| `records/tiers/paper_v6/fix5/study_build/reread/out/thresh/*.json` | thresholds of first change | the `th` keys |
-| `records/tiers/paper_v6/fix5/study_build/reread/out/d1_fall.json` | the cause of the one fall | none directly |
-| `records/tiers/paper_v6/fix5/study_build/reread/out/g0_gate7.json` | the check of the setting of record | none directly |
+| `records/tiers/paper_v6/fix5/study_build/reread/out/read/box_*.json` | the readings of the box of sensitivity settings | none |
+| `records/tiers/paper_v6/fix5/study_build/reread/out/read/*.json` | the readings of the other named settings | `cellsgain`, `cellsgainzs` |
+| `records/tiers/paper_v6/fix5/study_build/reread/out/thresh/*.json` | thresholds of first change | none |
+| `records/tiers/paper_v6/fix5/study_build/reread/out/d1_fall.json` | the cause of the one fall | none |
+| `records/tiers/paper_v6/fix5/study_build/reread/out/g0_gate7.json` | the check of the setting of record | none |
 | `records/tiers/paper_v6/fix5/study_build/reread_cells/out/keys_costliest.json` | the four scenarios over the cost model's combinations | `pzpassesronelc`, `pztimeronelc`, `pzmemronelc`, `pzgainronelc`, `thtileronelcd`, `thchipronelc` |
-| `records/tiers/paper_v6/fix5/study_build/reread_cells/out/brackets_costliest.json` | the brackets of those combinations | none directly |
-| `records/06_build/headline_v46/headline_rules.json` | the pool, split and recipe | none directly |
+| `records/tiers/paper_v6/fix5/study_build/reread_cells/out/brackets_costliest.json` | the brackets of those combinations | none |
+| `records/06_build/headline_v46/headline_rules.json` | the pool, split and recipe | `fopool` |
 | `records/excerpts/headline_check_rules.md` | the declared cells and members, word for word | `batchk`, `batchh`, `batchone`, `fopool` |
-| `records/06_build/headline_v46/headline_result.json` | the measured table of seed 0 | none directly |
-| `records/06_build/headline_v46/headline_lock.json` | the pool's lock | none directly |
-| `records/06_build/headline_v46/masks.json` | the admissible masks | none directly |
-| `records/06_build/screen_v42/val_split_e01.json` | the development split | none directly |
-| `records/excerpts/headline_pairs_result.md` | the result of the five-seed pairs, word for word | `seeds`, `seedsword`, `boundlevel` |
+| `records/06_build/headline_v46/headline_result.json` | the measured table of seed 0 | none |
+| `records/06_build/headline_v46/headline_lock.json` | the pool's lock | none |
+| `records/06_build/headline_v46/masks.json` | the admissible masks | none |
+| `records/06_build/screen_v42/val_split_e01.json` | the development split | none |
+| `records/excerpts/headline_pairs_result.md` | the result of the five-seed pairs, word for word | `boundlevel`, `seedsword`, `seeds` |
 | `records/06_build/headline_v46_pairs/r3_nominal/b/pairs_r3b_record.json` | the tight batch-1 pair's record | `pzfiveronel` |
-| `records/06_build/headline_v46_pairs/r3_nominal/selections_r3.json` | the selections of the tight pair | none directly |
-| `records/06_build/codesign/v47_composed_r7/site_table.json` | the site table of the system cost model | none directly |
+| `records/06_build/headline_v46_pairs/r3_nominal/selections_r3.json` | the selections of the tight pair | none |
+| `records/06_build/codesign/v47_composed_r7/site_table.json` | the site table of the system cost model | none |
+| `records/revision/cost_analyses/out/item9.json` | the 48 scenarios with the eight added networks | `cellsgainadded` |
+| `records/revision/cost_analyses/RESULTS.json` | the results of our further cost analyses, among them the latency scenarios and the settings with fixed energy budgets (`item9`) | `latgainadded`, `cellsgainfixed` |
+| `records/revision/figure_data/fig_compare_v1.json` | the figure data of version 1 of this artifact with the difference between the two cost models | `studyenergydiff`, `studyareadiff` |
+| `records/tiers/paper_v6/fix5/study_build/reread_time/out/time_fronts.json` | the accuracy against time of Fig. S3(f) | none |
+| `records/tiers/paper_locks/cut/fr_alt/fr_alt_record.json` | the chip that would hold each multi-pass selection in one pass | `onepassratiomin`, `onepassratiomax`, `onepassenergymin`, `onepassenergymax` |
+| `records/06_build/codesign/cd_preview_stdout.txt` | the preview table with the area unit of the scenarios | `areaunit` |
 
 ## How to Read the Records
 

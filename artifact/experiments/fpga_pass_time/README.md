@@ -1,47 +1,44 @@
-# FPGA Runs of the Spiking Core
+# Pass Time of the First Timing Model on the FPGA
 
 ## What the Paper Reports
 
-Section V-B: on the FPGA, an Alveo U55C board, ODIN at two core geometries runs MNIST networks in passes, matching the golden model's pass outputs in 250 of 250 checks and its predicted classes in 128 of 128 (`cardrealizations`, `cardchecks`, `cardpredicted`).
-Section V-A states that the FPGA ran a development build's programs, byte-identical to the release's.
-Section V-D ("Pass time on the FPGA") and Fig. 10 compare measured pass times with the timing model of the estimate.
-The model was fixed before measuring and tested on 4 and 2 published cores (`cardheldoutcounts`).
-Of 5 predictions fixed before measuring (`cardexpectlocked`), 4 were confirmed (`cardexpectheld`).
-The fifth failed, with errors of +0.2% to +6.2% on the published core and +9.0% to +298% on the wider generated core (`cardresidenterr`, `cardresidenterrwide`).
-All 40 runs on the wider generated core pass their checks (`cardwideclean`), where its earlier bitstream passed 24 of 40 (`cardwidefirstclean`, `cardwidefirstcampaigns`), with at least 0.222% of kernel launches failing (`cardwidefirstrate`).
+Supplement Section S14 and Fig. S1 test our first timing model on ODIN at two core geometries on the FPGA, and Fig. 8(c) shows its errors.
+Four of five predictions that we fixed before measuring held. The fifth failed, because the model overestimates passes that keep the core configuration.
+Section V-D gives the largest overestimate and replaces this model by a pass-time formula (`artifact/experiments/fpga_demonstration`).
+Fig. 6(a) has a row for the neuron windows of the two bitstreams of this folder.
 
 ## Setup
 
-- Board: an Alveo U55C, as the note of Table III states.
+- Board: an Alveo U55C, as the note of Table S6 states.
 - Published core: 256 axon lines, 256 neurons, 4-bit weights (`hw_execution.json`, field `realizations/published/declaration/axon_lines`, and `artifact/figures/data/fig_card.json`, fields `geometries/0/geometry/neurons` and `geometries/0/geometry/weight_bits`).
 - Wider generated core: 1,024 axon lines, 256 neurons, 8-bit weights (`hw_execution.json`, field `realizations/widened/declaration/axon_lines`, and `fig_card.json`, field `geometries/1/geometry`).
 - Networks: MNIST networks, as Section V-B states. The published part of `hw_execution.json` does not name them.
 - Samples: 64 samples per pass for the pass times (`expectations.json`, field `samples` of each entry whose name begins with E3, and the column `sample` of the census tables), and 64 predicted classes per core (`hw_execution.json`, field `realizations/<core>/accuracy/decisions_as_predicted`).
-- Predictions: the five predictions fixed before measuring are named E1 to E5 in `expectations.json`, each with one entry per core and per arm or pass. Section V-D states them in words.
-- Programs: a development build's programs, byte-identical to the release's (Section V-A). `artifact/VERSIONS.md` gives the release's commit.
+- Predictions: the five predictions fixed before measuring are named E1 to E5 in `expectations.json`, each with one entry per core and per arm or pass. Supplement Section S14 states the fifth in words.
+- Programs: a development build's programs, byte-identical to revision e5f6bb37's. `artifact/VERSIONS.md` gives the commit of revision e5f6bb37.
 
 ## How It Was Run
 
-1. Building the programs. The toolchain at the paper version holds the programs that build each FPGA program and its deployment bundle (`make_deployment_bundle.py`, `deployment_bundle_builder.py` and `gen_chip_rtl.py`, among its scripts), the host side that drives the board (`odin_deployment_executor.py` and `odin_board_driver.py`, in a package beside them), and the Verilog source of the FPGA kernel under `hw/fpga/`. We do not copy them here.
-2. Checking the programs. We regenerated every program on the release and compared it byte for byte with the one the FPGA ran.
+1. Building the programs. The toolchain at revision 4525d405 holds the programs that build each FPGA program and its deployment bundle (`make_deployment_bundle.py`, `deployment_bundle_builder.py` and `gen_chip_rtl.py`, among its scripts), the host side that drives the board (`odin_deployment_executor.py` and `odin_board_driver.py`, in a package beside them), and the Verilog source of the FPGA kernel under `hw/fpga/`. We do not copy them here.
+2. Checking the programs. We regenerated every program on revision e5f6bb37 and compared it byte for byte with the one the FPGA ran.
 3. Predicting. Before the runs, `scripts/fidmodel.py` evaluated the timing model on each bundle's census, the input words and events per sample and pass (`records/tiers/fidelity/ufidfpga/census/`), and wrote the predicted device cycles of every pass for both cores, as run and with the program resident.
 4. Measuring. The FPGA ran each program in passes, and each run wrote the device cycles of every pass and its checks.
 5. Reading. `scripts/read_session_r10.py` reads the runs into `readings.json`, and `scripts/keys_r10.py` derives `keys.json` (fits and errors per pass). Both import two helper modules that read the runs and compute the keys, which this copy does not include. `scripts/s08_expect.py` evaluates each prediction on the readings (`expectations.json`), and `scripts/e2_passes.py` writes the table of measured and fitted time per pass.
 6. Deriving the printed values. Two derivation scripts derive the printed counts and error ranges, each naming its inputs, their digests and the arithmetic. They are not published, since they hold internal working notes.
-7. Drawing Fig. 10. A data script, not published since it holds internal working notes, builds `artifact/figures/data/fig_card.json`, which holds the measured points and the fit of every pass, and `artifact/figures/scripts/fig_card.py` draws the figure.
+7. Drawing Fig. S1. A data script, not published since it holds internal working notes, builds `artifact/figures/data/fig_card.json`, which holds the measured points and the fit of every pass, and `artifact/figures/scripts/fig_card.py` draws the figure.
 
 ## Records
 
 | Path in the zip | What it holds | Printed keys |
 |---|---|---|
-| `records/other/card_execution/hw_execution.json` | published in part: both cores' axon lines, pass checks and predicted classes on the FPGA | cardrealizations, cardchecks, cardpredicted |
-| `records/hardware/multicore/r5_card_session_3/read/readings/readings.json` | the runs of both cores per core count, arm and pass, with device cycles and fits, and the runs of the wider core's earlier bitstream | cardwidefirstclean, cardwidefirstcampaigns |
-| `records/hardware/multicore/r5_card_session_3/read/readings/expectations.json` | each prediction entry, held or not, with its range | |
-| `records/hardware/multicore/r5_card_session_3/read/keys/keys.json` | the fits per pass, the errors at the tested core counts and the core counts the model was tested on | cardheldoutcounts |
-| `records/tiers/fidelity/ufidfpga/census/stock_census.tsv` | input words and events per sample and pass on the published core | |
-| `records/tiers/fidelity/ufidfpga/census/generated_census.tsv` | the same on the wider generated core | |
-| `records/tiers/paper_v6/fix5/p0/keys_card/derived_values.json` | derived counts with inputs and arithmetic | cardexpectlocked, cardexpectheld, cardwideclean, cardwidefirstrate |
-| `records/tiers/paper_v6/fix5/p0/keys_asm/derived_values.json` | derived error ranges | cardresidenterr, cardresidenterrwide |
+| `records/other/card_execution/hw_execution.json` | published in part: both cores' axon lines, pass checks and predicted classes on the FPGA | none |
+| `records/hardware/multicore/r5_card_session_3/read/readings/readings.json` | the runs of both cores per core count, arm and pass, with device cycles and fits, and the runs of the wider core's earlier bitstream | `cardwidefirstclean`, `cardwidefirstcampaigns` |
+| `records/hardware/multicore/r5_card_session_3/read/readings/expectations.json` | each prediction entry, held or not, with its range | `text_fpga_linear_overestimate`, `cardresidenterrwide`, `text_ea_ranges` |
+| `records/hardware/multicore/r5_card_session_3/read/keys/keys.json` | the fits per pass, the errors at the tested core counts and the core counts the model was tested on | `cardheldoutcounts` |
+| `records/tiers/fidelity/ufidfpga/census/stock_census.tsv` | input words and events per sample and pass on the published core | none |
+| `records/tiers/fidelity/ufidfpga/census/generated_census.tsv` | the same on the wider generated core | none |
+| `records/tiers/paper_v6/fix5/p0/keys_card/derived_values.json` | derived counts with inputs and arithmetic | `cardexpectlocked`, `cardexpectheld`, `cardwideclean`, `cardwidefirstrate` |
+| `records/tiers/paper_v6/fix5/p0/keys_asm/derived_values.json` | derived error ranges | `cardresidenterr` |
 
 ## How to Read the Records
 
@@ -56,7 +53,7 @@ The count of predictions reads the statement fixed before measuring, which is no
 
 ## Not Included
 
-The statement of the predictions fixed before measuring, the predicted pass times, the timing model as data, the table of measured and fitted time per pass, and the rest of `hw_execution.json` are not published, as they hold paths of our machines and internal working notes. `scripts/fidmodel.py` holds the timing model in code, and `fig_card.json` holds the points and fits of Fig. 10.
+The statement of the predictions fixed before measuring, the predicted pass times, the timing model as data, the table of measured and fitted time per pass, and the rest of `hw_execution.json` are not published, as they hold paths of our machines and internal working notes. `scripts/fidmodel.py` holds the timing model in code, and `fig_card.json` holds the points and fits of Fig. S1.
 The byte-for-byte comparisons of the regenerated programs, the raw outputs of every run on the board, the run scripts and logs, and the script that collected `hw_execution.json` are not published, as they hold settings and names of our machines.
-The two helper modules imported in the reading of the runs, the two derivation scripts, the data script of Fig. 10 and an internal check note that one derived bound cites are not included either.
+The two helper modules imported in the reading of the runs, the two derivation scripts, the data script of Fig. S1 and an internal check note that one derived bound cites are not included either.
 The authors can be asked for any of them.

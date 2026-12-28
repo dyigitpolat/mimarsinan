@@ -2,20 +2,16 @@
 
 ## What the Paper Reports
 
-Section V-A states that our conversion test tries 80 torchvision ImageNet classifiers at random weights. Section V-B
-(Conversion test) reports, with Fig. 3(b), that 78 of 80 classifiers convert, with double-precision errors up to
-4.3 × 10⁻¹³, 0 rejections and 0 conversions beyond the bound. The caption of Fig. 3 adds that for 2 networks
-the comparison cannot decide, as double-precision rounding alone exceeds its bound. The script and data of Fig. 3(b)
-are in `artifact/figures/`.
-
-Printed keys (in `artifact/numbers/index.json`): `censusmembers`, `censusconvert`, `censusagree`, `censusrefused`,
-`censussilent` and `censusundecidable`.
+Section V-A states that our conversion test tries 80 torchvision ImageNet classifiers with random weights.
+Section V-B (Conversion test) and Fig. 3(b) report that 78 of 80 classifiers convert, with double-precision errors up to 4.3 × 10⁻¹³.
+For the other two, the comparison cannot decide, as double-precision rounding alone exceeds its bound.
+The deployments of the 78 classifiers have a folder of their own (`artifact/experiments/classifier_deployments`).
 
 ## Setup
 
 Fields are named by their path inside the record, as in `artifact/numbers/index.json`.
 
-- **Toolchain.** The release, commit `e5f6bb37` in the toolchain repository (`run/code_state/head` of `summary.json`).
+- **Toolchain.** Revision e5f6bb37 in the toolchain repository (`run/code_state/head` of `summary.json`).
 - **Networks.** Every classifier builder torchvision lists, 80 in all (`blocks/torchvision / verdict/members` and
   `blocks/torchvision / verdict/population_scope` of `summary.json`), each built with random weights from a fixed seed
   (`torch.manual_seed` in `scripts/harness/cov_members.py`).
@@ -56,7 +52,7 @@ supervisor, and the merge script are not published, since they hold settings of 
 
 | Path in the zip | What it holds | Printed keys |
 |---|---|---|
-| `records/frozen/census_baseline_t1_20261109T230030/tiers/fcap/runs/r5b_merged/summary.json` | class counts, worst agreement, sides, one row per member and check, and the sentence | `censusmembers`, `censusconvert`, `censusagree`, `censusrefused`, `censussilent`, `censusundecidable` |
+| `records/frozen/census_baseline_t1_20261109T230030/tiers/fcap/runs/r5b_merged/summary.json` | class counts, worst agreement, sides, one row per member and check, and the sentence | `censusconvert`, `censusundecidable`, `censusmembers`, `censusagree` |
 
 ## How to Read the Records
 

@@ -1,33 +1,22 @@
-# Pre-Registered Test Read
-
-This folder documents the two reads of the CIFAR-100 test split that stand behind the test-split numbers of Sections V and VI, and where their records lie in the records zip. Every design choice used the development split only. Each read was pre-registered and locked before it ran (Section V-A, "Data splits"). Read 1 ran on the release and read 2 on the patched release.
+# Three Evaluations on the CIFAR-100 Test Images
 
 ## What the Paper Reports
 
-- Table VI (Deployed Accuracy of Trained Networks), CIFAR-100 rows: the Code column (the training code's count of the test images), the Test column (the deployment's count) and the Same class as Code column.
-- Table VII and Section VI-C, "Gains and their cost": the mean difference, its one-sided lower bound and the Holm-adjusted $p$ of the batch-64 and batch-16 pairs of selected networks over five seeds, the reading of the pre-registered paired $t$ test, and the gains of the deployed seed-0 programs.
-- Table VIII (Results for the ViT-Lite-7/4 Attention Block) and Section VI-D: the non-inferiority reading of ViT-Lite-7/4 with attention on dynamic-weight cores against attention on the host on the test images, the deployed pair at the single pass, and the development-split reading of the same seeds.
+The paper evaluates the 10,000 CIFAR-100 test images three times, each time registered and locked before the run. Supplement Section S22 with Tables S7 and S8 says which printed column comes from which evaluation.
 
-Printed keys that read these records (`artifact/numbers/index.md` gives each value with its record and field):
+- **First evaluation**, revision e5f6bb37: the Code column of Table III for the quantized networks, the five-seed gains and tests of Table S18, and the attention test of Table S20.
+- **Second evaluation**, revision 4525d405: the Test and Agree columns of Table III, the Code column of its LIF rows, and Table S12.
+- **Third evaluation**, revision 961ea346: the gains over the filling ResNet-10 with their paired test, their deployed values and the gain without the teacher (Table V, Fig. 11(c), abstract), and the Test and Agree columns of DenseNet-BC and PyramidNet-110.
 
-| Printed keys | Where | Read |
-|---|---|---|
-| `trharnrone`, `trharnrtwo`, `trharnrthree`, `trharnrfour`, `trharnrfive`, `trharnrtenone`, `trharnrtenhalf`, `trharndensenet`, `trharnpyramid`, `trharnvitlite`, `trharnvitop`, `trharnrfivefloat` | Table VI, Code | read 1 |
-| `trrbcountrone` to `trrbcountvitop` (the eleven suffixes of the integer rows), `trptqintcount`, `trlifcount`, `trliftunedcount` | Table VI, Test | read 2 |
-| `trrbagreerone` to `trrbagreevitop` (the same eleven suffixes) | Table VI, Same class | read 2 |
-| `trkpairmean`, `trkpairp`, `trhpairmean`, `trhpairp`, `trkpairlowone`, `trhpairlowone`, `trkpairreadingw` | Table VII, Section VI-C, abstract | read 1 |
-| `trdeployedgains` | Section VI-C | read 2 |
-| `trvitmean`, `vitmargin` | Table VIII | read 1 |
-| `trvitoppair` | Table VIII | read 2 |
-| `vitdegraded` | Section VI-D | development split, the same seed pairs |
-| `testimages`, `seeds`, `seedsword` | Sections V-A and VI | declared settings |
+The records call an evaluation a read.
 
 ## Setup
 
 - **Images.** The 10,000 images of the CIFAR-100 test split (`images` of each `test_read_result.json`), checked against the archive's digest before the read.
-- **Toolchain.** Read 1 ran on the release. Read 2 ran on the patched release, whose label in the records, 644b4c3bc5d7, names the folder of read 2's records. `artifact/VERSIONS.md` gives the commits.
+- **Toolchain.** The first evaluation ran on revision e5f6bb37. The second evaluation ran on revision 4525d405, whose label in the records, 644b4c3bc5d7, names the folder of the second evaluation's records. `artifact/VERSIONS.md` gives the commits.
 - **Rows.** Each result lists its deployment rows (`deployment_rows`, the B0 rows of `artifact/experiments/trained_network_deployment` with their converted and LIF rows) and its checkpoint rows (`checkpoint_rows`, the training code's own evaluation of each checkpoint). The certificates run on the first 512 test images of each row (`K6.samples` and `certificates.K4.samples` of each deployment row).
 - **Seed pairs.** The pairs of selected networks were fixed on seed 0 and read at seeds s1 to s5 (`n_seeds` and `printed.selection` of the selections' `pairs_result_record.json`). The ViT-Lite-7/4 pairs read the network with attention on dynamic-weight cores against the same network with attention on the host, with the margin of `margin_images` test images (the ViT-Lite-7/4 `pairs_result_record.json`). The development-split pairs of ViT-Lite-7/4 are documented in `artifact/experiments/attention_block_seed_pairs`.
+- **Third evaluation.** 32 trained networks read by their training code and 22 deployments. The registration states the primary test, the descriptive comparisons, everything that was known before, and the rules. The deciding reading is the training code on a GPU, as in the training records. The registration planned to print the gains over half-width ResNet-18 from the first evaluation in the table and the new ones in the supplement. The paper prints the new ones in Table V and those of the first evaluation in Table S18.
 
 ## How It Was Run
 
@@ -36,7 +25,8 @@ Printed keys that read these records (`artifact/numbers/index.md` gives each val
 3. `scripts/read/eval_checkpoints.py` evaluates each trained checkpoint with its own training code (eval mode, float32, argmax over the logits). A program script ran each deployed program with the executor its development row used, and the int64 golden model on the first images. A shared module, which `eval_checkpoints.py` imports, held the paths, the seals and the digests that every part shares. Both are not published because they hold internal working notes.
 4. `scripts/pairs/headline_v46_pairs/collect_pairs.py` and `scripts/pairs/vit_gate_pairs/collect_pairs.py` turn the read's seed-pair counts into the pre-registered readings (paired differences, one-sided bounds, Holm correction) and write `pairs_result_record.json`. They import the pair module `pairs_stats.py`, which lies in `artifact/experiments/equal_budget_scenarios/scripts/pairs` for the selections and in `artifact/experiments/attention_block_seed_pairs/scripts` for ViT-Lite-7/4, and a common pair module and a lock module of the seed pairs, which are not published.
 
-`scripts/read/eval_checkpoints.py` is the version of read 2. Our published copies of all scripts are stripped of comments and docstrings.
+`scripts/read/eval_checkpoints.py` is the version of the second evaluation. Our published copies of all scripts are stripped of comments and docstrings.
+5. Third evaluation: `scripts/third_evaluation/programs.py` lists the networks and programs with their digests, `test_images.py` opens the test images only if the registration and all digests hold, `training_code.py` and `evaluate.py` read the networks and the deployments, and `analyse.py` applies the registered comparisons and writes `ANALYSIS.json`. The programs that ran the jobs and wrote the registration are not published, because they hold settings of our machines.
 
 ## Records
 
@@ -44,23 +34,28 @@ Paths are places in the records zip. Each `records/frozen/gate_and_test_read_<ti
 
 | Path in the zip | What it holds | Printed keys |
 |---|---|---|
-| `records/frozen/gate_and_test_read_t1_20261109T230030/e2e/test_lock.json` | lock of read 1, published in part | `trharn*` (which checkpoint row each Code cell reads) |
-| `records/frozen/gate_and_test_read_t1_20261109T230030/e2e/test_read_out/test_read_result.json` | result of read 1 | `trharn*`, pair keys |
-| `records/frozen/gate_and_test_read_t1_20261109T230030/06_build/headline_v46_pairs/pairs_result_record.json` | readings of the selection pairs | `trkpairmean`, `trkpairp`, `trhpairmean`, `trhpairp` |
+| `records/frozen/gate_and_test_read_t1_20261109T230030/e2e/test_lock.json` | lock of the first evaluation, published in part | `trharnrone`, `trharnrtwo`, `trharnrthree`, `trharnrfour`, `trharnrfive`, `trharnrtenone`, `trharnrtenhalf`, `trharndensenet` and 3 more |
+| `records/frozen/gate_and_test_read_t1_20261109T230030/e2e/test_read_out/test_read_result.json` | result of the first evaluation | `trharnrone`, `trharnrtwo`, `trharnrthree`, `trharnrfour`, `trharnrfive`, `trharnrtenone`, `trharnrtenhalf`, `trharndensenet` and 16 more |
+| `records/frozen/gate_and_test_read_t1_20261109T230030/06_build/headline_v46_pairs/pairs_result_record.json` | readings of the selection pairs | `trkpairmean`, `trhpairmean`, `trkpairp`, `trhpairp` |
 | `records/frozen/gate_and_test_read_t1_20261109T230030/06_build/vit_gate_pairs/pairs_result_record.json` | reading of the ViT-Lite-7/4 pairs | `trvitmean` |
-| `records/frozen/gate_and_test_read_t1_20261109T230030/e2e/test_read_done.json` | completion record of read 1 | none |
-| `records/frozen/gate_and_test_read_t1_20261124T231409/e2e/test_read_644b4c3bc5d7/test_lock.json` | lock of read 2, published in part | `trrbcount*`, `trptqintcount`, `trlifcount`, `trliftunedcount` (the development-split counts beside) |
-| `records/frozen/gate_and_test_read_t1_20261124T231409/e2e/test_read_644b4c3bc5d7/test_read_out/test_read_result.json` | result of read 2 | `trrbcount*`, `trrbagree*`, `trptqintcount`, `trlifcount`, `trliftunedcount`, `trdeployedgains`, `trvitoppair` |
-| `records/frozen/gate_and_test_read_t1_20261124T231409/e2e/test_read_644b4c3bc5d7/test_read_done.json` | completion record of read 2 | none |
+| `records/frozen/gate_and_test_read_t1_20261109T230030/e2e/test_read_done.json` | completion record of the first evaluation | none |
+| `records/frozen/gate_and_test_read_t1_20261124T231409/e2e/test_read_644b4c3bc5d7/test_lock.json` | lock of the second evaluation, published in part | `trrbcountrone`, `trrbcountrtwo`, `trrbcountrthree`, `trrbcountrfour`, `trrbcountrfive`, `trrbcountrtenone`, `trrbcountrtenhalf`, `trrbcountvitlite` and 1 more |
+| `records/frozen/gate_and_test_read_t1_20261124T231409/e2e/test_read_644b4c3bc5d7/test_read_out/test_read_result.json` | result of the second evaluation | `trrbcountrone`, `trrbagreerone`, `trrbcountrtwo`, `trrbagreertwo`, `trrbcountrthree`, `trrbagreerthree`, `trrbcountrfour`, `trrbagreerfour` and 51 more |
+| `records/frozen/gate_and_test_read_t1_20261124T231409/e2e/test_read_644b4c3bc5d7/test_read_done.json` | completion record of the second evaluation | none |
 | `records/excerpts/vit_pairs_result.md` | word for word lines of the ViT-Lite-7/4 result note with the margin | `vitmargin` |
-| `records/excerpts/headline_pairs_result.md` | word for word lines of the selections' result note with the seeds | `seeds`, `seedsword` |
+| `records/excerpts/headline_pairs_result.md` | word for word lines of the selections' result note with the seeds | `boundlevel`, `seedsword`, `seeds` |
+| `records/revision/third_evaluation/REGISTRATION.md` | the registration of the third evaluation, sealed before it ran | none |
+| `records/revision/third_evaluation/PROGRAMS.json` | the networks and programs of the third evaluation with their digests | none |
+| `records/revision/third_evaluation/out/test/ANALYSIS.json` | its result: every count, the primary test and the descriptive comparisons | `fillgain`, `trrbcountdensenet`, `trrbagreedensenet`, `trrbcountpyramid`, `trrbagreepyramid`, `filloverhalf`, `repeattwo`, `repeatfull` and 12 more |
+| `records/revision/figure_data/gains_test.json` | the per-seed counts that Fig. 11(c) draws | none |
 
 ## How to Read the Records
 
-- `test_read_result.json`: `deployment_rows[*]` holds one deployed row each, named by `row`. `K9.correct` is its count of the test images, and `K13` counts the images whose deployed class equals the training code's (`agree_qat`, `agree_qat_fp64`). `certificates` holds the checks on the first images. `checkpoint_rows[*]` holds the training code's counts per device (`devices.<device>.counts`). `track_files` names the seed-pair files of read 1 and their validator.
-- `test_lock.json`: both locks are published in part. Each holds only the fields that printed numbers read, as its `_note` says. In the lock of read 1, `training_code.printed[*]` names, for each printed Code cell, its checkpoint row (`checkpoint_row`) and device (`device`). In `checkpoint_rows` of read 1 and `deployment_rows` of read 2, an entry that a printed number reads gives the development-split count beside it (`e01_counts` with `kind`, and `e01` with `correct` of `images`), and every other entry is null, so that each entry keeps the place of its row in the lock.
+- `test_read_result.json`: `deployment_rows[*]` holds one deployed row each, named by `row`. `K9.correct` is its count of the test images, and `K13` counts the images whose deployed class equals the training code's (`agree_qat`, `agree_qat_fp64`). `certificates` holds the checks on the first images. `checkpoint_rows[*]` holds the training code's counts per device (`devices.<device>.counts`). `track_files` names the seed-pair files of the first evaluation and their validator.
+- `test_lock.json`: both locks are published in part. Each holds only the fields that printed numbers read, as its `_note` says. In the lock of the first evaluation, `training_code.printed[*]` names, for each printed Code cell, its checkpoint row (`checkpoint_row`) and device (`device`). In `checkpoint_rows` of the first evaluation and `deployment_rows` of the second evaluation, an entry that a printed number reads gives the development-split count beside it (`e01_counts` with `kind`, and `e01` with `correct` of `images`), and every other entry is null, so that each entry keeps the place of its row in the lock.
 - `pairs_result_record.json` of the selections: `cells.<cell>` gives the differences per seed in test images (`d_images`) and `mean_pp`, `sd_pp`, `lower95_pp`. `holm.<cell>` gives `p_holm` and `rejected`. `development` repeats the readings on the development split, printed beside the test reading and never replacing it.
 - `pairs_result_record.json` of ViT-Lite-7/4: `primary.entries.<seed>` gives the correct counts with attention on dynamic-weight cores (`operand_correct`) and on the host (`twin_correct`) and their difference, `margin_images` the margin, and `spread` the accuracies per seed.
+- `ANALYSIS.json`: `primary` holds the registered test with the counts of both networks per seed, `descriptive` the other comparisons, `deployed` the same gains with the deployed programs, and `each/<id>` the count of each network and deployment. `agree_float64` counts the images of the same class as the training code in double precision.
 
 ## Not Included
 

@@ -1,91 +1,53 @@
-# Explored Space, Regime Map and Write Endurance
+# Exploration of Chips and Networks
 
 ## What the Paper Reports
 
-Section VI-A (Fig. 12) reports the explored space: random-weight networks on chip descriptions, the trained networks
-whose checked deployments give accuracy to unbuilt points, and the points below the required service life. Section
-VI-B (Fig. 13) sorts points beyond capacity into regimes by tiles per core and the write-to-compute ratio. The
-write-endurance paragraph of Section VI-D and Fig. 15(b) give the largest weight overflow a non-volatile chip runs
-without batching. Table III marks the cost axes each chip description is checked on, and Section I (Fig. 1) counts the
-network and chip pairs whose weights exceed the chip's cells. One exploration run writes the records of all of these,
-so they share this folder.
-
-Printed keys (in `artifact/numbers/index.json`): `clfivenetworks`, `clfivechips`, `dsechipnames`, `dsenetworks`,
-`dseconfigs`, `dseclassesadapted`, `capimagenet`, `clfiveaxessram`, `clfiveaxesneurram`, `clfiveaxeshermes`,
-`clfiveaxesgeneric`, `clfiveaxesisaac`, `clfiveaxescompass`, `clfiveaxesisaacstudy`, `clfiveaxesvr`, `batchonelimit`,
-`lifefloor`, `rate`, `rramendurance`, `rrampulses`, `pcmendurance`, `regimefree` and `regimewrite`. The keys
-`floornvchips`, `floorunder`, `floorcrossk` and `flooracceptedk` read the figure data of Fig. 12 (`artifact/figures/`).
-The endurance bands and the pulses per write are published values, and the index names their publications and pages.
+Section VI-A and Fig. 10 report the exploration: the explored candidates, their cost and lifetime at one measured accuracy, and the least batch for each limit.
+Section VI-C uses its batch bounds for ResNet-18 on HERMES-64.
+Supplement Section S30 gives the setup and Table S17, and Section S31 with Fig. S2 the regime map.
+Section I takes its count of chip-network pairs beyond capacity from an earlier capacity count, which this folder also names.
 
 ## Setup
 
-Fields are named by their path inside the record, as in `artifact/numbers/index.json`.
-
-- **Toolchain.** The patched release. The run record names it by its digest, beginning `644b4c3bc5d7`, in the field
-  `head` of `records/frozen/cl5_exploration_t1_20261122T161849/11_wave2/explore/cl5/record_644b4c3bc5d7/run.json`.
-  `artifact/VERSIONS.md` maps these names to the toolchain repository.
-- **Service life and inference rate of the write law.** `meta/assumptions/min_lifetime_hours` and
-  `meta/assumptions/inference_rate_hz` of `records/frozen/provisional/11_wave2/explore/cl5/out/regime_map.json`.
-- **Write reading at batch 1.** The endurance cycles, the chip's cells and the cells per weight of the reading behind
-  `batchonelimit` are in `declared/endurance_cycles`, `declared/chip_cells` and `declared/cells_per_weight` of
-  `records/tiers/paper_t9/vid_reading_t1_20261109T004712/record.json`, with `lifetime_hours` and `rate_hz`.
-- **Regime thresholds.** `meta/regime_thresholds/capacity_free_max` and `meta/regime_thresholds/resident_dominant_min`
-  of `records/frozen/cl5_exploration_t1_20261110T065255/11_wave2/explore/cl5/out_r5b/regime_map.json`, an earlier run
-  of the same exploration whose thresholds the paper prints.
-- **Networks and chips.** The field `points` of the regime map of record, each point naming its network, chip
-  description, core count and batch size. `networks` and `chips` of `capacity_counts.json` list the pairs of the
-  capacity count.
+- **Toolchain.** Revision 8239833f priced the exploration, and revision 0ed6a390 built the plans of the pretrained networks. For every network of these runs, both give the same plans. The deployments of DenseNet-BC come from revision 267ad48e.
+- **Networks.** Thirteen networks with random weights, and ResNet-18, DenseNet-BC and ViT-Lite-7/4 with their trained weights.
+- **Chips.** Eleven chip descriptions. The toolchain rejects every network on ODIN here, because ODIN cannot reuse a stored kernel at other positions.
+- **Design points.** Every chip stores each kernel at most once. The core counts are shares of the count that holds one copy of each kernel, two orders of layers, batches 1, 16 and 64, and two weight stores. `PROTOCOL.md` fixes them.
+- **Limits.** A service life of 43,800 hours and 30 inferences per second, with the host included.
 
 ## How It Was Run
 
-Each script reads the outputs of the one before it. The ladder runs the toolchain's own `scripts/scaling_ladder.py`
-(toolchain repository at the patched release), which we do not copy.
-
-1. `scripts/cl5_jobs.py` writes the list of runs of the priced tier and of the capacity tier.
-2. `scripts/cl5_ladder.py` runs one entry of that list: the toolchain's scaling ladder with a declared weight grid.
-3. `scripts/cl5_resolve.py` resolves each point's network identity and computation, and every candidate deployment of
-   record, and writes `deployments_resolved.json`.
-4. `scripts/plane_facts.py` compares executed and priced programs and labels where they can diverge.
-5. A build script assembles the regime map and the capacity counts (`regime_map.json`,
-   `capacity_counts.json`). It is not published, since it holds internal working notes.
-6. `scripts/cl5b_census.py` writes the chip-first admission census and the endurance demonstration.
-7. `scripts/r1001_hcm.py` and `scripts/r1001_record.py` build ResNet-1001 through hard core mapping beside its point
-   priced by shape (`r1001_hcm.json`).
-8. A deployment script deploys and checks networks at one eighth of the packed tiles. It is not published, since it
-   holds internal working notes.
-9. `scripts/cl5_summarize.py` and `scripts/cl5_tables.py` write `summary.json` and the report tables.
-   `scripts/cl5_readings.py` holds the readings they share.
-10. `scripts/cl5_outputs.py` writes the run record `run.json`. `scripts/skip_departures.py` marks entries of the list
-    of runs that add nothing.
+1. `scripts/exploration/jobs.py` lists the pairs, and `scripts/exploration/run.py` plans and prices every configuration with `scripts/exploration/lib.py`.
+2. `scripts/exploration/sample.py` selects one configuration per pair by a fixed random seed, and `scripts/exploration/build.py` builds it and compares it with its estimate pass by pass.
+3. `scripts/exploration/accuracy.py` gives each candidate of a pretrained network the accuracy of the verified deployment with the same computation parameters.
+4. `scripts/deployments/` builds and verifies the 18 plans behind these candidates.
+5. `scripts/exploration/collect.py` writes `exp1.json`. `scripts/rates_and_regimes/item6.py` counts why configurations miss the rate, and `scripts/rates_and_regimes/regime.py` sorts the candidates into regimes.
 
 ## Records
 
 | Path in the zip | What it holds | Printed keys |
 |---|---|---|
-| `records/frozen/cl5_exploration_t1_20261122T161849/11_wave2/explore/cl5/out_644b4c3bc5d7/regime_map.json` | every explored point with its regime, costs and lifetime | `clfivenetworks`, `clfivechips`, the `dse` keys |
-| `records/frozen/cl5_exploration_t1_20261122T161849/11_wave2/explore/cl5/out_644b4c3bc5d7/member_map.json` | trained networks and their random-weight counterparts | the `dse` keys |
-| `records/frozen/cl5_exploration_t1_20261122T161849/11_wave2/explore/cl5/out_644b4c3bc5d7/deployments_resolved.json` | checked deployments of record, resolved | the `dse` keys |
-| `records/excerpts/exploration_agreement_rule.md` | the agreement rule that counts checked deployments, word for word | the `dse` keys |
-| `records/frozen/cl5_exploration_t1_20261122T161849/11_wave2/explore/cl5/out_644b4c3bc5d7/capacity_counts.json` | pairs whose weights exceed the chip's cells | `capimagenet` |
-| `records/excerpts/exploration_cost_marks.md` | the lines of the report tables with Table III's cost marks, word for word | the `clfiveaxes` keys |
-| `records/frozen/cl5_exploration_t1_20261122T161849/11_wave2/explore/cl5/out_644b4c3bc5d7/summary.json` | summary tables of the regime map | none directly |
-| `records/frozen/cl5_exploration_t1_20261122T161849/11_wave2/explore/cl5/out_644b4c3bc5d7/r1001_hcm.json` | ResNet-1001 through hard core mapping | none directly |
-| `records/frozen/cl5_exploration_t1_20261122T161849/11_wave2/explore/cl5/record_644b4c3bc5d7/run.json` | the run record | none directly |
-| `records/frozen/provisional/11_wave2/explore/cl5/out/regime_map.json` | the write law's assumptions | `lifefloor`, `rate`, `batchonelimit` |
-| `records/tiers/paper_t9/vid_reading_t1_20261109T004712/record.json` | the write reading at batch 1 | `batchonelimit` |
-| `records/frozen/cl5_exploration_t1_20261110T065255/11_wave2/explore/cl5/out_r5b/regime_map.json` | the regime thresholds | `regimefree`, `regimewrite` |
+| `records/revision/exploration/final/exp1.json` | the counts of the exploration, the configurations per limit, the candidates of the pretrained networks and the batch bounds | `lifefloor`, `rate`, `clfivechips`, `planeunsampled`, `planepairs`, `clfivenetworks`, `planebuilt`, `dsechipnames` and 29 more |
+| `records/revision/exploration/final/v5.json` | the 18 plans behind the candidates, built and verified | none |
+| `records/revision/exploration/final/v5_rows.json` | the plan behind each of the 42 configurations | none |
+| `records/revision/exploration/PROTOCOL.md` | the protocol with its amendment, written before the first priced point | none |
+| `records/revision/exploration_deployments/PROTOCOL.md` | the protocol of the 18 deployments | none |
+| `records/revision/exploration_deployments/hostgrid/s1_rows.json` | the deployments of DenseNet-BC with every trained grid at each core budget | `rbcheckdensenet` |
+| `records/revision/exploration_deployments/hostgrid/rows/B0/result.json` | its single-pass deployment | `rbcountdensenet` |
+| `records/revision/cost_analyses/out/item6.json` | candidates that reach the rate, and configurations that miss it without any weight write | `ratemeet`, `ratemissneurram`, `ratemissisaac` |
+| `records/revision/priced_results/out_rc3/regime.json` | the regimes of the candidates beyond capacity in every cost case | `regimefree`, `regimewrite`, `regimetime`, `regimeenergy`, `regimekeeptime`, `regimekeepenergy` |
+| `records/revision/priced_results/out_rc3/fig_chipprops_b.json` | the two batch bounds of Fig. 12(b) | `text_resnet50_rate`, `text_resnet50_batch` |
+| `records/frozen/cl5_exploration_t1_20261122T161849/11_wave2/explore/cl5/out_644b4c3bc5d7/capacity_counts.json` | the capacity count of Section I and Fig. 1 | `capimagenet` |
+| `records/08_significance/probes/arch/runs/capacity_census.json` | the weight counts and chip capacities of Fig. 1 | none |
+| `records/excerpts/exploration_cost_marks.md` | the lines that state which costs each chip description gives | `clfiveaxessram`, `clfiveaxesneurram`, `clfiveaxeshermes`, `clfiveaxesgeneric`, `clfiveaxesisaac`, `clfiveaxescompass`, `clfiveaxesisaacstudy`, `clfiveaxesvr` |
 
 ## How to Read the Records
 
-A point of `regime_map.json` carries its network, chip description, cores and batch size, its estimated costs and its
-regime label. The field `meta` holds the assumptions and thresholds the points were sorted by. The three regime maps
-are large files and are best read as a stream. In
-`capacity_counts.json`, `probe_estimate/exceed` of `probe_estimate/pairs` gives the count of Section I.
+- `text` in `exp1.json` holds the printed counts. `table_feasible/<chip>/by_batch/<batch>` counts the configurations that rewrite weights and meet each limit.
+- `networks` holds the candidates of the pretrained networks, and `batch_bounds` the least batch for the service life and for the rate of each configuration.
+- `candidates_refused` counts rejected candidates.
+- `exp1/by_axis/<time or energy>` in `regime.json` counts the candidates per regime. `same_in_every_case` counts those that keep their regime in every cost case.
 
 ## Not Included
 
-The intermediate outputs of items 3, 4, 6 and 8 of the list above (the resolution of each point, the comparison of
-executed and priced programs, the admission census and the deployments at one eighth of the tiles), the full report
-tables, the full agreement rule, the build script and the deployment script are not in the public copy, since they hold internal working
-notes or settings of our machines. The two excerpts above quote the lines that printed values read. The authors can be
-asked for the rest.
+The price files of the single configurations and the built programs are not published. `exp1.json` holds every point that Fig. 10 draws. The scripts are published without comments. A script that held settings of our machines is not published. The authors can be asked for them.

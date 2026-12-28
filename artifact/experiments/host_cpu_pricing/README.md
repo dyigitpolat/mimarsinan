@@ -2,20 +2,22 @@
 
 ## What the Paper Reports
 
-Section VI-D: a Jetson-class host CPU's energy reorders no chips for any program and corner, but with 8 energy budgets per program and chip spanning its energies (`hostcapsper`), it moves 171 of 376 budgets from met at every corner to corner-dependent (`hostboundcellspub`).
+Supplement Section S34 states that the energy of a Jetson-class host CPU does not change the order of the chips for any deployment plan and cost case.
+With eight energy budgets per plan and chip spanning its energies, the host moves 171 of 376 budgets from met in every cost case to dependent on the cost case.
+The same description of the host prices the host work in all other estimates of the paper.
 
 ## Setup
 
 - Host: the NVIDIA Jetson Orin Nano 8 GB module in its 15 W mode, every row of its description published or derived and none measured (the host block, which is not in the zip, see below).
 - Points and records: the exploration's reference points, priced with and without the host block (`run/out/points_pub.jsonl`), and the deployment records priced the same way (`run/out/records_pub.jsonl`).
 - Energy budgets: 8 log-spaced budgets per program and chip over the ends of both energies (`scripts/cl0h_host_study.py`, constant `CAPS_PER_TARGET` and function `cap_grid`).
-- Toolchain: the patched release. The run's folder names it by a digest of its source, `644b4c3bc5d7`. `artifact/VERSIONS.md` gives its commit.
+- Toolchain: revision 4525d405. The run's folder names it by a digest of its source, `644b4c3bc5d7`. `artifact/VERSIONS.md` gives its commit.
 
 Here `run/` stands for `records/tiers/fidelity/ucl0h3/runs/644b4c3bc5d7/run/`.
 
 ## How It Was Run
 
-The study is one script, `scripts/cl0h_host_study.py`, with four commands, run in this order on the patched release.
+The study is one script, `scripts/cl0h_host_study.py`, with four commands, run in this order on revision 4525d405.
 
 1. `scripts/config_list.py` lists the deployment configurations that the reference points name.
 2. `cl0h_host_study.py block` writes the host block (`block_pub.json`) from the toolchain's host description.
@@ -30,10 +32,10 @@ Each command ran in its own process. The launcher that started them is not publi
 
 | Path in the zip | What it holds | Printed keys |
 |---|---|---|
-| `records/tiers/fidelity/ucl0h3/runs/644b4c3bc5d7/run/out/verdicts_pub.json` | chip order and energy-budget verdicts with and without the host | hostboundcellspub |
-| `records/tiers/fidelity/ucl0h3/runs/644b4c3bc5d7/run/out/points_pub.jsonl` | every priced reference point | |
-| `records/tiers/fidelity/ucl0h3/runs/644b4c3bc5d7/run/out/records_pub.jsonl` | every priced deployment record | |
-| `records/tiers/paper_v6/final/audit_fix3/keys/derived_values.json` | the derived budget count with its inputs | hostcapsper |
+| `records/tiers/fidelity/ucl0h3/runs/644b4c3bc5d7/run/out/verdicts_pub.json` | chip order and energy-budget verdicts with and without the host | `hostboundcellspub` |
+| `records/tiers/fidelity/ucl0h3/runs/644b4c3bc5d7/run/out/points_pub.jsonl` | every priced reference point | none |
+| `records/tiers/fidelity/ucl0h3/runs/644b4c3bc5d7/run/out/records_pub.jsonl` | every priced deployment record | none |
+| `records/tiers/paper_v6/final/audit_fix3/keys/derived_values.json` | the derived budget count with its inputs | `hostcapsper` |
 
 ## How to Read the Records
 

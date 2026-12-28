@@ -26,7 +26,18 @@ Each script reads its input records, notes the sha256 of each, applies the arith
 | not published | `records/tiers/paper_v6/fix5/p0/keys_asm/derived_values.json` |
 | `../host_cpu_pricing/scripts/add_keys_aud7.py` | `records/tiers/paper_v6/final/audit_fix3/keys/derived_values.json` |
 
-The counts of the compiler comparison are derived the same way. Their record, `records/tiers/paper_locks/cut/cut_exhibit_place/derived/exhibit_values.json`, is published in part and holds only the four printed values, as `artifact/experiments/compiler_comparison/README.md` describes.
+The counts of the compiler comparison are derived the same way. Their record, `records/tiers/paper_locks/cut/cut_exhibit_place/derived/exhibit_values.json`, is published in part and holds only the printed values, as `artifact/experiments/compiler_comparison/README.md` describes.
+
+Four more records hold single printed values and settings:
+
+| Record in the zip | What it holds |
+|---|---|
+| `records/tiers/paper_v6/fix5/rounding_bound/rounding_bound.json` | the bound of the conversion check (Section III-A) |
+| `records/frozen/provisional/10_wave1/fig1/fig1_instance.json` | the write endurance of SRAM cells, published in part |
+| `records/tiers/paper_t9/vid_reading_t1_20261109T004712/record.json` | the largest weight overflow without batching (Section VI-C) |
+| `records/figures_v2/data/tab_prior.json` | the counts of the related work in Table I, published in part |
+
+The values that the revision derives have their rule in the index of printed numbers, so they do not need a derived record.
 
 ## How to Read the Records
 

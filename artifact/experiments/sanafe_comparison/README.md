@@ -2,13 +2,13 @@
 
 ## What the Paper Reports
 
-Section V-B and Table IV report synchronized TTFS run on the SANA-FE simulator, outside Fig. 7(a)'s tests, where it differs from the golden model on some single-pass programs because our SANA-FE export groups cores by latency and so breaks R6's producer order (key `sanafettfs`).
-
-`artifact/numbers/index.md` gives the value with its record and field.
+Section V-B and Table II report synchronized TTFS on the SANA-FE simulator.
+The outputs differ from the golden model on some single-pass plans, because our SANA-FE export grouped cores by start step and so broke the producer order of R6.
+In producer order, SANA-FE matches the golden model on all of them. The toolchain exports in this order since revision 8239833f, and its test `tests/integration/test_sanafe_stage_input_clock.py` compares the outputs with the golden model.
 
 ## Setup
 
-- **Toolchain.** The patched release with its SANA-FE back end (`src/mimarsinan/chip_simulation/sanafe/` in the toolchain). The first line of the record gives the code state that ran: `head` (the patched release's label, beginning 644b4c3bc5d7) and `base` (the release). `artifact/VERSIONS.md` gives the commits and the SANA-FE version.
+- **Toolchain.** Revision 4525d405 with its SANA-FE back end (`src/mimarsinan/chip_simulation/sanafe/` in the toolchain). The first line of the record gives the code state that ran: `head` (revision 4525d405's label, beginning 644b4c3bc5d7) and `base` (revision e5f6bb37). `artifact/VERSIONS.md` gives the commits and the SANA-FE version.
 - **Programs.** Six single-pass identity programs named in the record (`chain`, `skew3`, `skip`, `shift_probe`, `seed0`, `seed5`), built from the toolchain's test generators, with no dataset.
 - **Comparison.** SANA-FE's outputs against the golden model's synchronized TTFS reference, at zero tolerance and at 1e-6 (the two hardware columns of the record).
 
@@ -33,4 +33,4 @@ Paths are places in the records zip. Each `records/frozen/<name>_<time>` folder 
 
 ## Not Included
 
-SANA-FE itself is third-party software and is not part of this copy. It is an optional install of the patched release (`artifact/VERSIONS.md`). Nothing else of this experiment is held back.
+SANA-FE itself is third-party software and is not part of this copy. It is an optional install of revision 4525d405 (`artifact/VERSIONS.md`). Nothing else of this experiment is held back.

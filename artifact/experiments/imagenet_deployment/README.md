@@ -2,27 +2,19 @@
 
 ## What the Paper Reports
 
-Table VI (Deployed Accuracy of Trained Networks, Section V-C) holds a block "ImageNet on NeuRRAM, 5,000 images" with
-six rows: ResNet-50 with 4-bit weights, ResNet-50, ResNet-18, MobileNetV2, DenseNet-121 and ViT-B/16. For each network
-the table prints the float network's count on the same images (Code), the deployed count (Test), the images whose
-deployed class is the float network's (Same class as Code) and the core budgets whose outputs equal those of the
-single-pass deployment. Its note states that the ImageNet outputs are compared on 500 images and that 192 cores are
-four NeuRRAM chips. Section V-C adds that, except the 4-bit row, the ImageNet rows store each 8-bit published weight on
-two 4-bit cell pairs and take 8-bit inputs, settings we chose since NeuRRAM states none.
-
-Printed keys (in `artifact/numbers/index.json`): `inetcoderfiftyw`, `inettestrfiftyw`, `inetsamerfiftyw`,
-`inetbudgetsrfiftyw` and the same four prefixes with `reighteen`, `mobilenet`, `densenet` and `vit` for the other
-networks, `inettestrfiftyn` for the 4-bit row, and `inetsubsetimages`, `inetktenimages`, `inetchipsword`,
-`inetweightbits`, `inetcellpairs` and `inetinputbits` for the block's settings.
+Table III (Section V-C) holds a block "ImageNet on NeuRRAM" with ResNet-50, ResNet-18, MobileNetV2, DenseNet-121 and ViT-B/16.
+For each network the table prints the accuracy of the float network and of the deployment on the same 5,000 images, their agreement and the core count.
+Its note gives ResNet-50 with 4-bit weights, which the toolchain rejects.
+The verdicts of these rows on revision 0ed6a390 are in `artifact/experiments/trained_network_deployment`.
 
 ## Setup
 
 Fields are named by their path inside the record, as in `artifact/numbers/index.json`, with `[*]` for every element of
 a list.
 
-- **Toolchain.** The patched release. The records name it by the digest `63d7c3274503` of its exported source, made on
-  the release commit `e5f6bb37` (`rows[*]/toolchain/commit` and `rows[*]/toolchain/base_commit` of each group record).
-  `artifact/VERSIONS.md` maps these names to the toolchain repository.
+- **Toolchain.** Revision 4525d405. The records name it by the digest `63d7c3274503` of its exported source, made on
+  revision e5f6bb37 (`rows[*]/toolchain/commit` and `rows[*]/toolchain/base_commit` of each group record).
+  `artifact/VERSIONS.md` gives these revisions in the toolchain repository.
 - **Networks.** Five torchvision classifiers with their published ImageNet-1K weights: ResNet-50
   (`ResNet50_Weights.IMAGENET1K_V2`), ResNet-18 (`ResNet18_Weights.IMAGENET1K_V1`), DenseNet-121
   (`DenseNet121_Weights.IMAGENET1K_V1`), MobileNetV2 (`MobileNet_V2_Weights.IMAGENET1K_V2`) and ViT-B/16
@@ -75,7 +67,7 @@ modules import them by name, so the published scripts document the procedure but
 | `records/frozen/w38_imagenet_t1_20261120T224345/imagenet/records/63d7c3274503/densenet121.neurram.W.group.json` | DenseNet-121, all budgets | `inetcodedensenet`, `inettestdensenet`, `inetsamedensenet`, `inetbudgetsdensenet` |
 | `records/frozen/w38_imagenet_t1_20261120T224345/imagenet/records/63d7c3274503/vit_b_16.neurram.W.group.json` | ViT-B/16, all budgets | `inetcodevit`, `inettestvit`, `inetsamevit`, `inetbudgetsvit` |
 | `records/frozen/w38_imagenet_t1_20261120T224345/imagenet/records/63d7c3274503/resnet50.neurram.N.group.json` | ResNet-50 with 4-bit weights, every budget refused | `inettestrfiftyn` |
-| `records/imagenet/members/members.json` | the networks, their weights and the member rule's trace | none directly |
+| `records/imagenet/members/members.json` | the networks, their weights and the member rule's trace | none |
 
 The block's settings (`inetsubsetimages`, `inetktenimages`, `inetchipsword`, `inetweightbits`, `inetcellpairs`,
 `inetinputbits`) are listed in `artifact/numbers/index.json` with their records or the section that states them.

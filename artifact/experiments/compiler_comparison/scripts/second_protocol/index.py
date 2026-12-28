@@ -1,0 +1,14 @@
+""
+import glob, os, re, json, subprocess, sys, hashlib, platform; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pim_class import classify, rd
+W = "records/revision/published_compilers"; P = "/work/baselines/pimcomp"; sh = lambda f: hashlib.sha256(open(f, "rb").read()).hexdigest(); out = ["run\tkind\texit\ttries\toutcome\tpeak_GiB\twall\tprogram_canonical_sha256\tcommand"]
+for d in sorted(glob.glob(W + "/runs/pim_front/*")): out.append("\t".join([d[len(W) + 1:], "PIMCOMP-NN front end", rd(d + "/rc").strip(), "1", (re.search(r"operation:.*not considered", rd(d + "/log")) or [""])[0] or ("graph written" if rd(d + "/rc").strip() == "0" else "crash"), "", "", "", rd(d + "/cmd").strip()]))
+for d in sorted(glob.glob(W + "/runs/pim/*") + glob.glob(W + "/runs/pim_first/*") + glob.glob(W + "/runs/pim_shipped/*")):
+    c = classify(d)
+    if not c: continue
+    j = json.load(open(d + "/count.json")) if os.path.exists(d + "/count.json") else {}; w = re.search(r"Elapsed.*: ([\d:.]+)", rd(d + "/time")); out.append("\t".join([d[len(W) + 1:], "PIMCOMP-NN back end", str(c["rc"]), str(c["tries"]), c["class"], str(c["peak_gib"]), w[1] if w else "", j.get("canonical_sha256", ""), rd(d + "/cmd").strip()]))
+for d in sorted(glob.glob(W + "/runs/cim/*")): out.append("\t".join([d[len(W) + 1:], "CIMFlow", rd(d + "/rc").strip(), "1", "CG completed" if "CG compilation completed" in rd(d + "/log") else "stopped in CG", "%.2f" % (int((re.search(r"memory_peak=(\d+)", rd(d + "/log")) or [0, 0])[1]) / 2**30), (re.search(r"wall_s=(\d+)", rd(d + "/log")) or [0, ""])[1], "", rd(d + "/cmd").strip().replace("\n", " ; ")]))
+open(W + "/runs/index.tsv", "w").write("\n".join(out) + "\n")
+v = subprocess.run([sys.executable, "-m", "pip", "list", "--format=json"], capture_output=True, text=True).stdout
+json.dump({"PIMCOMP-NN": {"commit": subprocess.check_output(["git", "-C", P + "/src", "rev-parse", "HEAD"], text=True).strip(), "installed_binary_sha256": sh(P + "/build/PIMCOMP-NN"), "verification.py_sha256": sh(P + "/src/verification/verification.py"), "readme_build": {"patch_sha256": sh(W + "/src/readme.patch"), "binary_sha256": sh(W + "/src/readme/build/PIMCOMP-NN")}, "repair_build": {"patch_sha256": sh(W + "/src/repair.patch"), "binary_sha256": sh(W + "/src/repair/build/PIMCOMP-NN")}},
+           "CIMFlow": {"image": "ghcr.io/buaa-ci-lab/cimflow-tutorial@sha256:9535101781a9de491634daa1cb7960259620e04d991d3d7c7a182c9b47fd4267", "compiler_commit": "67f3da074a6dec76b26046001ebe7c380a2bf9a4", "documentation_commit": "4675fd7aa8bb5dd4faec40e2b2399aefd0d7b148"},
+           "python": platform.python_version(), "packages": {p["name"]: p["version"] for p in json.loads(v) if p["name"] in ("torch", "torchvision", "onnx", "onnxruntime", "numpy", "opencv-python-headless")}, "host": platform.node()}, open(W + "/runs/tools.json", "w"), indent=1); print(len(out) - 1, "runs")

@@ -27,13 +27,13 @@ PROFILES = ("generic_estimated_22nm", "isaac_like", "loihi", "odin", "truenorth"
 _RS = "/work/research"
 
 FROZEN_RECORDS = (
-    f"{_RS}/mimarsinan_research/runs/thesis/EX-E/declared_0p1118__nsga2__s0/gen/"
+    f"{_RS}/mimarsinan_research/runs/earlier_study/EX-E/declared_0p1118__nsga2__s0/gen/"
     "ex_e__declared_0p1118__nsga2__s0_phased_deployment_run/deployment_record.json",
-    f"{_RS}/mimarsinan_research/runs/thesis/EX-D/control_i_clean__nsga2__s0/gen/"
+    f"{_RS}/mimarsinan_research/runs/earlier_study/EX-D/control_i_clean__nsga2__s0/gen/"
     "ex_d__control_i_clean__nsga2__s0_phased_deployment_run/deployment_record.json",
     f"{_RS}/earlier_study/round_2/tier1_evidence_capsule/inputs/ablation_runs/M_D/"
     "lenet_bank_clustered_n6/deployment_record.json",
-    f"{_RS}/mimarsinan_research/runs/thesis/EX-0/mvm_s05__nsga2__s0/gen/"
+    f"{_RS}/mimarsinan_research/runs/earlier_study/EX-0/mvm_s05__nsga2__s0/gen/"
     "ex_0__mvm_s05__nsga2__s0_phased_deployment_run/deployment_record.json",
     f"{_RS}/earlier_study/round_2/evidence/admission_runs/P5_capacity_schedule_reprogramming/"
     "P5_capacity_schedule_reprogramming_vanilla_deployment_run/deployment_record.json",

@@ -2,12 +2,9 @@
 
 ## What the Paper Reports
 
-Table VIII (Results for the ViT-Lite-7/4 Attention Block, Section VI-D) reports a non-inferiority test of ViT-Lite-7/4
-with attention on dynamic-weight cores against attention on the host, with a stated margin. This folder holds the
-five-seed pairs of the training code on the development split. The row on test images comes from the read of the test
-split, whose records are in the zip under `records/frozen/gate_and_test_read_t1_20261109T230030/`.
-
-Printed keys (in `artifact/numbers/index.json`): `vitmargin`, read from `records/excerpts/vit_pairs_result.md`.
+Table S20 (Supplement Section S34) reports a non-inferiority test of ViT-Lite-7/4 with attention on dynamic-weight cores against attention on the host.
+This folder holds the five-seed pairs of the training code on the development split.
+The row on test images comes from the first evaluation (`artifact/experiments/test_read`).
 
 ## Setup
 
@@ -32,7 +29,7 @@ Printed keys (in `artifact/numbers/index.json`): `vitmargin`, read from `records
 | Path in the zip | What it holds | Printed keys |
 |---|---|---|
 | `records/excerpts/vit_pairs_result.md` | the line of the result note that states the margin, word for word | `vitmargin` |
-| `records/06_build/screen_v42/val_split_e01.json` | the development split | none directly |
+| `records/06_build/screen_v42/val_split_e01.json` | the development split | none |
 
 ## How to Read the Records
 
