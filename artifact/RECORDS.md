@@ -8,9 +8,9 @@ They are in one zip file on a release of the repository.
 | File | `mimarsinan-tcad-records-v2.zip` |
 | Release | the release tagged `tcad-records-v2` of https://github.com/dyigitpolat/mimarsinan |
 | Download address | https://github.com/dyigitpolat/mimarsinan/releases/download/tcad-records-v2/mimarsinan-tcad-records-v2.zip |
-| Size | 14,303,204 bytes |
-| SHA-256 | `993026f2043f2e5a8087ee523d6132a36120234a5fbde58ac7d2fa4759e25697` |
-| Unpacked | 759 records, 162 MB, with a copy of the MIT license of the repository, a short README and a list of checksums, all under one folder `records/` |
+| Size | 14,306,871 bytes |
+| SHA-256 | `37b6857e93efea1de8a8482d9fa61b15f0d1f8c0ffcfa4f52c924b34c2dd417e` |
+| Unpacked | 760 records, 162 MB, with a copy of the MIT license of the repository, a short README and a list of checksums, all under one folder `records/` |
 
 ## Unpacking
 
@@ -76,7 +76,7 @@ Records and scripts use working names of the study. `rc3` in a name stands for r
 | `revision/cost_analyses` | 10 | 859 kB | Further analyses of the costs: the chip constants, the DRAM traffic, the scenarios with eight added networks and the draws within one chip |
 | `revision/dram_interface` | 1 | 182 kB | Designs on fewer cores with a DRAM port, and the barrier times (Table S16) |
 | `revision/dram_interface_169` | 2 | 17.5 kB | The deployment on 169 cores |
-| `revision/equal_area` | 7 | 2.02 MB | The comparison at equal chip area: Table V, the fronts and the draws of the constants (Fig. 11) |
+| `revision/equal_area` | 8 | 2.04 MB | The comparison at equal chip area: Table V, the fronts and the draws of the constants (Fig. 11) |
 | `revision/equal_area_deployments` | 2 | 124 kB | The twenty deployments of this comparison |
 | `revision/estimate_checks` | 1 | 13.5 kB | The estimate against the simulator of CIMFlow (Supplement Section S21) |
 | `revision/exploration` | 4 | 2.23 MB | The exploration (Fig. 10, Table S17) |

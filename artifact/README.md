@@ -15,7 +15,7 @@ This is version 2, for the revised paper. Version 1 belonged to the submitted pa
 | `paper/supplementary_material.pdf` | The supplementary material of the paper: all proofs, and the setup and the further results of each experiment |
 | `RECORDS.md` | The records zip: where to get it, how to unpack it, what it holds and what it does not hold |
 | `VERSIONS.md` | The toolchain revisions that the paper and its supplement name, and the other tools that we ran |
-| `numbers/index.md`, `numbers/index.json` | The index of printed numbers, 825 entries, with the record and field of each |
+| `numbers/index.md`, `numbers/index.json` | The index of printed numbers, 828 entries, with the record and field of each |
 | `numbers/check_index.py` | A program that compares every entry of the index with its records |
 | `figures/` | The seventeen figure scripts of paper and supplement, one data file per figure and the style kit (`figures/README.md`) |
 | `experiments/<name>/` | One folder per experiment, 31 in all: a `README.md` and, for 30 of them, scripts |
@@ -24,10 +24,10 @@ This is version 2, for the revised paper. Version 1 belonged to the submitted pa
 ## Finding the Record behind a Printed Number
 
 1. Look up the value in `numbers/index.md`. It groups the values of the paper and of the supplement by the section where they first print, in reading order. Each row gives the key, the value as printed, what it is, its class (measured, estimate, declared or published) and the record with the field that it reads.
-2. A key such as `gaintime` is the name of the value in the source of the paper. The 226 keys that begin with `text_` belong to numbers that are typed in the text of the revision. Some of these entries hold several numbers of one sentence or one table row.
+2. A key such as `gaintime` is the name of the value in the source of the paper. The 229 keys that begin with `text_` belong to numbers that are typed in the text of the revision. Some of these entries hold several numbers of one sentence or one table row.
 3. Download and unpack the records zip as `RECORDS.md` says. A record path such as `records/revision/equal_area/out/table6.json` is a path inside the zip. A path that begins with `figures/` is a file of this folder.
 4. A field written `a/b/c` names the key `a`, then `b` inside it, then `c`, and a number among them is a position in a list, counted from 0. The first lines of `numbers/check_index.py` explain the few other forms.
-5. Where a record stays out of the public copy, the entry names a stand-in: the publication and page of a value from the literature, the section of the paper for a setting of the study, or the reason why the record is not published. 20 entries have only such a stand-in.
+5. Where a record stays out of the public copy, the entry names a stand-in: the publication and page of a value from the literature, the section of the paper for a setting of the study, or the reason why the record is not published. 19 entries have only such a stand-in.
 
 With the zip unpacked in this folder, `python3 numbers/check_index.py` reads every field again, applies the rounding rule of the entry and prints each entry that does not agree. Python 3.10 or later is enough.
 
