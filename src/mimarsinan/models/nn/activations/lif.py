@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import torch
 import torch.nn as nn
@@ -110,7 +110,7 @@ def _make_lattice_if_node_class():
         # Snaps only inside measurement_plane(): snapped training corrupted
         # surrogates; snapped telemetry steered keep-best (n8b/n8d).
         lattice_scale: "float | NeuronLattice | None" = None
-        membrane_leak = None  # armed for one hop's window (``models.spiking.membrane_leak.leaking_node``)
+        membrane_leak: Any = None  # armed for one hop's window (``models.spiking.membrane_leak.leaking_node``)
 
         def _snapped_scale(self) -> "float | NeuronLattice | None":
             scale = self.lattice_scale

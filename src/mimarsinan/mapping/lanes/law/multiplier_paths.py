@@ -123,7 +123,7 @@ def least_multiplier_bits(ir_graph: Any, mult_bits: int) -> Optional[Dict[str, A
     found, cores = None, 0
     for node in ir_graph.nodes:
         law = getattr(node, "readout_law", None)
-        if not getattr(law, "has_operands", False):
+        if law is None or not getattr(law, "has_operands", False):
             continue
         if id(law) not in least:
             fused = np.asarray(law.operand_row) >= 0
