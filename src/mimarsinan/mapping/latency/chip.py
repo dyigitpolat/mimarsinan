@@ -3,6 +3,7 @@ from collections import defaultdict
 import numpy as np
 
 from mimarsinan.common.refusal import ToolchainRefusal
+from mimarsinan.mapping.ir.lane_law import with_operand_reads
 from mimarsinan.mapping.latency.upstream import CoreReads, core_reads, direct_signals, source_arrays
 
 #: A pass's hard-core-mapping attribute: per core, the latency the fused segment runs it at (set only where pinned).
@@ -29,14 +30,15 @@ class ChipLatency:
     def _reads(self, core_idx, *, entries: bool = False) -> CoreReads:
         cached = self._reads_cache.get(core_idx)
         if cached is None or (entries and cached.entries is None):
-            cached = core_reads(self.mapping.cores[core_idx])
+            core = self.mapping.cores[core_idx]
+            cached = with_operand_reads(core_reads(core), core)
             self._reads_cache[core_idx] = cached
         return cached
 
     def _live_source_cores(self, core_idx):
         """[U-LIVE] Source core of every live axon (the predicate: not off, not a stage input or the always-on line,
-        and its weight row nonzero): the sweep, the shift alignment and the consumer map read one source set with the
-        per-neuron delays."""
+        and its weight row nonzero) and of every fused add's operand row (``with_operand_reads``): the sweep, the shift
+        alignment and the consumer map read one source set with the per-neuron delays."""
         reads = self._reads(core_idx)
         return reads.core[reads.live]
 

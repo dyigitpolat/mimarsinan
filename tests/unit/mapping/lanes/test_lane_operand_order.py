@@ -15,10 +15,14 @@ import torch
 import torch.nn as nn
 
 from mimarsinan.chip_simulation.value_run import ValueHybridCoreFlow
+from mimarsinan.chip_simulation.value_run.value_execution import ensure_core_latencies
 from mimarsinan.deployment_record.introspection import scaling_ladder as LD
 from mimarsinan.mapping.ir.lane_law import operand_producers
+from mimarsinan.mapping.latency.chip import PINNED_LATENCIES
+from mimarsinan.mapping.latency.core_graph import alap_latencies
 from mimarsinan.mapping.layout.segmentation import NeuralSegment, partition_ir_graph
 from mimarsinan.mapping.layout.layout_types import LayoutSoftCoreSpec, core_types_from_declaration
+from mimarsinan.mapping.packing.pass_timing import executed_core_latencies
 from mimarsinan.mapping.packing.segment_specs import segment_specs_for
 from mimarsinan.mapping.support.stage_order import (
     StageOrderError, records_order_operands, require_pass_order, require_program_order)
@@ -115,6 +119,52 @@ def test_a_segment_whose_records_order_its_operands_keeps_their_facts():
             assert (spec.segment_id, spec.latency_tag) == (record.segment_id, record.latency_tag)
             operands += len(operand_producers(core))
     assert operands
+
+
+def _pass_reads(segment):
+    """Per core of a built pass, the cores of the pass it reads on a weighted row and on an operand row."""
+    weighted, operands = [], []
+    for core in segment.cores:
+        matrix, sources = core.get_core_matrix(), list(core.axon_sources)
+        rows = {int(r) for r in core.readout_law.operand_row if r >= 0}
+        inside = {a: int(s.core_) for a, s in enumerate(sources)
+                  if not (s.is_off_ or s.is_input_ or s.is_always_on_)}
+        operands.append({c for a, c in inside.items() if a in rows})
+        weighted.append({c for a, c in inside.items() if a not in rows and matrix[a].any()})
+    return weighted, operands
+
+
+@pytest.mark.parametrize("pooled", [False, True])
+@pytest.mark.parametrize("count", [24, 60, 999])
+def test_a_pass_starts_a_fused_adds_core_after_its_operand(count, pooled):
+    """``ChipLatency`` places a core one level above every core it reads, a fused add's operand among them, whose row
+    holds no weight. Where the projection left the pass its own timing, that is the longest path of the reads."""
+    platform, program = _case(count, lambda: _ShortcutFirst(pooled), outputs=POOLED if pooled else OUTPUTS)
+    inside = 0
+    for stage in build_hybrid_mapping_for_pipeline(program.ir, platform).stages:
+        weighted, operands = _pass_reads(stage.hard_core_mapping)
+        stored = [core.latency for core in stage.hard_core_mapping.cores]
+        assert getattr(stage.hard_core_mapping, PINNED_LATENCIES, None) is None
+        given = executed_core_latencies(stage.hard_core_mapping)
+        assert [core.latency for core in stage.hard_core_mapping.cores] == stored
+        reads = [sorted(w | o) for w, o in zip(weighted, operands)]
+        assert given == alap_latencies(reads)
+        for core, producers in enumerate(operands):
+            assert all(given[p] < given[core] for p in producers)
+            inside += len(producers - weighted[core])
+    assert inside, "a pass holds an add beside its operand"
+
+
+def test_cores_without_a_stored_latency_take_the_levels_of_the_program():
+    """A pass whose cores carry no latency takes ``ChipLatency``'s: the add's core on the IR's level, above ``f``."""
+    platform, program = _case(999)
+    (stage,) = build_hybrid_mapping_for_pipeline(program.ir, platform).stages
+    segment = stage.hard_core_mapping
+    stored = [core.latency for core in segment.cores]
+    for core in segment.cores:
+        core.latency = None
+    ensure_core_latencies(segment)
+    assert max(core.latency for core in segment.cores) == max(stored) == 3
 
 
 def _spec(segment: int, level: int, name: str = "core") -> LayoutSoftCoreSpec:

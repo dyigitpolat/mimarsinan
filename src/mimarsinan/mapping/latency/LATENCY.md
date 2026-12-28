@@ -87,4 +87,8 @@ If both engines need the same upstream-neural ID walk, add a tiny helper in `ir_
   stage-input timing rule), the static check's `identity_timing` and the program check's core facts. A test over src's
   syntax trees holds the list (`tests/unit/mapping/test_live_sites.py`): a function in the schedule's closure that
   reads an axon's marks or a core's weights by itself is red until reviewed.
+- **A fused add's operand:** its axon row holds no weight, so the predicate does not keep it, and its code enters the
+  output stage of its column, so the core still computes after the core it reads. `IRLatency` and `ChipLatency` add these
+  reads (`lane_law.operand_producers`, `lane_law.with_operand_reads`). The pass projection does not: its pins and delivery
+  delays time spikes, and only value programs hold fused adds.
 

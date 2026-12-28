@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, fields
-from typing import ClassVar, FrozenSet, Sequence
+from typing import Any, ClassVar, FrozenSet, Sequence
 
 import numpy as np
 
@@ -34,6 +34,19 @@ def operand_producers(core) -> FrozenSet[int]:
         return frozenset()
     sources = np.asarray(core.input_sources, dtype=object).ravel()[[int(r) for r in rows if r >= 0]]
     return frozenset(int(s.node_id) for s in sources if int(s.node_id) >= 0)
+
+
+def with_operand_reads(reads: Any, core: Any) -> Any:
+    """``reads`` (a hard core's ``upstream.CoreReads``) with the stage cores its operand rows read: such a row holds no
+    weight, so the liveness predicate keeps none of them, and the core still computes after the core it reads."""
+    row_of = np.asarray(getattr(getattr(core, "readout_law", None), "operand_row", ()), dtype=np.int64)
+    columns = np.flatnonzero(row_of >= 0)
+    columns = columns[reads.core[row_of[columns]] >= 0]
+    if not columns.size:
+        return reads
+    live, entries = reads.live.copy(), reads.entries.copy()
+    live[row_of[columns]] = entries[row_of[columns], columns] = True
+    return reads._replace(live=live, entries=entries)
 
 
 def operand_axons(core) -> int:
