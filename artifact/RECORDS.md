@@ -1,16 +1,16 @@
 # Records Zip
 
-The records behind the paper's numbers and figures are not in the source of this repository. They are in one zip
-file on a release of the repository.
+The records behind the numbers and figures of the paper are not in the source of this repository.
+They are in one zip file on a release of the repository.
 
 | Item | Value |
 |---|---|
-| File | `mimarsinan-tcad-records-v1.zip` |
-| Release | the release tagged `tcad-records-v1` of https://github.com/dyigitpolat/mimarsinan |
-| Download address | https://github.com/dyigitpolat/mimarsinan/releases/download/tcad-records-v1/mimarsinan-tcad-records-v1.zip |
-| Size | 97,298,093 bytes |
-| SHA-256 | `0a745ae453e4cfa626917c4f0b38f85d479661608a66ac4914c0480bef6be74a` |
-| Unpacked | 675 records, 1.38 GB, with a copy of the repository's MIT license and a short README, all under one folder `records/` |
+| File | `mimarsinan-tcad-records-v2.zip` |
+| Release | the release tagged `tcad-records-v2` of https://github.com/dyigitpolat/mimarsinan |
+| Download address | https://github.com/dyigitpolat/mimarsinan/releases/download/tcad-records-v2/mimarsinan-tcad-records-v2.zip |
+| Size | 14,303,204 bytes |
+| SHA-256 | `993026f2043f2e5a8087ee523d6132a36120234a5fbde58ac7d2fa4759e25697` |
+| Unpacked | 759 records, 162 MB, with a copy of the MIT license of the repository, a short README and a list of checksums, all under one folder `records/` |
 
 ## Unpacking
 
@@ -18,107 +18,126 @@ The notes in this folder and the index of printed numbers write every record as 
 Unpack the zip inside this folder, `artifact/`, so that those paths resolve from here:
 
     cd artifact
-    curl -LO https://github.com/dyigitpolat/mimarsinan/releases/download/tcad-records-v1/mimarsinan-tcad-records-v1.zip
-    sha256sum mimarsinan-tcad-records-v1.zip
-    unzip mimarsinan-tcad-records-v1.zip
+    curl -LO https://github.com/dyigitpolat/mimarsinan/releases/download/tcad-records-v2/mimarsinan-tcad-records-v2.zip
+    sha256sum mimarsinan-tcad-records-v2.zip
+    unzip mimarsinan-tcad-records-v2.zip
+    sha256sum -c records/SHA256SUMS
+    python3 numbers/check_index.py
 
-The digest that `sha256sum` prints should equal the one in the table above. A record path such as
-`records/frozen/thru_branch_92d90e2c/e3_grid.json` then opens as `artifact/records/frozen/thru_branch_92d90e2c/e3_grid.json`.
+The digest that the first `sha256sum` prints should equal the one in the table above.
+The second one checks every record against the list in the zip.
+The last command compares every entry of the index of printed numbers with its record.
 
-Four records are large: the regime maps of the exploration runs (292 MB, 306 MB and 89.6 MB) and the result of the
-matched-accuracy comparison of co-design (531 MB). The three regime maps are JSON on a single line. Loading one of
-them whole can take several gigabytes of memory, and a streaming JSON reader avoids that.
+## Version 1
+
+`mimarsinan-tcad-records-v1.zip` on the release `tcad-records-v1` belongs to the submitted version of the paper (97,298,093 bytes, SHA-256 `0a745ae453e4cfa626917c4f0b38f85d479661608a66ac4914c0480bef6be74a`).
+Version 2 does not need it. The 636 records of version 1 that the revised paper still uses are in version 2 at the same paths and with the same bytes.
+Version 2 leaves out the records of version 1 that the revised paper no longer names. Among them are the three regime maps, the earlier comparison of co-design and the measurements of PIMCOMP-NN on ResNet-18, whose results have newer records.
 
 ## Folders of the Zip
 
-Most records keep the place they had in our working repository. Under `records/frozen/`, each folder holds a copy of
-a run's records that we froze at one point of the study, and most of these folder names end in the date and time of
-the copy (for example `20261121T001425`). A folder or file name that carries a 12-digit hexadecimal digest, such as
-`644b4c3bc5d7`, names the toolchain source a run used. Each experiment's note under `experiments/` says which version
-of `VERSIONS.md` that is. Eight records are published in part (`README.md` names them): each begins with a field
-`_note` that says so and holds only the fields that printed numbers read.
+The records of the revision are under `records/revision/`, one folder per study.
+The other records come from the submitted version and keep the place they had there. Under `records/frozen/`, each folder holds a copy of a set of records that we froze at one point of the study, and most of these names end in the date and time of the copy.
+A folder or file name that carries a 12-digit hexadecimal digest, such as `644b4c3bc5d7`, names the source of the toolchain that ran. `VERSIONS.md` gives its commit.
+Records and scripts use working names of the study. `rc3` in a name stands for revision 0ed6a390, a "read" of the test images is an evaluation, and a "slot" is a printed value.
 
 | Folder | Files | Size | What it holds |
 |---|---|---|---|
-| `06_build` | 9 | 657 kB | The network pool and the system cost model of the equal-budget study |
-| `06_build/codesign` | 2 | 44.5 kB | The cost model's site table and the text output of its preview table |
-| `06_build/headline_v46` | 4 | 552 kB | The pool's pre-registered rules, its lock, its measured table and the admissible masks |
-| `06_build/headline_v46_pairs` | 2 | 26.1 kB | The selections and the record of the pairs at the nominal point |
-| `06_build/screen_v42` | 1 | 34.3 kB | The indices of the CIFAR-100 development split E01 |
-| `08_significance/probes` | 1 | 67.3 kB | The census of network weights against published chip capacities (Fig. 1) |
-| `10_wave1/g6_exactness_contract` | 1 | 33.1 kB | The model-level runs of a separate simulator, which switches off conditions that the code cannot switch off |
-| `13_geometry_study` | 2 | 25.8 kB | The pre-registered plan of the core geometry tests, published in part, and the derived label counts |
-| `e2e` | 9 | 18.0 kB | Configurations of the LIF deployment rows of Table VI |
-| `e2e/routeb` | 3 | 5.57 kB | Configurations of the LIF rows at three core budgets |
-| `e2e/tlif_tuned` | 6 | 12.5 kB | Configurations and training records of the fine-tuned LIF rows |
-| `exactness_block/644b4c3bc5d7_r3` | 1 | 52.9 kB | Values derived from the exactness records |
-| `excerpts` | 7 | 12.9 kB | Lines quoted word for word from documents that stay out, each block with the line numbers of the original, for the printed values that read them |
-| `figures_v2/data` | 1 | 623 B | The data of Table I, published in part |
-| `figures_v3/data` | 3 | 428 kB | Earlier figure data files, which the current figure data files read |
-| `frozen` | 313 | 1.26 GB | Frozen copies of run records, one folder per freeze |
-| `frozen/census_baseline_t1_20261109T230030` | 1 | 127 kB | The summary of the conversion test of 80 torchvision classifiers (Fig. 3(b)) |
-| `frozen/cl5_exploration_t1_20261110T065255` | 1 | 292 MB | The regime map of an earlier exploration run, whose regime thresholds the paper prints |
-| `frozen/cl5_exploration_t1_20261122T161849` | 7 | 316 MB | The exploration run of record: regime map, capacity counts, member map, resolved deployments, the ResNet-1001 point, summary and run record (Figs. 1, 12 and 13) |
-| `frozen/cl6_t1_20261120T183429` | 34 | 155 kB | The converter-width grid on MNIST and CIFAR-10: points, snapshots and summaries (Fig. 15(a)) |
-| `frozen/event_census_static_check_t1_20261124T164942` | 76 | 320 kB | One static-check record per deployed program (Section IV-B) |
-| `frozen/exactness_block_t1_20261124T165039` | 2 | 135 kB | The report of the randomized tests (Fig. 7(b)) and the summary of the random multi-pass programs (Figs. 6 and 7(a)) |
-| `frozen/exactness_block_t1_20261125T031754` | 11 | 1.24 MB | The exactness records of the patched release: random programs, static checks, the multiplier census, the registry of cost-only parameters and the SANA-FE probes |
-| `frozen/gate_and_test_read_t1_20261109T230030` | 5 | 479 kB | The first pre-registered read of the test split: lock (published in part), result and the records of the pairs |
-| `frozen/gate_and_test_read_t1_20261124T231409` | 3 | 272 kB | The second pre-registered read of the test split: lock (published in part), completion record and result |
-| `frozen/iso_accuracy_t1_20261121T155409` | 2 | 531 MB | Co-design against sequential design at matched accuracy: rules (published in part) and result |
-| `frozen/latency_diag_t1_20261123T125524` | 9 | 255 kB | Our estimator's runs at the points of the comparison with CIMFlow's simulator (Fig. 9(c)) |
-| `frozen/n2_cl7_t1_20261107T093743` | 11 | 2.78 MB | The attention block on the release: counts, prices, the aggregate and the block's data file (Fig. 16, Table VIII) |
-| `frozen/n2d_keys_t1_20261120T183656` | 3 | 23.5 kB | The attention block's deployed difference on the patched release |
-| `frozen/provisional` | 2 | 89.6 MB | An earlier regime map, whose service life and inference rate the paper uses, and an earlier figure record (published in part) |
-| `frozen/routeb_budget_ladder_t1_20261120T183320` | 12 | 34.9 kB | Configurations and table rows of the core budget ladder of Fig. 8 |
-| `frozen/routeb_layer_sharing_t1_20261120T183214` | 3 | 19.1 kB | Cost reports of the shared-kernel variant of the co-designed chip (Section V-C) |
-| `frozen/routeb_tint_supplement_t1_20261121T001425` | 105 | 22.1 MB | Configurations and results of the integer deployment rows of Table VI, their tables and the area figure record (Figs. 4(b), 8 and 11) |
-| `frozen/routeb_tlif_untuned_t1_20261124T164838` | 5 | 1.34 MB | Results and tables of the LIF rows of Table VI |
-| `frozen/thru_branch_92d90e2c` | 1 | 596 kB | The throughput grid of the pipelining branch (Section V-D) |
-| `frozen/tuned_tlif_t1_20261124T164742` | 3 | 1.16 MB | Results of the fine-tuned LIF rows of Table VI |
-| `frozen/w34_adc_sweep_t1_20261120T183547` | 11 | 298 kB | The converter-width sweep of the CIFAR-100 ResNet-18: its ten points and their collection (Fig. 15(a)) |
-| `frozen/w38_imagenet_t1_20261120T224345` | 6 | 150 kB | The ImageNet records on NeuRRAM, one per network and weight form (Table VI) |
-| `hardware/multicore` | 3 | 104 kB | The readings of the FPGA measurements, the derived keys, and the expectations with whether each held (Figs. 9 and 10) |
-| `imagenet/members` | 1 | 11.8 kB | The ImageNet networks and the rule that selected them |
-| `other/card_execution` | 1 | 512 B | The FPGA execution record, published in part: the declared axon lines, the decisions as predicted and the checks of each realization |
-| `tiers` | 323 | 115 MB | Records of the area, host and FPGA studies, the compiler measurements, the derived values and the re-read of the equal-budget scenarios |
-| `tiers/fidelity` | 9 | 1.63 MB | Area estimates (unit facts and figure records), the runs of the host CPU pricing and the census tables of the FPGA cores |
-| `tiers/paper_locks` | 10 | 1.19 MB | PIMCOMP-NN measurements, the derived counts of the compiler comparison (published in part), derived latency values, the single-pass chip that would hold each multi-pass selection, and an earlier throughput grid |
-| `tiers/paper_t9` | 1 | 24.7 kB | The reading of the largest weight overflow at batch 1 (Section VI-D) |
-| `tiers/paper_v6` | 303 | 112 MB | Derived values of printed numbers, the rounding bound of the conversion check and the re-read of the equal-budget scenarios, with one reading per named setting |
+| `06_build` | 9 | 657 kB | The 48 networks of the pool, the system cost model, the selections and the pairs at the nominal point, and the indices of the CIFAR-100 development split |
+| `08_significance` | 1 | 67.3 kB | The network weights against published chip capacities (Fig. 1) |
+| `10_wave1` | 1 | 33.1 kB | The runs of the separate simulator, which switches off conditions that the code cannot switch off |
+| `13_geometry_study` | 3 | 382 kB | The tests of co-designed core geometry: every reading, the label counts and the plan, the plan in part |
+| `e2e` | 21 | 7.04 MB | Results and configurations of the LIF deployments, as converted and fine-tuned (Tables III and S12) |
+| `excerpts` | 4 | 9.97 kB | Lines quoted word for word from documents that stay out, each block with the line numbers of the original |
+| `figures_v2` | 1 | 623 B | The data of Table I, published in part |
+| `figures_v3` | 2 | 215 kB | Earlier figure data files that printed numbers read |
+| `frozen/census_baseline_t1_20261109T230030` | 1 | 127 kB | The summary of the conversion test (Fig. 3(b)) |
+| `frozen/cl5_exploration_t1_20261122T161849` | 1 | 20.2 kB | The capacity counts of Section I |
+| `frozen/cl6_t1_20261120T183429` | 31 | 144 kB | The ADC grid on MNIST and CIFAR-10 (Fig. S4) |
+| `frozen/event_census_static_check_t1_20261124T164942` | 76 | 320 kB | One static verification per deployed program |
+| `frozen/exactness_block_t1_20261124T165039` | 2 | 135 kB | The older report of the randomized tests and the summary of the random multi-pass plans that Figs. 5 and 6 read |
+| `frozen/exactness_block_t1_20261125T031754` | 9 | 1.23 MB | The exactness records of revision 4525d405: random plans, static verifications, the census of multipliers, the registry of parameters and the SANA-FE runs |
+| `frozen/gate_and_test_read_t1_20261109T230030` | 5 | 479 kB | The first evaluation on the test images: lock, in part, result and pairs |
+| `frozen/gate_and_test_read_t1_20261124T231409` | 3 | 272 kB | The second evaluation on the test images: lock, in part, completion record and result |
+| `frozen/latency_diag_t1_20261123T125524` | 9 | 255 kB | Our estimate at the points of the comparison with the simulator of CIMFlow |
+| `frozen/n2_cl7_t1_20261107T093743` | 11 | 2.78 MB | The attention block on revision e5f6bb37 (Fig. S5, Table S20) |
+| `frozen/n2d_keys_t1_20261120T183656` | 3 | 23.5 kB | The deployed difference of the attention block on revision 4525d405 |
+| `frozen/provisional` | 1 | 279 B | An earlier figure record with the write endurance of SRAM cells, published in part |
+| `frozen/routeb_budget_ladder_t1_20261120T183320` | 12 | 34.9 kB | Configurations and rows of the budget ladder of Fig. 7 |
+| `frozen/routeb_layer_sharing_t1_20261120T183214` | 3 | 19.1 kB | Cost reports of the shared-kernel variant |
+| `frozen/routeb_tint_supplement_t1_20261121T001425` | 105 | 22.1 MB | Configurations and results of the integer deployments of Table III, their tables and the area record of Fig. 9(c) |
+| `frozen/w34_adc_sweep_t1_20261120T183547` | 11 | 298 kB | The ADC sweep of the CIFAR-100 ResNet-18 (Fig. S4) |
+| `frozen/w38_imagenet_t1_20261120T224345` | 6 | 150 kB | The ImageNet deployments on NeuRRAM (Table III) |
+| `hardware` | 3 | 104 kB | The readings of the first FPGA measurements, the derived keys and the expectations (Fig. S1) |
+| `imagenet` | 1 | 11.8 kB | The ImageNet networks and the rule that selected them |
+| `other` | 1 | 512 B | The FPGA execution record, published in part |
+| `revision/classifier_deployments` | 4 | 747 kB | The deployments of the 78 classifiers (Section V-B, Fig. 8(a)) |
+| `revision/core_budgets` | 2 | 116 kB | The marked core counts of Table III on revision 0ed6a390 |
+| `revision/cost_analyses` | 10 | 859 kB | Further analyses of the costs: the chip constants, the DRAM traffic, the scenarios with eight added networks and the draws within one chip |
+| `revision/dram_interface` | 1 | 182 kB | Designs on fewer cores with a DRAM port, and the barrier times (Table S16) |
+| `revision/dram_interface_169` | 2 | 17.5 kB | The deployment on 169 cores |
+| `revision/equal_area` | 7 | 2.02 MB | The comparison at equal chip area: Table V, the fronts and the draws of the constants (Fig. 11) |
+| `revision/equal_area_deployments` | 2 | 124 kB | The twenty deployments of this comparison |
+| `revision/estimate_checks` | 1 | 13.5 kB | The estimate against the simulator of CIMFlow (Supplement Section S21) |
+| `revision/exploration` | 4 | 2.23 MB | The exploration (Fig. 10, Table S17) |
+| `revision/exploration_deployments` | 3 | 17.8 kB | The deployments behind the pretrained candidates of the exploration |
+| `revision/figure_data` | 2 | 28.3 kB | The per-seed counts of Fig. 11(c), and one figure data file of version 1 |
+| `revision/filling_networks` | 4 | 105 kB | The networks shaped to fill the 242 cores (Table S15) |
+| `revision/fpga_demonstration` | 5 | 280 kB | The pass-time formula, the selected design, and the predicted and measured runs on the FPGA |
+| `revision/half_weights` | 1 | 20.7 kB | The first builds with cores for half of the weights |
+| `revision/leak_tests` | 5 | 5.86 kB | The random deployments with a leak and the RTL simulation |
+| `revision/leak_timing_adc` | 8 | 41.5 kB | LIF deployments against the network, streamed LIF with a leak and the 6-bit ADC (Tables S9 and S10) |
+| `revision/multiplier_width` | 6 | 13.9 kB | PyramidNet-110 with 32-bit multipliers |
+| `revision/multiplier_width_24_bits` | 5 | 7.91 kB | PyramidNet-110 with 24-bit multipliers |
+| `revision/per_event_verification` | 3 | 88.8 kB | The verification on per-event cores and of the FPGA plans |
+| `revision/priced_results` | 7 | 3.67 MB | Prices of the revision: published chips, design rules, attention block, regime map and the values derived from them |
+| `revision/published_compilers` | 1 | 438 kB | PIMCOMP-NN and CIMFlow on the 80 classifiers |
+| `revision/random_tests` | 3 | 80.5 kB | The randomized tests of Theorem 1 with their registry of parameters (Fig. 6) |
+| `revision/static_verification` | 3 | 19.4 kB | What the static verification finds, and the comparison of 307 plans |
+| `revision/third_evaluation` | 3 | 103 kB | The registration, the programs and the result of the third evaluation on the test images |
+| `revision/throughput` | 2 | 56.6 kB | The five planners (Table IV) |
+| `revision/training_without_teacher` | 2 | 18 kB | The control without a teacher |
+| `revision/write_error` | 3 | 106 kB | The accuracy under write error (Fig. 12(a), Table S11) |
+| `revision/write_error_model` | 2 | 1.93 kB | The published errors of NeuRRAM and HERMES-64 as the study uses them |
+| `tiers/fidelity` | 9 | 1.63 MB | Area estimates, the runs of the host pricing and the census tables of the FPGA cores |
+| `tiers/paper_locks` | 9 | 49.1 kB | Derived values of printed numbers and the chip that would hold each multi-pass selection in one pass |
+| `tiers/paper_t9` | 1 | 24.7 kB | The largest weight overflow without batching |
+| `tiers/paper_v6` | 303 | 112 MB | Derived values, the rounding bound and the readings of the budget scenarios, one per named setting |
+
+Eleven records are published in part, and each begins with a field `_note` that says so:
+
+- `records/13_geometry_study/plan_r5.json`
+- `records/figures_v2/data/tab_prior.json`
+- `records/frozen/gate_and_test_read_t1_20261109T230030/e2e/test_lock.json`
+- `records/frozen/gate_and_test_read_t1_20261124T231409/e2e/test_read_644b4c3bc5d7/test_lock.json`
+- `records/frozen/provisional/10_wave1/fig1/fig1_instance.json`
+- `records/other/card_execution/hw_execution.json`
+- `records/revision/fpga_demonstration/builds/data.json`
+- `records/revision/fpga_demonstration/card_existing/data.json`
+- `records/revision/fpga_demonstration/closed_loop/data.json`
+- `records/revision/fpga_demonstration/large_network/data.json`
+- `records/tiers/paper_locks/cut/cut_exhibit_place/derived/exhibit_values.json`
+
+Four records join small files of one study in one file, and a field `about` in each says so:
+
+- `records/revision/classifier_deployments/classifier_rows.json`
+- `records/revision/multiplier_width/multiplier_width_64_images.json`
+- `records/revision/per_event_verification/fpga_verdicts.json`
+- `records/revision/static_verification/plans_compared.json`
 
 ## Records Not in the Zip
 
-These are the records a reader of the paper or of our notes might look for and not find, each with its reason.
+A reader of the paper or of our notes might look for these records.
 
-- **The compiler comparison on the conversion test** (Section V-D, Fig. 9(a) and (b)). The runs of PIMCOMP-NN and
-  CIMFlow on the conversion test, their protocol and its tables are held out under a rule of our study. The paper's
-  text is our account of them. The PIMCOMP-NN measurements of Table IV are in `records/tiers/paper_locks/`.
-- **The regime robustness study** (Section VI-B, key `robregime`). Its run, its lock and its record are held out under
-  the same rule. The index gives the printed value with the paper's section.
-- **The estimator run of record of the simulator weight-load comparison** (Section V-D). It lies beside held-out
-  comparison data, so it stays out. Our estimator's runs at the stated points are in
-  `records/frozen/latency_diag_t1_20261123T125524/`.
-- **Datasets.** CIFAR-100, CIFAR-10, MNIST and ImageNet are the work of their authors and available from them. They
-  and our lists of ImageNet files stay out. A deployment record names the digest of the split it read (for example
-  `inputs.provider.split_sha256`), and `records/06_build/screen_v42/val_split_e01.json` gives the indices of the
-  CIFAR-100 development split.
-- **Trained weights and checkpoints.** They stay out by rule. Each deployment row names its checkpoint by digest
-  (`inputs.checkpoint_sha256`).
+- **Datasets.** CIFAR-100, CIFAR-10, MNIST and ImageNet are the work of their authors and available from them. They and our lists of ImageNet files stay out. A deployment record names the digest of the split that it read, and `records/06_build/screen_v42/val_split_e01.json` gives the indices of the CIFAR-100 development split.
+- **Test images.** The zip holds counts only. The labels of the test images and the predictions per image stay out.
+- **Trained weights and checkpoints.** A record names a checkpoint by its digest.
+- **Built programs, outputs and logs.** They are large, and no printed number reads them directly.
+- **The two protocols of the compiler comparison** (Section V-D). They hold our working notes on the source code of the two compilers. Supplement Section S20 describes the protocol, and `records/revision/published_compilers/results.json` holds every count of the second one. The runs of the first protocol stay out with it.
+- **The scripts of our FPGA host** and the logs of the FPGA runs. They hold settings of our machines.
 - **Pages of other authors' papers.** For a value from the literature, the index names the publication and page.
-- **Records that held internal notes or names of our machines.** A record that a printed number or a figure reads is
-  in the zip with such text replaced, or published in part. A further record that no printed number reads directly
-  stays out when it held such text. Among them are records that our notes name: the timing model of the FPGA runs and the predictions fixed
-  before measuring, the pricing record of the deployed selections (`w48_pairs.json`), the planned budget ladder of
-  Fig. 8 (`planned_ladder.json`), the five-seed pairs on the development split (`pairs_result.json`), the full
-  analysis of the re-read of the scenarios (`analysis.json`) and the table of published chip areas
-  (`published.json`). The figure data files under `figures/data/` hold every value the figures draw from them.
-- **Locks and rules that quote internal decisions.** Where a lock or a set of pre-registered rules quotes internal
-  decisions or names our machines, it stays out. `records/excerpts/` quotes the lines that printed values read, word
-  for word.
-- **Run bulk.** Per-row arrays, packed programs, chip mappings, work folders, logs and console captures that no
-  printed number reads.
-- **Scripts and programs.** Scripts are in the source, under `artifact/experiments/` and `artifact/figures/`, and not
-  in the zip. The toolchain is the rest of this repository.
+- **Records with internal notes.** Where a record that a printed number reads held an internal note or the name of a machine, that text is replaced, or the record is published in part. Other records with such text stay out. The figure data files under `figures/data/` hold every value that the figures draw from them.
+- **Scripts.** They are in the source, under `artifact/experiments/` and `artifact/figures/`. The toolchain is the rest of this repository.
 
-The records zip is under the repository's MIT license, like the rest of this folder, and carries a copy of it.
+The authors can be asked for the material of this list that is our own.
+The records zip is under the MIT license of the repository, like the rest of this folder.
