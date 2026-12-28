@@ -4,6 +4,10 @@ Each physical core converts the sum of its own rows before the partial sums are 
 declared converter. The stamped integer law then runs unchanged in fp64. The errors lie on a dyadic grid, so every
 partial sum is exact in the chosen float type and no output depends on the order of a sum. With no error the outputs
 equal those of the value executor bit for bit.
+
+A row whose input grid has an offset drives a signed input (the code minus the grid's zero code) or the code itself, as
+the chip's error description declares. The digital side adds the zero code's share of each sum from the stored codes,
+which hold no error, so on ideal arrays both drives give the same sums.
 """
 
 from __future__ import annotations
@@ -25,7 +29,7 @@ from mimarsinan.chip_simulation.array_run.refusals import ArrayProgramError
 from mimarsinan.chip_simulation.hybrid_run.hybrid_execution import input_slot_runs, scatter_rows
 from mimarsinan.chip_simulation.value_run.host_ops import execute_host_op
 from mimarsinan.mapping.ir.deployment_dtype import DEPLOYED_HOST_DEVICE, VALUE_ARITHMETIC
-from mimarsinan.mapping.platform.cell_error import CellErrorLaw
+from mimarsinan.mapping.platform.cell_error import CODE_DRIVE, INPUT_DRIVES, CellErrorLaw
 from mimarsinan.mapping.support.wavefront_stages import program_slots
 from mimarsinan.models.nn.activations.integer_law import FP64_EXACT_BOUND, adc, grid_codes, rnd_shift, round_half_away
 
@@ -44,11 +48,20 @@ class _SlotRun:
         self.program, self.owner, device = program, owner, owner.device
         converter = owner.converter
         rows = owner.rows_per_conversion if converter is None else converter.rows_per_conversion
-        self.buckets = build_buckets(program, device=device, rows_per_conversion=rows, idle_cells=owner.idle_cells)
+        self.buckets = build_buckets(program, device=device, rows_per_conversion=rows, idle_cells=owner.idle_cells,
+                                     input_drive=owner.input_drive)
         if any(b.narrow_law and (b.groups > 1 or converter is not None) for b in self.buckets):
             raise ArrayProgramError("the program's law converts a split fan-in once, after the sum, by a converter "
                                     "narrower than the sum: build the plan with an exact converter and declare the "
                                     "converter of each core here")
+        if any(b.narrow_law and b.zero is not None for b in self.buckets):
+            raise ArrayProgramError("the program's law converts the sum of a layer's unsigned codes by a converter "
+                                    "narrower than the sum, and signed inputs would hand it another sum: build the "
+                                    "plan with an exact converter, or drive the codes (input_drive='code')")
+        if converter is not None and converter.ranges.input_drive != owner.input_drive and program.reads_offset_inputs():
+            raise ArrayProgramError(f"the converter was calibrated on inputs driven by {converter.ranges.input_drive!r}, "
+                                    f"and this executor drives them by {owner.input_drive!r}: calibrate it on an "
+                                    f"executor with input_drive={owner.input_drive!r}")
         self.blocks = [torch.as_tensor(b, device=device) for b in program.blocks]
         self.converters = [None if converter is None else self._converters(b, converter) for b in self.buckets]
         self.errors = None if owner.error is None else WriteErrors(
@@ -190,7 +203,10 @@ class _SlotRun:
         inputs = bucket.inputs[t, p]
         tiles, positions, groups, width = inputs.shape
         batch, columns = codes.shape[1], weights.shape[-1]
-        signal = codes[inputs.reshape(-1)].to(weights.dtype).view(tiles, positions, groups, width, batch)
+        driven = codes[inputs.reshape(-1)]
+        if bucket.zero is not None:
+            driven = driven - bucket.zero[t, p].reshape(-1)[:, None]
+        signal = driven.to(weights.dtype).view(tiles, positions, groups, width, batch)
         signal = signal.permute(0, 2, 1, 4, 3).reshape(tiles * groups, positions * batch, width)
         partial = torch.bmm(signal, weights.reshape(tiles * groups, width, columns)).view(
             tiles, groups, positions * batch, columns)
@@ -206,6 +222,8 @@ class _SlotRun:
         else:
             exponents, levels = (v[t][:, :, None] for v in converters)
             sums = adc(partial.double(), exponents, levels).sum(dim=1).view(tiles, positions, batch, columns)
+        if bucket.zero is not None:
+            sums = sums + law["zero_sum"]
         z = sums * law["m0"] + law["bias"]
         if bucket.has_operands:
             z = z + codes[bucket.operands[t, p].reshape(-1)].view(tiles, positions, columns, batch).transpose(2, 3) \
@@ -220,14 +238,20 @@ class ArrayExecutor:
     ``error``: the cells' write error (None: an ideal array). ``converter``: the converter of each core (None: exact).
     ``draws`` keys the errors by write event or by kernel cell. ``idle_cells``: whether the unused cells of a core that
     holds several tiles add their error to tiles read together. ``exact_layers``: layers whose cells hold no error and
-    whose sums are converted exactly.
+    whose sums are converted exactly. ``input_drive``: how a row whose input grid has an offset is driven (None: as the
+    error's description declares, and by its code where there is no error).
     """
 
     def __init__(self, mapping: Any, *, device: Any, error: Optional[CellErrorLaw] = None,
                  converter: Optional[Converter] = None, rows_per_conversion: Optional[int] = None, draws: str = WRITE,
-                 idle_cells: str = IDLE_EXCLUDED, fraction_bits: int = 6, exact_layers: Any = ()) -> None:
+                 idle_cells: str = IDLE_EXCLUDED, fraction_bits: int = 6, exact_layers: Any = (),
+                 input_drive: Optional[str] = None) -> None:
         if converter is not None and rows_per_conversion not in (None, converter.rows_per_conversion):
             raise ArrayProgramError("the converter was calibrated for other conversion groups")
+        declared = CODE_DRIVE if error is None else error.description.input_drive
+        self.input_drive = declared if input_drive is None else str(input_drive)
+        if self.input_drive not in INPUT_DRIVES:
+            raise ArrayProgramError(f"inputs are driven by one of {list(INPUT_DRIVES)}, not {input_drive!r}")
         self.device, self.error, self.converter = torch.device(device), error, converter
         self.rows_per_conversion, self.draws, self.idle_cells = rows_per_conversion, draws, idle_cells
         self.fraction_bits, self.exact_layers = int(fraction_bits), frozenset(exact_layers)
@@ -265,6 +289,6 @@ class ArrayExecutor:
         ideal arrays."""
         if self.error is not None or self.converter is not None:
             raise ArrayProgramError("converter ranges are calibrated on ideal arrays with exact converters")
-        recorder = RangeRecorder(self.rows_per_conversion)
+        recorder = RangeRecorder(self.rows_per_conversion, self.input_drive)
         self.run(images, chunk=chunk, recorder=recorder)
         return recorder.ranges()

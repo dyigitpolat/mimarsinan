@@ -8,6 +8,10 @@
   "full_scale": "layer_max",
   "note": "The paper states the error of the whole unit cell (four devices, two per polarity) against the target weight, so no conductance enters. Its W_max is the largest weight of the core; the toolchain takes the layer's, one scale per layer, so that the error does not depend on how a layer is cut."
  },
+ "input_drive": {
+  "kind": "signed",
+  "note": "The polarity of the read voltage or the modulation phase carries the sign of an input, a pulse width its magnitude. The four-phase mode, used in all experiments of the paper, applies positive and negative inputs one after the other. So a cell's error multiplies the signed input and no offset."
+ },
  "default_curve": "measured",
  "curves": {
   "measured": {
@@ -134,6 +138,12 @@
    "location": "Methods, PDF p.12 of the published version (Nature Electronics 6, 691)",
    "quote": "Weight noise during inference is simulated by injecting Gaussian noise into the synaptic weights with a weight-dependent standard deviation given by this polynomial function.",
    "states": "assumptions"
+  },
+  {
+   "source": "gallo2022a",
+   "location": "Extended Data Fig. 4c, PDF p.18 of the published version",
+   "quote": "Inputs of positive and negative polarity are applied individually to weights of positive and negative polarity in four modulation cycles.",
+   "states": "input_drive.kind"
   }
  ],
  "assumptions": [

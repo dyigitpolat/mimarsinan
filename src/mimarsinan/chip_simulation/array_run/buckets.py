@@ -12,6 +12,7 @@ from mimarsinan.chip_simulation.array_run.program.array_program import ArrayProg
 from mimarsinan.chip_simulation.array_run.conversion import conversion_groups
 from mimarsinan.chip_simulation.array_run.refusals import ArrayProgramError
 from mimarsinan.chip_simulation.array_run.program.tiles import WrittenTile
+from mimarsinan.mapping.platform.cell_error import SIGNED_DRIVE
 
 #: How the unused cells of a core with several tiles are read: they add no error, or the error of an unused cell.
 IDLE_EXCLUDED, IDLE_COUNTED = "excluded", "counted"
@@ -31,7 +32,8 @@ class Bucket:
     #: (T, P, N): each output column's operand and output code columns.
     operands: torch.Tensor
     outputs: torch.Tensor
-    #: Per law field, (T, P, N) in fp64 (the exponents in int64).
+    #: Per law field, (T, P, N) in fp64 (the exponents in int64). Beside a ``zero``, ``zero_sum``: what the digital side
+    #: adds to every column's sum, the zero codes of its rows times the stored weight codes.
     law: Dict[str, torch.Tensor]
     #: The slot (group * W + place) of every row of a tile, the idle rows after its own.
     slots: torch.Tensor
@@ -43,6 +45,8 @@ class Bucket:
     has_operands: bool
     #: Whether the stamped law's own converter is narrower than the sums it reads.
     narrow_law: bool
+    #: (T, P, G, W): the zero code that a signed drive subtracts from every row's code (None: every row drives its code).
+    zero: Optional[torch.Tensor] = None
 
 
 def _idle_rows(tile: WrittenTile) -> Tuple[List[Tuple[int, int, np.ndarray]], np.ndarray]:
@@ -63,8 +67,14 @@ def _narrow(program: ArrayProgram, tile: WrittenTile, law, largest: float) -> bo
     return bool(((law.adc_shift > 0) | (law.adc_levels < bound)).any())
 
 
+def _zero_sums(program: ArrayProgram, members, zero: np.ndarray) -> np.ndarray:
+    """(T, P, N): the zero codes of a tile's rows times its stored codes, exact (whole numbers far below 2^53)."""
+    return np.stack([np.stack([zero[read.inputs] for read in reads])
+                     @ program.blocks[program.tiles[index].block].astype(np.float64) for index, reads in members])
+
+
 def build_buckets(program: ArrayProgram, *, device: torch.device, rows_per_conversion: Optional[int],
-                  idle_cells: str) -> List[Bucket]:
+                  idle_cells: str, input_drive: str) -> List[Bucket]:
     """Every tile read of the program in level order (module docstring)."""
     if idle_cells not in IDLE_CELLS:
         raise ArrayProgramError(f"idle cells are one of {list(IDLE_CELLS)}, not {idle_cells!r}")
@@ -86,11 +96,12 @@ def build_buckets(program: ArrayProgram, *, device: torch.device, rows_per_conve
             layouts[index] = (groups, tuple(idle))
         groups = layouts[index][0]
         shapes.setdefault((level, len(tile.columns), len(reads), groups.tobytes()), []).append((index, reads))
-    return [_bucket(program, level, members, layouts, device)
+    zero = program.columns.zero_codes() if input_drive == SIGNED_DRIVE else np.zeros(program.columns.count)
+    return [_bucket(program, level, members, layouts, device, zero)
             for (level, *_), members in sorted(shapes.items(), key=lambda item: item[0][0])]
 
 
-def _bucket(program: ArrayProgram, level: int, members, layouts, device: torch.device) -> Bucket:
+def _bucket(program: ArrayProgram, level: int, members, layouts, device: torch.device, zero: np.ndarray) -> Bucket:
     groups = layouts[members[0][0]][0]
     count = int(groups.max(initial=0)) + 1
     place = np.zeros(len(groups), dtype=np.int64)
@@ -117,7 +128,10 @@ def _bucket(program: ArrayProgram, level: int, members, layouts, device: torch.d
     has_operands = bool((operands > 0).any())
     if has_operands:
         law["operand_m"] = stacked("operand_m")
-    largest = program.columns.largest_code(np.unique(inputs))
+    read = np.unique(inputs)
+    largest, offset = program.columns.largest_code(read), bool(zero[read].any())
+    if offset:
+        law["zero_sum"] = torch.as_tensor(_zero_sums(program, members, zero), device=device)
     width_n = len(program.tiles[members[0][0]].columns)
     return Bucket(
         level=level, tiles=tuple(index for index, _ in members),
@@ -125,5 +139,7 @@ def _bucket(program: ArrayProgram, level: int, members, layouts, device: torch.d
         operands=torch.as_tensor(operands, device=device).view(shape),
         outputs=torch.as_tensor(np.stack([r.outputs + np.arange(width_n) for r in reads]), device=device).view(shape),
         law=law, slots=torch.as_tensor(slots, device=device), groups=count, width=width,
-        idle=tuple(layouts[index][1] for index, _ in members), largest_input=largest, has_operands=has_operands,
-        narrow_law=any(_narrow(program, program.tiles[r.tile], r.law, largest) for r in reads))
+        idle=tuple(layouts[index][1] for index, _ in members),
+        largest_input=program.columns.largest_code(read, zero[read]), has_operands=has_operands,
+        narrow_law=any(_narrow(program, program.tiles[r.tile], r.law, largest) for r in reads),
+        zero=torch.as_tensor(zero[inputs], device=device).view(*shape[:2], count, width) if offset else None)

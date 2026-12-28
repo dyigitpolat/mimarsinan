@@ -42,6 +42,11 @@ class TestTheShippedDescriptions:
         assert curve.age_s is None and curve.target[0] < -0.9 and curve.target[-1] > 0.9
         assert min(curve.std) == pytest.approx(0.017, abs=0.001) and max(curve.std) == pytest.approx(0.081, abs=0.001)
 
+    def test_both_chips_drive_signed_inputs_and_quote_it(self):
+        for name in shipped_cell_errors():
+            assert load_cell_error(name).input_drive == "signed"
+            assert any(s["states"] == "input_drive.kind" for s in _file(name)["sources"])
+
     def test_an_unpublished_curve_and_an_unknown_chip_are_refused_by_name(self):
         with pytest.raises(CellErrorError, match="publishes no curve 'fresh'"):
             load_cell_error("hermes_64").curve("fresh")
@@ -60,6 +65,8 @@ FAULTS = {
     "an unstated age without a note": (lambda d: d["curves"]["one_day"].update(age_s=None), "needs a note"),
     "a scale per core": (lambda d: d["encoding"].update(full_scale="core_max"), "one scale per layer"),
     "an empty conductance range": (lambda d: d["encoding"].update(g_min=40.0), "g_min < g_max"),
+    "no input drive": (lambda d: d.pop("input_drive"), "missing fields"),
+    "an unknown input drive": (lambda d: d["input_drive"].update(kind="ternary"), "input_drive.kind must be one of"),
     "iterations without a std": (lambda d: d["programming"].update(iterations=30), "std_by_iterations"),
     "another chip's name": (lambda d: d.update(name="other"), "states the name"),
     "another version": (lambda d: d.update(format_version=2), "format_version 2 is not 1"),

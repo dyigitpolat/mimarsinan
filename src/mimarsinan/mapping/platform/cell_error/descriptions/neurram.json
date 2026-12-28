@@ -27,6 +27,10 @@
   "curves_at_iterations": 1,
   "note": "Extended Data Fig. 3e gives the std averaged over the conductance range against the number of programming iterations; the chip uses 3 in all demonstrations. The curves of Fig. 3d are scaled by the ratio at the stated iterations to the ratio at one, assumed equal at every conductance and age."
  },
+ "input_drive": {
+  "kind": "signed",
+  "note": "Each input drives the two lines of a cell pair to Vref plus and minus Vread, the reverse, or both to Vref, one pulse per magnitude bit of a signed integer. So a cell's error multiplies the signed input and no offset."
+ },
  "default_curve": "one_day",
  "curves": {
   "fresh": {
@@ -349,6 +353,12 @@
    "location": "Methods 'RRAM write-verify programming and conductance relaxation', PDF p.11",
    "quote": "We use 3 iterations in all our neural-network demonstrations",
    "states": "programming.iterations"
+  },
+  {
+   "source": "wan2022a",
+   "location": "Methods 'Implementation of MVM with multi-bit inputs and outputs', PDF p.11",
+   "quote": "when the input is 0, both wires are driven to Vref; when the input is +1, the two wires are driven to Vref + Vread and Vref − Vread; and when the input is −1, to Vref − Vread and Vref + Vread.",
+   "states": "input_drive.kind"
   }
  ],
  "assumptions": [
