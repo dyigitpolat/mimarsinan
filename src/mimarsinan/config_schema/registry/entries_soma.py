@@ -99,7 +99,8 @@ ENTRIES = (
            "units towards zero and stops there; k is membrane_leak_amount. The leak acts on the chip's integer "
            "membrane after the reset, on the neuron's whole charge. It is legal under streamed LIF and under "
            "synchronized LIF that fires while integrating. A neuron that integrates its window before it emits, "
-           "and the TTFS family, are refused.",
+           "and the TTFS family, are refused. A pipeline run trains with the leak from weight quantization on, which "
+           "sets the integer thresholds the leak counts in.",
        relevant=R.when("spiking_family", in_=("lif",)),
        legal_values=SOMA_LEGAL_VALUES[MEMBRANE_LEAK_KEY],
        empty_means="none: the membrane keeps its charge"),

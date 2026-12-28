@@ -76,6 +76,10 @@ class LIFAdaptationTuner(KDBlendAdaptationTuner):
         self._phase_dither = spike_phase_dither_enabled(self.pipeline.config)
         self._membrane_init = lif_membrane_init(self.pipeline.config)
         self._synchronized = resolve_spiking_point(self.pipeline.config).integrates_then_emits
+        leak = SomaLaw.resolve(self.pipeline.config).leak
+        if leak is not None:
+            print(f"[LIF Adaptation] membrane_leak={leak.form!r} counts integer units: the network adapts without it "
+                  f"here, and with it from Weight Quantization on, which sets the integer thresholds")
         from mimarsinan.tuning.orchestration.experimental_walk_recovery import (
             restore_lif_recovery_budget,
         )

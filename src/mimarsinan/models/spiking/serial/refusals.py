@@ -180,11 +180,11 @@ def refuse_cycle_atomic(soma_law: Any, *, mechanism: str, theorem: str) -> None:
 def refuse_cycle_atomic_walk(
     soma_law: Any, *, retime: bool, synchronized: bool
 ) -> None:
-    """Refuse the NF walk disciplines whose theorem the per-event law denies, and every walk under a leak."""
-    refuse_membrane_leak(
-        soma_law, mechanism="the training network's forward",
-        theorem="its neurons integrate without a leak.")
+    """Refuse the NF walk disciplines whose theorem the per-event law or a membrane leak denies."""
     if synchronized:
+        refuse_membrane_leak(
+            soma_law, mechanism="the synchronized two-window NF walk",
+            theorem="it reads a window's total charge, and a leaking membrane does not keep it.")
         refuse_cycle_atomic(
             soma_law,
             mechanism="the synchronized two-window NF walk",

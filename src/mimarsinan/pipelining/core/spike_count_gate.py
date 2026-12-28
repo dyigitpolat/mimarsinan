@@ -69,14 +69,17 @@ def _report_synchronized_gauge(pipeline, ir_graph, backend_flow, samples):
     """[§16] the streaming-vs-analytic-gauge transient REPORT (never a gate).
 
     The gauge is the closed-form staircase, whose hypothesis a per-event point
-    denies outright — there is no analytic gauge to compare against there, so
-    the report says so by name instead of running a refused executor.
+    and a membrane leak deny outright — there is no analytic gauge to compare
+    against there, so the report says so by name instead of running a refused
+    executor.
     """
-    if SomaLaw.resolve(pipeline.config).is_per_event:
+    law = SomaLaw.resolve(pipeline.config)
+    if law.is_per_event or law.leak is not None:
+        point = ("firing_granularity='per_event'" if law.is_per_event else f"membrane_leak={law.membrane_leak!r}")
         print(
-            "[SpikeTransientReport] SKIP under firing_granularity='per_event':"
+            f"[SpikeTransientReport] SKIP under {point}:"
             " the analytic staircase gauge assumes a window's count depends "
-            "only on the total integrated charge, which the per-event law "
+            "only on the total integrated charge, which this law "
             "denies — there is no gauge to measure the transient against."
         )
         return

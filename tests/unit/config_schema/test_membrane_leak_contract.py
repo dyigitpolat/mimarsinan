@@ -15,13 +15,10 @@ from mimarsinan.config_schema.registry import REGISTRY
 from mimarsinan.config_schema.registry.decision_classes import FUNCTION_BEARING
 
 STREAMED = {"spiking_family": "lif", "spiking_variant": "streamed", "weight_bits": 8}
+RE_ENCODING = {"spiking_family": "lif", "spiking_variant": "synchronized", "weight_bits": 8,
+               "lif_window_firing": "fire_while_integrating"}
+PER_EVENT = {"firing_granularity": "per_event", "cores": [{"max_axons": 64, "max_neurons": 64, "has_bias": False}]}
 SHIFT = {"membrane_leak": SHIFT_LEAK, "membrane_leak_amount": 2}
-
-
-@pytest.fixture
-def leaking_training(monkeypatch):
-    """A training forward that leaks: the rules beside the one that names its absence."""
-    monkeypatch.setattr(rules, "runs_leak", lambda *_: True)
 
 
 def test_the_leak_is_a_computation_parameter_and_off_by_default():
@@ -34,8 +31,13 @@ def test_the_leak_is_a_computation_parameter_and_off_by_default():
     enforce_soma_axes_contract(dp)
 
 
-def test_an_admitted_leak_passes(leaking_training):
-    enforce_soma_axes_contract({**STREAMED, **SHIFT})
+@pytest.mark.parametrize("form,amount", [(SHIFT_LEAK, 2), (STEP_LEAK, 5)])
+@pytest.mark.parametrize("point", [STREAMED, RE_ENCODING, {**STREAMED, **PER_EVENT}],
+                         ids=["streamed", "re_encoding", "streamed_per_event"])
+def test_a_pipeline_run_accepts_a_leak_where_the_program_runs_one(point, form, amount):
+    config = {**point, "membrane_leak": form, "membrane_leak_amount": amount}
+    enforce_soma_axes_contract(config)
+    assert not soma_contract_error_rows(config, {})
 
 
 @pytest.mark.parametrize("config,key,match", [
@@ -43,18 +45,24 @@ def test_an_admitted_leak_passes(leaking_training):
     ({"membrane_leak": SHIFT_LEAK, "membrane_leak_amount": 32}, "membrane_leak_amount", r"\[1, 31\]"),
     ({"membrane_leak_amount": 3}, "membrane_leak_amount", "without a leak"),
     ({**SHIFT, "spiking_variant": "synchronized"}, "membrane_leak", "arrive"),
+    ({**SHIFT, **RE_ENCODING, "lif_window_firing": "integrate_then_emit"}, "membrane_leak", "arrive"),
+    ({**SHIFT, "spiking_family": "ttfs", "spiking_variant": "cascaded"}, "membrane_leak", "ramp"),
+    ({**SHIFT, "spiking_family": "ttfs", "spiking_variant": "analytical"}, "membrane_leak", "closed form"),
+    ({**SHIFT, "spiking_family": "ttfs", "spiking_variant": "quantized"}, "membrane_leak", "closed form"),
+    ({**SHIFT, "core_semantics": "mvm"}, "membrane_leak", "no membrane"),
     ({**SHIFT, "spiking_family": "ttfs", "spiking_variant": "synchronized"}, "membrane_leak", "arrive"),
     ({**SHIFT, "pipeline_mode": "vanilla"}, "membrane_leak", "float weights"),
 ])
-def test_each_rule_refuses_by_its_key(leaking_training, config, key, match):
+def test_each_rule_refuses_by_its_key(config, key, match):
     with pytest.raises(ValueError, match=match):
         enforce_soma_axes_contract({**STREAMED, **config})
     rows = soma_contract_error_rows({**STREAMED, **config}, {})
     assert key in [row["key"] for row in rows] and all(row["remedies"] for row in rows)
 
 
-def test_a_pipeline_run_is_refused_while_no_training_forward_leaks():
-    """The run would adapt its network without the leak its program applies."""
+def test_a_leak_the_training_forward_does_not_run_is_refused_by_name(monkeypatch):
+    """The run would adapt its network under another function than its program computes."""
+    monkeypatch.setattr(rules, "runs_leak", lambda backend, _granularity, _form: backend != "training")
     with pytest.raises(ValueError, match="training forward"):
         enforce_soma_axes_contract({**STREAMED, "membrane_leak": STEP_LEAK, "membrane_leak_amount": 1})
 

@@ -110,6 +110,7 @@ def _make_lattice_if_node_class():
         # Snaps only inside measurement_plane(): snapped training corrupted
         # surrogates; snapped telemetry steered keep-best (n8b/n8d).
         lattice_scale: "float | NeuronLattice | None" = None
+        membrane_leak = None  # armed for one hop's window (``models.spiking.membrane_leak.leaking_node``)
 
         def _snapped_scale(self) -> "float | NeuronLattice | None":
             scale = self.lattice_scale
@@ -117,13 +118,16 @@ def _make_lattice_if_node_class():
 
         def single_step_forward(self, x):
             scale = self._snapped_scale()
-            if scale is None:
+            if scale is None and self.membrane_leak is None:
                 return super().single_step_forward(x)
             self.v_float_to_tensor(x)
             self.neuronal_charge(x)
-            snap_membrane_to_lattice(self.v, scale)
+            if scale is not None:
+                snap_membrane_to_lattice(self.v, scale)
             spike = self.neuronal_fire()
             self.neuronal_reset(spike)
+            if self.membrane_leak is not None:
+                self.v = self.membrane_leak(self.v, on_lattice=scale is not None)
             return spike
 
         def multi_step_forward(self, x_seq):
@@ -131,11 +135,7 @@ def _make_lattice_if_node_class():
             # single_step_forward, so rate-mode ties were dust-decided (n7).
             if self._snapped_scale() is None:
                 return super().multi_step_forward(x_seq)
-            spikes = [
-                self.single_step_forward(x_seq[t])
-                for t in range(x_seq.shape[0])
-            ]
-            return torch.stack(spikes)
+            return torch.stack([self.single_step_forward(x) for x in x_seq])
 
     _LatticeIFNode.__module__ = __name__
     _LatticeIFNode.__qualname__ = "_LatticeIFNode"

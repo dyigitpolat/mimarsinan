@@ -100,12 +100,13 @@ def test_a_per_event_core_leaks_once_after_the_step_s_last_event(leak):
 class TestWhatIsRefusedByName:
     LAW = _law(MembraneLeak(SHIFT_LEAK, 2))
 
-    def test_the_gated_window_and_the_training_forward(self):
+    def test_the_gated_window_and_the_integrating_walk(self):
         with pytest.raises(MembraneLeakRefusal, match="arrive"):
             require_gated_window_admissible(self.LAW, "Default")
-        for retime in (False, True):
-            with pytest.raises(MembraneLeakRefusal, match="integrate without a leak"):
-                refuse_cycle_atomic_walk(self.LAW, retime=retime, synchronized=False)
+        with pytest.raises(MembraneLeakRefusal, match="total charge"):
+            refuse_cycle_atomic_walk(self.LAW, retime=False, synchronized=True)
+        for retime in (False, True):  # the walks that run every step leak (tests/unit/spiking/test_leaking_training_walk)
+            refuse_cycle_atomic_walk(self.LAW, retime=retime, synchronized=False)
 
     def test_the_cascaded_ttfs_policy(self):
         with pytest.raises(MembraneLeakRefusal, match="TTFS"):

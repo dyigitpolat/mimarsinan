@@ -69,7 +69,12 @@ per-cycle kernel (`lif_core_step.lif_core_advance`) and after the last event of 
 (`serial/fold.py`, whose step is the fixed sequence of operations of `serial/event_update.py`). A core steps only in its own window and every stage run makes a fresh state, so the leak acts once
 per step of the window from the declared reset state. `require_leak_deployment_admissible` refuses by name a program
 off the integer lattice or one that thresholds partial sums; the gated window, the count executor, cascaded TTFS, the
-membrane readout and the training walk refuse a leak (`serial/refusals.refuse_membrane_leak`).
+membrane readout and the training walk of integrate then emit refuse a leak (`serial/refusals.refuse_membrane_leak`).
+The training walk that runs every step leaks too: `leaking_node` arms `NodeLeak` on the hop's LIF node for its window,
+at the integer threshold that Weight Quantization's projection put on the perceptron (`membrane_lattice_theta`). In the
+measurement plane it is the program's update, integer for integer, so the streamed gate of Soft Core Mapping holds at
+atol 0. In training the charge it takes is a constant to the gradient. Before the first projection a network has no
+integer units and runs without the leak, which LIF Adaptation prints.
 
 From the pack unit's fix round (fragment `11_wave2/pack/arch_fragments/models.md`). `spiking/hybrid/flow.py`: beside
 `refuse_stochastic_replay`, the constructor runs `refuse_lossy_count_carry`. A cascaded TTFS run carries a count across

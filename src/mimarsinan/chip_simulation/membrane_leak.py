@@ -120,10 +120,11 @@ def require_leak_admitted(leak: Optional[MembraneLeak], cfg: Mapping[str, Any], 
 
 #: The (firing granularity, form) pairs each backend executes; an unnamed backend executes none. nevresim runs the leak
 #: after its per-cycle fire policy; the ODIN crossbar steps an unsigned membrane towards zero at each time reference.
+#: The training walk leaks from the integer threshold on that Weight Quantization sets.
 _PER_CYCLE, _PER_EVENT = "per_cycle", "per_event"
 _EVERY_LEAK = frozenset((granularity, form) for granularity in (_PER_CYCLE, _PER_EVENT) for form in LEAK_FORMS)
 BACKEND_LEAKS: Dict[str, FrozenSet[Tuple[str, str]]] = {
-    "hcm": _EVERY_LEAK, "unified": _EVERY_LEAK, "hybrid": _EVERY_LEAK,
+    "hcm": _EVERY_LEAK, "unified": _EVERY_LEAK, "hybrid": _EVERY_LEAK, "training": _EVERY_LEAK,
     "nevresim": frozenset((_PER_CYCLE, form) for form in LEAK_FORMS),
     "odin_rtl": frozenset({(_PER_EVENT, STEP_LEAK)}),
 }

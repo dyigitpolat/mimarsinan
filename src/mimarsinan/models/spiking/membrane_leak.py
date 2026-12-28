@@ -1,8 +1,10 @@
-"""The membrane leak's update, and what a program must hold for it to act as the integer law it names."""
+"""The membrane leak's update, the leak of the training network's node, and what a program must hold for the leak to
+act as the integer law it names."""
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from contextlib import contextmanager
+from typing import Any, Iterator, Optional
 
 import numpy as np
 import torch
@@ -11,7 +13,8 @@ from mimarsinan.chip_simulation.membrane_leak import (
     MEMBRANE_LEAK_KEY, SHIFT_LEAK, MembraneLeak, MembraneLeakRefusal)
 from mimarsinan.chip_simulation.soma_law import SomaLaw
 from mimarsinan.mapping.support.neuron_thresholds import threshold_report
-from mimarsinan.models.nn.lif_kernels import CHIP_LATTICE_SCALE
+from mimarsinan.models.nn.lif_kernels import CHIP_LATTICE_SCALE, NeuronLattice
+from mimarsinan.models.perceptron_mixer.membrane_lattice import membrane_lattice_theta
 
 
 def apply_membrane_leak(memb: torch.Tensor, leak: MembraneLeak) -> None:
@@ -23,6 +26,42 @@ def apply_membrane_leak(memb: torch.Tensor, leak: MembraneLeak) -> None:
         memb.sub_(torch.floor(memb * 2.0 ** -leak.amount))
         return
     memb.copy_(torch.sign(memb) * torch.clamp_min(memb.abs() - float(leak.amount), 0.0))
+
+
+class NodeLeak:
+    """The leak on the training network's membrane, whose unit is the threshold: ``theta`` integer units. Inside the
+    measurement plane the membrane lies on the chip's lattice, and the update is the chip's, integer for integer. The
+    charge taken is a constant to the gradient."""
+
+    def __init__(self, leak: MembraneLeak, theta: "float | NeuronLattice") -> None:
+        self.leak, self.theta = leak, theta
+
+    def __call__(self, memb: torch.Tensor, *, on_lattice: bool) -> torch.Tensor:
+        held = memb.detach().to(torch.float64)
+        theta = self.theta.on(held) if isinstance(self.theta, NeuronLattice) else float(self.theta)
+        units = held * theta
+        if on_lattice:
+            units = torch.round(units * CHIP_LATTICE_SCALE) / CHIP_LATTICE_SCALE
+        left = units.clone()
+        apply_membrane_leak(left, self.leak)
+        return memb - ((units - left) / theta).to(memb.dtype)
+
+
+@contextmanager
+def leaking_node(lif: Any, perceptron: Any, soma_law: Optional[SomaLaw]) -> Iterator[None]:
+    """For one hop of the training walk, its LIF node ends every step with the declared leak. The leak counts integer
+    units, so it acts from the first projection of Weight Quantization on, which sets the perceptron's integer
+    threshold; a network of float weights is adapted without it."""
+    leak = None if soma_law is None else soma_law.leak
+    theta = None if leak is None else membrane_lattice_theta(perceptron)
+    if leak is None or theta is None:
+        yield
+        return
+    lif.if_node.membrane_leak = NodeLeak(leak, theta)
+    try:
+        yield
+    finally:
+        lif.if_node.membrane_leak = None
 
 
 def _off_lattice(values: Any, scale: float = 1.0) -> bool:

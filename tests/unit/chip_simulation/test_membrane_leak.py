@@ -90,13 +90,13 @@ class TestTheBackends:
         ("nevresim", STREAMED, STEP, True), ("nevresim", PER_EVENT, STEP, False), ("odin_rtl", PER_EVENT, STEP, True),
         ("odin_rtl", PER_EVENT, SHIFT, False), ("odin_fpga", PER_EVENT, STEP, False),
         ("odin_hacc", PER_EVENT, STEP, False), ("sanafe", STREAMED, STEP, False), ("loihi", STREAMED, SHIFT, False),
-        ("lava", STREAMED, SHIFT, False), ("training", STREAMED, SHIFT, False),
+        ("lava", STREAMED, SHIFT, False), ("training", STREAMED, SHIFT, True),
     ])
     def test_a_backend_runs_the_leaks_its_row_names(self, backend, config, keys, runs):
         reason = backend_refusal_reason(backend, resolve_spiking_point({**config, **keys}))
         assert (reason is None) is runs
         assert runs or "membrane_leak" in reason
-        assert backend == "training" or backend_refusal_reason("hcm", resolve_spiking_point(config)) is None
+        assert backend_refusal_reason("hcm", resolve_spiking_point(config)) is None
 
     def test_the_reference_executor_runs_every_form_at_every_granularity(self):
         assert BACKEND_LEAKS["hcm"] == {(g, form) for g in FIRING_GRANULARITIES for form in LEAK_FORMS}

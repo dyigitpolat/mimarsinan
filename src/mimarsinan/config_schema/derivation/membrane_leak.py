@@ -47,7 +47,5 @@ def leak_violations(cfg: Mapping[str, Any], *, float_weights: bool) -> Iterator[
     granularity = resolved_firing_granularity(cfg)
     if not runs_leak(_TRAINING, granularity, form):
         yield MEMBRANE_LEAK_KEY, (
-            f"{MEMBRANE_LEAK_KEY}={form!r} is refused in a pipeline run: the run adapts its network through the "
-            f"training forward, whose neurons integrate without a leak, so the deployed program would compute another "
-            f"function than the trained network. A leak is declared for a program of integer weights built from its "
-            f"mapping (the randomized certification, the ODIN export).")
+            f"{MEMBRANE_LEAK_KEY}={form!r} is refused under firing_granularity={granularity!r}: the training forward "
+            f"does not run this leak, so the deployed program would compute another function than the trained network.")
