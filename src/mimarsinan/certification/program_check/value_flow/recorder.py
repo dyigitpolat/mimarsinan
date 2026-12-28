@@ -12,6 +12,7 @@ import contextlib
 import io
 import sys
 from collections import Counter
+from types import CodeType, FrameType
 from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 import torch
@@ -33,11 +34,24 @@ INDEX_ARGUMENT = {"gather": 2, "index": 1, "index_copy_": 2, "index_fill_": 2, "
 #: Operations whose result is a Python number or whose shape depends on the values.
 NUMBERS = frozenset(("_local_scalar_dense _unique2 allclose argwhere bincount equal is_nonzero item masked_select nonzero "
                      "unique unique_consecutive unique_dim").split())
+#: Argument types that hold no tensor.
+_PLAIN = frozenset((bool, int, float, str, torch.dtype, torch.device))
+#: The count of held storages from which the freed ones are dropped.
+SWEEP_FROM = 4096
 #: Python conversions that read a tensor's memory without an operation.
 RAW_READS = frozenset(("__array__", "__dlpack__", "numpy", "tolist"))
 
 
 def _tensors(tree: Any) -> List[torch.Tensor]:
+    """The tensors of an operation's arguments or result, containers opened (``tree_leaves``' tensors in its order; a
+    tensor, a number and a plain list, tuple or dict, which are nearly all of them, need no registry walk)."""
+    if isinstance(tree, torch.Tensor):
+        return [tree]
+    kind = type(tree)
+    if tree is None or kind in _PLAIN:
+        return []
+    if kind is tuple or kind is list or kind is dict:
+        return [t for leaf in (tree.values() if kind is dict else tree) for t in _tensors(leaf)]
     return [leaf for leaf in tree_leaves(tree) if isinstance(leaf, torch.Tensor)]
 
 
@@ -47,6 +61,8 @@ class ValueRecorder(TorchDispatchMode):
     def __init__(self) -> None:
         super().__init__()
         self._values: Dict[int, StorageWeakRef] = {}
+        self._sweep_at = SWEEP_FROM
+        self._functions: Dict[Tuple[int, int], Tuple[CodeType, Dict[str, Any], Optional[Site]]] = {}
         self.moves = 0
         self.kernels: Counter = Counter()
         self.numbers: Counter = Counter()
@@ -60,20 +76,43 @@ class ValueRecorder(TorchDispatchMode):
         storage = tensor.untyped_storage()
         if storage._cdata not in self._values:   # the weak reference keeps the address from being reused
             self._values[storage._cdata] = StorageWeakRef(storage)
+            if len(self._values) >= self._sweep_at:
+                self._forget_dead_values()
+
+    def _forget_dead_values(self) -> None:
+        """Drop the references of freed storages: an address one held is reused by a storage no value reached until it
+        is marked. Run when the count has doubled, so its time stays proportional to the marks."""
+        self._values = {address: held for address, held in self._values.items() if not held.expired()}
+        self._sweep_at = max(SWEEP_FROM, 2 * len(self._values))
+
+    def release(self) -> None:
+        """Drop the storages the run held; the counts stay."""
+        self._values, self._functions = {}, {}
 
     def site(self) -> Tuple[Optional[Site], int, bool]:
         """The innermost toolchain function on the stack, its line, and whether a host op's kernel runs above it."""
         frame, found, line = sys._getframe(1), None, 0
         while frame is not None:
-            name = frame.f_globals.get("__name__", "")
-            if name.startswith(PACKAGE) and name != __name__:
-                mine = (name[len(PACKAGE):].replace(".", "/") + ".py", frame.f_code.co_name)
+            mine = self._function(frame)
+            if mine is not None:
                 if mine == HOST_KERNEL:
                     return found or mine, line, True
                 if found is None:
                     found, line = mine, frame.f_lineno
             frame = frame.f_back
         return found, line, False
+
+    def _function(self, frame: FrameType) -> Optional[Site]:
+        """The toolchain function a frame runs, None for any other code and for this module's. Known by the identity of
+        its code and module (both held): two modules' equal functions are equal code objects."""
+        code, module = frame.f_code, frame.f_globals
+        known = self._functions.get((id(code), id(module)))
+        if known is None:
+            name = module.get("__name__", "")
+            site = ((name[len(PACKAGE):].replace(".", "/") + ".py", code.co_name)
+                    if name.startswith(PACKAGE) and name != __name__ else None)
+            known = self._functions[(id(code), id(module))] = (code, module, site)
+        return known[2]
 
     def _record(self, name: str, *, number: bool) -> None:
         found, line, host = self.site()
@@ -130,5 +169,8 @@ def recorded(*values: torch.Tensor) -> Iterator[ValueRecorder]:
     recorder = ValueRecorder()
     for value in values:
         recorder.mark(value)
-    with recorder, _RawReads(recorder), contextlib.redirect_stdout(io.StringIO()):
-        yield recorder
+    try:
+        with recorder, _RawReads(recorder), contextlib.redirect_stdout(io.StringIO()):
+            yield recorder
+    finally:
+        recorder.release()

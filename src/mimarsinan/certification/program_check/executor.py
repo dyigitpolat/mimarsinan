@@ -22,7 +22,6 @@ from mimarsinan.certification.program_check.view import K_CORE, K_INPUT, Program
 from mimarsinan.mapping.ir.dynamic_bank import stage_payload_sources
 from mimarsinan.mapping.latency.core_graph import topological_order
 from mimarsinan.mapping.packing.executed_reads import COUNT, REPLAYED, SliceDelivery
-from mimarsinan.mapping.packing.pass_timing import carried_nodes
 from mimarsinan.mapping.support.schedule.pass_cut import VERBATIM
 from mimarsinan.mapping.support.schedule.schedule_budget import splits_between_members
 from mimarsinan.models.nn.activations.integer_law import law_magnitude_bound
@@ -161,18 +160,18 @@ def check_semantics(program: Any, ir_graph: Any, delta: ProgramView, iota: Progr
                              "the identity's unit of its neurons is" + (" not" if unit.level else "")))
 
 
-def check_transfer(program: Any, delta: ProgramView, facts: SweepFacts, deliveries: Dict[int, List[SliceDelivery]],
+def check_transfer(delta: ProgramView, facts: SweepFacts, deliveries: Dict[int, List[SliceDelivery]],
                    decl: CheckDeclaration, h5c: ConditionResult) -> None:
     """H5-collapse: the run's transfer is the one its semantics owes a cut, and every carried wire a live row reads is
     delivered as owed: its raster under streamed LIF (VERBATIM), a count re-encode otherwise (never a raster); under
     windowed LIF no count is read shifted (a delay drops the window's last cycles)."""
-    carried = sum(len(carried_nodes(program.stages, u.stage) & {n for n, _, _ in u.slices}) for u in delta.units)
+    carried = sum(len(delta.carried.of(u.stage)) for u in delta.units)
     want = REQUIRED_TRANSFER.get(decl.semantics)
     if carried and want is not None and decl.pass_transfer != want:
         h5c.add(Violation("H5-collapse", "transfer", "program", f"{carried} carried slice(s) cross under "
                           f"{decl.pass_transfer}; {decl.semantics} owes a cut {want}"))
     for u, unit in enumerate(delta.units):
-        wires = carried_nodes(program.stages, unit.program_stage)
+        wires = delta.carried.of(unit.program_stage)
         live = {int(k) for h, cv in enumerate(unit.cores)
                 for k in cv.aux[facts.cores[(u, h)].live & (cv.kinds == K_INPUT)].tolist()}
         where = f"unit {unit.index} ({unit.stage.name})"

@@ -360,6 +360,11 @@ is shared: a declared `position_multiplexing` is refused by name there
 (`plan_declarations.refuse_kernel_sharing_on_signed_rows`, called by both doors, the capability and the builder), never
 planned with one copy per position. `ChipCapabilities.position_multiplexing` is declared-only.
 
+**Work per pass.** A program with one stored copy of each kernel holds tens of thousands of passes, so what is asked pass
+by pass reads that pass only. `noc/stages.execution_stage_depths` given the program's wiring hands the pass projection
+the wires between the pass's own soft cores, and `packing/carried_slices.CarriedNodes` answers `carried_nodes` for every
+stage from one sweep over the stages.
+
 **The partition as data, and layers that stay.** `support/wavefront_groups.level_plan` decides where the wavefront
 groups of a segment end: by the closing rule (one copy of the group's banks no longer packs, moved from
 `support/pipelined_multiplexing.py`), or by the declared `wavefront_group_ends`, the program's levels, numbered from 0

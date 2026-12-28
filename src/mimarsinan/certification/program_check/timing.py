@@ -12,12 +12,11 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from mimarsinan.certification.program_check.declaration import CheckDeclaration
-from mimarsinan.certification.program_check.reads import segment_carried
 from mimarsinan.certification.program_check.report import ConditionResult, Violation
 from mimarsinan.certification.program_check.tiles import SweepFacts
 from mimarsinan.certification.program_check.view import K_CORE, K_INPUT, ProgramView, UnitView
 from mimarsinan.mapping.packing.executed_reads import CACHED, REPLAYED, SliceDelivery
-from mimarsinan.mapping.packing.pass_timing import carried_nodes, executed_core_latencies
+from mimarsinan.mapping.packing.pass_timing import executed_core_latencies
 from mimarsinan.mapping.latency.chip import PINNED_LATENCIES, ChipLatency
 from mimarsinan.mapping.packing import phase_channels as PCH
 from mimarsinan.certification.program_check.unbounded.keys import output_channels
@@ -86,7 +85,7 @@ def _residents(unit: UnitView, h: int) -> Set[int]:
     return {p.node for p in unit.cores[h].placements}
 
 
-def check_timing(program: Any, delta: ProgramView, facts: SweepFacts, ident: IdentityTiming,
+def check_timing(delta: ProgramView, facts: SweepFacts, ident: IdentityTiming,
                  results: Dict[str, ConditionResult], deliveries: Dict[int, List[SliceDelivery]], *,
                  timed: bool) -> None:
     """H1-latency, R1 and R2 under timed semantics; R3 (carry scope and edge classes) on every program. R2 reads
@@ -101,8 +100,7 @@ def check_timing(program: Any, delta: ProgramView, facts: SweepFacts, ident: Ide
                              f"{len(pins)} pinned latencies for {len(hcm.cores)} cores"))
         executed = _executed(hcm) if timed else None
         timed_here = timed and executed is not None
-        carried = carried_nodes(program.stages, unit.stage)
-        seg_carried = segment_carried(program, unit)
+        carried, seg_carried = delta.carried.of(unit.stage), delta.carried.of(unit.program_stage)
         by_slice = {d.index: d for d in deliveries[unit.index]}
         fused: List[Optional[int]] = []
         segs: List[Optional[int]] = []

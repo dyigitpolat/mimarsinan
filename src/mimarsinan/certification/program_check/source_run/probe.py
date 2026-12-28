@@ -39,6 +39,12 @@ class ProgramProbe:
         self.readings: List[CoreReading] = []
         self.counts: Counter = Counter()
 
+    def release(self, *, readings: bool) -> None:
+        """Drop the copy that ran, its executor and their caches; ``readings``: keep what each core was read as."""
+        self.executed, self.flow, self.units = None, None, {}
+        if not readings:
+            self.read = {}
+
     # -- failures ------------------------------------------------------------------------------------------------------
     def where(self, core: Optional[int] = None) -> str:
         unit = "" if self.unit is None else f" unit {self.unit.index} ({self.unit.stage.name})"

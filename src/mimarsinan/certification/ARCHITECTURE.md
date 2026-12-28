@@ -72,6 +72,10 @@ read; every other semantics and a per-event fold's kernel stay `assumed` with th
   `value_flow/sites.KERNEL_SITES` only copies may touch one, none may index a copy, and none may become a Python number or a
   shape but at `NUMBER_SITES`, which refuse the run or print. The Python code of an executor can read a value only through
   such a conversion, so every input takes the path of the names run.
+- **One executor at a time**: a program's two runs (names, then values) follow each other on one executor, which is
+  dropped before the next program's, and the recorder drops the references of freed storages. The carried slices of every
+  stage come from one sweep (`ProgramView.carried`), so the check's time grows with the reads, not with the square of the
+  pass count.
 - **Read-only**: the runs execute `source_run/copies.executed_copy`, whose memos and latencies never reach the artifact.
 
 A new operation on a value in an executor, or a new kernel, is declared in `value_flow/sites`; a new executor asks
