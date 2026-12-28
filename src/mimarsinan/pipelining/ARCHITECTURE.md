@@ -143,6 +143,12 @@ unit, the value domain: the executor's count read decoded by its program's outpu
 (`chip_simulation/hybrid_run/output_decode.executor_output_values`), as the walk decodes its own output; the deployed
 census reads the flow through `DeployedValueReadout`, and the membrane diagnostic counts the value domain's class flips.
 
+A run may start at Soft Core Mapping or at Hard Core Mapping from stored files. The network it reads back is the one
+Normalization Fusion stored, before Soft Core Mapping solved the readout laws on the network in memory. The one later
+reader of those laws, the operand certificate's network reference (`core/gates/value_gates._operand_program_gate`),
+therefore takes them from the program (`mapping/export/law_solver.stamp_program_laws`), and its atol-0 comparison holds
+as in an uninterrupted run (`tests/integration/test_operand_program_restart.py`).
+
 ## Dependencies
 - `chip_simulation` — spiking-mode semantics and `SpikingDeploymentContract` read by `DeploymentPlan`; `BACKEND_REGISTRY` splices the simulation-step tail; simulation runners, cost extraction, and record comparison for the verification steps and parity gates.
 - `deployment_record` — fragment converters (`build.from_mapping`, `build.from_certificates`) and schema types the mapping steps and the spike-count gate use to persist deployment-record fragments; the direction is one-way (`deployment_record` never imports `pipelining`).

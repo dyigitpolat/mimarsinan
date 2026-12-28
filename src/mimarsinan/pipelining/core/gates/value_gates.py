@@ -28,6 +28,7 @@ from mimarsinan.pipelining.core.census.arithmetic import (
     value_census_arithmetic,
 )
 from mimarsinan.common.refusal import ToolchainRefusal
+from mimarsinan.mapping.export.law_solver import stamp_program_laws
 from mimarsinan.mapping.ir.core_law import graph_carries_laws
 from mimarsinan.mapping.lanes.ir.fusion import LANE_REPORT
 from mimarsinan.mapping.support.boundary_grids import widest_boundary_step
@@ -175,7 +176,7 @@ def run_value_twin_certificate_gate(pipeline, model, ir_graph, hybrid_mapping):
     host = _value_host(pipeline, "Hard Core Mapping value twin certificate (K5: the identity and packed programs)")
     samples = samples.detach().to(host.device, VALUE_ARITHMETIC.core_dtype)
     if getattr(ir_graph, "dynamic_bank_bindings", None):
-        return _operand_program_gate(model, ir_graph, hybrid_mapping, samples)
+        return _operand_program_gate(pipeline, model, ir_graph, hybrid_mapping, samples)
     # The identity reference writes out every node the backend's stages write (its pass carries included).
     reference_flow = fp64_identity_program(ir_graph, exposed=exposed_nodes(hybrid_mapping))
     backend_flow = ValueHybridCoreFlow(
@@ -194,9 +195,13 @@ def run_value_twin_certificate_gate(pipeline, model, ir_graph, hybrid_mapping):
     return certificate
 
 
-def _operand_program_gate(model, ir_graph, hybrid_mapping, samples):
-    """[N2] a program with dynamic operand banks: every edge of design §3.2 at atol 0, the payload edge included."""
-    reference = copy.deepcopy(model).to(DEPLOYED_HOST_DEVICE).to(VALUE_ARITHMETIC.core_dtype).eval()
+def _operand_program_gate(pipeline, model, ir_graph, hybrid_mapping, samples):
+    """[N2] a program with dynamic operand banks: every edge of design §3.2 at atol 0, the payload edge included. A
+    network read back from a run's stored files takes the program's laws first (``stamp_program_laws``)."""
+    reference = copy.deepcopy(model).to(DEPLOYED_HOST_DEVICE)
+    if stamp_program_laws(ir_graph, reference, weight_bits=int(pipeline.config["weight_bits"])):
+        print("[ValueTwinCertificate] the stored network reads the laws of the stored program")
+    reference = reference.to(VALUE_ARITHMETIC.core_dtype).eval()
     certificate = certify_operand_program(reference, build_identity_hybrid_mapping(ir_graph=ir_graph),
                                           hybrid_mapping, samples)
     if not certificate.passed:

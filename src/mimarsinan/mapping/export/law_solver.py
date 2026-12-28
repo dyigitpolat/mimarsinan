@@ -219,6 +219,25 @@ def install_readout_laws(ir_graph, model, platform_constraints: Mapping[str, Any
     for node in ir_graph.nodes:
         if isinstance(node, NeuralCore):
             node.readout_law = laws[int(node.id)]  # pyright: ignore[reportAttributeAccessIssue] -- declared-only attribute
-    stamp_model_laws(model, ir_graph, laws, weight_bits=weight_bits)
-    stamp_operand_laws(model_repr, ir_graph, laws)
+    _stamp_network(model, ir_graph, laws, weight_bits=weight_bits)
     return inputs
+
+
+def _stamp_network(model, ir_graph, laws: Mapping[int, CoreLaw], *, weight_bits: int) -> None:
+    stamp_model_laws(model, ir_graph, laws, weight_bits=weight_bits)
+    stamp_operand_laws(model.get_mapper_repr(), ir_graph, laws)
+
+
+def stamp_program_laws(ir_graph, model, *, weight_bits: int) -> bool:
+    """The laws a program's cores carry, stamped on its network where the network reads none: a run that starts from
+    stored files holds the network as Normalization Fusion wrote it, before Soft Core Mapping numbered its layers and
+    solved their laws. A network that reads its laws is left as it is. Returns whether it stamped."""
+    model_repr = model.get_mapper_repr()
+    laws = {int(node.id): node.readout_law for node in ir_graph.nodes  # pyright: ignore[reportAttributeAccessIssue]
+            if getattr(node, "readout_law", None) is not None}
+    if not laws or any(quantizer.stamped is not None
+                       for _, _, quantizer in readout_quantizers_by_perceptron(model_repr).values()):
+        return False
+    model_repr.assign_perceptron_indices()
+    _stamp_network(model, ir_graph, laws, weight_bits=weight_bits)
+    return True
