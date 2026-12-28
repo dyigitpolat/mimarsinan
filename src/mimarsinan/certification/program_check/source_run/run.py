@@ -171,7 +171,7 @@ def check_source_names(programs: Mapping[str, Tuple[Any, ProgramView, Dict[int, 
     if len({frozenset(getattr(probe, "settings", ())) for probe in ran.values()}) > 1:
         result.add(Violation(CONDITION, "kernel_settings", " and ".join(ran), "the programs run under different kernel "
                              "settings"))
-    if not result.violation_count:
+    if result.clean:
         result.note = "; ".join(f"{label}: {probe.counts['reads']} reads over {probe.counts['cores']} cores"
                                 for label, probe in ran.items()) + ", 0 differ"
     return ran

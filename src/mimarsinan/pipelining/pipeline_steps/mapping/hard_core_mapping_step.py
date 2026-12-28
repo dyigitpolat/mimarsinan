@@ -28,7 +28,7 @@ from mimarsinan.pipelining.core.gates.value_gates import (
     run_value_mapping_metric,
     run_value_twin_certificate_gate,
 )
-from mimarsinan.pipelining.core.gates.static_program_gate import run_static_program_check
+from mimarsinan.pipelining.core.gates.static_program_gate import reject_violated_plan, run_static_program_check
 from mimarsinan.certification.program_check.unit_forms.conversions import require_whole_conversions
 from mimarsinan.certification.program_check.unit_forms.window_sum import require_window_sum_held
 from mimarsinan.chip_simulation.spiking_semantics import lif_membrane_init
@@ -141,7 +141,7 @@ class HardCoreMappingStep(PipelineStep):
         self.add_entry("hard_core_mapping", hybrid_mapping, "pickle")
         _vram_probe("after_pickle_save", self.pipeline.config.get("device"))
 
-        # [W15] the static per-deployment check beside the sampled certificates (read-only, never refuses);
+        # [W15] the static per-deployment check beside the sampled certificates (read-only);
         # [E1 open item 1] against Soft Core Mapping's IR at unbounded geometry, so ir-tiling is established.
         reference = self.get_entry("ir_graph_unbounded") or {}
         with phase_profiler(_HCM, "static_program_check"):
@@ -155,6 +155,8 @@ class HardCoreMappingStep(PipelineStep):
         del reference
         # A converter narrower than a split fan-in's sum rounds each core's part: no bit-exact claim holds for the plan.
         require_whole_conversions(static_report, platform_constraints)
+        # Any other violated condition of Theorem 1 refuses the plan too; a condition left open does not.
+        reject_violated_plan(static_report)
 
         # [wsm V0'] the weight-programming boundary, measured on every run.
         with phase_profiler(_HCM, "reports"):

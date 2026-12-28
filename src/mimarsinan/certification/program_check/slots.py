@@ -20,14 +20,13 @@ from __future__ import annotations
 
 import copy
 import time
-from dataclasses import replace
 from typing import Any, Callable, Dict, List, Optional, Set, cast
 
 import numpy as np
 
 from mimarsinan.certification.program_check.check.conditions import _finalize
 from mimarsinan.certification.program_check.check.evidence import check_executor
-from mimarsinan.certification.program_check.declaration import OUTSIDE_SCOPE, CheckDeclaration
+from mimarsinan.certification.program_check.declaration import CheckDeclaration
 from mimarsinan.certification.program_check.reads import MEMO_CONDITION, unit_deliveries
 from mimarsinan.certification.program_check.report import (
     ConditionResult, ESTABLISHED, StaticCheckReport, Violation)
@@ -109,13 +108,10 @@ def _merged(name: str, parts: List[ConditionResult], first: Optional[ConditionRe
     finalization reads against the violations)."""
     statuses = {part.status for part in parts}
     out = ConditionResult(name, statuses.pop() if len(statuses) == 1 else ESTABLISHED, note=parts[0].note)
-    labelled = [("", first)] if first is not None else []
-    labelled += [(f"input slot {b}: ", part) for b, part in enumerate(parts)]
-    for label, part in labelled:
-        out.checked += part.checked
-        for violation in part.violations:
-            out.add(replace(violation, where=label + violation.where))
-        out.violation_count += part.violation_count - len(part.violations)
+    if first is not None:
+        out.absorb(first)
+    for b, part in enumerate(parts):
+        out.absorb(part, f"input slot {b}: ")
     return out
 
 
@@ -168,7 +164,7 @@ def check_slotted(program: Any, *, ir_graph: Any, declaration: CheckDeclaration,
         return list(seen.values())
 
     report = StaticCheckReport(semantics=decl.semantics, in_scope=decl.in_scope,
-                               scope_note=OUTSIDE_SCOPE.get(decl.semantics, ""), results=results,
+                               scope_note=decl.scope_note, results=results,
                                specs=parts[0].specs, unknown_forms=forms("unknown_forms"),
                                unread_forms=forms("unread_forms"),
                                compile_wall_s=compile_wall_s if compile_source == "built" else None, counts=counts,

@@ -33,7 +33,8 @@ ENTRY = "buf[:, : s.size].to(dtype)"
 
 
 def _rules(result) -> set:
-    return {v.rule for v in result.violations}
+    """The rules of every finding, a run that stopped (undecided) included."""
+    return set(result.found)
 
 
 # -- the names ---------------------------------------------------------------------------------------------------------
@@ -152,9 +153,9 @@ def test_a_fault_in_the_executors_code_is_named(name):
             with fault():
                 result = S.executor_results(deployment)["source-names"]
             changed += differs
-            named += bool(result.violation_count)
-            assert result.violation_count or not differs, f"{mine}: an output changed and no name did"
-            assert not result.violation_count or _rules(result) & rules, (mine, _rules(result))
+            named += not result.clean
+            assert not result.clean or not differs, f"{mine}: an output changed and no name did"
+            assert result.clean or _rules(result) & rules, (mine, _rules(result))
         assert named and changed, (mine, named, changed)
 
 
@@ -234,7 +235,7 @@ def test_a_walk_that_reads_a_producer_too_early_is_named():
         if any(any(s.kind == "core" for c in held for s in c.get_axon_source_spans()) for held in cores):
             with S.patched((value_execution, "dependency_order", by_index)):
                 result = S.executor_results(deployment)["source-names"]
-            assert "executor_error" in _rules(result), [v.text() for v in result.violations]
+            assert "executor_error" in _rules(result), [v.text() for v in result.undecided]
             return
     pytest.fail("no single-pass plan with a core that reads a core")
 

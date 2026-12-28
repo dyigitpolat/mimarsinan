@@ -41,7 +41,7 @@ def test_a_dataclass_field_a_unit_adds_fails_by_name(monkeypatch, cls_path, attr
     else:
         setattr(P.neural(bad)[0], attribute, 3)
     report = P.run(bad, ir, P.decl("streamed_lif"))
-    assert report.theorem1.startswith("failed: unknown program form"), report.theorem1
+    assert report.theorem1.startswith("undecided: unknown program form"), report.theorem1
     assert attribute in report.theorem1
 
 
@@ -55,7 +55,7 @@ def test_a_registered_form_no_predicate_reads_still_fails_by_name():
     register_program_form(ProgramForm("test_roles", "hard_core", frozenset({"accepted_roles"})))
     try:
         verdict = P.run(bad, ir, P.decl("streamed_lif")).theorem1
-        assert verdict.startswith("failed: unread program form") and "hard_core.accepted_roles" in verdict, verdict
+        assert verdict.startswith("undecided: unread program form") and "hard_core.accepted_roles" in verdict, verdict
     finally:
         unregister_program_form("test_roles")
 
@@ -95,7 +95,7 @@ def test_an_axon_source_of_another_class_past_the_first_row_fails_by_name():
                                         is_always_on=src.is_always_on_)
     core._axon_source_spans = None
     verdict = P.run(bad, ir, P.decl("streamed_lif")).theorem1
-    assert verdict.startswith("failed: unknown program form") and "LaneSource" in verdict, verdict
+    assert verdict.startswith("undecided: unknown program form") and "LaneSource" in verdict, verdict
 
 
 # ── the read-coverage ratchets ──────────────────────────────────────────────────────────────────────────────────

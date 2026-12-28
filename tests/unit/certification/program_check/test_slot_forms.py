@@ -75,7 +75,7 @@ class TestTheSlotField:
     def test_unregistered_the_known_check_fails_by_name(self, monkeypatch):
         monkeypatch.delitem(base.STAGE, SCHEDULE_INPUT_SLOT)
         report = _check(_built(8, True, 2), 8)
-        assert report.theorem1.startswith("failed") and "stage.schedule_input_slot" in report.theorem1
+        assert report.theorem1.startswith("undecided") and "stage.schedule_input_slot" in report.theorem1
 
 
 class TestEstablished:

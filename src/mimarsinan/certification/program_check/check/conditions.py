@@ -7,7 +7,7 @@ from mimarsinan.certification.program_check.declaration import (
     CASCADED_TTFS, STREAMED_LIF, SYNCHRONIZED_TTFS, WINDOWED_LIF, CheckDeclaration,
 )
 from mimarsinan.certification.program_check.report import (
-    ESTABLISHED, FAILED, NOT_REQUIRED, VACUOUS, ConditionResult, ConditionSpec,
+    ESTABLISHED, FAILED, NOT_REQUIRED, UNDECIDED, VACUOUS, ConditionResult, ConditionSpec,
 )
 
 
@@ -103,8 +103,9 @@ CONDITION_MAP: Tuple[ConditionSpec, ...] = (
 #: Every named rule a condition's predicates raise (``test_condition_map`` holds each to a mutant or to ``UNMUTATED``).
 RULES: Dict[str, Tuple[str, ...]] = {
     "tiles": ("fan_in", "coverage", "unplaced_column", "placement_extent", "foreign_node", "output_source",
-              "output_width", "node_scales", "program_outputs", "host_op", "host_training", "identity_placement",
-              "bank_content", "stale_memo", "fused_axons", "payload_cells", "operand_binding", "operand_on_fused_core"),
+              "output_width", "node_scales", "program_outputs", "host_op", "host_op_unread", "host_training",
+              "identity_placement", "bank_content", "stale_memo", "fused_axons", "payload_cells", "operand_binding",
+              "operand_on_fused_core"),
     "H1-theta": ("threshold", "activation_scale", "parameter_scale", "input_activation_scale", "boundary_grid"),
     "H1-latency": ("co_resident_latencies",),
     "H5-collapse": ("transfer", "wire_delivery", "shifted_count"),
@@ -121,7 +122,7 @@ RULES: Dict[str, Tuple[str, ...]] = {
     "H0": ("unlevelled_windowed_stage", "streamed_windowed_pass", "level_unit", "level_flag"),
     "H7": ("co_residency", "fan_in_fragment", "event_order", "fused_fan_in", "level_unit"),
     "H8": ("off_lattice", "input_range", "accumulation_bound", "law_magnitude", "upload_precision", "cell_width",
-           "leak_lattice"),
+           "leak_lattice", "backend_bound"),
     "H9": ("reads_unproduced", "produced_twice", "output_unproduced", "coalescing_group_cut", "stale_memo",
            "payload_unproduced", "slot_scope", "slot_range"),
     "R6": ("core_cycle", "unwalked_core"),
@@ -129,15 +130,15 @@ RULES: Dict[str, Tuple[str, ...]] = {
     "N-identity": ("dropped_live_row", "dropped_output", "dropped_read_column", "dropped_offset_row"),
     "ir-tiling": ("reference_geometry", "unkeyed_neuron", "duplicate_neuron", "partial_sum_group", "missing_neuron",
                   "extra_neuron", "fan_in", "bias", "threshold", "neuron_scale", "boundary_grid", "law", "activation",
-                  "executed_latency", "timing_derivation", "host_op", "program_outputs", "phase_channel"),
+                  "executed_latency", "timing_derivation", "host_op", "host_op_unread", "program_outputs", "phase_channel"),
     "identity-ir": ("one_core", "fan_in", "bias", "threshold", "boundary_grid", "law", "payload_cells", "stage",
-                    "start_step", "host_op", "program_outputs", "node_maps"),
+                    "start_step", "host_op", "host_op_unread", "program_outputs", "node_maps"),
     "source-names": ("input_rows", "executed_unit", "delivered_name", "unnamed_source", "window_train", "neuron_window",
                      "stage_entry", "encode_channel", "host_read", "output_name", "unexecuted_core", "payload_cells",
                      "kernel_weight", "kernel_bias", "kernel_charge", "kernel_threshold", "kernel_reset", "kernel_law",
                      "kernel_grid", "kernel_settings", "executor_error"),
     "value-flow": ("undeclared_operation", "run_error"),
-    "kernels": ("neuron_update", "reencode", "value_law", "converter", "grid_read", "kernel_error"),
+    "kernels": ("neuron_update", "update_lattice", "reencode", "value_law", "converter", "grid_read", "kernel_error"),
 }
 
 
@@ -183,12 +184,16 @@ _VACUOUS_WHEN_EMPTY = ("H5-collapse", "R1", "R2", "H6", "laws", "R3", "R4", "R5"
 
 def _finalize(decl: CheckDeclaration, results: Dict[str, ConditionResult]) -> None:
     for name, result in results.items():
+        result.settle()
         need, why = REQUIRED.get(name, (lambda d: True, ""))
         if not need(decl):
             extra = f"; {result.violation_count} violation(s) recorded" if result.violation_count else ""
             result.status, result.note = NOT_REQUIRED, why + extra
         elif result.violation_count:
             result.status = FAILED
+        elif result.undecided_count:
+            result.status = UNDECIDED
+            result.note = result.note or result.undecided_text()
         elif result.status == ESTABLISHED and result.checked == 0 and name in _VACUOUS_WHEN_EMPTY:
             result.status, result.note = VACUOUS, result.note or "the program holds no element it constrains"
     skew = results["H5-skew"]

@@ -15,7 +15,7 @@ from typing import Any, Dict, Tuple
 import numpy as np
 
 from mimarsinan.certification.program_check.report import ConditionResult, Violation
-from mimarsinan.certification.program_check.tiles import _same_value, _values_equal
+from mimarsinan.certification.program_check.same_value import _same_value, _values_equal, compare_params
 from mimarsinan.certification.program_check.timing import IdentityTiming
 from mimarsinan.certification.program_check.unbounded.keys import kept, source_pairs
 from mimarsinan.certification.program_check.unbounded.latency import identity_timing
@@ -163,10 +163,11 @@ def check_identity_ir(ir_graph: Any, identity: Any, iota: ProgramView, ident: Id
             continue
         nodes, index = source_pairs(np.asarray(mine.input_sources, dtype=object).flatten().tolist())
         got = np.where(nodes == -1, OFF, np.where(nodes == -3, ON, (nodes + 16) << 32 | np.maximum(index, 0)))
-        params = set(mine.params) == set(theirs.params) and all(_same_value(mine.params[k], theirs.params[k])
-                                                                for k in mine.params)
+        params, unread = compare_params(mine.params, theirs.params)
         if not (np.array_equal(got, ref.ir_source_codes(theirs.input_sources)) and params and type(mine) is type(theirs)):
             fail("host_op", "its sources, module or parameters are not the IR's")
+        elif unread:
+            fail("host_op_unread", f"its parameter(s) {unread} have no equality of values")
     result.checked += 1
     nodes, index = source_pairs(np.asarray(identity.output_sources, dtype=object).flatten().tolist())
     got = np.where(nodes == -1, OFF, np.where(nodes == -3, ON, (nodes + 16) << 32 | np.maximum(index, 0)))
@@ -182,6 +183,6 @@ def check_identity_ir(ir_graph: Any, identity: Any, iota: ProgramView, ident: Id
                         or not _values_equal(mine[k], theirs[k]))
         if differ:
             fail_at("the plan")("node_maps", f"{name} of node(s) {differ[:6]} is not the IR's")
-    if not result.violation_count:
+    if result.clean:
         result.note = (f"{len(ref.keep)} IR neural nodes, each on one core of the single-pass plan with its fan-in, bias, "
                        f"threshold, grid and law, and {len(wanted)} host op(s) equal")
