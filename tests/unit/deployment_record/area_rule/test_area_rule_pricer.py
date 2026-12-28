@@ -287,8 +287,10 @@ class TestProfilesW4:
         assert data["area_rule"] == G.declarations()[name]
 
     def test_every_shipped_profile_has_a_block(self):
-        assert sorted(available_profiles()) == sorted(G.declarations())
-        assert all("area_rule" in json.loads(profile_path(name).read_text()) for name in available_profiles())
+        """All but the core on the FPGA card, which states the time of a pass and no silicon."""
+        assert set(available_profiles()) - {"odin_fpga"} == set(G.declarations())
+        assert all("area_rule" in json.loads(profile_path(name).read_text()) for name in G.declarations())
+        assert not any(key.startswith("area_") for key in get_platform_physics("odin_fpga").constants)
 
     @pytest.mark.parametrize("name,dropped", [
         ("truenorth", ("area_global_fixed",)), ("loihi", ("area_global_fixed",)), ("odin", ("area_global_fixed",)),
