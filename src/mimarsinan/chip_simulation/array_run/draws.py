@@ -4,6 +4,10 @@ A draw is keyed by what is written, never by the pass that reads it. ``WRITE`` k
 load, loading stage, loaded core and tile. The load is the batch number, or 0 for a tile that no batch writes again.
 ``KERNEL`` keys it by kernel cell: deployment, batch, layer and the lowest position that reads the written copy. Two
 plans that share written copies alike then hold equal errors at every use, however their tiles are cut.
+
+Every draw is made on the CPU and moved to the execution device, so one key gives one error on every device (PyTorch's
+CPU generator gives equal values from AVX2 on, and others on a CPU without AVX2). An earlier version drew on the
+execution device: readings it made on a GPU hold other errors than this one, readings it made on the CPU the same.
 """
 
 from __future__ import annotations
@@ -53,9 +57,9 @@ class WriteErrors:
         self._held.clear()
 
     def _normal(self, shape: Tuple[int, ...], *key: Any) -> torch.Tensor:
-        generator = torch.Generator(self.device)
+        generator = torch.Generator()
         generator.manual_seed(stream_seed(*key))
-        return torch.randn(shape, generator=generator, device=self.device, dtype=torch.float32)
+        return torch.randn(shape, generator=generator, dtype=torch.float32).to(self.device)
 
     def _std_table(self, tile: WrittenTile) -> torch.Tensor:
         """The std of every code of the tile's layer, indexed by code + the layer's largest."""
