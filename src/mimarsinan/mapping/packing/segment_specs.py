@@ -9,7 +9,7 @@ from dataclasses import replace
 from typing import Sequence
 
 from mimarsinan.mapping.ir import IRGraph, NeuralCore
-from mimarsinan.mapping.ir.lane_law import inserted_record, operand_axons
+from mimarsinan.mapping.ir.lane_law import inserted_record, operand_axons, operand_producers
 from mimarsinan.mapping.layout.softcore_spec_adapter import (
     spec_at_compacted_extent,
     spec_at_deployed_extent,
@@ -17,6 +17,7 @@ from mimarsinan.mapping.layout.softcore_spec_adapter import (
 )
 from mimarsinan.mapping.platform.core_residency import BASIS_PROVENANCE, provenance_group_id, ungrouped_fallback_id
 from mimarsinan.mapping.platform.platform_constraints import PER_AXON, PER_SYNAPSE, pool_sign_granularity
+from mimarsinan.mapping.support.stage_order import records_order_operands
 
 
 _SPLIT_FALLBACK_LOGGED = False
@@ -52,8 +53,9 @@ def _segment_specs(
     operand rows, and every spec states them (``operand_axons``), so the planner
     packs the axons the builder places and counts the cells the record counts.
     The order facts the capacity split reads (``segment_id``, ``latency_tag``)
-    have one source per segment: the records' where every core has one, else
-    every core's reconstruction (the records' predate the inserted cores).
+    have one source per segment: the records' where every core has one and they
+    run every fused add's operand before its core (``records_order_operands``),
+    else every core's reconstruction (the records predate the fused program).
     [U-L] A core the lane fusion inserted carries a record of its own
     (``lanes/ir/layout_records.py``), written as the fused program holds it,
     the reconstruction's values: its spec is that record, and it counts as an
@@ -66,7 +68,10 @@ def _segment_specs(
     layout_specs = list(getattr(ir_graph, "layout_softcores", None) or [])
     has_record = [bool(layout_specs) and getattr(c, "layout_softcore_index", None) is not None for c in cores]
     recorded = [r and not inserted_record(c) for r, c in zip(has_record, cores)]  # the walk's records
-    fallback_base, mixed = (len(layout_specs) if any(recorded) else 0), any(recorded) and not all(recorded)
+    fallback_base = len(layout_specs) if any(recorded) else 0
+    fused_facts = any(recorded) and not (all(recorded) and records_order_operands(
+        {int(c.id): layout_specs[int(c.layout_softcore_index)] for c in cores},  # type: ignore[arg-type]
+        {int(c.id): operand_producers(c) for c in cores}))
 
     specs: list = []
     coalescing_group_ids: list[int | None] = []
@@ -83,7 +88,7 @@ def _segment_specs(
                 getattr(core, "perceptron_index", None), fallback=ungrouped_fallback_id(sc_idx)))
             if recorded[idx] and operand_axons(core):
                 spec = replace(spec, input_count=int(spec.input_count) + operand_axons(core))
-            if recorded[idx] and mixed:
+            if recorded[idx] and fused_facts:
                 rebuilt = spec_from_neural_core(core, hardware_bias=hardware_bias, fallback_residency_class_id=0)
                 spec = replace(spec, segment_id=rebuilt.segment_id, latency_tag=rebuilt.latency_tag)
         else:

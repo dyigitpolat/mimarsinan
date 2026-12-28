@@ -1,6 +1,9 @@
 from __future__ import annotations
 from dataclasses import replace
 from typing import Any, Optional, Sequence, Tuple
+
+import numpy as np
+
 from mimarsinan.mapping.layout.layout_packer import pack_layout
 from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
 from mimarsinan.mapping.verification.layout_verification_packing import (
@@ -13,6 +16,7 @@ from mimarsinan.mapping.support.schedule.pass_planner import (
 from mimarsinan.mapping.support.pipelined_multiplexing import census_producers
 from mimarsinan.mapping.support.residency_rules import fit_rule_applies, passes_pinned, unscheduled_pack_holds
 from mimarsinan.mapping.support.schedule.residency_composition import ShapeOnlyResidency, refuse_without_cut_census
+from mimarsinan.mapping.support.stage_order import planned_passes, require_pass_order
 from mimarsinan.mapping.packing.infeasibility_proofs import CoreCapacityRefusal, named_message
 
 
@@ -68,6 +72,7 @@ def compute_mapping_stats(
     rule judge the program the builder builds, and refuse where it refuses, by the same name.
     [U-F4] A declared ``pipelined_multiplexing`` reads each spec's producers off the ``census``. [thru:k] The layer
     copies' keys reach the one planner as the builder's do, [thru:w2] as do the batch pipeline's.
+    With the ``census``, a program that would read a softcore of a later pass is refused by name (``require_pass_order``).
     """
     if census is None or program is None:
         refuse_without_cut_census("compute_mapping_stats", residency_plan)
@@ -92,6 +97,8 @@ def compute_mapping_stats(
         else None
     )
 
+    if census is not None and segment_runs is not None and residency_plan is None:  # one stage per segment at least
+        require_pass_order(softcores, census, np.asarray(segment_runs, dtype=np.int64)[None, :])
     if flat_stats is not None and not allow_scheduling:
         return flat_stats, None
 
@@ -163,6 +170,8 @@ def compute_mapping_stats(
     if fit_rule_applies(residency_plan) and flat_stats is not None and unscheduled_pack_holds(pack, core_types) and not (
             _pinned_whole(plan, [packs[q] for q in range(len(packs))], all_feasible, core_types)):
         return flat_stats, None  # [fix_b, fix_c] the fit rule: the planned passes write every period, the pack holds
+    if census is not None:
+        require_pass_order(softcores, census, planned_passes(plan, softcores))
     if best_stats is not None and all_feasible and allocated_capacity > 0:
         best_stats = replace(
             best_stats,

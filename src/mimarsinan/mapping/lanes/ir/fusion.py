@@ -22,6 +22,7 @@ from typing import Dict, List, Optional
 import numpy as np
 
 from mimarsinan.mapping.ir import ComputeOp, IRGraph, IRSource, NeuralCore
+from mimarsinan.mapping.ir.lane_law import OPERAND_ROWS as OPERAND_ROWS
 from mimarsinan.mapping.ir.source import encode_ir_sources
 from mimarsinan.mapping.lanes.forms import pool_form, zero_pad_form
 from mimarsinan.mapping.lanes.ir.call_sites import PAD, call_site_roles, planned_call_sites
@@ -39,8 +40,6 @@ from mimarsinan.mapping.lanes.fusion_report import (
     LaneFusion as LaneFusion,
 )
 
-#: The attribute a core carries once a fused add gave its columns operand rows: the row per column (``-1``: none).
-OPERAND_ROWS = "lane_operand_rows"
 #: The attribute a pool lane's reduction core carries: its lane's owner key (a perceptron's is its index).
 LANE_OWNER = "lane_owner"
 #: The attribute an IR graph carries once its lanes are fused: the fusion report (for records and the census).

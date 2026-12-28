@@ -45,11 +45,11 @@ def test_host_operators_carry_their_kind_reason_and_stage():
 
 
 def test_a_core_whose_bank_is_bound_per_inference_is_an_operand_core():
-    program = P.residual_program()
+    program, hybrid = P.residual_program(), P.built(3)  # built first: the builder reads a binding's payload write
     core = next(n for n in program.ir.nodes if isinstance(n, NeuralCore) and n.weight_bank_id is not None)
     try:
         setattr(program.ir, DYNAMIC_BANKS, {core.weight_bank_id: "test binding"})
-        rows = operator_placement(program.ir, P.built(3), names=P.perceptron_names(program))
+        rows = operator_placement(program.ir, hybrid, names=P.perceptron_names(program))
     finally:
         delattr(program.ir, DYNAMIC_BANKS)
     marked = [r for r in rows if r["role"] == "operand"]

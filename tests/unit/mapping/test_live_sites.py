@@ -66,6 +66,10 @@ OUTSIDE = {
         "converts the IR to soft cores; copies each node's latency",
     "mimarsinan.mapping.ir.legacy_convert:ir_source_to_spike_source": "converts a source's kind",
     "mimarsinan.mapping.ir.legacy_convert:neural_core_to_soft_core": "converts a node's sources and weights",
+    "mimarsinan.mapping.ir.lane_law:operand_producers":
+        "the producers of a fused add's operand rows: they deliver no charge (their weights are 0, the predicate reads "
+        "them dead) and hand a code to the lane of a value-domain core, whose depth in the IR counts them; no window "
+        "exists there, so no axon's liveness is decided",
     "mimarsinan.mapping.latency.unread:drop_unread":
         "the removal's reader index (a source that is not off reads its neuron; after the dead-read sweep every "
         "in-segment read that is not off is live) and the matrix's shape for the compaction masks",

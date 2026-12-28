@@ -35,6 +35,7 @@ from mimarsinan.mapping.platform.mapping_structure import (
 )
 from mimarsinan.mapping.platform.platform_constraints import pool_sign_granularity
 from mimarsinan.mapping.support.plan_declarations import refuse_kernel_sharing_on_signed_rows
+from mimarsinan.mapping.support.stage_order import require_program_order
 from mimarsinan.mapping.layout.segmentation import (
     NeuralSegment,
     partition_ir_graph,
@@ -111,6 +112,7 @@ def build_hybrid_hard_core_mapping(
 
     if not stages:
         raise ValueError("Cannot build HybridHardCoreMapping: IRGraph has no stages.")
+    require_program_order(stages, getattr(ir_graph, "dynamic_bank_bindings", None))
 
     output_sources = ir_graph.output_sources.copy()
     _apply_reindex_to_ir_sources(output_sources, all_reindex_maps)
