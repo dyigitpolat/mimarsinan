@@ -16,7 +16,7 @@ from sciviz.inkcenter import center_on_ink
 NAME = "fig_replay"
 D = S.load(NAME)
 EX, COUNT = D["example"], D["count"]
-S.setup()
+S.setup(line_box="ink")
 FS = {"title": S.FS["title"], "focal": 8.0, "label": 7.0, "tick": 6.5, "small": 6.0}
 
 LAYERS = EX["layers"]

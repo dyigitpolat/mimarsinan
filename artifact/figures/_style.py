@@ -112,8 +112,33 @@ def tint(color: str, amount: float = 0.85) -> str:
     return "#" + "".join(f"{round(v + (255 - v) * amount):02x}" for v in rgb)
 
 
-def setup():
+def ink_line_box():
     ""
+    import matplotlib.text as mtext
+    if not hasattr(mtext, "get_font") or getattr(mtext, "_ink_line_box", False):
+        return
+
+    class NoTable:
+        def __init__(self, *_): pass
+        def get_sfnt_table(self, _name): return None
+
+    mtext.get_font, mtext._ink_line_box = NoTable, True
+    layout = mtext.Text._get_layout
+
+    def spaced(self, renderer):
+        kept = self._linespacing
+        if kept == "normal" and "\n" in self.get_text():
+            self._linespacing = 1.147
+        try:
+            return layout(self, renderer)
+        finally:
+            self._linespacing = kept
+    mtext.Text._get_layout = spaced
+
+
+def setup(line_box="font"):
+    if line_box == "ink":
+        ink_line_box()
     plt.rcParams.update({
         "font.family": FONT_FAMILIES,
         "font.size": FS["label"],

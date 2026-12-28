@@ -12,7 +12,7 @@ from matplotlib.patches import Rectangle
 from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
 
 NAME = "fig_compare"
-S.setup()
+S.setup(line_box="ink")
 D = S.load(NAME)
 BLUE, TEAL, RED, GRAY, GRAY2, GRAY3, INK, INK2 = (S.C[k] for k in ("blue", "teal", "red", "gray", "gray2", "gray3", "ink", "ink2"))
 H, W = 137.0, S.TEXT_PT

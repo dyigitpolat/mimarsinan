@@ -13,7 +13,7 @@ from matplotlib.lines import Line2D
 from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
 
 NAME = "fig_invariance"
-S.setup()
+S.setup(line_box="ink")
 D = S.load(NAME)
 BLUE, GREEN, GRAY, GRAY3, INK, INK2 = (S.C[k] for k in ("blue", "green", "gray", "gray3", "ink", "ink2"))
 H, W = 112.0, S.TEXT_PT

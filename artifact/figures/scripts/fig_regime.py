@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import FixedLocator, FuncFormatter, NullFormatter
 
 NAME = "fig_regime"
-S.setup()
+S.setup(line_box="ink")
 D = S.load(NAME)
 W, H = S.COLUMN_PT, 108.0
 LEFT, GAP, COLUMN, FOOT, TOP = 34.0, 7.0, 88.0, 22.0, 12.0
@@ -71,7 +71,7 @@ def main():
     text(LEFT + width + GAP / 2, 2.6, "Tiles per core", 6.8, INK, ha="center")
     text(6.0, (FOOT + top) / 2 + 1.0, r"Write-to-compute ratio $\Pi/K$", 6.6, INK, rotation=90, ha="center", va="center")
 
-    x, end = W - COLUMN + 12.5, LEFT + 2 * width + GAP
+    x, end = W - COLUMN + 11.6, LEFT + 2 * width + GAP
     at = lambda v: FOOT + (top - FOOT) * math.log10(v / ylim[0]) / math.log10(ylim[1] / ylim[0])
     place = {r: (at(y0) + at(y1)) / 2 for r, (y0, y1) in bands.items()}
     pitch = 27.0

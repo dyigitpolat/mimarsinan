@@ -15,7 +15,7 @@ from matplotlib.lines import Line2D
 from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
 
 NAME = "fig_writes"
-S.setup()
+S.setup(line_box="ink")
 D = S.load(NAME)
 BLUE, TEAL, GRAY, GRAY2, GRAY3, INK, INK2 = (S.C[k] for k in ("blue", "teal", "gray", "gray2", "gray3", "ink", "ink2"))
 W, H, FOOT, TOP = S.COLUMN_PT, 94.6, 20.0, 26.0

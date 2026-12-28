@@ -17,7 +17,7 @@ from matplotlib.patches import Rectangle
 from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
 
 NAME = "fig_space"
-S.setup()
+S.setup(line_box="ink")
 D = S.load(NAME)
 BLUE, TEAL, GRAY, GRAY2, GRAY3, INK, INK2 = (S.C[k] for k in ("blue", "teal", "gray", "gray2", "gray3", "ink", "ink2"))
 W, H = S.TEXT_PT, 133.4
@@ -230,7 +230,7 @@ def bounds(fig, base):
     for words, xy, dy in (("Stricter bound:", (1, 1), -6.5), ("rate", (1, 1), -13.3), ("Stricter bound:", (1, 0), 9.0), ("service life", (1, 0), 2.2)):
         ax.annotate(words, xy=xy, xytext=(-1.0, dy), **kw)
     ax.tick_params(labelsize=FS["tick"], pad=1.4)
-    text(base, left + width / 2, X_NAME, "Least batch for service life", FS["label"], ha="center")
+    text(base, left + width / 2 - 0.6, X_NAME, "Least batch for service life", FS["label"], ha="center")
     text(base, x0 + 8.0, (FOOT + top) / 2, "Least batch for rate", FS["label"], rotation=90, ha="center", va="center")
 
 

@@ -29,21 +29,15 @@ A script writes three files into `out/`: `<name>.pdf` at its printed size, `<nam
 Without `--no-copy`, each script also copies its PDF into this folder.
 Each script prints a report line that starts with `OK`, or with `FAIL` if a check of the layout finds a label too close to the edge or to another label. The figure is written in both cases.
 
-## Two Versions of matplotlib
+## Version of matplotlib
 
-The figures of the paper come from two versions of matplotlib, whose text widths differ by fractions of a point.
-
-| matplotlib | Figures |
-|---|---|
-| 3.11.1 | Figs. 1, 2, 3, S1, S3 and S5 (`fig_capacity`, `fig_toolchain`, `fig_places`, `fig_card`, `fig_fronts`, `fig_block`) |
-| 3.10.9 | Figs. 4 to 12, S2 and S4 (all others) |
-
-With these versions, a build from this folder gives pages that equal those of the paper pixel for pixel at 200 dpi.
-One version builds all seventeen figures too, with the same values and small differences in the position of labels. With version 3.11.1, the layout checks then report `FAIL` for `fig_invariance`, `fig_compare`, `fig_space`, `fig_samearea`, `fig_writes` and `fig_regime`.
+Every figure of the paper and the supplement comes from matplotlib 3.11.1.
+With this version, a build from this folder gives pages that equal those of the paper pixel for pixel at 200 dpi, and every layout check reports `OK`.
+Eleven scripts call `setup(line_box="ink")` of the style kit. This option gives a line of text the height that matplotlib used before version 3.11, for which these figures were laid out.
 
 ## Requirements
 
-- Python 3.10 or 3.12 with matplotlib as above, NumPy and Pillow. We used Python 3.12.3 with NumPy 2.4.4 and Pillow 12.2.0 for version 3.11.1, and Python 3.10.20 with NumPy 2.2.6 and Pillow 12.2.0 for version 3.10.9.
+- Python 3.12 with matplotlib 3.11.1, NumPy and Pillow. We used Python 3.12.3 with NumPy 2.4.4 and Pillow 12.2.0.
 - The diagram library sciviz at commit 945c459 of https://github.com/dyigitpolat/sciviz, for example `pip install "git+https://github.com/dyigitpolat/sciviz@945c459ad2eef830d9f4468ad6eae068cee94ebf"`. The kit puts the folder `sciviz` beside the checkout of this repository first on the import path. Without that folder, the kit imports the installed package.
 - CairoSVG and the cairo library, which sciviz uses to write the PDF of Fig. 2. When `rsvg-convert` or `inkscape` is on the path, sciviz uses that program instead.
 - `pdftoppm` and `pdfinfo` from poppler-utils, which the kit uses for the PNG and the size checks.

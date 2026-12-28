@@ -12,7 +12,7 @@ from matplotlib import patheffects
 from matplotlib.ticker import FixedLocator, FuncFormatter, NullFormatter
 
 NAME = "fig_samearea"
-S.setup()
+S.setup(line_box="ink")
 D = S.load(NAME)
 BLUE, GRAY, GRAY2, INK, INK2 = (S.C[k] for k in ("blue", "gray", "gray2", "ink", "ink2"))
 H_PT, W_PT = 124.0, S.TEXT_PT

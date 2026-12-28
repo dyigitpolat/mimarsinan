@@ -21,7 +21,7 @@ FS_FLOOR = 6.0
 
 S.INK_CLEAR_PT = 1.0
 S.FS["title"] = 7.5
-S.setup()
+S.setup(line_box="ink")
 if "--preview" in sys.argv:
     S.OUT = Path(sys.argv[sys.argv.index("--preview") + 1]).resolve()
 

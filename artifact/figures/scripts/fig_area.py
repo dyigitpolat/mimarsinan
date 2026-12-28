@@ -1116,7 +1116,7 @@ def title(fig, W, x, text):
 def main():
     global PLOT_H
     d = S.load(NAME)
-    S.setup()
+    S.setup(line_box="ink")
     plt.rcParams["figure.constrained_layout.use"] = False
     W = S.width_pt("text")
     fig = plt.figure(figsize=S.figsize("text", HEIGHT_PT))

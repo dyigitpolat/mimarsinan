@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import FixedLocator
 
 NAME = "fig_adc"
-S.setup()
+S.setup(line_box="ink")
 D = S.load(NAME)
 W, H = S.COLUMN_PT, 94.6
 LEFT, RIGHT, FOOT, TOP = 27.0, 4.0, 22.0, 4.0

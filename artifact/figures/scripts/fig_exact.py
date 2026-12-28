@@ -452,7 +452,7 @@ def keys_rows(d) -> list:
 
 
 def main():
-    S.setup()
+    S.setup(line_box="ink")
     plt.rcParams["text.hinting"] = "none"
     d = S.load(NAME)
     fig, (a, b) = plt.subplots(1, 2, figsize=S.figsize("column", HEIGHT),
