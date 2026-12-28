@@ -130,6 +130,10 @@ RESIDENT_PROGRAM_WORDS = 1
 #: N compute units (route D): the env var a board job may set, and how long a
 #: unit may take to open its session before the parent refuses the campaign.
 UNITS_ENV = "ODIN_COMPUTE_UNITS"
+#: Which of the xclbin's units the N slots of a campaign use, as a comma list of
+#: unit indices (``odin_<k>``); unset, slot k is unit k (the archived behaviour).
+#: A build whose units are not all exact runs its campaigns on the exact ones.
+UNIT_INDICES_ENV = "ODIN_CU_INDICES"
 UNIT_READY_TIMEOUT_S = 300.0
 UNIT_START_TIMEOUT_S = 600.0
 
@@ -465,18 +469,31 @@ class ResidentPass:
 # ---------------------------------------------------------------------------
 
 
+#: Shifts every pass's fabric core by this many places (mod NC), so a network with
+#: fewer passes than the fabric has cores can be certified on every fabric core in
+#: turn. 0 (the default) is the archived placement.
+PLACEMENT_OFFSET_ENV = "ODIN_PLACEMENT_OFFSET"
+
+
 def pass_placement(document: Dict[str, Any], fabric_cores: int) -> Dict[int, int]:
     """Which fabric core each pass runs on: its position in the pass order, mod NC.
 
     At NC >= passes every pass has a fabric core of its own (all resident); at
-    NC = 1 every pass runs on core 0, where the archived runs ran.
+    NC = 1 every pass runs on core 0, where the archived runs ran. A placement
+    offset (``ODIN_PLACEMENT_OFFSET``) moves every pass by the same number of
+    fabric cores; the report's ``pass_to_fabric`` records the placement used.
     """
     cores = int(fabric_cores)
     if cores < 1:
         raise OdinDeploymentRefusal(
             f"a session declaring {cores} core(s) has no fabric core to place "
             f"a pass on")
-    return {int(core): position % cores
+    offset = int(os.environ.get(PLACEMENT_OFFSET_ENV, "0") or 0)
+    if offset < 0:
+        raise OdinDeploymentRefusal(
+            f"{PLACEMENT_OFFSET_ENV}={offset}: a placement offset is a "
+            f"non-negative number of fabric cores")
+    return {int(core): (position + offset) % cores
             for position, core in enumerate(document["pass_order"])}
 
 
@@ -521,6 +538,42 @@ def transcode_slots(
         slots.append(bundle.gather_axon_slots(
             plan["routes"], previous, entry, where=f"core {plan['core']}"))
     return slots
+
+
+def token_census(tokens: Sequence[int], plan: Dict[str, Any], encoding_: Any) -> Dict[str, int]:
+    """What one pass's stimulus asks of the sequencer, by kind (``bundle.pass_stimulus_tokens``' grammar).
+
+    The CLEAR prefix is counted in words; after it, each cycle is TAG, AER deliveries (spikes, then the TREF
+    where the wording emits one), WAIT, and the stream ends with END. Recorded beside the measured cycles so a
+    timing model can price each kind by its own term.
+    """
+    prefix = len(plan["clear_prefix"])
+    census = {"clear_prefix_words": prefix, "tag_ops": 0, "aer_spikes": 0, "aer_trefs": 0,
+              "wait_ops": 0, "wait_cycles": 0, "end_ops": 0, "words": len(tokens)}
+    tref = getattr(encoding_, "tref_word", None) if getattr(encoding_, "emits_tref", False) else None
+    position = prefix
+    while position < len(tokens):
+        op = int(tokens[position])
+        if op == bundle.OP_TAG:
+            census["tag_ops"] += 1
+            position += 2
+        elif op == bundle.OP_AER:
+            if tref is not None and int(tokens[position + 2]) == int(tref):
+                census["aer_trefs"] += 1
+            else:
+                census["aer_spikes"] += 1
+            position += 3
+        elif op == bundle.OP_WAIT:
+            census["wait_ops"] += 1
+            census["wait_cycles"] += int(tokens[position + 1])
+            position += 2
+        elif op == bundle.OP_END:
+            census["end_ops"] += 1
+            position += 1
+        else:
+            raise OdinDeploymentRefusal(f"core {plan['core']}: op {op} at word {position} is not in the "
+                                        f"pass grammar the census reads")
+    return census
 
 
 def _run_dict(plan: Dict[str, Any], cycles: int, length: int) -> Dict[str, Any]:
@@ -666,6 +719,7 @@ class Campaign:
             "pass_total_s": time.perf_counter() - started,
         }
         row.update({key: value for key, value in walls.items()})
+        row["census"] = token_census(tokens, plan, self.encoding)
         self.pass_rows.append(row)
         if self.record_transfers:
             # Everything the pass spent that was not a transfer (the transcode,
@@ -1077,11 +1131,28 @@ def _wait_for_start(barrier: str, index: int) -> None:
         time.sleep(0.01)
 
 
+def unit_indices(units: int) -> List[int]:
+    """The xclbin unit index of each of the campaign's ``units`` slots."""
+    declared = os.environ.get(UNIT_INDICES_ENV, "").strip()
+    if not declared:
+        return list(range(int(units)))
+    indices = [int(part) for part in declared.split(",") if part.strip()]
+    if len(indices) < int(units) or len(set(indices)) != len(indices):
+        raise OdinDeploymentRefusal(
+            f"{UNIT_INDICES_ENV}={declared!r} names {len(indices)} distinct unit(s) for a "
+            f"campaign of {units}")
+    return indices[:int(units)]
+
+
+def unit_slot_name(slot: int, units: int) -> str:
+    return driver.compute_unit_name(unit_indices(units)[int(slot)])
+
+
 def mode_deploy(options: Any) -> int:
     if int(options.compute_units) > 1 and options.cu_index is None:
         return mode_units(options)
     if options.cu_index is not None:
-        options.cu = driver.compute_unit_name(options.cu_index)
+        options.cu = unit_slot_name(options.cu_index, options.compute_units)
     document = load_bundle(options.bundle)
     require_protocol_agrees(document, source=options.bundle)
     require_pass_order_is_causal(document)
@@ -1203,7 +1274,7 @@ def _unit_argv(options: Any, index: int, results: str, barrier: str) -> List[str
 def mode_units(options: Any) -> int:
     """N units at once: one load, N unit processes released together, one report."""
     units = int(options.compute_units)
-    names = driver.compute_unit_names(units)
+    names = [driver.compute_unit_name(index) for index in unit_indices(units)]
     document = load_bundle(options.bundle)
     require_protocol_agrees(document, source=options.bundle)
     require_pass_order_is_causal(document)

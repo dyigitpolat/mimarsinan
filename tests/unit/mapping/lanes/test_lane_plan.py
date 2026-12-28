@@ -3,9 +3,12 @@ segment entries it leaves to Boundary Quantization."""
 
 from __future__ import annotations
 
+import pytest
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 
+from mimarsinan.chip_simulation.value_run import ValueHybridCoreFlow
 from mimarsinan.mapping.lanes.declaration import parse_lane_declaration
 from mimarsinan.mapping.lanes.model_lanes import install_model_lanes
 from mimarsinan.mapping.lanes.plan import plan_lanes
@@ -14,7 +17,8 @@ from mimarsinan.models.nn.activations.lane_quantization import LaneAddModule, La
 from mimarsinan.pipelining.pipeline_steps.quantization.readout_law_step import install_readout_quantizers
 from mimarsinan.torch_mapping.converter import convert_torch_model
 from mimarsinan.torch_mapping.encoding_layers import segment_entry_perceptrons
-from unit.chip_simulation.value_run.integer_programs import lenet5, mlp, residual_block_net
+from unit.chip_simulation.value_run.integer_programs import assert_exact, lenet5, mlp, residual_block_net
+from unit.mapping.lanes.lane_programs import build_lane_program, lane_platform, real_inputs
 
 
 def _flow(model, shape, classes=10):
@@ -57,6 +61,26 @@ class _SharedOperands(nn.Module):
         return (y + z) + self.c(y) + self.d(z)
 
 
+class _LateOperand(nn.Module):
+    """A shortcut ``a`` computed before a host op (a max pool) and a branch that ends in ``c`` after it: the sum fits
+    ``c``'s core, whose operand ``a`` a stage before has produced, and not ``a``'s core. ``c_read_twice``: ``c`` has a
+    second reader, so no core can hold the sum."""
+
+    def __init__(self, c_read_twice: bool = False):
+        super().__init__()
+        self.c_read_twice = c_read_twice
+        self.stem, self.a = nn.Conv2d(2, 2, 1), nn.Conv2d(2, 2, 1)
+        self.b, self.c = nn.Conv2d(2, 2, 3, padding=1), nn.Conv2d(2, 2, 3, padding=1)
+        self.d = nn.Conv2d(2, 2, 1)
+
+    def forward(self, x):
+        x = torch.relu(self.stem(x))
+        y = self.a(x)
+        z = self.c(torch.relu(self.b(F.max_pool2d(x, 3, stride=1, padding=1))))
+        y = torch.relu(y + z)
+        return (torch.cat([y, self.d(z)], dim=1) if self.c_read_twice else y).flatten(1)
+
+
 class TestPlan:
     def test_the_residual_network(self):
         plan = _plan(_flow(residual_block_net(), (3, 16, 16)))
@@ -90,6 +114,29 @@ class TestPlan:
     def test_an_add_with_no_exclusive_producer_stays_on_the_host(self):
         plan = _plan(_flow(_SharedOperands(), (2, 6, 6), classes=2))
         assert plan.counts()["add"] == 0
+
+    def test_an_add_joins_the_core_that_runs_after_its_operand(self):
+        plan = _plan(_flow(_LateOperand(), (2, 6, 6), classes=72))
+        (lane,) = [lane for lane in plan.perceptron_lanes if lane.add is not None]
+        assert lane.holder.name == "c" and lane.operand_index == 0 and lane.clamp is not None
+
+    def test_an_add_whose_operand_a_later_stage_produces_stays_on_the_host(self):
+        plan = _plan(_flow(_LateOperand(c_read_twice=True), (2, 6, 6), classes=144))
+        assert plan.counts()["add"] == 0
+        (kept,) = plan.host_adds
+        assert kept.holder.name == "a" and "'c' is computed in a later stage than its holder 'a'" in kept.reason
+
+    @pytest.mark.parametrize("c_read_twice", [False, True])
+    def test_the_program_of_a_late_operand_computes_the_network(self, c_read_twice):
+        """Every stage reads what an earlier stage or its own cores produced: identity and packed programs agree."""
+        program = build_lane_program(_LateOperand(c_read_twice), (2, 6, 6), num_classes=144 if c_read_twice else 72,
+                                     platform=lane_platform())
+        x = real_inputs(program)
+        with torch.no_grad():
+            expected = program.nf()(x)
+            assert_exact(program.identity()(x), expected)
+            packed = program.packed_mapping(axons=64, neurons=16)
+            assert_exact(ValueHybridCoreFlow(packed, dtype=torch.float64, device="cpu")(x), expected)
 
     def test_the_plan_survives_its_installation(self):
         flow = _flow(residual_block_net(), (3, 16, 16))

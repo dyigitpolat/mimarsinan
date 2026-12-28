@@ -25,6 +25,10 @@ VALUE = "value"
 SEMANTICS = (STREAMED_LIF, WINDOWED_LIF, SYNCHRONIZED_LIF, CASCADED_TTFS, SYNCHRONIZED_TTFS,
              ANALYTICAL_TTFS, VALUE)
 SPIKING_SEMANTICS = SEMANTICS[:-1]
+#: Streamed LIF on per-event cores (a zero reset, one threshold test per event), and the same with ODIN's 8-bit unsigned
+#: membrane. No arm draws them unless it names them, so every seed keeps the semantics it drew before.
+PER_EVENT_LIF, ODIN_LIF = "per_event_lif", "per_event_lif_unsigned_8_bit"
+EVENT_SEMANTICS = (PER_EVENT_LIF, ODIN_LIF)
 #: The semantics the exactness theorem speaks about: integer accumulation on a cycle grid or in the value
 #: domain. Analytical TTFS evaluates real-valued activations (``ttfs_segment``), so it is outside by name.
 IN_SCOPE_SEMANTICS = tuple(s for s in SEMANTICS if s != ANALYTICAL_TTFS)
@@ -121,8 +125,8 @@ class Instance:
 
 def validate(instance: Instance) -> None:
     """Refuse a document whose layers, shapes, sources or semantics are not those of an integer network."""
-    if instance.semantics not in SEMANTICS:
-        raise InstanceError(f"semantics {instance.semantics!r} is not one of {SEMANTICS}")
+    if instance.semantics not in SEMANTICS + EVENT_SEMANTICS:
+        raise InstanceError(f"semantics {instance.semantics!r} is not one of {SEMANTICS + EVENT_SEMANTICS}")
     if instance.timesteps < 1:
         raise InstanceError(f"timesteps {instance.timesteps} is not a positive window")
     net = instance.network

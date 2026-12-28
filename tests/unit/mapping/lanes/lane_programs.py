@@ -56,10 +56,13 @@ def lane_platform(classes: Optional[Sequence[str]] = ALL, *, activation_bits: in
     return platform
 
 
-def write_state(path, perceptrons, lanes=None) -> dict:
-    document = {"format": QUANTIZER_STATE_FORMAT, "perceptrons": perceptrons}
+def write_state(path, perceptrons, lanes=None, **sections) -> dict:
+    """A declared map; a readout left unrounded states the trained-grid inventory, empty for a network never trained."""
+    document = {"format": QUANTIZER_STATE_FORMAT, "perceptrons": perceptrons, **sections}
     if lanes:
         document["lanes"] = lanes
+    if any("unrounded" in body for body in perceptrons.values()):
+        document.setdefault("trained", {})
     path.write_text(json.dumps(document, sort_keys=True))
     return {"file": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 
@@ -67,13 +70,14 @@ def write_state(path, perceptrons, lanes=None) -> dict:
 def build_lane_program(model: nn.Module, input_shape: tuple, *, num_classes: int, platform: dict,
                        weight_bits: int = 4, max_axons=None, max_neurons=None, prune: Optional[dict] = None,
                        hardware_bias: bool = False, seed: int = 0, calibration_size: int = 32,
-                       state_hook=None, allow_coalescing: bool = False) -> IntegerProgram:
+                       state_hook=None, allow_coalescing: bool = False, wide_layers=None,
+                       packaging=MVM_PACKAGING) -> IntegerProgram:
     """Boundary Quantization (lane-aware entries), Readout Law (lanes installed, ranges at lane ends), the
     integer weight grid, IR mapping, quantization, pruning and the law hook (lanes fused), as the pipeline orders
     them. ``state_hook(flow, entries, grids, perceptrons, quantizers, lanes)`` may write a declared map into
     ``platform`` before the declarations are read."""
     torch.manual_seed(seed)
-    flow = convert_torch_model(model.eval(), input_shape, num_classes, device="cpu", packaging=MVM_PACKAGING).eval()
+    flow = convert_torch_model(model.eval(), input_shape, num_classes, device="cpu", packaging=packaging).eval()
     for perceptron in flow.get_perceptrons():
         fuse_into_perceptron(perceptron, device="cpu")
     perceptrons = list(flow.get_perceptrons())
@@ -121,7 +125,7 @@ def build_lane_program(model: nn.Module, input_shape: tuple, *, num_classes: int
     repr_ = flow.get_mapper_repr()
     repr_.assign_perceptron_indices()
     ir = IRMapping(q_max=q_max, firing_mode="Default", max_axons=max_axons, max_neurons=max_neurons,
-                   hardware_bias=hardware_bias, allow_coalescing=allow_coalescing).map(repr_)
+                   hardware_bias=hardware_bias, allow_coalescing=allow_coalescing, wide_layers=wide_layers).map(repr_)
     install_boundary_grids(ir, flow, quantizer_state=platform.get("quantizer_state"))
     typed = {"weight_bits": weight_bits, **platform}
     bind_core_types(ir, flow, typed)

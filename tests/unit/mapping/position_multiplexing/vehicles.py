@@ -63,9 +63,9 @@ def lif_conv_chain(seed: int = 0, widths=(6, 6)) -> ModelRepresentation:
     return rep
 
 
-def lif_ir(rep: ModelRepresentation, max_axons: int, max_neurons: int, *, coalescing: bool = False):
+def lif_ir(rep: ModelRepresentation, max_axons: int, max_neurons: int, *, coalescing: bool = False, wide_layers=None):
     ir = IRMapping(q_max=127.0, firing_mode="Default", max_axons=max_axons, max_neurons=max_neurons,
-                   allow_coalescing=coalescing).map(rep)
+                   allow_coalescing=coalescing, wide_layers=wide_layers).map(rep)
     IRLatency(ir).calculate()
     return ir
 

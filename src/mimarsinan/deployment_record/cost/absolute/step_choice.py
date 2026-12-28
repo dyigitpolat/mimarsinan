@@ -113,7 +113,7 @@ def price_step(census: Any, physics: PlatformPhysics, policy: Any, *, static: St
     if form.band is not None:
         write = add_bands([write, form.band], f"{write.basis} + {form.band.basis}")
     if host_owned(physics):  # [U-J3] the write transfer from a host-owned store: the period's payload over K
-        payload = sum(p.payload_bytes for p in census.passes) / int(policy.batch_k)
+        payload = sum(p.payload_bytes for p in census.passes) / policy.inferences_per_period
         transfer = _store_bytes(physics, payload, "the period's payload bytes / K")
         write = add_bands([write, transfer], f"{write.basis} + {transfer.basis}")
     crossing = write_link_bytes(WriteInputs(census, policy))

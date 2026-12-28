@@ -10,18 +10,14 @@ import numpy as np
 import torch
 
 from mimarsinan.certification.randomized.instance import (
-    ANALYTICAL_TTFS,
-    CASCADED_TTFS,
-    STREAMED_LIF,
-    SYNCHRONIZED_LIF,
-    SYNCHRONIZED_TTFS,
-    VALUE,
-    WINDOWED_LIF,
-    Instance,
+    ANALYTICAL_TTFS, CASCADED_TTFS, EVENT_SEMANTICS, STREAMED_LIF, SYNCHRONIZED_LIF, SYNCHRONIZED_TTFS, VALUE,
+    WINDOWED_LIF, Instance,
 )
+from mimarsinan.certification.randomized.leaking.declared import leaking_config, per_event_config
 from mimarsinan.certification.randomized.program import VALUE_LAW
 from mimarsinan.chip_simulation.deployed_host import DEPLOYED_HOST_DEVICE
 from mimarsinan.chip_simulation.execution_bounds import resolve_simulation_step_timeout_s
+from mimarsinan.chip_simulation.membrane_leak import MembraneLeak
 from mimarsinan.chip_simulation.nevresim.nevresim_driver import resolve_nevresim_path
 from mimarsinan.chip_simulation.recording.spike_modes import comb_spike_count
 from mimarsinan.chip_simulation.simulation_runner.core import SimulationRunner
@@ -69,6 +65,8 @@ RUNS: Dict[str, SemanticsRun] = {
     STREAMED_LIF: SemanticsRun(STREAMED_LIF, dict(spiking_family="lif", spiking_variant="streamed",
                                                   spiking_mode="lif"),
                                dict(spiking_mode="lif", cycle_accurate_lif_forward=True)),
+    **{name: SemanticsRun(name, per_event_config(name), dict(
+        spiking_mode="lif", cycle_accurate_lif_forward=True, firing_mode="Novena")) for name in EVENT_SEMANTICS},
     # [U-LIF2 W14] each synchronized LIF semantics declares the window firing its flow executes (the flow follows the
     # point: ``run_flow_point``)
     WINDOWED_LIF: SemanticsRun(WINDOWED_LIF, dict(spiking_family="lif", spiking_variant="synchronized",
@@ -129,14 +127,17 @@ def encoder_counts(mapping, instance: Instance) -> torch.Tensor:
 
 def run_nodes(mapping, instance: Instance, *, transfer: Optional[str] = None,
               value_dtype: torch.dtype = VALUE_ARITHMETIC.core_dtype, spike_mode: str = "Uniform",
-              phase_dither: bool = False) -> Dict[int, torch.Tensor]:
+              phase_dither: bool = False, leak: Optional[MembraneLeak] = None) -> Dict[int, torch.Tensor]:
     """``{node_id: (B, width)}`` for every neural node the program executes, and the final output (key -1).
 
     Rate-decoded runs report each stage's raw window counts through the flow's ``stage_count_recorder``
-    seam (``phase_dither`` declares the phase-dithered Uniform encode); timing-decoded runs report the TTFS
-    contract state buffer; the value run its retained state.
+    seam (``phase_dither`` declares the phase-dithered Uniform encode, ``leak`` a membrane leak); timing-decoded runs
+    report the TTFS contract state buffer; the value run its retained state.
     """
     run = RUNS[instance.semantics]
+    # [U-LIF2 W14, n-7] the flow runs the semantics' point: its two-window flag follows the point's window firing
+    dither = {"spike_phase_dither": True} if phase_dither else {}
+    point = resolve_spiking_point(leaking_config({**run.config, **dither}, leak))
     if run.decode == "value":
         flow = ValueHybridCoreFlow(mapping, device=VALUE_ARITHMETIC.device, dtype=value_dtype)
         with torch.no_grad():
@@ -148,12 +149,10 @@ def run_nodes(mapping, instance: Instance, *, transfer: Optional[str] = None,
         return _timing_nodes(mapping, instance, run)
     kwargs = dict(run.flow)
     kwargs.setdefault("spike_mode", spike_mode)
-    # [U-LIF2 W14, n-7] the flow runs the semantics' point: its two-window flag follows the point's window firing
-    point = resolve_spiking_point({**run.config, **({"spike_phase_dither": True} if phase_dither else {})})
     flow = SpikingHybridCoreFlow((instance.network.input_width,), mapping, simulation_length=instance.timesteps,
                                  thresholding_mode="<=", pass_transfer=transfer or run.transfer,
                                  phase_dither=phase_dither, lif_execution_synchronized=point.integrates_then_emits,
-                                 spiking_point=point, **kwargs)
+                                 soma_law=point.soma_law, spiking_point=point, **kwargs)
     captured: Dict[int, torch.Tensor] = {}
 
     def record(stage, counts):
@@ -174,15 +173,15 @@ NEVRESIM_SEMANTICS = (STREAMED_LIF, CASCADED_TTFS)
 class _ChipProbe(SimulationRunner):
     """The nevresim hybrid runner over in-memory samples: no pipeline, no data provider, counts captured."""
 
-    def __init__(self, mapping, instance: Instance, workdir: str, transfer: str):
+    def __init__(self, mapping, instance: Instance, workdir: str, transfer: str,
+                 leak: Optional[MembraneLeak] = None):
         self.stage_count_recorder = None
         self.stage_timer = None
         self.nevresim_total_spikes = None
         x = input_tensor(instance).numpy()
         self.test_data = [(x[i], np.zeros(1)) for i in range(x.shape[0])]
         self.test_targets = [torch.zeros(1, dtype=torch.long) for _ in range(x.shape[0])]
-        self.num_classes = max(1, len(mapping.output_sources.flatten()))
-        self.working_directory = workdir
+        self.num_classes, self.working_directory = max(1, len(mapping.output_sources.flatten())), workdir
         run = RUNS[instance.semantics]
         ttfs = run.flow["spiking_mode"] != "lif"
         self.weight_type = int
@@ -191,16 +190,13 @@ class _ChipProbe(SimulationRunner):
         self.firing_mode = "TTFS" if ttfs else "Default"
         self.thresholding_mode = "<="
         self.spiking_mode = run.flow["spiking_mode"]
-        self.spiking_point = resolve_spiking_point(run.config)  # [U-LIF2 r2] the semantics' record, never a mode's
+        self.spiking_point = resolve_spiking_point(leaking_config(run.config, leak))  # [U-LIF2 r2] the semantics' record, never a mode's
         self.host_compute_device = DEPLOYED_HOST_DEVICE  # [U-HDA] the deployed host's device
         self.nevresim_connectivity_mode = "compile_time"
         self.pass_transfer = transfer
         self.simulation_step_timeout_s = resolve_simulation_step_timeout_s(None)
-        self.membrane_readout = False
-        self.membrane_half_step_charge = 0.0
-        self.simulation_length = instance.timesteps
-        self.mapping = mapping
-
+        self.membrane_readout, self.membrane_half_step_charge = False, 0.0
+        self.simulation_length, self.mapping = instance.timesteps, mapping
         self.compile_s = 0.0
 
     def _prepare_all_segments(self, hybrid):
@@ -214,13 +210,13 @@ class _ChipProbe(SimulationRunner):
         return float("nan")
 
 
-def run_nevresim_nodes(mapping, instance: Instance, workdir: str, *,
-                       transfer: Optional[str] = None) -> Tuple[Dict[int, torch.Tensor], float]:
+def run_nevresim_nodes(mapping, instance: Instance, workdir: str, *, transfer: Optional[str] = None,
+                       leak: Optional[MembraneLeak] = None) -> Tuple[Dict[int, torch.Tensor], float]:
     """``({node_id: (B, width)} window counts of every neural stage, compile seconds)``, run on nevresim."""
     if instance.semantics not in NEVRESIM_SEMANTICS:
         raise ValueError(f"nevresim runs {NEVRESIM_SEMANTICS} here, not {instance.semantics!r}")
     resolve_nevresim_path()
-    probe = _ChipProbe(mapping, instance, workdir, transfer or RUNS[instance.semantics].transfer)
+    probe = _ChipProbe(mapping, instance, workdir, transfer or RUNS[instance.semantics].transfer, leak)
     captured: Dict[int, torch.Tensor] = {}
 
     def record(stage, raw):

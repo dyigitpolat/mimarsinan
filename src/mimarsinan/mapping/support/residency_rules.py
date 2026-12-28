@@ -4,9 +4,9 @@ The builder (IR cores) and the shape-only plane (the layout walk's specs and wir
 (``schedule/residency_composition.py``) and refuse by name through the same functions here, over the same facts:
 
 - ``ProgramGraph``: the program's nodes in program order with their producers. On the builder it is the IR
-  (``of_ir``); on the shape-only plane the layout walk (``of_walk``), whose node ids are allocated in the order the IR
-  walk creates its nodes and whose neural producers are the cells its wire census materializes, so both planes read
-  one graph and name one node by one id (on ``IRMapping`` and on the deferred ``LayoutIRMapping`` walk alike); the
+  (``of_ir``); on the shape-only plane the layout walk (``of_walk``), whose program order is the one the IR's nodes are
+  handed over in (``LayoutIRMapping.program_order``) and whose neural producers are the cells its wire census
+  materializes, so both planes read one graph and name one node by one id (on ``IRMapping`` and the deferred walk); the
   plane's spec segments are tied to it (``require_depth_segments``).
 - ``require_segmentation_parity``: the key plans the depth segments (a neural core's segment rises across a host
   dependency, ``compute_segment_ids``: the specs' ``segment_id``, which ``require_depth_segments`` ties to the graph),
@@ -81,7 +81,7 @@ class ProgramGraph:
         to_spec: Mapping[int, int] = mapping._node_id_to_softcore_idx
         reads: Mapping[int, Set[int]] = mapping._node_input_node_ids
         cells: Mapping[int, Tuple[Mapping[int, int], int, int]] = mapping._node_wire_census
-        ids = sorted(int(i) for i in neural)
+        ids: List[int] = mapping.program_order()
         bindings = getattr(mapping, "dynamic_bank_bindings", None) or {}
         writer = {int(bank): int(binding.source_node_id) for bank, binding in bindings.items()}
         specs = getattr(mapping, "layout_softcores", None) or ()
@@ -148,7 +148,7 @@ def spec_runs(walk: Any) -> Tuple[int, ...]:
     (``plan_program_passes(runs=)``). Reads only the walk's node records: no wire census needed."""
     neural: Mapping[int, bool] = walk._node_is_neural
     to_spec: Mapping[int, int] = walk._node_id_to_softcore_idx
-    ids = sorted(int(i) for i in neural)
+    ids: List[int] = walk.program_order()
     order = ProgramGraph(ids=tuple(ids), specs=tuple(int(to_spec[i]) if neural[i] else None for i in ids),
                          producers=tuple(frozenset() for _ in ids))
     return order.spec_runs(len(walk.layout_softcores))

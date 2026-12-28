@@ -81,6 +81,24 @@ def test_the_report_pools_the_shipped_on_arms_and_states_the_denominators(table)
                                                                "R6", "R4"}
 
 
+def test_one_record_gives_the_bars_and_the_decision_count(table):
+    """The conditions switched off one at a time: the deployments that differ, their controls and the decisions they
+    change are read from the same rows, so a bar and a count never come from two builds."""
+    rows = [_row("only/H0", "counterexample", control="equal", decisions_changed=2),
+            _row("only/H0", "counterexample", control="refused", decisions_changed=0), _row("only/H0", "equal"),
+            _row("only/H0", "refused"), _row("only/R1", "counterexample", control="equal", decisions_changed=None),
+            _row("H8", "counterexample", control="equal", decisions_changed=4)]
+    doc = report(rows, table=table)["single_conditions"]
+    assert set(doc["conditions"]) == {"H0", "H1-theta", "H5-collapse", "R4", "H8", "R1", "R2", "R6"}
+    h0, r1 = doc["conditions"]["H0"], doc["conditions"]["R1"]
+    assert (h0["accepted"], h0["differ"], h0["decision_changed"]) == (3, 2, 1) and h0["relay_cores"]
+    assert (r1["differ"], r1["decision_changed"], r1["relay_cores"]) == (1, 0, False)
+    assert (doc["differ"], doc["decision_changed"]) == (3, 1)      # the paper version's H8 arm is no part of it
+    assert doc["every_control_accepted_is_equal"]
+    rows[0]["control"] = "counterexample"
+    assert not report(rows, table=table)["single_conditions"]["every_control_accepted_is_equal"]
+
+
 def test_the_long_window_stratum_is_reported_apart_from_the_declared_line(table):
     """Targeted pass: the stratum beyond the declared window range (T in 9-64) has its own summary and network
     relation; the hypothesis-on line, its pools and its coverage stay the declared range's."""
@@ -164,7 +182,7 @@ def test_the_coverage_reports_weights_input_dependence_and_the_fixed_axes():
     assert value["layers"]["1"] == {"layers": 2, "all_zero": 1, "max_abs": {0: 1, 8: 1}}
     assert value["input_independent_instances"] == 1 and value["input_dependent_median"] == 0.25
     assert set(cov["fixed_function_bearing_axes"]) == {"comparator", "reset", "membrane", "encoder", "granularity",
-                                                       "value_law"}
+                                                       "leak", "value_law"}
 
 
 def test_the_coverage_reports_every_declared_variable():
@@ -178,8 +196,12 @@ def test_the_coverage_reports_every_declared_variable():
     cov = coverage(rows)
     assert cov["drawn_paths"]["residency_plan.step"] == 1 and "present in 1 " in cov["drawn_by_fields"]["residency_plan"]
     # residency_plan is drawn, not deferred; U-F4's pipelined form and [U-L2] its banked reduction cores are deferred
-    # beside position_multiplexing
-    assert set(cov["deferred_to_cl1"]) == {"position_multiplexing", "pipelined_multiplexing", "reduction_core_banks"}
+    # beside position_multiplexing, the per-layer mask, [thru:k] the layer copies' two keys, [thru:w2] and the batch
+    # pipeline's slots
+    assert set(cov["deferred_to_cl1"]) == {"position_multiplexing", "pipelined_multiplexing", "reduction_core_banks",
+                                           "multiplexed_layers", "layer_replication", "wavefront_group_cores",
+                                           "batch_pipeline_slots", "layer_copies", "wavefront_group_ends",
+                                           "split_wide_layers"}
     assert cov["declared"]["residency_plan"] == {'{"step": "floor"}': 1}
     declared = cov["declared"]
     assert declared["max_axons"] == {"17-32": 1} and declared["count"] == {"1-8": 1}

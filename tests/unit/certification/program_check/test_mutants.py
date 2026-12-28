@@ -53,6 +53,7 @@ MUTANTS = {
                                            "test_a_reader_whose_value_zero_is_no_code_of_its_grid"),
     ("H6", "partial_sums"): ("test_a_dropped_partial_sum", "test_a_duplicated_partial_sum",
                              "test_a_permuted_coalescing_wire"),
+    ("H6", "split_conversion"): ("test_a_converter_one_bit_narrower_than_a_split_sum",),
     ("R2", "delivery_delay"): ("test_a_carry_delay_off_by_one",),
     ("R2", "delay_on_encoded_slice"): ("test_a_delivery_delay_on_a_host_encoded_slice",),
     ("R1", "pinned_latency"): ("test_a_wrong_pinned_latency",),
@@ -61,6 +62,7 @@ MUTANTS = {
     ("laws", "law_free_core"): ("test_a_law_free_core_in_an_integer_value_program",),
     ("H8", "accumulation_bound"): ("test_a_charge_bound_exceeded_in_float64", "test_a_charge_bound_exceeded_in_float32",
                                    "test_a_charge_bound_one_bit_short_under_synchronized_ttfs"),
+    ("H8", "leak_lattice"): ("test_a_threshold_or_a_start_off_the_lattice_fails_h8",),
     ("H8", "off_lattice"): ("test_an_off_lattice_weight", "test_a_payload_whose_values_are_no_codes",
                             "test_a_core_that_accumulates_its_bias_still_needs_it_integral"),
     ("H8", "input_range"): ("test_a_code_whose_range_no_law_or_grid_declares",),
@@ -70,6 +72,9 @@ MUTANTS = {
     ("H9", "produced_twice"): ("test_a_node_produced_twice",),
     ("H9", "output_unproduced"): ("test_the_network_reading_a_node_no_stage_produces",),
     ("H9", "coalescing_group_cut"): ("test_a_coalescing_group_cut_across_passes",),
+    # [thru:w4] the batch pipeline's two rules (``test_slot_forms``)
+    ("H9", "slot_scope"): ("test_a_stage_reading_another_slot_s_value", "test_a_writer_relabelled_to_the_other_slot"),
+    ("H9", "slot_range"): ("test_a_stage_whose_slot_is_not_below_b", "test_a_stage_stating_another_count_of_slots"),
     ("H9", "stale_memo"): ("test_a_stale_consumer_count_memo",),
     ("H10", "pinned_slot_overwritten"): ("test_a_pinned_slot_overwritten",
                                          "test_a_fit_on_a_pool_too_small_for_its_loading_passes"),
@@ -81,7 +86,8 @@ MUTANTS = {
     ("H10", "undeclared_pool"): ("test_pinned_cores_without_a_declared_pool",),
     # [U-F4] a wavefront group's head and its later passes (``test_wavefront_forms``)
     ("H10", "wavefront_layout"): ("test_a_head_stating_another_layout_than_it_loads",
-                                  "test_a_later_pass_that_reprograms_its_cores"),
+                                  "test_a_later_pass_that_reprograms_its_cores",
+                                  "test_a_later_member_of_a_group_that_loads"),  # [thru:w4] read by pass index
     ("H10", "wavefront_dark_core"): ("test_a_dark_core_holding_a_placement",),
     ("H1-theta", "threshold"): ("test_a_threshold_stored_differently",),
     ("H1-theta", "activation_scale"): ("test_a_stored_singleton_of_the_core_changed",),
@@ -107,8 +113,17 @@ MUTANTS = {
     ("H5-collapse", "shifted_count"): ("test_a_delay_on_a_windowed_plain_stage",),
     ("H7", "fused_fan_in"): ("test_a_fused_fan_in_on_a_per_event_core",),
     ("H7", "co_residency"): ("test_co_resident_soft_cores_on_a_per_event_core",),
-    ("H7", "split_neuron"): ("test_a_split_neuron_on_a_per_event_core",),
+    ("H7", "fan_in_fragment"): ("test_a_fan_in_fragment_on_a_per_event_core", "test_a_fan_in_role_on_a_fragment"),
+    ("H7", "event_order"): ("test_a_fragment_folding_its_events_in_another_order",
+                            "test_an_axon_dropped_from_one_fragment", "test_overlapping_neuron_slices"),
     ("H7", "level_unit"): ("test_level_units_on_a_per_event_core",),
+    # [per-event] the executor of a per-event core (``test_per_event_executor``)
+    ("source-names", "event_sequence"): ("test_a_fault_in_the_fold_is_named", "test_a_seeded_fault_rejects_the_deployment"),
+    ("kernels", "event_update"): ("test_a_fault_in_the_fold_is_named", "test_a_seeded_fault_rejects_the_deployment"),
+    ("kernels", "absent_event"): ("test_a_fault_in_the_fold_is_named", "test_a_threshold_that_an_absent_event_reaches"),
+    ("kernels", "event_visits"): ("test_a_fault_in_the_fold_is_named",),
+    ("kernels", "visit_range"): ("test_more_events_than_the_check_runs_leave_the_kernel_open",),
+    ("kernels", "unread_operation"): ("test_an_operation_that_the_check_does_not_know_leaves_the_kernel_open",),
     ("R6", "unwalked_core"): ("test_a_read_core_that_is_never_walked",),
     ("R6", "core_cycle"): ("test_cores_that_read_each_other",),
     ("N-identity", "dropped_live_row"): ("test_compaction_that_drops_a_live_row",),
@@ -147,6 +162,47 @@ MUTANTS = {
     ("ir-tiling", "program_outputs"): ("test_the_network_reading_other_neurons",),
     ("ir-tiling", "phase_channel"): ("test_a_channel_table_keyed_on_tile_columns_under_a_dithered_encode",
                                      "test_a_reindex_fault_confined_to_the_unbounded_identity_program"),
+    # test_identity_ir: faults in what both builders read, and in the single-pass plan alone.
+    **{("identity-ir", rule): ("test_a_defect_of_the_shared_builder_code_is_seen_against_the_ir_alone",)
+       for rule in ("fan_in", "threshold", "bias", "host_op", "program_outputs")},
+    ("identity-ir", "one_core"): ("test_a_node_the_plan_holds_twice",),
+    ("identity-ir", "stage"): ("test_stages_in_another_order",),
+    ("identity-ir", "start_step"): ("test_a_core_started_a_step_late",),
+    ("identity-ir", "node_maps"): ("test_a_boundary_map_of_another_ir",),
+    ("identity-ir", "boundary_grid"): ("test_a_boundary_grid_of_another_ir",),
+    ("identity-ir", "law"): ("test_a_law_of_another_ir",),
+    ("identity-ir", "payload_cells"): ("test_operand_cells_of_another_bank_slice",),
+    # test_source_names: faults in the executors' own code (``FAULTS``) and in what the executor is given.
+    **{("source-names", rule): ("test_a_fault_in_the_executors_code_is_named",)
+       for rule in ("delivered_name", "stage_entry", "window_train", "neuron_window", "kernel_bias", "kernel_charge",
+                    "kernel_threshold", "kernel_weight", "kernel_law", "unexecuted_core")},
+    ("source-names", "input_rows"): ("test_a_program_of_input_slots_runs_every_slot_in_one_batch",),
+    ("source-names", "executed_unit"): ("test_a_stage_the_program_does_not_hold_is_named",),
+    ("source-names", "unnamed_source"): ("test_a_weighted_row_that_reads_an_unused_neuron_is_named",),
+    ("source-names", "encode_channel"): ("test_a_comb_rotated_by_stage_position_is_named",),
+    ("source-names", "host_read"): ("test_a_host_op_that_gathers_other_inputs_is_named",),
+    ("source-names", "output_name"): ("test_a_program_output_read_from_another_neuron_is_named",),
+    ("source-names", "payload_cells"): ("test_an_operand_bank_written_transposed_is_named",),
+    ("source-names", "kernel_reset"): ("test_a_window_started_from_another_membrane_is_named",),
+    ("source-names", "kernel_grid"): ("test_an_entry_snap_left_out_is_named",),
+    ("source-names", "kernel_settings"): ("test_a_flow_of_another_semantics_is_named",),
+    ("source-names", "executor_error"): ("test_a_walk_that_reads_a_producer_too_early_is_named",),
+    ("value-flow", "undeclared_operation"): ("test_a_value_that_steers_an_executor_is_named",),
+    ("value-flow", "run_error"): ("test_an_executor_that_stops_on_its_own_kernels_is_named",),
+    ("solved-laws", "solved_law"): ("test_a_drive_route_law_stamped_at_another_drive",
+                                    "test_a_law_of_another_range_is_named"),
+    # test_enumerated_kernels: one fault per kernel.
+    ("kernels", "neuron_update"): ("test_a_neuron_update_that_loses_a_tie_is_caught",),
+    ("kernels", "reencode"): ("test_a_reencode_that_drops_a_half_count_is_caught",),
+    ("kernels", "value_law"): ("test_a_law_that_rounds_ties_to_even_is_caught",),
+    ("kernels", "converter"): ("test_a_converter_that_truncates_is_caught",),
+    ("kernels", "grid_read"): ("test_a_grid_read_off_by_one_code_is_caught",),
+    ("kernels", "kernel_error"): ("test_a_kernel_that_raises_is_named",),
+    ("kernels", "update_lattice"): ("test_a_threshold_off_the_half_integers_leaves_the_kernel_open",),
+    # test_violated_and_undecided: what the check cannot read or compare.
+    **{(condition, "host_op_unread"): ("test_a_host_parameter_without_an_equality_of_values_is_open",)
+       for condition in ("tiles", "ir-tiling", "identity-ir")},
+    ("H8", "backend_bound"): ("test_the_reach_of_another_backend_leaves_h8_open",),
 }
 
 
@@ -319,7 +375,7 @@ def test_a_law_stamped_differently():
 
 def test_a_drive_route_law_stamped_at_another_drive():
     """[U-LMP, U-BRG review m-7] The drive form in the fuzz: an IR whose cores read their rows at another drive (here
-    1.0, the raw gauge) than the one the deployed laws were solved at fails ``laws``: the re-solve from the declared
+    1.0, the raw gauge) than the one the deployed laws were solved at fails ``solved-laws``: the re-solve from the declared
     ranges reads each core's drive."""
     program, ir, law_inputs = P.drive_value_program(law_inputs=True)
     bad_ir = copy.deepcopy(ir)
@@ -329,7 +385,7 @@ def test_a_drive_route_law_stamped_at_another_drive():
         node.__dict__["bias_row_drive"] = 1.0
     report = P.run(program, bad_ir, P.decl("value_integer", accumulation={"value_census": "float64"}),
                    law_inputs=law_inputs)
-    _failed(report, "laws", "solved_law")
+    _failed(report, "solved-laws", "solved_law")
 
 
 def _scaled_ir(scale: float):
@@ -578,7 +634,8 @@ def test_an_unknown_program_form_fails_by_name(element, attribute):
     else:
         stage.hard_core_mapping.soft_core_placements_per_hard_core[0][0][attribute] = 3
     report = P.run(bad, ir, P.decl("streamed_lif"))
-    assert report.theorem1.startswith("failed: unknown program form"), report.theorem1
+    assert report.theorem1.startswith("undecided: unknown program form"), report.theorem1
+    assert report.violated("theorem1") == [] and report.undecided_by_condition()["unknown_form"] == 1
     assert f"{element}.{attribute}" in report.theorem1
     register_program_form(ProgramForm(f"test_{attribute}", element, frozenset({attribute}), condition="tiles",
                                       predicate=lambda program, delta, iota, declaration: []))

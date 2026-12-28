@@ -59,7 +59,33 @@ TABLE = ROOT / "tests" / "fixtures" / "theorem_box" / "hypothesis_table.json"
 #: sorted position in ``cost_only`` and its ``cost_only_hypotheses`` row after pipelined_multiplexing's, nothing else
 #: changed (RA/11_wave2/integration8/ul2/fixture_union_check.txt), 38 cost-only rows; RA/10_wave1/thm/ is
 #: regenerated from the fixture.
-TABLE_SHA256 = "ef954b700c0acbad5dbcabd2b6e09d8bbd143448052e61761ef6597b4b8c4a4f"
+#: Re-pin (deploy-opt): ``multiplexed_layers`` (position multiplexing's per-layer mask) joins the cost-only list in
+#: sorted position (X3a ``DEFERRED``), its ``cost_only_hypotheses`` row position_multiplexing's after
+#: reduction_core_banks', nothing else changed, 39 cost-only rows.
+#: [thru:k] re-pin on the throughput branch: ``layer_replication`` and ``wavefront_group_cores`` (the layer copies of
+#: pipelined multiplexing, PL/thru/design.md (b)) join the cost-only list in sorted position (X3a ``DEFERRED``), each
+#: with the ``cost_only_hypotheses`` row of pipelined_multiplexing after reduction_core_banks's, nothing else changed,
+#: 40 rows. The paper version's RA/10_wave1/thm/ is not regenerated from the branch.
+#: [thru:w2] re-pin on the throughput branch: ``batch_pipeline_slots`` (the batch pipeline of pipelined multiplexing,
+#: PL/thru/design.md (b)) joins the cost-only list in sorted position (X3a ``DEFERRED``), with the
+#: ``cost_only_hypotheses`` row of pipelined_multiplexing after wavefront_group_cores's, nothing else changed, 41 rows.
+#: [merge] Re-pin (strengthen-thru-merge): the union of both re-pins, the four keys in sorted position in the cost-only
+#: list and their four rows after reduction_core_banks' (multiplexed_layers, then the throughput branch's three),
+#: nothing else changed (a key-by-key JSON diff against the base: only these four rows and the list), 42 rows.
+#: [resident] Re-pin (strengthen-resident-copies): ``layer_copies`` (the layer copies' allocation and allotment) joins
+#: the cost-only list in sorted position (X3a ``DEFERRED``), with the ``cost_only_hypotheses`` row of
+#: layer_replication before it, nothing else changed (a key-by-key JSON diff against the base), 43 rows.
+#: Re-pin (strengthen-split-check): H7's statement and its FPGA guard site name the narrowed refusal (co-residency and
+#: fan-in fragments; a neuron split's output tiles pass, 127338fd and the static check's per_event rule), nothing else
+#: changed, 39 cost-only rows; RA/10_wave1/thm/ is regenerated from the fixture at integration.
+#: Re-pin (integration of strengthen-split-check with the throughput line): both re-pins hold, 43 cost-only rows and H7's
+#: narrowed statement, nothing else changed.
+#: Re-pin (integration of the partition and the wide-layer branches): ``wavefront_group_ends`` (the partition into
+#: wavefront groups stated as data) and ``split_wide_layers`` (a kernel no pass holds, cut along its outputs) join the
+#: cost-only list in sorted position (X3a ``DEFERRED``). The first one's ``cost_only_hypotheses`` row is that of
+#: wavefront_group_cores; the second one's is the union of allow_neuron_splitting's (the tiling) and allow_scheduling's
+#: (its parts in several passes). Nothing else changed, 45 cost-only rows.
+TABLE_SHA256 = "31d03a1cd06bbe68e328a17f19e1ac48ab72f7c234cc4283622464e6475e598f"
 #: The twelve arms of D17 (RA/04_experiment_portfolio.md:580, :1304).
 D17 = ("H1-theta", "H1-latency", "H2", "H3", "H4", "H5-collapse", "H5-skew", "H6", "H7", "H8", "H9", "H10")
 
@@ -75,7 +101,7 @@ def test_the_fixture_is_the_pinned_one():
 
 def test_the_class_list_is_the_registry_cost_only_set(table):
     assert set(table["cost_only"]) == cost_only_set()
-    assert len(table["cost_only"]) == len(set(table["cost_only"])) == 38  # [U-L2] reduction_core_banks
+    assert len(table["cost_only"]) == len(set(table["cost_only"])) == 45
 
 
 #: The proof check's split (PC1): conditions on the two deployments, and conditions on every run (the
@@ -289,6 +315,13 @@ def test_the_sign_granularity_rests_on_the_packing_hypotheses_and_exact_accumula
     labels = table["cost_only_hypotheses"]["cores.weight_sign_granularity"]
     assert labels == table["cost_only_hypotheses"]["cores.max_axons"]
     assert {"H8", "H7"} <= set(labels)
+
+
+def test_the_cut_of_a_wide_layer_rests_on_the_output_tiling_and_on_the_pass_cut(table):
+    """The lemma on neuron split and output tiling covers the parts, and pass transparency the passes they run in."""
+    labels = set(table["cost_only_hypotheses"]["split_wide_layers"])
+    assert labels == set(table["cost_only_hypotheses"]["allow_neuron_splitting"]) | set(
+        table["cost_only_hypotheses"]["allow_scheduling"])
 
 
 def test_every_cost_only_path_names_known_hypotheses(table):

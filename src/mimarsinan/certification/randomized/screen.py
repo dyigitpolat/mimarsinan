@@ -9,7 +9,9 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from scipy.stats import beta
 
-from mimarsinan.certification.randomized.arms import ARMS, ON, ON_LONG_WINDOW, ON_SCHEDULED, ON_VALUES
+from mimarsinan.certification.randomized.arms import (
+    ARMS, ON, ON_LONG_WINDOW, ON_SCHEDULED, ON_VALUES, SINGLE_CONDITION_ARMS,
+)
 from mimarsinan.certification.randomized.cost_draws import DEFERRED_REASONS, PRESERVED_BY_CONSTRUCTION, partition
 from mimarsinan.certification.randomized.generator import DEFAULT_SPACE, MOTIFS
 from mimarsinan.certification.randomized.network import CLAIMED
@@ -29,6 +31,7 @@ FIXED_AXES = {
     "membrane": "unbounded (float64 executors)",
     "encoder": "Uniform comb, no phase dither (deterministic); the R4 arm alone declares the phase-dithered "
                "Uniform encode, on both programs",
+    "leak": "none; the leak arms alone declare one, on both programs",
     "granularity": "per-cycle cores (per-event cores are the FPGA branch's)",
     "value_law": "G2's integer readout law (E283, from CL1): a 16-bit activation grid at step 1 (codes +-32,767), the "
                  "identity ADC (32 bits), a 16-bit multiplier; every value run also against the int64 golden at atol 0",
@@ -143,6 +146,27 @@ def weights_and_dependence(rows: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:
             "input_independent_instances": sum(1 for d in dependent if d == 0.0),
         }
     return out
+
+
+def single_conditions(rows: Iterable[Mapping[str, Any]]) -> Dict[str, Any]:
+    """The one record of the conditions switched off one at a time (``SINGLE_CONDITION_ARMS``): per condition the
+    accepted deployments, those whose outputs differ (a bar), the outcomes of their paired controls, and those that
+    change a decision, the largest program output of an input; and both sums over every condition."""
+    by_arm: Dict[str, List[Mapping[str, Any]]] = {}
+    for row in rows:
+        by_arm.setdefault(row["arm"], []).append(row)
+    out: Dict[str, Any] = {}
+    for arm in SINGLE_CONDITION_ARMS:
+        accepted = [r for r in by_arm.get(arm, ()) if r["outcome"] in ADMITTED]
+        differ = [r for r in accepted if r["outcome"] == COUNTEREXAMPLE]
+        out[ARMS[arm].hypothesis] = {
+            "relay_cores": bool(ARMS[arm].relay_cores), "accepted": len(accepted), "differ": len(differ),
+            "decision_changed": sum(bool(r.get("decisions_changed")) for r in differ),
+            "controls": dict(Counter(r.get("control", "") for r in differ)),
+            "semantics": dict(Counter(r["semantics"] for r in differ))}
+    return {"conditions": out, "differ": sum(c["differ"] for c in out.values()),
+            "decision_changed": sum(c["decision_changed"] for c in out.values()),
+            "every_control_accepted_is_equal": all(set(c["controls"]) <= {EQUAL, REFUSED} for c in out.values())}
 
 
 def coverage(rows: Iterable[Mapping[str, Any]]) -> Dict[str, Any]:
@@ -270,6 +294,7 @@ def report(rows: Sequence[Mapping[str, Any]], *, table: Mapping[str, Any],
             f"shipped, its own generator stream)"),
         "network_relation_beyond_declared_window": network_relation(beyond),
         "denominators": denominators(table, arms),
+        "single_conditions": single_conditions(rows),
         "coverage": coverage(on_rows),
         "model_level": model_level,
     }

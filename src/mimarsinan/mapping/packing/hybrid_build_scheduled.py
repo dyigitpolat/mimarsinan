@@ -1,21 +1,29 @@
 from __future__ import annotations
 
-import copy
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping, Sequence, cast
 
-import numpy as np
 
 from mimarsinan.mapping.ir import IRGraph, NeuralCore
+from mimarsinan.mapping.packing.segment_specs import segment_specs_for
 from mimarsinan.mapping.packing.hybrid_segment import _flush_scheduled_segment, _validate_coalescing_budget
 from mimarsinan.mapping.packing.hybrid_segment_helpers import (
-    _apply_reindex_to_ir_sources,
+    _compute_stage,
     _reindex_nodes,
 )
 from mimarsinan.mapping.packing.hybrid_types import HybridStage
-from mimarsinan.mapping.packing.infeasibility_proofs import CoreCapacityRefusal, PlannedPassPackingRefusal
+from mimarsinan.mapping.packing.infeasibility_proofs import (
+    CoreCapacityRefusal,
+    PlannedPassPackingRefusal,
+    _is_capacity_failure as _is_capacity_failure,
+)
 from mimarsinan.mapping.packing.pass_timing import PassTimingError, project_passes
 from mimarsinan.mapping.packing.pipelined_build import flush_wavefront_segment, ir_producers, refuse_with_retiming
 from mimarsinan.mapping.packing.retimed_levels import attach_retimed_level_stages
+from mimarsinan.mapping.packing.schedule_bank_clustered import (
+    dedup_resident_stage_matrices,
+    mark_bank_residency,
+    mark_multiplexed_residency,
+)
 from mimarsinan.mapping.packing.schedule_residency_plan import (
     compose_builder_program,
     depth_partition,
@@ -25,18 +33,13 @@ from mimarsinan.mapping.packing.schedule_residency_plan import (
 from mimarsinan.mapping.platform.mapping_structure import ResidencyPlanError
 from mimarsinan.mapping.packing.type_binding import refuse_typed_multi_pass
 from mimarsinan.mapping.support.period_census import ResidencySegmentPlan
-from mimarsinan.mapping.layout.segmentation import (
-    NeuralSegment,
-    partition_ir_graph,
-    segment_depth_groups,
-)
-
-
-def _is_capacity_failure(exc: BaseException) -> bool:
-    """Whether ``exc`` is the packer's capacity failure (``CoreCapacityRefusal``, which ``hybrid_segment`` re-raises
-    with its diagnosis, W04). Any other error (``NotImplementedError``, ``RecursionError``, a defect) is not, and
-    propagates unwrapped."""
-    return isinstance(exc, CoreCapacityRefusal)
+from mimarsinan.mapping.support.plan_declarations import stationary_layers
+from mimarsinan.mapping.support.schedule.pass_planner import plan_segment_passes
+from mimarsinan.mapping.support.schedule.schedule_budget import effective_core_budget
+from mimarsinan.mapping.support.stationary_cores import kept_layers
+from mimarsinan.mapping.support.wavefront_stages import SCHEDULE_INPUT_SLOT, InputSlot
+from mimarsinan.mapping.layout.segmentation import NeuralSegment, partition_ir_graph, segment_depth_groups
+from mimarsinan.mapping.packing.scheduled_plan_inputs import _planner_inputs, _resolved_keys
 
 
 def _pass_levels(
@@ -78,6 +81,8 @@ def _flush_scheduled_subsegments(
     planned_chunks: "Sequence[Sequence[NeuralCore]] | None" = None,
     position_multiplexing: "bool | None" = None,
     pipelined_multiplexing: "bool | None" = None,
+    multiplexed_layers: "Sequence[int] | None" = None,
+    **plan_keys: Any,
 ) -> int:
     """Flush one IR segment as the planner's passes of one shared budget.
 
@@ -90,43 +95,23 @@ def _flush_scheduled_subsegments(
     segment, materialized exactly as the capacity split's. [U1 W9] The
     capacity split cuts at the specs' depth segments, as on the base; the
     planes plan the same passes given the walk's runs (``spec_runs``).
+    [thru:w2] Under a declared batch pipeline each pass outside the wavefront
+    serves one input: it carries that input's slot. [thru:w5] The planner
+    gives each planned pass to the slots in turn, slot 0's with the pass's own
+    load and the others resident on it (``mark_multiplexed_residency``).
+    ``plan_keys``: the wavefront's keys as the planner takes them, [resident, partition] this segment's resolved ones
+    among them (``_resolved_keys``: the layer copies' allotment, its group ends, its stationary layers).
     """
-    from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType
-    from mimarsinan.mapping.packing.canonical import declared_core_roles
-    from mimarsinan.mapping.packing.hybrid_build_pool import segment_specs_for
-    from mimarsinan.mapping.packing.schedule_bank_clustered import (
-        dedup_resident_stage_matrices,
-        mark_bank_residency,
-        mark_multiplexed_residency,
-        multiplexing_shares,
-    )
-    from mimarsinan.mapping.support.schedule.pass_planner import (
-        plan_segment_passes,
-    )
-    from mimarsinan.mapping.support.schedule.schedule_budget import (
-        effective_core_budget,
-    )
-
     if not cores:
         return segment_index_start
 
-    residency_applied, run_heads = False, None
+    residency_applied, run_heads, input_slots = False, None, None
     if planned_chunks is not None:
         chunks = [list(chunk) for chunk in planned_chunks]
     else:
-        shares = multiplexing_shares(cores, ir_graph, segment_label_base, position_multiplexing)
-        specs, spec_to_core, coalescing_group_ids = segment_specs_for(cores_config)(
-            cores, ir_graph=ir_graph, hardware_bias=hardware_bias,
-        )
-        hw_types = [
-            LayoutHardCoreType(
-                max_axons=int(ct["max_axons"]),
-                max_neurons=int(ct["max_neurons"]),
-                count=int(ct["count"]),
-                accepted_roles=roles,
-            )
-            for ct, roles in zip(cores_config, declared_core_roles(list(cores_config)))
-        ]
+        specs, spec_to_core, coalescing_group_ids, hw_types, shares = _planner_inputs(
+            cores, cores_config, ir_graph, segment_label_base, position_multiplexing, multiplexed_layers,
+            hardware_bias=hardware_bias)
         plan = plan_segment_passes(
             specs,
             effective_core_budget(list(cores_config)),
@@ -137,7 +122,7 @@ def _flush_scheduled_subsegments(
             coalescing_group_ids=coalescing_group_ids,
             position_multiplexing=position_multiplexing,
             shares=shares, pipelined_multiplexing=pipelined_multiplexing,
-            producers=ir_producers(cores) if pipelined_multiplexing else None,
+            producers=ir_producers(cores) if pipelined_multiplexing else None, **plan_keys,
         )
         if not plan.feasible:  # [W04] the shape-only plane's verdict and name, before anything is materialized
             if allow_coalescing:  # the specific cause first: a wide core needs more coalescing cores than declared
@@ -149,10 +134,13 @@ def _flush_scheduled_subsegments(
                                     segment_index=segment_index_start, label=segment_label_base,
                                     consumed_by=consumed_by, cores_config=cores_config, weight_banks=weight_banks,
                                     allow_neuron_splitting=allow_neuron_splitting, allow_coalescing=allow_coalescing,
-                                    all_reindex_maps=all_reindex_maps, stages=stages)
+                                    all_reindex_maps=all_reindex_maps, stages=stages,
+                                    stationary=kept_layers(plan_keys.get("stationary")))
             return segment_index_start + 1
         chunks = [[spec_to_core[id(spec)] for spec in chunk] for chunk in plan.pass_lists]
         residency_applied, run_heads = plan.residency_applied, plan.run_heads
+        if plan.input_slots is not None:  # [thru:w2] each pass serves one input: its slot
+            input_slots = [InputSlot(int(slots[0]), int(cast(int, plan.slots))) for slots in plan.input_slots]
     if not chunks:
         return segment_index_start
     refuse_typed_multi_pass(segment_label_base, len(chunks), cores)
@@ -195,6 +183,9 @@ def _flush_scheduled_subsegments(
                     allow_coalescing=allow_coalescing,
                     level_units=[unit for unit in units if unit],
                 )
+        if input_slots is not None:
+            for seg_stage in seg_stages:
+                setattr(seg_stage, SCHEDULE_INPUT_SLOT, input_slots[pass_idx])
         stages.extend(seg_stages)
         pass_stages.extend(seg_stages)
         all_reindex_maps.update(seg_reindex)
@@ -223,6 +214,13 @@ def _build_scheduled(
     residency_plan: "Mapping[str, Any] | None" = None,
     position_multiplexing: "bool | None" = None,
     pipelined_multiplexing: "bool | None" = None,
+    multiplexed_layers: "Sequence[int] | None" = None,
+    layer_replication: "bool | None" = None,
+    wavefront_group_cores: "int | None" = None,
+    batch_pipeline_slots: "int | None" = None,
+    carry_input_slots: "int | None" = None,
+    layer_copies: "Mapping[str, Any] | None" = None,
+    wavefront_group_ends: "Sequence[int] | None" = None,
 ) -> "tuple[ResidencySegmentPlan, ...] | None":
     """Scheduled compilation: the planner's passes of one shared budget per segment.
 
@@ -234,8 +232,6 @@ def _build_scheduled(
     single-pass segments included, is projected onto the fused timing
     (``project_passes``); under per-hop re-timing passes run as level units.
     """
-    from mimarsinan.mapping.packing.hybrid_build_pool import segment_specs_for
-
     refuse_with_retiming(pipelined_multiplexing, retimed_level_stages=retimed_level_stages,
                          per_hop_neural_segments=per_hop_neural_segments)
     segment_index = 0
@@ -254,10 +250,19 @@ def _build_scheduled(
             max_schedule_passes=max_schedule_passes,
         )
     first_stage, ordinal = len(stages), 0
+    wave_keys = dict(pipelined_multiplexing=pipelined_multiplexing, layer_replication=layer_replication,
+                     wavefront_group_cores=wavefront_group_cores, batch_pipeline_slots=batch_pipeline_slots,
+                     carry_input_slots=carry_input_slots)
+    resolved = _resolved_keys(  # [resident, partition] resolved over every segment before any is built
+        segments, cores_config=cores_config, ir_graph=ir_graph, layer_copies=layer_copies,
+        wavefront_group_ends=wavefront_group_ends, max_schedule_passes=max_schedule_passes,
+        allow_coalescing=allow_coalescing, allow_neuron_splitting=allow_neuron_splitting,
+        position_multiplexing=position_multiplexing, multiplexed_layers=multiplexed_layers, **wave_keys)
 
     for segment in segments:
         if isinstance(segment, NeuralSegment):
             planned = None if builder is None else builder.chunks[ordinal]
+            own_keys = {**wave_keys, **resolved[ordinal]}
             ordinal += 1
             segment_index = _flush_scheduled_subsegments(
                 cores=segment.nodes,
@@ -275,20 +280,15 @@ def _build_scheduled(
                 retimed_level_stages=retimed_level_stages,
                 planned_chunks=planned,
                 position_multiplexing=position_multiplexing,
-                pipelined_multiplexing=pipelined_multiplexing,
+                multiplexed_layers=multiplexed_layers,
+                **own_keys,
             )
         else:
-            node = segment.compute_op
-            op_copy = copy.copy(node)
-            op_copy.input_sources = np.array(
-                node.input_sources.flatten(), dtype=object,
-            ).reshape(node.input_sources.shape)
-            _apply_reindex_to_ir_sources(op_copy.input_sources, all_reindex_maps)
-            stages.append(HybridStage(kind="compute", name=node.name, compute_op=op_copy))
+            stages.append(_compute_stage(segment.compute_op, all_reindex_maps))
     if not retimed_level_stages:
         project_passes(stages[first_stage:])
     neural = [s for s in stages[first_stage:] if s.kind == "neural"]
     if builder is None:
-        mark_fit_residency(neural, cores_config)
+        mark_fit_residency(neural, cores_config, stationary_layers(layer_copies))
         return None
     return mark_residency_plan(neural, builder, cores_config)

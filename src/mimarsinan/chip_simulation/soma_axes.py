@@ -15,6 +15,7 @@ from mimarsinan.chip_simulation.core_semantics import (
     is_mvm_core_semantics,
     resolve_core_semantics,
 )
+from mimarsinan.chip_simulation.membrane_leak import MEMBRANE_LEAK_KEY, legal_membrane_leaks
 from mimarsinan.chip_simulation.spiking_semantics import (
     NOVENA_FIRING_MODE,
     legal_firing_modes,
@@ -208,6 +209,7 @@ SOMA_LEGAL_VALUES: Mapping[str, Callable[[Mapping[str, Any]], Tuple[str, ...]]] 
     "thresholding_mode": lambda cfg: legal_thresholding_modes(effective_legacy_spiking_mode(cfg)),
     FIRING_GRANULARITY_KEY: legal_firing_granularities,
     MEMBRANE_ARITHMETIC_KEY: legal_membrane_arithmetics,
+    MEMBRANE_LEAK_KEY: legal_membrane_leaks,
 }
 
 

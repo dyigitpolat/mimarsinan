@@ -9,8 +9,9 @@ from mimarsinan.config_schema.registry.types import (
     FieldType as T,
 )
 from mimarsinan.config_schema.registry.value_schema import RequiredIff, ValueSchema
-from mimarsinan.mapping.support.period_census import READOUT_RANGE_RULES
+from mimarsinan.mapping.support.conversion_groups import CONVERSION_ROWS
 from mimarsinan.mapping.support.grid_declarations import OUTPUT_LAWS
+from mimarsinan.mapping.support.period_census import READOUT_RANGE_RULES
 
 #: ``readout_law.range``: the ADC range from calibration, or the declared ``range_value``.
 READOUT_RANGE_MODES = ("calibrated", "fixed")
@@ -31,6 +32,11 @@ READOUT_LAW_SCHEMA = ValueSchema(
         "output_law": ValueSchema(kind=T.ENUM, options=OUTPUT_LAWS, decision_class=FUNCTION_BEARING,
                                   doc="output cores requantize or write exact integers: moves the logits",
                                   absent_means="requantize — every core writes the activation grid"),
+        CONVERSION_ROWS: ValueSchema(kind=T.INT, low=1, decision_class=FUNCTION_BEARING,
+                                     doc="the rows one conversion sums (the conversion groups): a converter narrower "
+                                         "than the sum of a split fan-in rounds each group on its own",
+                                     absent_means="undeclared: a plan that splits a fan-in over cores with a converter "
+                                                  "narrower than its sum is refused by name when it is built"),
     },
     required=("adc_bits", "range", "mult_bits"),
     required_iff=(RequiredIff("range_value", "range", ("fixed",)),),

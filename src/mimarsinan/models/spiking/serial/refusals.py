@@ -11,6 +11,11 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from mimarsinan.chip_simulation.membrane_leak import (
+    MEMBRANE_LEAK_AMOUNT_KEY,
+    MEMBRANE_LEAK_KEY,
+    MembraneLeakRefusal,
+)
 from mimarsinan.chip_simulation.soma_axes import MEMBRANE_BITS_KEY
 from mimarsinan.chip_simulation.spiking_semantics import is_default_firing_mode
 from mimarsinan.common.refusal import ToolchainRefusal
@@ -35,6 +40,7 @@ __all__ = [
     "count_ceiling",
     "refuse_cycle_atomic",
     "refuse_cycle_atomic_walk",
+    "refuse_membrane_leak",
     "refuse_saturating_membrane",
     "refuse_zero_reset_window_count",
 ]
@@ -174,8 +180,11 @@ def refuse_cycle_atomic(soma_law: Any, *, mechanism: str, theorem: str) -> None:
 def refuse_cycle_atomic_walk(
     soma_law: Any, *, retime: bool, synchronized: bool
 ) -> None:
-    """Refuse the NF walk disciplines whose theorem the per-event law denies."""
+    """Refuse the NF walk disciplines whose theorem the per-event law or a membrane leak denies."""
     if synchronized:
+        refuse_membrane_leak(
+            soma_law, mechanism="the synchronized two-window NF walk",
+            theorem="it reads a window's total charge, and a leaking membrane does not keep it.")
         refuse_cycle_atomic(
             soma_law,
             mechanism="the synchronized two-window NF walk",
@@ -194,6 +203,17 @@ def refuse_cycle_atomic_walk(
                 "spike per cycle."
             ),
         )
+
+
+def refuse_membrane_leak(soma_law: Any, *, mechanism: str, theorem: str) -> None:
+    """Refuse ``mechanism`` when the point declares a membrane leak its theorem denies."""
+    leak = None if soma_law is None else soma_law.leak
+    if leak is None:
+        return
+    raise MembraneLeakRefusal(
+        f"{mechanism} is refused under {MEMBRANE_LEAK_KEY}={leak.form!r} "
+        f"({MEMBRANE_LEAK_AMOUNT_KEY}={leak.amount}): {theorem} Running it "
+        f"would report another function than the one declared.")
 
 
 def refuse_saturating_membrane(

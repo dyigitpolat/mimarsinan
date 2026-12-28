@@ -1,10 +1,12 @@
 """[wsm V1] FC bank emission: token-instanced Linears share one WeightBank."""
 
 import numpy as np
+import pytest
 import torch
 import torch.nn as nn
 
 from mimarsinan.mapping.ir_mapping_class import IRMapping
+from mimarsinan.mapping.platform.mapping_structure import WideFanInUnsupportedError
 from mimarsinan.mapping.platform.packaging_contract import MVM_PACKAGING
 from mimarsinan.torch_mapping.converter import convert_torch_model
 
@@ -83,16 +85,22 @@ class TestTokenInstancedFCSharesOneBank:
         assert cores[0].core_matrix is not None
         assert len(ir.weight_banks) == 0
 
-    def test_wide_fanin_coalescing_tokens_stay_owned_v1(self):
-        # The mapper-level coalescing x bank interaction is the flagged
-        # unknown; V1 pins the owned fallback for wide-fan-in token FCs.
+    def test_wide_fanin_tokens_share_one_bank_per_tile(self):
+        """A fan-in above one core keeps the output tiling and the bank of every other token layer."""
         torch.manual_seed(4)
         model = nn.Sequential(nn.Linear(100, 8)).eval()
         _, ir = _ir_for(model, (2, 100), max_axons=64, allow_coalescing=True)
         cores = _fc_cores(ir)
-        assert cores, "wide fan-in must still map"
-        assert all(c.weight_bank_id is None for c in cores)
-        assert len(ir.weight_banks) == 0
+        assert len(cores) == 2 and len(ir.weight_banks) == 1
+        assert {c.weight_bank_id for c in cores} == set(ir.weight_banks)
+        assert all(c.core_matrix is None and c.get_input_count() == 101 for c in cores)
+        _, tiled = _ir_for(model, (2, 100), max_axons=64, max_neurons=3, allow_coalescing=True)
+        assert len(_fc_cores(tiled)) == 2 * 3 and len(tiled.weight_banks) == 3
+
+    def test_wide_fanin_tokens_without_coalescing_refuse_by_name(self):
+        model = nn.Sequential(nn.Linear(100, 8)).eval()
+        with pytest.raises(WideFanInUnsupportedError, match="allow_coalescing=False"):
+            _ir_for(model, (2, 100), max_axons=64, allow_coalescing=False)
 
 
 class TestValueEquivalenceWithBanks:

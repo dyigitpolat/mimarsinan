@@ -125,6 +125,45 @@ class TestTheCombinationsTheShapeOnlyPlaneCannotSee:
         document["deployment_parameters"]["lif_depth_balancing_relays"] = False
         assert not [e for e in resolve_draft(document).errors if e["key"] == "position_multiplexing"]
 
+    def test_the_builder_refuses_it_beside_relay_cores_and_names_them(self):
+        """A shortcut that skips two layers of a per-cycle cascade takes relay cores. The shape-only plane plans the
+        program without them, so one stored copy per kernel is refused; every other plan of the program builds."""
+        import torch
+        import torch.nn as nn
+
+        from mimarsinan.mapping.ir_mapping_class import IRMapping
+        from mimarsinan.mapping.latency.depth_balancing import RELAY_MARKER, balance_cycle_windows
+        from mimarsinan.mapping.latency.ir import IRLatency
+        from mimarsinan.torch_mapping.converter import convert_torch_model
+
+        from . import vehicles as V
+
+        class Skip(nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.stem = nn.Sequential(nn.Conv2d(2, 2, 1), nn.ReLU(), nn.Conv2d(2, 4, 1), nn.ReLU())
+                self.branch = nn.Sequential(nn.Conv2d(4, 4, 3, padding=1), nn.ReLU(),
+                                            nn.Conv2d(4, 4, 3, padding=1), nn.ReLU())
+                self.join = nn.Sequential(nn.Conv2d(8, 4, 1), nn.ReLU(), nn.Flatten(1), nn.Linear(4 * 16, 5))
+
+            def forward(self, x):
+                x = self.stem(x)
+                return self.join(torch.cat([self.branch(x), x], 1))
+
+        torch.manual_seed(0)
+        repr_ = convert_torch_model(Skip().eval(), (2, 4, 4), 5, device="cpu").eval().get_mapper_repr()
+        repr_.assign_perceptron_indices()
+        ir = IRMapping(q_max=127, firing_mode="Default", max_axons=128, max_neurons=32).map(repr_)
+        assert balance_cycle_windows(ir, cascade=True, armed=True, thresholding_mode="<=") > 0
+        IRLatency(ir).calculate()
+        relays = [c for c in ir.get_neural_cores() if getattr(c, RELAY_MARKER, False)]
+        assert relays and len(ir.layout_softcores) == len(ir.get_neural_cores()) - len(relays)
+        cores = [{"max_axons": 128, "max_neurons": 32, "count": 8}]
+        V.build(ir, cores, False)
+        with pytest.raises(PositionMultiplexingError, match=rf"holds {len(relays)} depth-balancing relay cores.*"
+                                                            r"position_multiplexing false"):
+            V.build(ir, cores, True)
+
     def test_the_builder_refuses_it_on_an_ir_whose_bank_instances_elimination_compacted(self):
         from unit.chip_simulation.value_run.integer_programs import _randomize_bn, _ResNet, build_integer_program
 

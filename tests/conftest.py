@@ -16,6 +16,10 @@ import tempfile
 if os.environ.get("MIMARSINAN_TEST_CUDA") != "1":
     os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
 
+# A Lava wave starts one runtime (about 40 processes and threads) per wave worker, and the default is one worker per
+# CPU: on a 128-CPU host one test reached 517 tasks, past a task cap that other tests share.
+os.environ.setdefault("MIMARSINAN_LOIHI_WAVE_WORKERS", "2")
+
 import pytest
 import torch
 import torch.nn as nn
@@ -49,6 +53,11 @@ from mimarsinan.mapping.mapping_utils import (
 from mimarsinan.mapping.ir import IRGraph, IRSource, NeuralCore
 from mimarsinan.data_handling.data_provider import DataProvider, ClassificationMode
 from mimarsinan.model_training.training_utilities import BasicClassificationLoss
+from sanafe_plugins import build_before_the_workers
+
+
+def pytest_configure(config):
+    build_before_the_workers(config)
 
 
 # ---------------------------------------------------------------------------

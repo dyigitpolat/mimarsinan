@@ -52,13 +52,15 @@ def bias_row_count(core: Any) -> int:
     return count
 
 
-def _neuron_word(*, theta: int, membrane_init: int, enabled: bool) -> int:
+def _neuron_word(*, theta: int, membrane_init: int, leak_step: int, enabled: bool) -> int:
     values: Dict[str, int] = {field.name: 0 for field in LIF_NEURON_WORD_FIELDS}
-    # Leak and calcium/SDSP are OFF in deployment: the exported program is a
+    # Calcium/SDSP is OFF in deployment: the exported program is a
     # frozen-weight inference image, not an online-learning one.
     values["lif_izh_sel"] = 1
     values["thr"] = theta
     values["vmem"] = membrane_init if enabled else 0
+    if enabled and leak_step:
+        values["leak_en"], values["leak_str"] = 1, leak_step
     values["neur_disable"] = 0 if enabled else 1
     return pack_neuron_word(values)
 
@@ -71,6 +73,7 @@ def build_core_image(
     membrane_init: int,
     weight_bits: int,
     gate_activity: int,
+    leak_step: int = 0,
 ) -> Tuple[OdinCoreImage, RowPairExpansion]:
     """Pack one ``HardCore`` into its physical images, without touching its grid."""
     logical_axons = int(core.axons_per_core)
@@ -108,7 +111,8 @@ def build_core_image(
     used_neurons = logical_neurons - int(core.available_neurons or 0)
     neuron_words = tuple(
         _neuron_word(
-            theta=theta, membrane_init=membrane_init, enabled=index < used_neurons
+            theta=theta, membrane_init=membrane_init, leak_step=leak_step,
+            enabled=index < used_neurons
         )
         for index in range(NEURON_MEMORY_WORDS)
     )

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, fields
-from typing import ClassVar, FrozenSet, Sequence
+from typing import Any, ClassVar, FrozenSet, Sequence
 
 import numpy as np
 
@@ -21,6 +21,32 @@ _LANE_FLOATS = frozenset({"input_offset", "output_offset", "operand_step", "oper
 #: its soft core and every neuron-split fragment, summed on the hard core it is placed on; absent: none). The census
 #: prices them as the lane's operand port, not as crossbar cells, MACs or programming bytes.
 OPERAND_AXONS = "lane_operand_axons"
+
+
+#: The attribute a core carries once a fused add gave its columns operand rows: the row per column (``-1``: none).
+OPERAND_ROWS = "lane_operand_rows"
+
+
+def operand_producers(core) -> FrozenSet[int]:
+    """The nodes the operand rows of ``core`` read (empty without a fused add; an off source has none)."""
+    rows = getattr(core, OPERAND_ROWS, None)
+    if rows is None:
+        return frozenset()
+    sources = np.asarray(core.input_sources, dtype=object).ravel()[[int(r) for r in rows if r >= 0]]
+    return frozenset(int(s.node_id) for s in sources if int(s.node_id) >= 0)
+
+
+def with_operand_reads(reads: Any, core: Any) -> Any:
+    """``reads`` (a hard core's ``upstream.CoreReads``) with the stage cores its operand rows read: such a row holds no
+    weight, so the liveness predicate keeps none of them, and the core still computes after the core it reads."""
+    row_of = np.asarray(getattr(getattr(core, "readout_law", None), "operand_row", ()), dtype=np.int64)
+    columns = np.flatnonzero(row_of >= 0)
+    columns = columns[reads.core[row_of[columns]] >= 0]
+    if not columns.size:
+        return reads
+    live, entries = reads.live.copy(), reads.entries.copy()
+    live[row_of[columns]] = entries[row_of[columns], columns] = True
+    return reads._replace(live=live, entries=entries)
 
 
 def operand_axons(core) -> int:

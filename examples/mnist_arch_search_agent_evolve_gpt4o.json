@@ -42,7 +42,7 @@
     "model_type": "mlp_mixer",
     "arch_search": {
       "_comment": "Agentic Evolution optimizer with GPT-4o for better reasoning",
-      "optimizer": "agent_evolve",
+      "optimizer": "agent_evolve_legacy",
       "agent_model": "openai:gpt-4o",
       "pop_size": 12,
       "generations": 8,

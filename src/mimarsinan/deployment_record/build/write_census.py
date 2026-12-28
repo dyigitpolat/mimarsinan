@@ -14,9 +14,8 @@ whether or not its tiles would fit the cores side by side (interaction finding 4
 is resident only where an executed residency plan pins it (the floor at F <= C, and [W03] the planner's
 fit pins). Operand regions (N2) are written in every pass that holds them, rotating or not.
 
-**Core types.** The rotation needs no core type. A plane that states no core type of its cores on a
-chip of several types states every pass's rewrite, placed on no physical core (the lifetime is then
-the pigeonhole bound).
+**Core types.** The rotation needs no core type. A plane that states no core type of its cores on a chip of several
+types states every pass's rewrite, placed on no physical core (the lifetime is then the pigeonhole bound).
 
 **Execution stages.** R3 loads each execution stage from its type's first core, and a pass under
 per-hop re-timing runs one stage per depth level. A rewritten row that states several execution
@@ -28,7 +27,7 @@ record is placed per row: a stated boundary until the record seals its execution
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Any, Callable, Dict, FrozenSet, List, Mapping, Optional, Sequence, Tuple
 
 from mimarsinan.common.refusal import ToolchainRefusal
@@ -37,7 +36,7 @@ from mimarsinan.mapping.support.core_slots import (  # SlotWrites and CoreType r
 )
 from mimarsinan.deployment_record.build.payload_sizes import core_payload_bytes
 from mimarsinan.mapping.support.period_census import (
-    PassBoundaryCensus, PassCensus, PassPeriodCensus, rotation_rewrites,
+    PassBoundaryCensus, PassCensus, PassPeriodCensus, first_load_rows, rotation_rewrites,
 )
 
 
@@ -77,6 +76,8 @@ class PassRow:
     dark: FrozenSet[int] = frozenset()
     #: [U-ENERGY] Per core, the connectivity entries a load programs with it (a sealed record states them); empty: none.
     core_entries: Tuple[int, ...] = ()
+    #: [thru:w3] Under the batch pipeline, the input slots whose instances the pass runs; None without it.
+    slots: Optional[FrozenSet[int]] = None
 
     def core_bytes(self, i: int, weight_bits: int) -> int:
         """Core ``i``'s payload by the one rule (``core_payload_bytes``): its cells and its sign register."""
@@ -104,8 +105,7 @@ class ProgramPasses:
 def spans_match_carry(passes: ProgramPasses, carry: Optional[Mapping[str, Any]], timesteps: Optional[int]) -> bool:
     """Whether the per-boundary widths (one crossing per direction per carried wire) account for
     every train the plane's carry census counts; a census that counts more (a delayed slice's extra
-    re-injection) states its totals, never a per-boundary split the spans cannot attribute.
-    ([U-C4 targeted] moved here unchanged from ``quantities/write_law.py``, which re-exports it.)"""
+    re-injection) states its totals, never a per-boundary split the spans cannot attribute."""
     if carry is None or timesteps is None:
         return True
     per = (int(timesteps) + 7) // 8
@@ -221,15 +221,17 @@ def period_census(passes: ProgramPasses, *, weight_bits: int,
     no physical core (said in the label). ``bytes_of`` sizes the carried elements of a boundary in
     this run's domain; without it the census states no boundary. A pass is ``resident`` exactly when it
     writes nothing per period. [consts] ``every_core``: the deployment load instead, every core of every pass
-    written once from an empty chip (no residency flag or mark keeps one), the tile writes of law.md's Pi.
+    written once from an empty chip, but none by a pass on loaded cores (``first_load_rows``): law.md's Pi's writes.
     """
     if not capacity:
         raise WriteCensusError("the platform declares no complete core geometry (max_axons and max_neurons "
                                "of every core type), so no rewritten core can be placed on a declared core")
     rows = passes.rows
     if every_core:
-        rows = tuple(replace(row, resident=False, marks=frozenset()) for row in rows)
-        label = (f"{label}; " if label else "") + "the deployment load: every core of every pass written once"
+        rows = first_load_rows(rows)
+        reused = sum(row.resident for row in rows)
+        label = (f"{label}; " if label else "") + "the deployment load: every core of every pass written once" + (
+            f", {reused} passes on the cores an earlier pass loaded" if reused else "")
     typed = _row_tiles(rows, capacity)
     unkept = [[i for i in range(len(row.core_cells)) if not row.resident and i not in row.marks] for row in rows]
     rotates = every_core or rotation_rewrites(sum(1 for cores in unkept if cores))

@@ -33,9 +33,9 @@ STATIC = {"p_static_per_core": 0.25, "p_static_global": 4.0}  # mW
 WIDTH = 8.0  # bytes per connectivity entry
 #: the hand passes (one resident pass of two cores, two written passes of one and two cores, 4-bit weights)
 FIRST_BYTES, FIRST_CORES = 20 + 10 + 15 + 8 + 12, 5
-#: the record fixture: 20 declared cores, segment 1 written (2 cores, 12 entries each, 5,000 payload bytes each),
-#: segment 2 resident (1 core, 12 entries, 5,000 bytes on its first load)
-RECORD_CORES, RECORD_FIRST_BYTES, RECORD_FIRST_CORES, CORE_ENTRIES = 20, 15000, 3, 12
+#: the record fixture: 20 declared cores, one segment whose first pass is written (2 cores, 12 entries each, 5,000
+#: payload bytes each) and whose second pass reuses its weights (1 core, no parameters programmed), so writes nothing
+RECORD_CORES, RECORD_FIRST_BYTES, RECORD_FIRST_CORES, CORE_ENTRIES = 20, 10000, 2, 12
 
 
 def _physics(name, constants, **extra):
@@ -132,13 +132,15 @@ class TestTheEntriesComeFromTheCensus:
 
     def test_a_core_that_fuses_several_declared_tiles_counts_its_entries_once(self):
         """A chip that declares a 128 x 256 core: each 256 x 256 core of the record fuses two declared tiles, and its
-        12 entries are counted once (the first load writes 3 cores, 6 tiles: 36 entries, never 72)."""
+        12 entries are counted once (the first load writes 2 cores, 4 tiles: 24 entries, never 48); the pass that
+        reuses them, 2 tiles, writes none."""
         record = _record()
         platform = {**record.identity.platform, "cores": [{"max_axons": 128, "max_neurons": 256, "count": 80}]}
         fused = replace(record, identity=replace(record.identity, platform=platform))
         loads = _plane_loads().record_load_inputs(fused)
-        assert [p.cores for p in loads.first.writes.census.census.passes] == [4, 2]
-        assert loads.first.entries == 3 * CORE_ENTRIES
+        first = loads.first.writes.census.census.passes
+        assert [p.cores for p in first] == [4, 2] and [p.cores - p.resident_cores for p in first] == [4, 0]
+        assert loads.first.entries == RECORD_FIRST_CORES * CORE_ENTRIES
 
     def test_the_rotating_periods_entries_are_priced_once_with_their_wall(self):
         record = _two_written_passes_with_a_kept_core()
@@ -163,7 +165,7 @@ class TestTheReviewsSurvivingMutants:
         bare, _ = _terms(_record_pricing(_record(), constants))
         static, _ = _terms(_record_pricing(_record(), {**constants, **STATIC}))
         law_wall = 7e-9 * RECORD_FIRST_BYTES + 50e-6 * RECORD_FIRST_CORES
-        entries_wall = 7e-9 * WIDTH * 3 * CORE_ENTRIES
+        entries_wall = 7e-9 * WIDTH * RECORD_FIRST_CORES * CORE_ENTRIES
         assert static["latency_load_s"].value == pytest.approx(law_wall + entries_wall, rel=1e-12)
         watts = 0.25e-3 * RECORD_CORES + 4e-3
         assert static["energy_load_mj"].value - bare["energy_load_mj"].value == pytest.approx(

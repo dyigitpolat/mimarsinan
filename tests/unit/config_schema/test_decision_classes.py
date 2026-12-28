@@ -28,6 +28,7 @@ from mimarsinan.config_schema.registry.decision_classes import (
     NOT_A_DECISION,
     DecisionClassError,
     join,
+    merged,
 )
 from mimarsinan.config_schema.registry.groups import VALID_GROUP_IDS
 from mimarsinan.config_schema.registry.value_schema import nested_schemas
@@ -72,6 +73,13 @@ class TestCoverage:
 
     def test_key_table_names_only_registry_keys(self):
         assert set(KEY_CLASSES) <= set(REGISTRY)
+
+    def test_a_key_that_two_topics_classify_refuses_by_name(self):
+        rows = {"write_ports": (COST_ONLY, "write time only")}
+        assert merged([rows, {"seed": (FUNCTION_BEARING, "seeds training")}]) == {
+            **rows, "seed": (FUNCTION_BEARING, "seeds training")}
+        with pytest.raises(ValueError, match=r"two topics classify the same keys: \['write_ports'\]"):
+            merged([rows, {"write_ports": (FUNCTION_BEARING, "another class")}])
 
     def test_hardware_and_mapping_strategy_keys_are_classified_explicitly(self):
         keys = {k for k, e in REGISTRY.items() if e.group in _EXPLICIT_GROUPS}
@@ -141,6 +149,12 @@ FROZEN_COST_ONLY = frozenset({
     "platform_physics_overrides", "platform_physics_profile",
     "residency_plan", "residency_plan.index", "residency_plan.step", "position_multiplexing", "pipelined_multiplexing",
     "reduction_core_banks",  # [U-L2]
+    "multiplexed_layers",  # position multiplexing's per-layer mask (deploy-opt)
+    "layer_replication", "wavefront_group_cores",  # [thru:k] the layer copies of pipelined multiplexing
+    "layer_copies",  # [resident] the layer copies' allocation, allotment and stationary layers
+    "wavefront_group_ends",  # [partition] the partition into wavefront groups stated as data
+    "batch_pipeline_slots",  # [thru:w2] the batch pipeline of pipelined multiplexing
+    "split_wide_layers",  # the cut of a kernel no pass holds, along its outputs
     "tile_grid_cols", "tile_grid_rows",
     "write_overlap", "write_overlap.mode", "write_overlap.shadow_capacity_fraction", "write_ports",
 })
@@ -161,6 +175,7 @@ FROZEN_NOT_A_DECISION = frozenset({
     # [U-H] the FPGA backend's transport (RTL co-simulation or the card, the same count refusal on either), the
     # card's index on the host and the bundle's file name: audited against the ODIN device step and the export.
     "odin_fpga_transport", "odin_fpga_device_index", "odin_hacc_bundle_name",
+    "weight_cell_census",  # a count sealed in the record: its one reader is the crossbar report
 })
 
 #: Reserved keys: every ``src/mimarsinan`` file outside ``config_schema/`` and ``gui/`` that names
@@ -209,8 +224,11 @@ class TestPlanClasses:
         # (write_source) + the N2b one (write_physics) + W02's position_multiplexing (pack) + W08's two lane-block
         # pricing fields (lanes) + E-6's compute_physics + U-S's event_census_samples (the event census) + U-F4's
         # pipelined_multiplexing + U-C4's two weight-cell fields (cells_per_weight, weight_cell_rows) + U-L2's
-        # reduction_core_banks
-        assert len(FROZEN_COST_ONLY) == 38
+        # reduction_core_banks + position multiplexing's per-layer mask (multiplexed_layers) + the throughput branch's
+        # two layer-copy keys (thru:k) + its batch pipeline's slots (thru:w2) + the layer copies' allocation
+        # (resident) + the declared partition (wavefront_group_ends) + the cut of a kernel no pass holds
+        # (split_wide_layers)
+        assert len(FROZEN_COST_ONLY) == 45
         assert cost_only == FROZEN_COST_ONLY, (
             sorted(cost_only - FROZEN_COST_ONLY), sorted(FROZEN_COST_ONLY - cost_only))
 
@@ -330,6 +348,7 @@ class TestPlanClasses:
 
     def test_admissibility_and_reporting_keys(self):
         assert REGISTRY["min_lifetime_hours"].decision_class == ADMISSIBILITY_BEARING
+        assert REGISTRY["min_inference_rate_hz"].decision_class == ADMISSIBILITY_BEARING
         assert REGISTRY["inference_rate_hz"].decision_class == NOT_A_DECISION
         for key in ("target_claim_class", "target_faithfulness_class"):
             assert REGISTRY[key].decision_class == NOT_A_DECISION
@@ -486,6 +505,8 @@ class TestJoin:
             "write_overlap": {"mode": "serial"},
         }
         assert declared_paths(values) == (
+            "cores.cell_error.curve", "cores.cell_error.description",  # absent: an ideal array (function-bearing)
+            "cores.cell_error.rewritten_curve",
             "cores.cells_per_weight",  # U-C4: absent, one cell per weight (cost-only)
             "cores.compute_physics", "cores.count", "cores.has_bias", "cores.max_axons", "cores.max_neurons",
             "cores.operand.payload_bits", "cores.operand.write_source",

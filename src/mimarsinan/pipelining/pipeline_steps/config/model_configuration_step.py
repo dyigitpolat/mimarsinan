@@ -1,3 +1,4 @@
+from mimarsinan.mapping.platform.cell_error import refuse_pipeline_run
 from mimarsinan.pipelining.core.model_config_emit import emit_model_config_entries
 from mimarsinan.pipelining.core.steps.pipeline_step import (
     METRIC_CARRIED,
@@ -33,4 +34,5 @@ class ModelConfigurationStep(PipelineStep):
     def process(self):
         emit_model_config_entries(self, self.pipeline.config)
         pcfg = build_platform_constraints_resolved(self.pipeline.config)
+        refuse_pipeline_run(pcfg["cores"])
         self.add_entry("platform_constraints_resolved", pcfg)

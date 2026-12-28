@@ -11,6 +11,7 @@ that declares no buffer prices exactly what it priced before."""
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import pytest
 
@@ -43,7 +44,8 @@ def _q(**values: float) -> Quantities:
 
 
 def _price(quantities: Quantities, **constants):
-    pricing = price_absolute(quantities, physics("generic_estimated_22nm", **constants))
+    chip = replace(physics("generic_estimated_22nm", **constants), carry_buffer=None)  # the declared rows alone
+    pricing = price_absolute(quantities, chip)
     return {t.name: t for t in pricing.terms}, {r.name: r.reason for r in pricing.refusals}
 
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import torch
 import torch.nn as nn
 
+from mimarsinan.common.diagnostics import synchronize_cuda
 from mimarsinan.common.env import cuda_debug_enabled
 
 
@@ -61,7 +62,7 @@ class SavedTensorDecorator(nn.Module):
         ).round().long()
         idx.clamp_(0, flat.numel() - 1)
         if cuda_debug_enabled() and flat.is_cuda:
-            torch.cuda.synchronize()
+            synchronize_cuda(flat)
         return flat.index_select(0, idx).cpu()
 
     def input_transform(self, x):

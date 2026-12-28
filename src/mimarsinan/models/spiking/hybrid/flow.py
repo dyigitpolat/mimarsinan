@@ -7,13 +7,16 @@ from typing import Dict
 import torch
 import torch.nn as nn
 
+from mimarsinan.chip_simulation.hybrid_run.hybrid_execution import input_slot_runs, scatter_rows
 from mimarsinan.chip_simulation.recording.spike_recorder import RunRecord
 from mimarsinan.chip_simulation.soma_law import DEFAULT_SOMA_LAW, SomaLaw
 from mimarsinan.chip_simulation.spiking_mode_policy import policy_for_spiking_mode
 from mimarsinan.chip_simulation.spiking_point import HISTORICAL_WINDOW_FIRING, SpikingPoint, stated_point
 from mimarsinan.chip_simulation.window_firing import INTEGRATE_THEN_EMIT
 from mimarsinan.common.refusal import ToolchainRefusal
+from mimarsinan.models.spiking.membrane_leak import require_leak_deployment_admissible
 from mimarsinan.models.spiking.serial import (
+    refuse_membrane_leak,
     refuse_saturating_membrane,
     require_serial_deployment_admissible,
 )
@@ -149,10 +152,16 @@ class SpikingHybridCoreFlow(
                                  spike_mode=spike_mode, pass_transfer=self.pass_transfer)
         # The point-keyed seam: refuse a program the declared soma law cannot
         # execute faithfully BEFORE a single cycle folds (retimed level hops,
-        # neuron splitting, coalescing, a non-integral window-start membrane).
+        # co-resident soft cores, fan-in fragments, a window-start membrane
+        # that is not integral or not below threshold; an output tile of a
+        # neuron split passes).
         require_serial_deployment_admissible(
             hybrid_mapping, soma_law, membrane_init=self.lif_membrane_init,
         )
+        require_leak_deployment_admissible(hybrid_mapping, soma_law, membrane_init=self.lif_membrane_init)
+        refuse_membrane_leak(
+            soma_law if self.membrane_readout else None, mechanism="the membrane-readout logits decode",
+            theorem="Q_T = theta*c_T + m_T needs the residual membrane to be the unemitted charge.")
         refuse_saturating_membrane(
             soma_law if self.membrane_readout else None,
             mechanism="the membrane-readout logits decode",
@@ -178,9 +187,14 @@ class SpikingHybridCoreFlow(
             x = x.view(x.shape[0], -1)
 
             policy = policy_for_spiking_mode(self.spiking_point())
-            if policy.runs_per_cycle_cascade:  # [U-TGAUGE5] the one predicate the relays and the window rule read
-                return self._forward_rate(x)
-            return self._forward_ttfs(x)
+            # [U-TGAUGE5] the one predicate the relays and the window rule read
+            run = self._forward_rate if policy.runs_per_cycle_cascade else self._forward_ttfs
+            program = getattr(self, "hybrid_mapping", None)  # a routing stub holds none
+            runs = [(None, None)] if program is None else input_slot_runs(program.stages, int(x.shape[0]))
+            if runs == [(None, None)]:
+                return run(x)
+            # [thru:w2] a program of input slots runs once per slot on its rows, put back in batch order
+            return scatter_rows([(rows, run(x[rows], input_slot=b)) for b, rows in runs], int(x.shape[0]))
         finally:
             self._evict_segment_cache()
             if isinstance(x, torch.Tensor) and x.is_cuda:
@@ -203,11 +217,12 @@ class SpikingHybridCoreFlow(
 
     def _require_fields_execute(self, point: SpikingPoint) -> None:
         """Refuse a builder's point the fields would run another function than (the mode, the two-window discipline, the
-        declared execution extensions), naming the value."""
+        declared execution extensions, the membrane leak), naming the value."""
         fields = self._stated_point()
         for what, run, executed in (("spiking_mode", point.spiking_mode, fields.spiking_mode),
                                     ("lif_window_firing", point.window_firing, fields.window_firing),
-                                    ("execution extensions", point.execution_extensions, fields.execution_extensions)):
+                                    ("execution extensions", point.execution_extensions, fields.execution_extensions),
+                                    ("membrane_leak", point.soma_law.leak, fields.soma_law.leak)):
             if what == "lif_window_firing" and point.integrates_then_emits == fields.integrates_then_emits:
                 continue
             if run != executed:

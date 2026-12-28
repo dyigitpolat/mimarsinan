@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from mimarsinan.chip_simulation.membrane_leak import SHIFT_LEAK, STEP_LEAK, MembraneLeak
 from mimarsinan.chip_simulation.soma_law import SomaLaw
 from mimarsinan.chip_simulation.spiking_semantics import (
     DEFAULT_FIRING_MODE,
@@ -92,12 +93,17 @@ def nevresim_compare_policy(thresholding_mode: str) -> str:
         ) from None
 
 
-def nevresim_lif_fire_policy(firing_mode: str, thresholding_mode: str) -> str:
-    """The C++ ``LIFirePolicy`` instantiation for one (reset, compare) point."""
-    return (
+#: The C++ leak of each form (``code_generation/membrane_leak_cpp``), its amount the template argument.
+_LEAK_BY_FORM = {SHIFT_LEAK: "ShiftLeak", STEP_LEAK: "StepLeak"}
+
+
+def nevresim_lif_fire_policy(firing_mode: str, thresholding_mode: str, leak: Optional[MembraneLeak] = None) -> str:
+    """The C++ ``LIFirePolicy`` instantiation for one (reset, compare) point, leaking after the reset under ``leak``."""
+    fire = (
         f"LIFirePolicy<{nevresim_reset_policy(firing_mode)}, "
         f"{nevresim_compare_policy(thresholding_mode)}>"
     )
+    return fire if leak is None else f"LeakAfterFire<{fire}, {_LEAK_BY_FORM[leak.form]}<{leak.amount}>>"
 
 
 def nevresim_integration_policy(soma_law: Optional[SomaLaw]) -> str:
@@ -109,8 +115,12 @@ def nevresim_integration_policy(soma_law: Optional[SomaLaw]) -> str:
     executor and it is the saturating fixed-width one: the two half-declared
     points refuse by name rather than run somebody else's arithmetic.
     """
-    if soma_law is None or soma_law.is_default_point:
-        return WHOLE_VECTOR_INTEGRATE
+    if soma_law is None or not (soma_law.is_per_event or soma_law.saturates or soma_law.membrane_bits):
+        return WHOLE_VECTOR_INTEGRATE  # a leak alone is the fire policy's (nevresim_lif_fire_policy)
+    if soma_law.is_per_event and soma_law.leak is not None:
+        raise NevresimPolicyTypeError(
+            f"nevresim leaks after its per-cycle fire policy, and its event-serial fold compares after every event: "
+            f"membrane_leak={soma_law.membrane_leak!r} under firing_granularity='per_event' has no policy type.")
     if soma_law.is_per_event and soma_law.is_signed_membrane:
         raise NevresimPolicyTypeError(
             f"nevresim folds events on a register that FLOORS at zero; the "

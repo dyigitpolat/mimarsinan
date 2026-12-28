@@ -159,6 +159,15 @@ class TestRegistryEntries:
                                                                 "pipelined_multiplexing",  # U-F4
                                                                 "carry_buffer_bytes",  # U-F4
                                                                 "reduction_core_banks",  # U-L2
+                                                                "multiplexed_layers",  # the per-layer mask
+                                                                "split_wide_layers",  # the cut of a wide kernel
+                                                                "layer_replication",  # thru:k
+                                                                "wavefront_group_cores",  # thru:k
+                                                                "layer_copies",  # resident
+                                                                "wavefront_group_ends",  # partition
+                                                                "batch_pipeline_slots",  # thru:w2
+                                                                "carry_input_slots",  # thru:w2
+                                                                "min_inference_rate_hz",  # the required rate
                                                                 "quantizer_state", "weight_scale_rule",
                                                                 "bias_resolution",
                                                                 "weight_scale_granularity",  # U-PCH
@@ -179,6 +188,7 @@ class TestRegistryEntries:
             "compute_physics",  # E-6 key amendment: per-core-type compute technology (N2 follow-up F5)
             "weight_bits",  # Wave 2 WI-5g: a core type's own weight width
             "cells_per_weight", "weight_cell_rows",  # U-C4: the cells one stored weight occupies, and on rows
+            "cell_error",  # the published write error of the cells
         }
 
 
@@ -370,7 +380,8 @@ class TestConsumerLegalSets:
     consumer refuses is no option; a value it names but does not run is reserved; both doors refuse
     either by name, through the same value schema."""
 
-    @pytest.mark.parametrize("key,accepted,reserved", CONSUMER_LEGAL_SETS, ids=lambda x: str(x)[:30])
+    @pytest.mark.parametrize("key,accepted,reserved", CONSUMER_LEGAL_SETS,
+                             ids=[key for key, _accepted, _reserved in CONSUMER_LEGAL_SETS])
     def test_the_registry_legal_set_is_the_consumer_s(self, key, accepted, reserved):
         schema = schema_of(REGISTRY[key])
         assert schema is not None and set(schema.options) == accepted

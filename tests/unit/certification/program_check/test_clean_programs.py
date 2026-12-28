@@ -82,15 +82,15 @@ def test_an_integer_value_program_with_solved_laws():
 def test_a_drive_route_value_program_with_solved_laws():
     """[U-LMP, U-BRG review m-7] The integer program generator's Weight Quantization form under the readout law on
     cores without a bias register: every always-on row carries its reader's drive, the laws read it, and the static
-    check establishes Theorem 1 and Proposition 2 on it (its ``laws`` condition re-solves the drive's bias term)."""
+    check establishes Theorem 1 and Proposition 2 on it (its ``solved-laws`` condition re-solves the drive's bias term)."""
     program, ir, law_inputs = P.drive_value_program(law_inputs=True)
     drives = [n.__dict__.get("bias_row_drive", 1.0) for n in ir.get_neural_cores()]
     assert any(d != 1.0 for d in drives), "fixture: a drive-route program"
     report = P.run(program, ir, P.decl("value_integer", accumulation={"value_census": "float64",
                                                                        "int64_golden": "int64"}),
                    law_inputs=law_inputs)
-    _established(report, "tiles", "laws", "H8")
-    assert "IR laws re-solved and equal" in report.results["laws"].note, report.results["laws"].note
+    _established(report, "tiles", "laws", "H8", "solved-laws")
+    assert "IR laws re-solved and equal" in report.results["solved-laws"].note, report.results["solved-laws"].note
     assert report.established("proposition2"), report.proposition2
 
 
@@ -119,7 +119,10 @@ def test_the_report_carries_both_theorems_and_the_walls():
     report = P.run(program, ir, P.decl("streamed_lif"), compile_wall_s=1.5)
     records = report.certificate_records()
     assert [r["name"] for r in records] == ["static_program_check_theorem1", "static_program_check_proposition2"]
-    assert records[0]["passed"] and not records[1]["passed"]   # Proposition 2 conditional: H4
+    # Theorem 1 holds on the program and still assumes clauses on the executor's code, Proposition 2 is conditional
+    # (H4): neither record calls the deployment exact.
+    assert report.established("theorem1") and not report.verified_for_every_input("theorem1")
+    assert not records[0]["passed"] and not records[1]["passed"]
     assert records[0]["neuron_windows_compared"] == 0 and records[0]["backend"] == "static"
     assert '"compile_wall_s": 1.5' in records[0]["detail"]
     assert report.wall_s > 0 and report.to_dict()["theorem1"].startswith("established on the program")

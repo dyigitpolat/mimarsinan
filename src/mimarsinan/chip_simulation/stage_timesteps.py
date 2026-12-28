@@ -41,7 +41,7 @@ def executed_stage_timesteps(
 ) -> int:
     """Timesteps ONE neural stage executes under its firing semantics.
 
-    ``is_cycle`` (synchronized TTFS) runs a whole window per latency group;
+    ``is_cycle`` (synchronized TTFS) runs a whole window per synchronized window;
     ``is_cascade`` spans the full chip latency; everything else (LIF, the
     default) runs the window plus the stage's own latency. The trailing +1
     on both non-cycle branches is the one-cycle input-delivery delay.

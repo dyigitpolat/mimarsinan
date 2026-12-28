@@ -3,7 +3,7 @@ runner maps, a spec's segment its builder segment (the walk's runs) where stated
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Collection, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from mimarsinan.mapping.layout.layout_types import LayoutSoftCoreSpec
 from mimarsinan.mapping.noc.wire_census import LayoutWireCensus
@@ -18,6 +18,7 @@ def execution_stage_latencies(
     census: Optional[LayoutWireCensus] = None,
     runs: Optional[Sequence[int]] = None,
     transparent: Optional[Sequence[bool]] = None,
+    segment_of: Optional[Sequence[int]] = None,
 ) -> Tuple[int, ...]:
     """Per-execution-stage max core latency, one entry per stage.
 
@@ -28,9 +29,10 @@ def execution_stage_latencies(
     exactly its sealed ``compute_steps``). [U1 W10] With the walk's wire census, a pass the fused segment pins spans
     its pinned latencies; with the walk's ``runs`` (``spec_runs``), the builder's segments (its fused segments) group
     the specs, else their depth segments do. [U-F4] A ``transparent`` pass (a wavefront pass: its cores read carried
-    inputs only) runs at its own timing, every stage at latency 0, as the builder stores it.
+    inputs only) runs at its own timing, every stage at latency 0, as the builder stores it. ``segment_of``: the
+    specs' segments (``spec_segments``) when a caller asking pass by pass has them, read once for the program.
     """
-    segment_of = spec_segments(softcores, runs)
+    segment_of = spec_segments(softcores, runs) if segment_of is None else segment_of
     pinned = (project_planned_passes([int(s.output_count) for s in softcores],
                                      [[i for i, _ in p] for p in pass_placements], census.pair_wires,
                                      segment_of).pinned_spans
@@ -67,24 +69,28 @@ def execution_stage_depths(
     census: Optional[LayoutWireCensus] = None,
     runs: Optional[Sequence[int]] = None,
     transparent: Optional[Sequence[bool]] = None,
+    program: Optional["StageWiring"] = None,
 ) -> Optional[Tuple[int, ...]]:
     """[U-LIF2 W11] Per-execution-stage dependency depth D, one entry per stage in :func:`execution_stage_latencies`'s
     order, read from the wire census: a softcore that reads no softcore of its own stage is level 0, any other one more
     than the deepest stage softcore it reads, and D is one more than the deepest level (a carried or host input is a
-    stage input). None without the census: the wiring is unknown, never read from the latency tags."""
+    stage input). None without the census: the wiring is unknown, never read from the latency tags. ``program``: the
+    program's ``program_stage_wiring`` when a caller asking pass by pass has it, read once for the program. The pass
+    projection walks every wire of the program, and a ``transparent`` pass reads none of it, so it is made only where
+    some given pass is not one."""
     if census is None:
         return None
-    segment_of = spec_segments(softcores, runs)
-    pinned = (project_planned_passes([int(s.output_count) for s in softcores],
-                                     [[i for i, _ in p] for p in pass_placements], census.pair_wires,
-                                     segment_of).pinned_spans
-              if not retimed else (None,) * len(pass_placements))
-    readers: Dict[int, List[int]] = {}
-    for (producer, consumer), count in census.pair_wires.items():
-        if int(count) > 0 and int(producer) != int(consumer):
-            readers.setdefault(int(consumer), []).append(int(producer))
-    depths: List[int] = []
+    wiring = program_stage_wiring(softcores, census, runs) if program is None else program
+    segment_of, readers = wiring.segment_of, wiring.readers
     flat = tuple(transparent) if transparent is not None else (False,) * len(pass_placements)
+    wires: Collection[Tuple[int, int]] = census.pair_wires
+    if program is not None:  # asked pass by pass: the projection reads only the wires between the given soft cores
+        held = {int(i) for p in pass_placements for i, _ in p}
+        wires = [(p, c) for c in held for p in readers.get(c, ()) if p in held]
+    pinned = (project_planned_passes(wiring.output_counts, [[i for i, _ in p] for p in pass_placements],
+                                     wires, segment_of).pinned_spans
+              if not retimed and not all(flat) else (None,) * len(pass_placements))
+    depths: List[int] = []
     for placements, span, own in zip(pass_placements, pinned, flat):
         indices = [int(i) for i, _h in placements]
         if own:
@@ -168,6 +174,24 @@ def execution_stage_placements(
                 local.append((softcore_index, local_core))
             stages.append(tuple(local))
     return tuple(stages)
+
+
+class StageWiring(NamedTuple):
+    """What the stage facts read of the whole program: each spec's segment, its output count, and per spec the specs
+    it reads (the wire census's readers). Read once where a caller asks pass by pass."""
+
+    segment_of: Sequence[int]
+    output_counts: Sequence[int]
+    readers: Dict[int, List[int]]
+
+
+def program_stage_wiring(softcores: Sequence[LayoutSoftCoreSpec], census: LayoutWireCensus,
+                 runs: Optional[Sequence[int]]) -> StageWiring:
+    readers: Dict[int, List[int]] = {}
+    for (producer, consumer), count in census.pair_wires.items():
+        if int(count) > 0 and int(producer) != int(consumer):
+            readers.setdefault(int(consumer), []).append(int(producer))
+    return StageWiring(spec_segments(softcores, runs), [int(s.output_count) for s in softcores], readers)
 
 
 def spec_segments(softcores: Sequence[LayoutSoftCoreSpec], runs: Optional[Sequence[int]]) -> List[int]:

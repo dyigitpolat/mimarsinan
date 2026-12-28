@@ -12,10 +12,12 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Optional, Tuple
 
 import numpy as np
-import torch
 
 from mimarsinan.certification.program_check.reads import training_module
 from mimarsinan.certification.program_check.report import ConditionResult, Violation
+from mimarsinan.certification.program_check.same_value import (
+    _same_value as _same_value, _values_equal as _values_equal, compare_params,
+)
 from mimarsinan.certification.program_check.unit_forms.lanes import compare_laws
 from mimarsinan.certification.program_check.unit_forms.operands import payload_terms
 from mimarsinan.mapping.latency.upstream import charged_rows
@@ -209,35 +211,6 @@ def sweep(delta: ProgramView, iota: ProgramView, results: Dict[str, ConditionRes
 NODE_MAPS = ("node_activation_scales", "node_input_activation_scales", "node_buffer_scales", "node_output_shifts")
 
 
-def _values_equal(a, b) -> bool:
-    def flat(v):
-        return np.asarray(v.detach().cpu() if hasattr(v, "detach") else v, dtype=np.float64)
-    try:
-        x, y = flat(a), flat(b)
-    except (TypeError, ValueError):
-        return a is b
-    return x.shape == y.shape and bool(np.array_equal(x, y))
-
-
-def _same_value(a, b) -> bool:
-    """A host op's parameter in the deployment and the identity program: the same object, or a module of the same
-    type, configuration and state (a deep copy of the program copies its host modules), the states compared on the
-    CPU: a GPU session's program holds its host modules on the accelerator, the identity its copies on the CPU."""
-    if a is b:
-        return True
-    if isinstance(a, torch.nn.Module) or isinstance(b, torch.nn.Module):
-        if type(a) is not type(b) or a.extra_repr() != b.extra_repr():
-            return False
-        sa, sb = a.state_dict(), b.state_dict()
-        return sa.keys() == sb.keys() and all(torch.equal(sa[k].detach().cpu(), sb[k].detach().cpu()) for k in sa)
-    if isinstance(a, (np.ndarray, torch.Tensor)) or isinstance(b, (np.ndarray, torch.Tensor)):
-        return _values_equal(a, b)
-    try:
-        return bool(a == b)
-    except (TypeError, ValueError, RuntimeError):  # an incomparable value is not the same parameter
-        return False
-
-
 def wiring(delta: ProgramView, iota: ProgramView, program: Any, identity: Any, width: Dict[int, int],
            tiles: ConditionResult) -> None:
     """Stage outputs, the program outputs and the host stages: every output slice is written by the neurons its node
@@ -289,11 +262,12 @@ def wiring(delta: ProgramView, iota: ProgramView, program: Any, identity: Any, w
             continue
         src = [(int(s.node_id), int(s.index)) for s in np.asarray(op.input_sources).flatten()]
         ref = [(int(s.node_id), int(s.index)) for s in np.asarray(other.input_sources).flatten()]
-        same_params = set(op.params) == set(other.params) and all(_same_value(op.params[k], other.params[k])
-                                                                  for k in op.params)
+        same_params, unread = compare_params(op.params, other.params)
         if src != ref or not same_params or type(op) is not type(other):
             tiles.add(Violation("tiles", "host_op", where, "its sources, module or parameters differ from the "
                                 "identity's host op (Lemma 7 needs the same function of the same inputs)"))
+        elif unread:
+            tiles.add(Violation("tiles", "host_op_unread", where, f"its parameter(s) {unread} have no equality of values"))
         mode = training_module(op.params or {})
         if mode is not None:
             tiles.add(Violation("tiles", "host_training", where, f"holds a {mode} in training mode: the host op is "

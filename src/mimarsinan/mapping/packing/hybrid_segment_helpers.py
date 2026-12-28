@@ -7,8 +7,9 @@ import numpy as np
 
 from mimarsinan.mapping.ir import IRGraph, IRNode, IRSource, NeuralCore
 from mimarsinan.mapping.packing.canonical import declared_core_roles
+from mimarsinan.mapping.packing.greedy.pool import LazyCorePool
 from mimarsinan.mapping.packing.softcore import HardCore
-from mimarsinan.mapping.packing.hybrid_types import SegmentIOSlice
+from mimarsinan.mapping.packing.hybrid_types import HybridStage, SegmentIOSlice
 from mimarsinan.mapping.platform.platform_constraints import PER_AXON, SIGN_GRANULARITY_FIELD
 from mimarsinan.transformations.quantization_bounds import CORE_WEIGHT_BITS
 
@@ -33,6 +34,35 @@ def _make_available_hardware_cores(cores_config: Sequence[dict]) -> list[HardCor
                 setattr(core, CORE_WEIGHT_BITS, int(bits))
             available_hardware_cores.append(core)
     return available_hardware_cores
+
+
+def _scheduled_pass_pool(cores_config: Sequence[dict]) -> "list[HardCore] | LazyCorePool":
+    """A scheduled pass's fresh pool, each declared core built only when the packer reads or takes it: a pass draws a
+    few of a chip's cores, and building every declared core for every pass cost O(passes x cores). The pool's
+    positions follow the order of the list ``_make_available_hardware_cores`` builds (``greedy.pool.LazyCorePool``),
+    so the packer decides as on that list. A chip whose core types bind a weight width (per-width packing reads every
+    core's width), or whose two core types of one geometry differ (the pool keys cores by geometry), keeps the list."""
+    types: list = []
+    facts: dict = {}
+    for core_type, roles in zip(cores_config, declared_core_roles(cores_config)):
+        if core_type.get(CORE_WEIGHT_BITS) is not None:
+            return _make_available_hardware_cores(cores_config)
+        key = (int(core_type["max_axons"]), int(core_type["max_neurons"]))
+        fact = (bool(core_type.get("has_bias", True)), core_type.get(SIGN_GRANULARITY_FIELD) == PER_AXON, roles)
+        if facts.setdefault(key, fact) != fact:
+            return _make_available_hardware_cores(cores_config)
+        types.append((key, int(core_type["count"])))
+
+    def build(key):
+        has_bias, per_axon, roles = facts[key]
+        core = HardCore(key[0], key[1], has_bias_capability=has_bias)
+        if per_axon:
+            core.weight_sign_granularity = PER_AXON
+        if roles is not None:
+            core.accepted_roles = roles  # pyright: ignore[reportAttributeAccessIssue] -- declared-only (N2)
+        return core
+
+    return LazyCorePool(types, build)
 
 
 def _remap_external_sources_to_segment_inputs(
@@ -159,3 +189,13 @@ def _apply_reindex_to_ir_sources(
         elif new_idx != src.index:
             sources.flat[i] = IRSource(node_id=src.node_id, index=new_idx)
 
+
+
+def _compute_stage(node, all_reindex_maps: dict[int, dict[int, int]]) -> HybridStage:
+    """A host op's stage: a copy of the op whose sources follow the neural segments' reindexing."""
+    op_copy = copy.copy(node)
+    op_copy.input_sources = np.array(
+        node.input_sources.flatten(), dtype=object,
+    ).reshape(node.input_sources.shape)
+    _apply_reindex_to_ir_sources(op_copy.input_sources, all_reindex_maps)
+    return HybridStage(kind="compute", name=node.name, compute_op=op_copy)

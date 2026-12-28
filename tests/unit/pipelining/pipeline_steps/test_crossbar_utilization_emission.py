@@ -175,6 +175,15 @@ class TestMvmRunEmitsUtilization:
         record = json.loads((tmp_path / UTILIZATION_RECORD_FILENAME).read_text())
         assert events["crossbar_utilization"] == record
 
+    @pytest.mark.parametrize("declared", [None, False, True])
+    def test_the_declared_weight_cell_census_joins_the_record(self, tmp_path, monkeypatch, declared):
+        pipeline = _mvm_pipeline(tmp_path)
+        if declared is not None:
+            pipeline.config["weight_cell_census"] = declared
+        _run_mapping_step(pipeline, monkeypatch)
+        record = json.loads((tmp_path / UTILIZATION_RECORD_FILENAME).read_text())
+        assert ("distinct_weight_cells" in record) == bool(declared)
+
     def test_weight_programming_event_still_emitted(self, tmp_path, monkeypatch):
         # The new emission mirrors — never displaces — the WPR seam.
         pipeline = _mvm_pipeline(tmp_path)

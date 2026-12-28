@@ -9,7 +9,7 @@ import numpy as np
 import torch
 
 from mimarsinan.mapping.ir.deployment_dtype import VALUE_ARITHMETIC
-from mimarsinan.models.nn.activations.integer_law import IntegerLawRangeError, apply_law, grid_codes
+from mimarsinan.models.nn.activations.integer_law import apply_law, grid_codes, integral_accumulator
 
 
 def core_row_steps(hard_core) -> np.ndarray:
@@ -102,17 +102,20 @@ def prepare_core_law(hard_core, weight: torch.Tensor, index: int) -> Optional[Pr
     )
 
 
+def per_sample_product(codes: torch.Tensor, weight: torch.Tensor) -> torch.Tensor:
+    """The accumulators of a core whose weights are each sample's own: (batch, axons) by (batch, axons, neurons)."""
+    return torch.bmm(codes.unsqueeze(1), weight).squeeze(1)
+
+
 def run_core_law(signal: torch.Tensor, law: PreparedLaw, weight: Optional[torch.Tensor] = None) -> torch.Tensor:
     """``y Δout`` in fp64: the integer codes of ``signal``, their exact accumulator, the stamped law (on a lane, the
     operand's code and the output offset too: ``y Δout - o_out``). ``weight`` (batch, axons, neurons) replaces the
     stamped grid for a core holding a per-sample operand payload (N2)."""
     codes = grid_codes(signal, law.row_steps, where=law.name, offset=law.row_offsets)
-    if weight is None:
-        acc = codes @ law.weight.to(codes.dtype)  # integer codes: exact in fp64 below 2^53
+    if weight is None:  # integer codes: exact in fp64 below 2^53
+        acc = integral_accumulator(codes, law.weight.to(codes.dtype), torch.matmul, where=law.name)
     else:
-        acc = torch.bmm(codes.unsqueeze(1), weight.to(VALUE_ARITHMETIC.core_dtype)).squeeze(1)
-    if not bool(torch.equal(acc, torch.round(acc))):
-        raise IntegerLawRangeError(f"{law.name}: the fp64 accumulator is not integral")
+        acc = integral_accumulator(codes, weight.to(VALUE_ARITHMETIC.core_dtype), per_sample_product, where=law.name)
     c = law.columns
     operands = ()
     if law.operand_rows is not None:

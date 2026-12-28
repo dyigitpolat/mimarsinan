@@ -5,7 +5,8 @@ same rows as evidence, ``scripts/cl3_certify.py``).
     program's attributes; the record-plane period census equals ``plan_period_census`` at the executed step (the
     builder's composition) in the pass partition, Q, the pins and the carry per boundary, and in cells and bytes
     where both packers pack every phase alike (A1); it equals the candidate plane's census on the unpruned
-    programs, while on t0_44r (pruning) the difference is printed; the value programs run NF = SCM = HCM = the int64
+    programs, less the neurons that the trained weights leave unread (the build leaves their columns out, the shapes
+    cannot), while on t0_44r (pruning) the difference is printed; the value programs run NF = SCM = HCM = the int64
     golden at atol 0 under the integer readout law; t0_53r's pipeline gates and sampled certificates all pass. [fix
     round M1] Every static program check record (W15) is established, outside scope with its stated reason, or
     conditional with its conditions, never failed; under the integer readout law both are established.
@@ -35,6 +36,7 @@ from mimarsinan.deployment_record.cost.absolute.walls.static_power import NO_STA
 from mimarsinan.deployment_record.platform_physics import get_platform_physics
 from mimarsinan.deployment_record.quantities.write_law import WritePolicy
 from mimarsinan.mapping.platform.platform_constraints import resolve_platform_mapping_params
+from mimarsinan.mapping.support.host_kernel_evaluation import PER_SAMPLE
 from mimarsinan.models.spiking.hybrid.carry import run_pass_transfer
 from mimarsinan.pipelining.cache.load_store_strategies import PickleLoadStoreStrategy, TorchModelLoadStoreStrategy
 from mimarsinan.pipelining.core.simulation_factory import (
@@ -143,6 +145,7 @@ def _pipeline(tmp_path, variant, plan, readout_law):
     cfg = variant_config(variant, plan, tmp_path / f"{variant}_{plan['step']}")
     if readout_law:
         cfg["platform_constraints"]["readout_law"] = dict(READOUT_LAW)
+        cfg["deployment_parameters"]["host_kernel_evaluation"] = PER_SAMPLE  # the strict result's one host clause
     cfg["device"] = "cpu"
     cfg["deployment_parameters"]["num_workers"] = 0
     record = _run(cfg)
@@ -184,14 +187,18 @@ def test_the_pipeline_run_seals_and_certifies_the_executed_step(variant, readout
     assert not [d for d in CF.differences(planes.record, planes.plan)
                 if d.startswith(("Q ", "carry per boundary", "pass")) and "resident_cores" in d or d.startswith("Q ")]
     if variant != "t0_44r":
-        assert CF.differences(planes.record, planes.candidate) == []
+        # the shapes state every cell but those of the neurons that the trained weights leave unread
+        assert CF.differences(planes.record, CF.without_unread_neurons(
+            planes.candidate, hybrid, ir, weight_bits=int(platform["weight_bits"]),
+            element_bytes=CF.bytes_per_element(platform, int(record.timing.s_global)))) == []
     assert RAN[variant] <= set(gates) and all(v != "FAIL" for _, _, v in gates)
     static = {n: v for (n, backend), v in certificate_verdicts(record).items() if backend == STATIC_BACKEND}
     assert set(static) == STATIC_RECORDS
     assert uncertified(record) == [], uncertified(record)
     if readout_law:
-        # [fix round M1] under the integer readout law the static check establishes both theorems on the executed step
-        assert all(v == ("established", "") for v in static.values()), static
+        # under the integer readout law, host kernels one sample at a time, the static check verifies both theorems for
+        # every input on the executed step
+        assert all(v == ("verified", "") for v in static.values()), static
         shape = tuple(TV.resolve(variant[:-1])["input_shape"])
         nf = CF.deployed_value_model(model, ir, weight_bits=int(platform["weight_bits"]))
         certificate = CF.integer_certificate(nf, ir, hybrid, integer_inputs(type("P", (), {"input_shape": shape})(), 64))

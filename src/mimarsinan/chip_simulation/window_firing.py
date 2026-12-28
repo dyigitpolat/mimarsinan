@@ -18,6 +18,7 @@ from typing import Any, Iterator, Mapping, Optional, Tuple
 from mimarsinan.chip_simulation.activation_axes import LIF_FAMILY, SYNCHRONIZED_VARIANT
 from mimarsinan.chip_simulation.activation_semantics import resolve_activation_semantics
 from mimarsinan.chip_simulation.core_semantics import is_mvm_core_semantics, resolve_core_semantics
+from mimarsinan.chip_simulation.membrane_leak import NO_LEAK, require_leak_admitted
 from mimarsinan.chip_simulation.soma_axes import soma_keys_refusing
 from mimarsinan.chip_simulation.soma_law import SomaLaw
 from mimarsinan.chip_simulation.spiking_semantics import is_default_firing_mode
@@ -83,13 +84,14 @@ def window_firing_applies(config: Mapping[str, Any]) -> bool:
 def jointly_legal_window_firings(soma_law: SomaLaw) -> Tuple[str, ...]:
     """The joint legal table at a (lif, synchronized) point with this resolved soma law: every value of the axis, less
     ``integrate_then_emit`` under a reset other than the subtractive one (an input-free emission window of a zero-reset
-    neuron emits at most one spike, not its window's count).
+    neuron emits at most one spike, not its window's count) and under a membrane leak (the charge a leaking window
+    keeps depends on the steps at which its inputs arrive).
 
     Per-event comparison and an unsigned register never reach this table: their own keys refuse them at this point
     under both values (``SOMA_LEGAL_VALUES``, the soma contract). A signed register is admitted here; whether
     it holds a program's window sum is a property of the program, judged where the program is generated."""
-    zero_reset = not is_default_firing_mode(soma_law.firing_mode)
-    return tuple(value for value in WINDOW_FIRINGS if not (zero_reset and value == INTEGRATE_THEN_EMIT))
+    loses_the_count = not is_default_firing_mode(soma_law.firing_mode) or soma_law.membrane_leak != NO_LEAK
+    return tuple(value for value in WINDOW_FIRINGS if not (loses_the_count and value == INTEGRATE_THEN_EMIT))
 
 
 def legal_window_firings(config: Mapping[str, Any]) -> Optional[Tuple[str, ...]]:
@@ -127,6 +129,8 @@ def resolve_window_firing(config: Mapping[str, Any]) -> Optional[str]:
                 f"discipline of a synchronized LIF hop (spiking_family='lif', spiking_variant='synchronized'). "
                 f"Remove {WINDOW_FIRING_KEY}.")
         return None
+    require_leak_admitted(SomaLaw.resolve(config).leak, config,
+                          derived_window_firing(config) if declared is None else str(declared))
     if declared is not None:
         if declared not in legal:
             raise WindowFiringRefusal(illegal_value_message(WINDOW_FIRING_KEY, declared, legal))

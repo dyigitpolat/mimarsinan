@@ -1,7 +1,8 @@
 """[W15] The executor conditions a built program fixes statically: semantics fidelity (H0, with the level-unit rules
-of R5 and the level flag the executors read), the discipline-matched carry per wire (H5-collapse), per-event order
-(H7), the accumulation and upload bounds (H8), dependency order (H9) and dependency-ordered walks (R6). Each reads the
-program as every executor's stage loop reads it; the code clauses these rest on are ``report.ASSUMED``."""
+of R5 and the level flag the executors read), the discipline-matched carry per wire (H5-collapse), the accumulation
+and upload bounds (H8), dependency order (H9) and dependency-ordered walks (R6); per-event order (H7) is
+``unit_forms.per_event``. Each reads the program as every executor's stage loop reads it; the code clauses these rest
+on are ``report.ASSUMED``."""
 
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ from typing import Any, Dict, List, Set
 import numpy as np
 
 from mimarsinan.certification.program_check.declaration import (
-    EXACT_INTEGER_REACH, PER_EVENT, REQUIRED_TRANSFER, SYNCHRONIZED_TTFS, VALUE_INTEGER, WINDOWED_LIF,
+    EXACT_INTEGER_REACH, GOLDEN_EXECUTORS, PER_EVENT, REQUIRED_TRANSFER, SYNCHRONIZED_TTFS, VALUE_INTEGER, WINDOWED_LIF,
     CheckDeclaration,
 )
 from mimarsinan.certification.program_check.report import ConditionResult, Violation
@@ -21,7 +22,6 @@ from mimarsinan.certification.program_check.view import K_CORE, K_INPUT, Program
 from mimarsinan.mapping.ir.dynamic_bank import stage_payload_sources
 from mimarsinan.mapping.latency.core_graph import topological_order
 from mimarsinan.mapping.packing.executed_reads import COUNT, REPLAYED, SliceDelivery
-from mimarsinan.mapping.packing.pass_timing import carried_nodes
 from mimarsinan.mapping.support.schedule.pass_cut import VERBATIM
 from mimarsinan.mapping.support.schedule.schedule_budget import splits_between_members
 from mimarsinan.models.nn.activations.integer_law import law_magnitude_bound
@@ -160,18 +160,18 @@ def check_semantics(program: Any, ir_graph: Any, delta: ProgramView, iota: Progr
                              "the identity's unit of its neurons is" + (" not" if unit.level else "")))
 
 
-def check_transfer(program: Any, delta: ProgramView, facts: SweepFacts, deliveries: Dict[int, List[SliceDelivery]],
+def check_transfer(delta: ProgramView, facts: SweepFacts, deliveries: Dict[int, List[SliceDelivery]],
                    decl: CheckDeclaration, h5c: ConditionResult) -> None:
     """H5-collapse: the run's transfer is the one its semantics owes a cut, and every carried wire a live row reads is
     delivered as owed: its raster under streamed LIF (VERBATIM), a count re-encode otherwise (never a raster); under
     windowed LIF no count is read shifted (a delay drops the window's last cycles)."""
-    carried = sum(len(carried_nodes(program.stages, u.stage) & {n for n, _, _ in u.slices}) for u in delta.units)
+    carried = sum(len(delta.carried.of(u.stage)) for u in delta.units)
     want = REQUIRED_TRANSFER.get(decl.semantics)
     if carried and want is not None and decl.pass_transfer != want:
         h5c.add(Violation("H5-collapse", "transfer", "program", f"{carried} carried slice(s) cross under "
                           f"{decl.pass_transfer}; {decl.semantics} owes a cut {want}"))
     for u, unit in enumerate(delta.units):
-        wires = carried_nodes(program.stages, unit.program_stage)
+        wires = delta.carried.of(unit.program_stage)
         live = {int(k) for h, cv in enumerate(unit.cores)
                 for k in cv.aux[facts.cores[(u, h)].live & (cv.kinds == K_INPUT)].tolist()}
         where = f"unit {unit.index} ({unit.stage.name})"
@@ -188,31 +188,22 @@ def check_transfer(program: Any, delta: ProgramView, facts: SweepFacts, deliveri
                                   f"{'its raster' if want == VERBATIM else 'a count re-encode'}"))
 
 
-def check_per_event(delta: ProgramView, decl: CheckDeclaration, h7: ConditionResult) -> None:
-    """H7 on a declared per-event core: no co-residency, no split neuron, no fused fan-in, no level unit."""
-    if decl.firing_granularity != PER_EVENT:
-        return
-    for unit in delta.units:
-        if unit.level:
-            h7.add(Violation("H7", "level_unit", f"unit {unit.index}", "a level unit re-encodes per-event counts"))
-        for h, cv in enumerate(unit.cores):
-            h7.checked += 1
-            where = f"unit {unit.index} ({unit.stage.name}) core {h}"
-            if len(cv.placements) > 1:
-                h7.add(Violation("H7", "co_residency", where, f"{len(cv.placements)} soft cores share a per-event core"))
-            if any(p.record.get("split_group_id") is not None for p in cv.placements):
-                h7.add(Violation("H7", "split_neuron", where, "a split fragment re-thresholds a partial sum"))
-            if getattr(cv.core, "fused_component_axons", None) is not None:
-                h7.add(Violation("H7", "fused_fan_in", where, "a per-event neuron's fan-in is fused across cores"))
-
-
 def check_accumulation(delta: ProgramView, facts: SweepFacts, decl: CheckDeclaration, h8: ConditionResult,
                        laws: ConditionResult, counts: Dict[str, Any]) -> None:
     """H8: every weight and bias integral (the charge unit); every weight and input code exact in each executor's
-    upload dtype; and the largest charge any core forms below each declared executor's exact integer reach (spiking:
-    ``T (sum |w| + |b|) + theta (1 + |V0|)``, under synchronized TTFS the lattice numerator ``2S (sum |w| + |b|)``;
-    the value domain: ``sum |w| L_in``, and the law's ``|M0 acc + B|`` on the stamped law). An integer value program's
-    core without a law runs the float path: ``law_free_core`` (laws)."""
+    upload dtype; and the largest charge any core forms below each declared executor's exact integer reach. An integer
+    value program's core without a law runs the float path: ``law_free_core`` (laws).
+
+    The charge is bounded for every input at once, never sampled. Spiking: ``T k (sum |w| + |b|) + theta (1 + |V0|)``,
+    an axon delivering at most ``k`` spikes a step (``spikes_per_step``). This bounds the membrane and every partial sum
+    in any order of the rows, since a fire and a leak only lower the membrane's magnitude. A per-event core with a
+    declared register adds one weight at a time to a membrane that the register holds, so no sum passes a rail by more
+    than its fan-in's magnitude. Synchronized TTFS: the lattice numerator ``2S (sum |w| + |b|)``. The value domain: ``sum |w| L_in``, with the largest code of each input by its
+    producer's law or its grid, and the law's ``|M0 acc + B|`` on the stamped law.
+
+    Theorem 1 speaks of the golden model: past the reach of its executors H8 is violated (``accumulation_bound``), past
+    that of another enabled backend it stays open (``backend_bound``). A register that integrate then emit could
+    saturate is refused before this check (``unit_forms.window_sum``)."""
     worst, worst_where = 0.0, ""
     upload = {executor: EXACT_INTEGER_REACH[dtype] for executor, dtype in decl.upload.items()}
     every = [("deployment", key, f) for key, f in facts.cores.items()]
@@ -241,8 +232,11 @@ def check_accumulation(delta: ProgramView, facts: SweepFacts, decl: CheckDeclara
             bound = core_facts.magnitude
         elif decl.semantics == SYNCHRONIZED_TTFS:
             bound = 2.0 * decl.window * core_facts.magnitude
+        elif decl.firing_granularity == PER_EVENT and decl.register is not None:
+            bound = max(abs(rail) for rail in decl.register) + core_facts.magnitude + abs(core_facts.theta)
         else:
-            bound = decl.window * core_facts.magnitude + abs(core_facts.theta) * (1.0 + abs(decl.membrane_init))
+            bound = (decl.window * decl.spikes_per_step * core_facts.magnitude
+                     + abs(core_facts.theta) * (1.0 + abs(decl.membrane_init)))
         if bound > worst:
             worst, worst_where = bound, where
         if decl.value and core_facts.law is not None:
@@ -254,6 +248,7 @@ def check_accumulation(delta: ProgramView, facts: SweepFacts, decl: CheckDeclara
         reach = EXACT_INTEGER_REACH[dtype]
         counts[f"h8_margin_bits_{executor}"] = int(math.floor(math.log2(reach / max(worst, 1.0))))
         if worst >= reach:
-            h8.add(Violation("H8", "accumulation_bound", worst_where, f"a charge of up to {worst:.6g} reaches the "
+            rule = "accumulation_bound" if executor in GOLDEN_EXECUTORS else "backend_bound"
+            h8.add(Violation("H8", rule, worst_where, f"a charge of up to {worst:.6g} reaches the "
                              f"{executor} executor's exact {dtype} range 2^{int(math.log2(reach))}"))
     counts["h8_charge_bound"] = int(min(worst, 2 ** 62))

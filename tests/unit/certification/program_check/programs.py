@@ -11,6 +11,7 @@ import numpy as np
 import torch
 
 from mimarsinan.certification.program_check import CheckDeclaration, check_deployment
+from mimarsinan.certification.program_check.report import UNDECIDED
 from mimarsinan.mapping.export.chip_quantize import quantize_ir_graph
 from mimarsinan.mapping.ir import IRGraph, IRSource, NeuralCore, WeightBank
 from mimarsinan.mapping.ir_mapping_class import IRMapping
@@ -58,6 +59,17 @@ def decl(semantics: str, count: int = 4, **kwargs) -> CheckDeclaration:
 
 def run(program, ir, declaration: CheckDeclaration, **kwargs):
     return check_deployment(program, ir_graph=ir, declaration=declaration, **kwargs)
+
+
+def undecided(report, condition: str, rule: str) -> None:
+    """``rule`` leaves ``condition`` open: no violation is found, the finding is kept apart, and the verdict says why."""
+    result = report.results[condition]
+    assert result.status == UNDECIDED and not result.violations and not result.violation_count, (
+        condition, result.status, [v.text() for v in result.violations])
+    assert rule in {v.rule for v in result.undecided}, [v.text() for v in result.undecided]
+    assert condition not in report.violated("theorem1") and report.undecided_by_condition()[condition]
+    assert any(reason.startswith(f"{condition} undecided ({rule}: ") or f"; {rule}: " in reason
+               for reason in report.open_reasons("theorem1")), report.open_reasons("theorem1")
 
 
 def streamed_multipass(seed: int = 0, count: int = 3, *, relays: bool = False):
@@ -128,8 +140,9 @@ def drive_value_program(passes: Optional[int] = 4, *, law_inputs: bool = False):
     """[U-LMP, U-BRG review m-7] G2's integer MLP on the drive route: the Weight Quantization step's own projection
     under the readout law on cores without a bias register, so every always-on row carries its reader's drive and the
     laws read it (``build_integer_program(..., weight_quantization_step=True)``); one 32 x 32 core. ``law_inputs``
-    also returns the calibrated ranges and the spec the static check's ``laws`` re-solve reads."""
-    from mimarsinan.mapping.export.law_rules import ReadoutLawSpec
+    also returns what the solver was given (the calibrated ranges and the spec), which ``solved-laws`` solves again."""
+    from mimarsinan.mapping.export.law_rules import LawInputs, ReadoutLawSpec
+    from mimarsinan.mapping.export.law_solver import solve_ir_laws
     from mimarsinan.mapping.export.law_stamp import readout_quantizers_by_perceptron
     from unit.chip_simulation.value_run.integer_programs import LAW, build_integer_program, mlp
 
@@ -139,8 +152,14 @@ def drive_value_program(passes: Optional[int] = 4, *, law_inputs: bool = False):
         return packed, program.ir
     quantizers = readout_quantizers_by_perceptron(program.model.get_mapper_repr())
     ranges = {int(index): float(entry[2].range) for index, entry in quantizers.items()}
-    return packed, program.ir, {"ranges": ranges,
-                                "spec": ReadoutLawSpec.from_declaration(LAW, activation_bits=8, weight_bits=8)}
+    spec = ReadoutLawSpec.from_declaration(LAW, activation_bits=8, weight_bits=8)
+    return packed, program.ir, LawInputs(solve_ir_laws, {"perceptron_ranges": ranges, "spec": spec})
+
+
+def gate_config() -> dict:
+    """What a pipeline's configuration states of a streamed vehicle: enough for the run's own executor to be built."""
+    return {"spiking_family": "lif", "spiking_variant": "streamed", "simulation_steps": T, "input_shape": (V.IN,),
+            "device": "cpu", "cycle_accurate_lif_forward": True, "weight_quantization": True}
 
 
 def identity_of(ir, *, retimed: bool = False):

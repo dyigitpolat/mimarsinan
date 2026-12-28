@@ -8,7 +8,8 @@ cells: a clamp's readers read its producer's cells; a fused add's readers read t
 accumulator core takes one operand row per column (every core of a bank the bank's whole block, ``operand_rows``),
 placed as axons and counted as no cell (``operand_axons``); a pool lane's outputs are reduction cores over its
 windows (``pool_cores``' windows and core groups); a reduction replaces its producer's cores by reduced cores
-(``reduce_cores``' groups). So the absorbed ops leave the host census and the segmentation, and the wires through
+(``reduce_cores``' groups); a constant-zero pad's readers read its input's cells with an off source at each padded
+element (``pad_wiring``). So the absorbed ops leave the host census and the segmentation, and the wires through
 them are core-to-core. Weights, grids and laws stay the builder's. A plan the walk cannot apply is refused by the
 fusion's own name (``LaneFusionError``, ``PoolLaneError``). [U-L2] A pool lane's banks: ``reduction_banks.WalkBanks``.
 """
@@ -16,19 +17,20 @@ fusion's own name (``LaneFusionError``, ``PoolLaneError``). [U-L2] A pool lane's
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Any, Dict, List, Mapping, Optional, Set, Tuple
+from typing import Any, Dict, FrozenSet, List, Mapping, Optional, Set, Tuple
 
 import numpy as np
 
 from mimarsinan.mapping.ir import IRSource
-from mimarsinan.mapping.lanes.declaration import lanes_executed
-from mimarsinan.mapping.lanes.forms import pool_form
+from mimarsinan.mapping.lanes.forms import pool_form, zero_pad_form
 from mimarsinan.mapping.lanes.install import lane_core_geometry
-from mimarsinan.mapping.lanes.ir.call_sites import planned_call_sites
+from mimarsinan.mapping.lanes.ir.call_sites import PAD, planned_call_sites
+from mimarsinan.mapping.lanes.ir.pad_wiring import padded_sources
+from mimarsinan.mapping.lanes.shape_walk_finalize import drop_reduced, refuse_split_banks
 from mimarsinan.mapping.lanes.ir.pool_cores import PoolLaneError, pool_windows, window_rows
 from mimarsinan.mapping.lanes.ir.reduction_banks import WalkBanks, declared_reduction_banks
 from mimarsinan.mapping.lanes.ir.refusal import LaneFusionError
-from mimarsinan.mapping.lanes.plan import LanePlan, plan_lanes
+from mimarsinan.mapping.lanes.plan import LanePlan, planned_lanes
 from mimarsinan.mapping.layout.layout_source_view_ops import node_ids_of, total_size
 from mimarsinan.mapping.noc.wire_census import record_emission_census
 
@@ -53,6 +55,8 @@ class LaneWalk:
         self.removed: Set[int] = set()
         #: Per kept core, its emission ordinal: its index in the lane-free walk (the builder's layout record).
         self.record_of: Dict[int, int] = {}
+        #: Per accumulator core, the cores it reads on operand rows only (``LayoutWireCensus.untimed_pairs``).
+        self.untimed: Dict[int, FrozenSet[int]] = {}
         self._holders = {id(lane.holder) for lane in plan.perceptron_lanes if lane.add or lane.reduce}
         self._keep: Optional[Set[int]] = None
         self._inputs: Dict[int, Any] = {}
@@ -64,11 +68,11 @@ class LaneWalk:
     @classmethod
     def of(cls, model_repr: Any, platform: Mapping[str, Any]) -> Optional["LaneWalk"]:
         """The walk of the lanes ``platform`` runs on ``model_repr`` (``lanes_executed``), else None."""
-        declaration = lanes_executed(platform)
-        if declaration is None:
+        plan = planned_lanes(model_repr, platform)
+        if plan is None:
             return None
         max_axons, max_neurons = lane_core_geometry(platform)
-        walk = cls(plan_lanes(model_repr, declaration), first_owner=len(list(model_repr.get_perceptrons())),
+        walk = cls(plan, first_owner=len(list(model_repr.get_perceptrons())),
                    max_axons=max_axons, max_neurons=max_neurons, reduction_banks=declared_reduction_banks(platform))
         order, _, _ = model_repr._ensure_exec_graph()
         walk._keep = {int(n.perceptron_index) for n in order
@@ -123,6 +127,8 @@ class LaneWalk:
             return input_sources.reshape(shape)
         if kind == "add":
             return self._add(mapping, input_sources, params, int(argument), name, shape)  # type: ignore[arg-type]
+        if kind == PAD:
+            return self._pad(mapping, input_sources, module, input_shape, name, shape)
         flat = np.asarray(input_sources, dtype=object).ravel()
         windows, out_shape = self._windows(module, input_shape, output_shape, name, kind)
         if kind == "pool":
@@ -141,11 +147,11 @@ class LaneWalk:
         if len(self._matched) != len(self.sites):
             raise LaneFusionError(f"the lane plan absorbs {len(self.sites)} host ops but the walk carries "
                                   f"{len(self._matched)} of them: the IR was mapped from another model")
-        self._refuse_split_banks(mapping)
+        refuse_split_banks(mapping, self.operands)
         for node, columns in sorted(self.operands.items()):
             self._operand_rows(mapping, node, columns)
         self.banks.apply(mapping)  # [U-L2] the pool lanes' banks, before the reduced producers' indices move
-        self._drop_reduced(mapping)
+        drop_reduced(mapping, self.removed)
 
     # ---------------------------------------------------------------- fused ops
     def _require_cores(self, mapping: Any, sources: Any, role: str, name: Optional[str], *, off: bool = True) -> None:
@@ -180,6 +186,19 @@ class LaneWalk:
             columns[int(a.index)] = b
         self.lane_ops["add"] += int(size)
         return sources.flatten()[halves[1 - operand_index]].reshape(shape)
+
+    def _pad(self, mapping: Any, sources: Any, module: Any, input_shape: Any, name: Optional[str],
+             shape: Tuple[int, ...]) -> Any:
+        """A constant-zero pad as wiring (the fusion's ``pad``): its input's cells, an off source per padded
+        element."""
+        in_shape = tuple(int(d) for d in (input_shape or ()))
+        form = zero_pad_form(module, in_shape or None)
+        flat = np.asarray(sources, dtype=object).ravel()
+        if form is None or int(np.prod(in_shape)) != flat.size:
+            raise LaneFusionError(f"pad {name!r} over input {in_shape}: not a constant-zero pad of its input (the walk "
+                                  "and the plan disagree)")
+        self._require_cores(mapping, flat, "pad", name)
+        return padded_sources(flat, in_shape, form).reshape(shape)
 
     def _windows(self, module: Any, input_shape: Any, output_shape: Any, name: Optional[str],
                  kind: str) -> Tuple[List[List[int]], Tuple[int, ...]]:
@@ -269,32 +288,5 @@ class LaneWalk:
             own = np.asarray(self._inputs[node], dtype=object).ravel()
             record_emission_census(mapping._node_wire_census, node, np.concatenate([own, np.array(lane, dtype=object)]),
                                    int(spec.input_count) // int(mapping.rows_per_input) + rows)
-
-    def _refuse_split_banks(self, mapping: Any) -> None:
-        """A bank takes its operand rows once, for every core reading it: each such core is an accumulator of the
-        lane with every column given an operand."""
-        node_of = {sc: n for n, sc in mapping._node_id_to_softcore_idx.items()}
-        banks = {mapping._sc_idx_to_bank_id[mapping._node_id_to_softcore_idx[n]] for n in self.operands
-                 if mapping._node_id_to_softcore_idx[n] in mapping._sc_idx_to_bank_id}
-        for sc, bank in sorted(mapping._sc_idx_to_bank_id.items()):
-            spec = mapping.layout_softcores[sc]
-            if bank in banks and len(self.operands.get(node_of[sc], {})) != int(spec.output_count):
-                raise LaneFusionError(f"weight bank {bank} is shared by core {spec.name!r} outside its add lane: "
-                                      "one operand row set per bank")
-
-    def _drop_reduced(self, mapping: Any) -> None:
-        if not self.removed:
-            return
-        node_of = {sc: n for n, sc in mapping._node_id_to_softcore_idx.items()}
-        kept = [sc for sc in range(len(mapping.layout_softcores)) if node_of[sc] not in self.removed]
-        moved = {sc: i for i, sc in enumerate(kept)}
-        mapping.layout_softcores = [mapping.layout_softcores[sc] for sc in kept]
-        mapping._node_id_to_softcore_idx = {n: moved[sc] for n, sc in mapping._node_id_to_softcore_idx.items()
-                                            if sc in moved}
-        for table in ("_sc_idx_to_perceptron_index", "_sc_idx_to_bank_id"):
-            setattr(mapping, table, {moved[sc]: v for sc, v in getattr(mapping, table).items() if sc in moved})
-        for node in self.removed:
-            for table in ("_node_is_neural", "_node_input_node_ids", "_node_wire_census"):
-                getattr(mapping, table).pop(node, None)
-        for deps in mapping._node_input_node_ids.values():
-            deps.difference_update(self.removed)
+            self.untimed[node] = frozenset(int(s.node_id) for s in lane if int(s.node_id) >= 0) - {
+                int(s.node_id) for s in own}

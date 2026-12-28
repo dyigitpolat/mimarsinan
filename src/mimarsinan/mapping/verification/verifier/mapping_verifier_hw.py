@@ -10,7 +10,8 @@ from mimarsinan.mapping.packing.infeasibility_proofs import (
     no_core_type_fits,
 )
 from mimarsinan.mapping.verification.layout_verification_packing import build_stats_from_packing_result
-from mimarsinan.mapping.support.pipelined_multiplexing import refuse_without_wire_census
+from mimarsinan.mapping.platform.mapping_structure import refuse_batch_slots
+from mimarsinan.mapping.support.pipelined_multiplexing import refuse_layer_copies, refuse_without_wire_census
 from mimarsinan.mapping.support.schedule.pass_planner import (
     compute_schedule_sync_count,
     plan_program_passes,
@@ -29,7 +30,7 @@ def clear_verify_hardware_config_memo() -> None:
 
 
 def _memo_key(
-    softcores, core_types, splitting, coalescing, scheduling, max_passes, runs=None, multiplexing=None,
+    softcores, core_types, splitting, coalescing, scheduling, max_passes, runs=None, multiplexing=None, layers=None,
 ) -> Tuple:
     return (
         tuple(
@@ -45,7 +46,7 @@ def _memo_key(
             for ct in core_types
         ),
         bool(splitting), bool(coalescing), bool(scheduling),
-        int(max_passes), None if runs is None else tuple(int(r) for r in runs), multiplexing,
+        int(max_passes), None if runs is None else tuple(int(r) for r in runs), multiplexing, layers,
     )
 
 
@@ -61,14 +62,28 @@ def verify_hardware_config(
     runs: Optional[Sequence[int]] = None,
     position_multiplexing: Optional[bool] = None,
     pipelined_multiplexing: Optional[bool] = None,
+    multiplexed_layers: Optional[Sequence[int]] = None,
+    layer_replication: Optional[bool] = None,
+    wavefront_group_cores: Optional[int] = None,
+    batch_pipeline_slots: Optional[int] = None,
+    carry_input_slots: Optional[int] = None,
+    layer_copies: Optional[Any] = None,
+    wavefront_group_ends: Optional[Sequence[int]] = None,
 ) -> Dict[str, Any]:
     """Memoizing front of :func:`_verify_hardware_config_uncached` (LRU, deep-copied). ``runs``: the walk's builder
-    segments (``residency_rules.spec_runs``), so the preview plans the deployed passes [U1 W9]."""
+    segments (``residency_rules.spec_runs``), so the preview plans the deployed passes [U1 W9]. [thru:k] The layer
+    copies' keys are judged by the one planner's rule (``refuse_layer_copies``): copies need the wavefront, which this
+    preview refuses without a wire census, so a declared ``layer_replication`` true refuses here by name and the memo
+    never holds a program of copies. [thru:w2] The batch pipeline's keys likewise (``refuse_batch_slots``): its slots
+    need the wavefront, so a declared ``batch_pipeline_slots`` refuses here by name."""
     refuse_without_cut_census("verify_hardware_config (the wizard layout preview)", residency_plan)
     refuse_without_wire_census("verify_hardware_config (the wizard layout preview)", pipelined_multiplexing)
+    refuse_layer_copies(layer_replication, wavefront_group_cores, pipelined_multiplexing, layer_copies, wavefront_group_ends)
+    refuse_batch_slots(batch_pipeline_slots, carry_input_slots, pipelined_multiplexing)
     key = _memo_key(
         softcores, core_types, allow_neuron_splitting, allow_coalescing,
         allow_scheduling, max_schedule_passes, runs, position_multiplexing,
+        None if multiplexed_layers is None else tuple(multiplexed_layers),
     )
     hit = _MEMO.get(key)
     if hit is None:
@@ -81,6 +96,7 @@ def verify_hardware_config(
             max_schedule_passes=max_schedule_passes,
             runs=runs,
             position_multiplexing=position_multiplexing,
+            multiplexed_layers=multiplexed_layers,
         )
         _MEMO[key] = copy.deepcopy(hit)
         while len(_MEMO) > _MEMO_MAX:
@@ -100,6 +116,7 @@ def _verify_hardware_config_uncached(
     max_schedule_passes: int = 8,
     runs: Optional[Sequence[int]] = None,
     position_multiplexing: Optional[bool] = None,
+    multiplexed_layers: Optional[Sequence[int]] = None,
 ) -> Dict[str, Any]:
     """Check whether a hardware core configuration can pack the given softcores.
 
@@ -181,6 +198,7 @@ def _verify_hardware_config_uncached(
             max_schedule_passes=max_schedule_passes,
             runs=runs,
             position_multiplexing=position_multiplexing,
+            multiplexed_layers=multiplexed_layers,
         )
         per_segment_passes = plan.per_segment_passes
         per_segment_pass_lists = {

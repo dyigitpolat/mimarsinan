@@ -50,7 +50,7 @@ from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 from mimarsinan.deployment_record.platform_physics.hosts.description import power_above
 from mimarsinan.deployment_record.platform_physics.hosts.link_ends import link_end as link_end
 from mimarsinan.deployment_record.platform_physics.hosts.store import (  # [U-J3] the link's rows and the store's rule
-    CHIP, HOST, LINK_ROWS as LINK_ROWS, chip_store_table as chip_store_table, owner, payload_time_unpriced,
+    HOST, LINK_ROWS as LINK_ROWS, chip_store_table as chip_store_table, crosses_link, owner, payload_time_unpriced,
     prices_host_link as prices_host_link, slower_port as slower_port, store_refusal as store_refusal,
     unpriced_link_row,
 )
@@ -96,7 +96,7 @@ def link_bytes(ctx: Any, writes: bool = True) -> Tuple[float, List[str]]:
     """The bytes that cross the boundary (both directions) and, per kind the view cannot size, its reason. [U-J3] The
     pass carry and the write law's store payload only to a store the chip does not own; the program's own always; the
     write law's bytes (``writes``) for the energy only, their time being the write law's."""
-    total, unknown, routed = 0.0, {}, owner(ctx.physics) != CHIP
+    total, unknown, routed = 0.0, {}, crosses_link(ctx.physics)
     for key, kind in PROGRAM_BYTES + (STORE_BYTES if routed else ()):
         if ctx.quantities.has(key):
             total += ctx.quantities.get(key).value
@@ -171,7 +171,7 @@ def write_link_bytes(writes: Any) -> Optional[WriteCrossing]:
     policy, bits = writes.policy, writes.policy.payload_bits
     producer = sum(p.written_cells_producer for p in census.passes)
     host = producer and policy.producer_write_source == "host" and bits is not None
-    return WriteCrossing(float(sum(p.payload_bytes for p in census.passes) / int(policy.batch_k)),
+    return WriteCrossing(float(sum(p.payload_bytes for p in census.passes) / policy.inferences_per_period),
                          float(producer * int(bits) / 8.0) if host and bits is not None else 0.0)
 
 

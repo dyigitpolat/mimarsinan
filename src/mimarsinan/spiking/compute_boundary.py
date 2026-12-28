@@ -6,6 +6,7 @@ from typing import Dict
 
 import torch
 
+from mimarsinan.chip_simulation.names_seam import armed_names_run
 from mimarsinan.mapping.packing.hybrid_hardcore_mapping import HybridHardCoreMapping
 from mimarsinan.mapping.ir import ComputeOp
 from mimarsinan.models.nn.activations import LIFActivation
@@ -90,6 +91,9 @@ def encode_compute_boundary(
     if value is None:
         return None
 
+    names = armed_names_run()
+    if names is not None:
+        return names.host_train(op, value, config.simulation_length).to(config.compute_dtype)
     wire_rate = normalize_boundary_value(value, lif.activation_scale)
     return uniform_spike_train(
         wire_rate, config.simulation_length, phase_dither=config.phase_dither,

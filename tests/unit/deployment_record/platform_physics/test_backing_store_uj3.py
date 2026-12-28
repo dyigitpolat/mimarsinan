@@ -70,8 +70,8 @@ class TestTheDeclaration:
     def test_it_round_trips_and_a_chip_without_one_serializes_as_before(self):
         physics = get_platform_physics("study_compass")
         assert PlatformPhysics.from_dict(physics.to_dict()).backing_store == physics.backing_store
-        generic = get_platform_physics("generic_estimated_22nm")
-        assert generic.backing_store is None and "backing_store" not in generic.to_dict()
+        without = get_platform_physics("truenorth")
+        assert without.backing_store is None and "backing_store" not in without.to_dict()
 
 
 class TestTheAreaComponentsAgree:
@@ -183,7 +183,8 @@ class TestTheHostAttachRow:
     def test_the_host_block_alone_resolves_on_every_store(self):
         block = {"host": host_description_block(HOST)}
         assert resolve_platform_physics("study_compass", merge_override_blocks(block)).backing_store.store == ST.CHIP
-        assert resolve_platform_physics("generic_estimated_22nm", merge_override_blocks(block)).backing_store is None
+        assert resolve_platform_physics("truenorth", merge_override_blocks(block)).backing_store is None
+        assert ST.owner(resolve_platform_physics("generic_estimated_22nm", merge_override_blocks(block))) == ST.HOST
 
 
 def test_the_store_block_is_a_named_block_of_one_entry():

@@ -11,10 +11,12 @@ from mimarsinan.mapping.crossbar_utilization import CoreOccupancy
 from mimarsinan.mapping.ir import IRSource, NeuralCore
 from mimarsinan.mapping.ir.dynamic_bank import dynamic_bank_ids, operand_cells_by_core, payload_sources
 from mimarsinan.mapping.layout.layout_types import core_types_from_declaration
+from mimarsinan.mapping.latency.upstream import ir_reads
 from mimarsinan.mapping.layout.segmentation import HostSegment, NeuralSegment, Segment, compute_segment_ids
 from mimarsinan.mapping.platform.mapping_structure import ResidencyPlanError
 from mimarsinan.mapping.support.period_census import SCHEDULE_RESIDENT_CORES, ResidencySegmentPlan
 from mimarsinan.mapping.support.residency_rules import ProgramGraph, check_pinned_fit, declared_pool, fit_pins
+from mimarsinan.mapping.support.stationary_cores import check_stationary_fit, stationary_pins
 from mimarsinan.mapping.support.schedule.pass_cut import cut_nodes_from_cores, with_widths
 from mimarsinan.mapping.support.schedule.residency_composition import (
     ResidencyComposition,
@@ -125,6 +127,13 @@ def depth_partition(ir_graph: Any) -> List[Segment]:
     return out
 
 
+def _untimed_sources(core: Any, sources: Sequence[int], ir_graph: Any) -> Tuple[int, ...]:
+    """The ``sources`` no live axon of ``core`` reads (a fused add's operand rows hold no weight): they set no delay."""
+    ids, live = ir_reads(core, ir_graph)
+    timed = set(ids[live].tolist())
+    return tuple(int(s) for s in sources if int(s) not in timed)
+
+
 def compose_builder_program(
     neural_segments: Sequence[Any], *, ir_graph: Any, cores_config: Sequence[dict],
     residency_plan: Mapping[str, Any],
@@ -149,9 +158,10 @@ def compose_builder_program(
     index_of = {int(core.id): i for i, core in enumerate(cores)}
     nodes = []
     for ordinal, segment in enumerate(neural_segments):
-        for node in cut_nodes_from_cores(segment.nodes, [int(c.id) for c in segment.nodes]):
+        for core, node in zip(segment.nodes, cut_nodes_from_cores(segment.nodes, [int(c.id) for c in segment.nodes])):
             nodes.append(type(node)(core_id=index_of[node.core_id], latency=node.latency,
-                                    sources=tuple(index_of[s] for s in node.sources), out_width=node.out_width))
+                                    sources=tuple(index_of[s] for s in node.sources), out_width=node.out_width,
+                                    untimed=tuple(index_of[s] for s in _untimed_sources(core, node.sources, ir_graph))))
     nodes = with_widths(sorted(nodes, key=lambda n: n.core_id), specs)
     composition = compose_residency_program(
         specs, nodes, core_types_from_declaration(cores_config), segments=segments, residency_plan=residency_plan,
@@ -208,20 +218,41 @@ def _stated_tiles(core: Any, declared: Sequence[Any]) -> Optional[CoreTiles]:
         return None
 
 
-def mark_fit_residency(pass_stages: Sequence[Any], cores_config: Sequence[dict]) -> bool:
+def mark_fit_residency(pass_stages: Sequence[Any], cores_config: Sequence[dict],
+                       stationary: Sequence[int] = ()) -> bool:
     """[W03] The planner pins a program that fits: when the executed passes that load their own cores fit the
     declared pool side by side (``fit_pins``, the floor at r = 0), every core of every pass is marked resident, so the
     program is written once; otherwise (or where a core's tiles are undetermined) U1's executed rotation stands.
-    Returns whether it pinned."""
+    [partition] Declared ``stationary`` layers are then pinned on their own: a wavefront pass states its pins already
+    (``pipelined_build``), every other pass's are read off its placements, and the pins are checked on the declared
+    pool. Returns whether it pinned every core."""
     declared = core_types_from_declaration(cores_config)
     stated = [[_stated_tiles(core, declared) for core in stage.hard_core_mapping.cores] for stage in pass_stages]
     if not pass_stages or any(t is None for cores in stated for t in cores):
+        if stationary:
+            raise ResidencyPlanError("layer_copies stationary: a core decomposes into the declared core types in several "
+                                     "ways, so the stationary cores' fit is not determined")
         return False
     types: List[List[CoreTiles]] = [[t for t in cores if t is not None] for cores in stated]
-    pins = fit_pins(types, [bool(getattr(stage, "schedule_weights_resident", False)) for stage in pass_stages],
-                    declared_pool(declared))
+    resident = [bool(getattr(stage, "schedule_weights_resident", False)) for stage in pass_stages]
+    pins = fit_pins(types, resident, declared_pool(declared))
     if pins is None:
+        if stationary:
+            _pin_stationary(pass_stages, types, resident, declared, stationary)
         return False
     for stage, pin in zip(pass_stages, pins):
         setattr(stage, SCHEDULE_RESIDENT_CORES, pin)
     return True
+
+
+def _pin_stationary(pass_stages: Sequence[Any], types: List[List[CoreTiles]], resident: List[bool], declared: Sequence[Any],
+                    stationary: Sequence[int]) -> None:
+    """[partition] The stationary layers' cores of every pass, marked and checked (``check_stationary_fit``)."""
+    pins = []
+    for stage in pass_stages:
+        if getattr(stage, SCHEDULE_RESIDENT_CORES, None) is None:
+            setattr(stage, SCHEDULE_RESIDENT_CORES, stationary_pins(
+                [[p["perceptron_index"] for p in held]
+                 for held in stage.hard_core_mapping.soft_core_placements_per_hard_core], stationary, stage.name))
+        pins.append(getattr(stage, SCHEDULE_RESIDENT_CORES))
+    check_stationary_fit(types, resident, pins, declared)

@@ -24,6 +24,9 @@ import pytest
 import torch
 import torch.nn as nn
 
+from nevresim_tools import needs_nevresim
+from sanafe_plugins import needs_sanafe
+
 pytestmark = [pytest.mark.slow, pytest.mark.integration]
 
 INPUTS = 12
@@ -132,6 +135,7 @@ def _executor(seg, x: np.ndarray, s: int, mode: str):
     return _fire_steps(per_neuron, s), _fire_steps(np.asarray(result.inter_stage, dtype=np.float64), s)
 
 
+@needs_nevresim()
 @pytest.mark.timeout(1800)
 @pytest.mark.parametrize("s", [6, 11])
 def test_nevresim_equals_the_executor_count_for_count(s):
@@ -158,6 +162,7 @@ def test_nevresim_equals_the_executor_count_for_count(s):
     assert apart == 0, f"{apart} of {want.size} output fire steps apart at S {s}"
 
 
+@needs_sanafe()
 @pytest.mark.timeout(1800)
 @pytest.mark.parametrize("s", [6, 11])
 @pytest.mark.parametrize("schedule", ["quantized", "synchronized"])

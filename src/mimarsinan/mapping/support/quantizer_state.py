@@ -7,6 +7,7 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import Any, Callable, Dict, Iterable, Mapping, Optional, Tuple
 
+from mimarsinan.mapping.mappers.compute_op_mapper import ComputeOpMapper
 from mimarsinan.mapping.mappers.operand.operand_mapper import operand_perceptrons
 from mimarsinan.mapping.support.quantizer_state_schema import (
     DECLARED_OFFSET_ATTRIBUTE,
@@ -28,19 +29,24 @@ from mimarsinan.models.nn.activations.value_quantizer import DeclaredBoundaryGri
 __all__ = [
     "DECLARED_OFFSET_ATTRIBUTE", "DECLARED_SITES", "DECLARED_STATE_ATTRIBUTE", "QUANTIZER_STATE_FORMAT",
     "SITE_KINDS", "SITE_TAGS", "EntryGridDeclaration", "QuantizerState", "QuantizerStateError", "SiteKind",
-    "declare_boundary_grids", "declare_readout_ranges", "declared_sites", "load_quantizer_state",
-    "perceptron_fx_names", "quantizer_state_sha256", "site_owners", "verify_declared_state",
+    "declare_boundary_grids", "declare_readout_ranges", "declared_sites", "load_quantizer_state", "named_perceptrons",
+    "owner_fx_name", "perceptron_fx_names", "quantizer_state_sha256", "site_owners", "verify_declared_state",
 ]
 
 
+def owner_fx_name(node: Any) -> str:
+    """The FX node name of a perceptron's owner: a conv's mapper carries it, a linear's perceptron."""
+    own = getattr(node, "name", None)
+    return own if isinstance(own, str) else str(node.perceptron.name)
+
+
 def _named_perceptrons(model_repr):
-    """(FX node name, perceptron) per perceptron owner: a conv's mapper carries the name, a linear's perceptron."""
+    """(FX node name, perceptron) per perceptron owner."""
     order, _, _ = model_repr._ensure_exec_graph()
     for node in order:
         perceptron = getattr(node, "perceptron", None)
         if perceptron is not None:
-            own = getattr(node, "name", None)
-            yield (own if isinstance(own, str) else str(perceptron.name)), perceptron
+            yield owner_fx_name(node), perceptron
 
 
 def perceptron_fx_names(model_repr) -> Dict[str, Any]:
@@ -53,10 +59,10 @@ def perceptron_fx_names(model_repr) -> Dict[str, Any]:
     return names
 
 
-def _resolve(model, state: QuantizerState, names: Iterable[str]) -> Dict[str, Any]:
+def named_perceptrons(model, state: QuantizerState, names: Iterable[str]) -> Dict[str, Any]:
     """{name: perceptron} of ``names``, after every name the map holds is checked against the network."""
     known = perceptron_fx_names(model.get_mapper_repr())
-    unknown = sorted((set(state.readout_ranges) | set(state.entry_grids)) - set(known))
+    unknown = sorted((set(state.readout_ranges) | set(state.entry_grids) | set(state.unrounded)) - set(known))
     if unknown:
         raise QuantizerStateError(f"quantizer_state names {unknown}, which are no perceptron's FX node name")
     return {name: known[name] for name in names}
@@ -66,7 +72,7 @@ def declare_boundary_grids(model, entries: list, quantizers: list, state: Quanti
                            unsigned_dac: bool = False) -> int:
     """Install each declared entry grid on its entry's boundary quantizer; the others stay calibrated (a lane
     chip's DAC, ``unsigned_dac``, also reads unsigned 2^b codes)."""
-    targets = _resolve(model, state, state.entry_grids)
+    targets = named_perceptrons(model, state, state.entry_grids)
     by_perceptron = {id(p): q for p, q in zip(entries, quantizers)}
     for name, perceptron in targets.items():
         quantizer = by_perceptron.get(id(perceptron))
@@ -84,7 +90,7 @@ def declare_boundary_grids(model, entries: list, quantizers: list, state: Quanti
 
 def declare_readout_ranges(model, perceptrons: list, quantizers: list, state: QuantizerState) -> int:
     """Set each declared readout range on its perceptron's readout quantizer, tagged with the map's digest."""
-    targets = _resolve(model, state, state.readout_ranges)
+    targets = named_perceptrons(model, state, state.readout_ranges)
     by_perceptron = {id(p): q for p, q in zip(perceptrons, quantizers)}
     for name, perceptron in targets.items():
         quantizer = by_perceptron.get(id(perceptron))
@@ -99,8 +105,8 @@ def declare_readout_ranges(model, perceptrons: list, quantizers: list, state: Qu
 def site_owners(model_repr) -> Dict[str, Dict[str, Tuple[Any, Any]]]:
     """[U-BRANGE2 stage 1e] Every holder of a declared site, by the inventory's owner classes: {"perceptron": {FX
     node name: (its input wire, its readout quantizer)}, "bank": {operand bank name: (its input wire, its readout
-    quantizer)}, "lane": {pool lane's FX node name: (None, its lane quantizer)}} (the banks the installers and
-    Soft Core Mapping's stamp read, ``operand_perceptrons``)."""
+    quantizer)}, "lane": {pool lane's FX node name: (None, its lane quantizer)}, "host": {operation's FX node name:
+    (its output grid, None)}} (the banks the installers and Soft Core Mapping's stamp read, ``operand_perceptrons``)."""
     order, _, _ = model_repr._ensure_exec_graph()
 
     def held(owner) -> Tuple[Any, Any]:
@@ -109,7 +115,8 @@ def site_owners(model_repr) -> Dict[str, Dict[str, Tuple[Any, Any]]]:
     return {"perceptron": {name: held(p) for name, p in _named_perceptrons(model_repr)},
             "bank": {str(p.name): held(p) for p in operand_perceptrons(model_repr)},
             "lane": {str(node.name): (None, node.module.quantizer) for node in order
-                     if isinstance(getattr(node, "module", None), LanePoolModule)}}
+                     if isinstance(getattr(node, "module", None), LanePoolModule)},
+            "host": {str(node.name): (node.output_grid, None) for node in order if isinstance(node, ComputeOpMapper)}}
 
 
 def _grid_tag(wire, _quantizer) -> Optional[str]:

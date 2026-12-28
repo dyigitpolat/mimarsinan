@@ -236,13 +236,17 @@ CertificateRecord:   name, backend, passed, neuron_windows_compared,
                      exact_match_fraction, max_abs_delta, detail
 AccuracyRecord:      deployed: AccuracyReadRecord, reads: tuple, certificates: tuple
                      # "certified" = deployed read + FATAL gates green
-                     # [W15] two more, never FATAL: static_program_check_theorem1 and
+                     # [W15] two more: static_program_check_theorem1 and
                      # static_program_check_proposition2 (backend "static", 0 neuron windows,
                      # exact_match_fraction = share of the theorem's conditions established,
                      # vacuous or not required (a condition "assumed" is not held; E1 lists it
                      # in assumed_conditions); detail = JSON: verdict, per-condition status,
                      # failures, assumed, assumed_conditions, reference, check and compile
                      # walls, compile_source).
+                     # "failures" counts the violations per failed condition, "undecided" the
+                     # findings that leave a condition open. A record exists only for a run whose
+                     # plan violates no condition of Theorem 1: a violated one refuses the run at
+                     # Hard Core Mapping (ViolatedConditionError), before this record is written.
                      # passed (static records) = the verdict reads "established on the
                      # program": every program condition and every statically checkable
                      # executor condition of the theorem holds for every input, relative to

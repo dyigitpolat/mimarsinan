@@ -8,10 +8,11 @@ from mimarsinan.pipelining.pipeline_steps.mapping.deployment_record_emission imp
 )
 from mimarsinan.mapping.crossbar_utilization import (
     CrossbarUtilizationReport,
+    distinct_weight_cells,
     summarize_utilization,
     write_utilization_record,
 )
-from mimarsinan.deployment_record.build.pass_carry import (
+from mimarsinan.deployment_record.build.pass_buffer import (
     enforce_declared_buffer_capacity,
 )
 from mimarsinan.mapping.weight_programming import weight_programming_report
@@ -27,7 +28,8 @@ from mimarsinan.pipelining.core.gates.value_gates import (
     run_value_mapping_metric,
     run_value_twin_certificate_gate,
 )
-from mimarsinan.pipelining.core.gates.static_program_gate import run_static_program_check
+from mimarsinan.pipelining.core.gates.static_program_gate import reject_violated_plan, run_static_program_check
+from mimarsinan.certification.program_check.unit_forms.conversions import require_whole_conversions
 from mimarsinan.certification.program_check.unit_forms.window_sum import require_window_sum_held
 from mimarsinan.chip_simulation.spiking_semantics import lif_membrane_init
 from mimarsinan.pipelining.core.gates.host_condition_gate import host_condition_records, host_kernel_replay
@@ -35,11 +37,12 @@ from mimarsinan.pipelining.core.gates.host_condition_gate import host_condition_
 import torch
 import os
 import time
+from dataclasses import replace
 
-from mimarsinan.common.diagnostics import phase_profiler
+from mimarsinan.common.diagnostics import phase_profiler, synchronize_cuda
 
 
-def _vram_probe(tag: str) -> None:
+def _vram_probe(tag: str, device: "torch.device | str | None") -> None:
     """Opt-in VRAM/RSS probe when ``MIMARSINAN_VRAM_PROBE=1``."""
     if not vram_probe_enabled():
         return
@@ -47,11 +50,10 @@ def _vram_probe(tag: str) -> None:
     with best_effort("read process RSS via psutil"):
         import psutil
         rss = psutil.Process(os.getpid()).memory_info().rss
-    if torch.cuda.is_available():
-        torch.cuda.synchronize()
-        alc = torch.cuda.memory_allocated()
-        rsv = torch.cuda.memory_reserved()
-        peak = torch.cuda.max_memory_allocated()
+    if torch.cuda.is_available() and torch.device(device or "cpu").type == "cuda":
+        synchronize_cuda(device)
+        alc, rsv = torch.cuda.memory_allocated(device), torch.cuda.memory_reserved(device)
+        peak = torch.cuda.max_memory_allocated(device)
     else:
         alc = rsv = peak = 0
     print(
@@ -85,13 +87,13 @@ class HardCoreMappingStep(PipelineStep):
 
     def process(self):
         self._last_metric = None
-        _vram_probe("process_entry")
+        _vram_probe("process_entry", self.pipeline.config.get("device"))
         model = self.get_entry("model")
         ir_graph = self.get_entry('ir_graph')
         sim_len = int(self.pipeline.config["simulation_steps"])
         platform_constraints = self.get_entry("platform_constraints_resolved")
         scm_fragment = self.get_entry("deployment_record_scm")
-        _vram_probe("after_load_entries")
+        _vram_probe("after_load_entries", self.pipeline.config.get("device"))
 
         _HCM = "HardCoreMappingStep"
         compile_source = "loaded" if cached_hybrid_mapping(self.pipeline, self) is not None else "built"
@@ -128,28 +130,33 @@ class HardCoreMappingStep(PipelineStep):
         enforce_declared_buffer_capacity(
             hybrid_mapping, sim_len,
             run_pass_transfer(self.pipeline.config, hybrid_mapping=hybrid_mapping),
-            self.pipeline.config.get("pass_buffer_capacity_bytes", 0),
+            self.pipeline.config.get("pass_buffer_capacity_bytes", 0), platform_constraints,
         )
         # [U-LIF2 W15] integrate then emit holds each window's whole charge: a declared register too narrow for the
         # program's window sums is refused here, at generation, before any simulation.
         require_window_sum_held(hybrid_mapping, DeploymentPlan.of(self.pipeline).spiking_point, window=sim_len,
                                 membrane_init=lif_membrane_init(self.pipeline.config))
 
-        _vram_probe("after_build_hybrid")
+        _vram_probe("after_build_hybrid", self.pipeline.config.get("device"))
         self.add_entry("hard_core_mapping", hybrid_mapping, "pickle")
-        _vram_probe("after_pickle_save")
+        _vram_probe("after_pickle_save", self.pipeline.config.get("device"))
 
-        # [W15] the static per-deployment check beside the sampled certificates (read-only, never refuses);
+        # [W15] the static per-deployment check beside the sampled certificates (read-only);
         # [E1 open item 1] against Soft Core Mapping's IR at unbounded geometry, so ir-tiling is established.
         reference = self.get_entry("ir_graph_unbounded") or {}
         with phase_profiler(_HCM, "static_program_check"):
-            _, static_certificates = run_static_program_check(
+            static_report, static_certificates = run_static_program_check(
                 self.pipeline, ir_graph, hybrid_mapping,
                 cores=platform_constraints.get("cores"), compile_wall_s=compile_wall_s,
                 compile_source=compile_source, unbounded_ir=reference.get("ir"),
                 unbounded_note=reference.get("note", "absent from the cache"),
+                law_inputs=reference.get("law_inputs"),
             )
         del reference
+        # A converter narrower than a split fan-in's sum rounds each core's part: no bit-exact claim holds for the plan.
+        require_whole_conversions(static_report, platform_constraints)
+        # Any other violated condition of Theorem 1 refuses the plan too; a condition left open does not.
+        reject_violated_plan(static_report)
 
         # [wsm V0'] the weight-programming boundary, measured on every run.
         with phase_profiler(_HCM, "reports"):
@@ -167,13 +174,15 @@ class HardCoreMappingStep(PipelineStep):
         utilization = CrossbarUtilizationReport.from_hybrid_mapping(
             hybrid_mapping, weight_bits=platform_constraints.get("weight_bits"),
         )
+        if self.pipeline.config.get("weight_cell_census"):
+            utilization = replace(utilization, distinct_weight_cells=distinct_weight_cells(ir_graph))
         print(summarize_utilization(utilization))
         emit_reporter_event(
             self.pipeline.reporter, "crossbar_utilization", utilization.to_dict()
         )
         write_utilization_record(utilization, self.pipeline.working_directory)
 
-        _vram_probe("before_test")
+        _vram_probe("before_test", self.pipeline.config.get("device"))
         plan = DeploymentPlan.of(self.pipeline)
         # [W49] the sampled certificates run under the host-kernel replay: Theorem 1's host condition, every input alone.
         with host_kernel_replay() as host_replay:
@@ -214,7 +223,7 @@ class HardCoreMappingStep(PipelineStep):
                 outer_oom_retry=True,
             )
         _metric_phase.__exit__(None, None, None)
-        _vram_probe("after_test")
+        _vram_probe("after_test", self.pipeline.config.get("device"))
         self._last_metric = float(acc)
         print(f"[HardCoreMappingStep] Hard-core Spiking Simulation Test: {acc}")
 

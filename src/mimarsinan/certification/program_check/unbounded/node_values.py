@@ -18,7 +18,7 @@ from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
 
-from mimarsinan.certification.program_check.tiles import _same_value, _values_equal
+from mimarsinan.certification.program_check.same_value import _same_value, _values_equal
 from mimarsinan.certification.program_check.unbounded.keys import KeyedIR, perceptron_channels
 from mimarsinan.mapping.support.value_layouts import (
     ValueLayout, ValueLayoutError, declared_layout, neuron_entries, one_entry, row_entries,

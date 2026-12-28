@@ -6,6 +6,7 @@ import numpy as np
 
 from mimarsinan.mapping.packing.canonical import fused_core_roles
 from mimarsinan.mapping.packing.softcore.fragments import make_real_fragments
+from mimarsinan.mapping.packing.greedy.pool import CorePool
 from mimarsinan.mapping.packing.softcore.hard_core import HardCore
 from mimarsinan.mapping.packing.type_binding import binding_classes, bound_bits
 from mimarsinan.mapping.platform.platform_constraints import (
@@ -185,7 +186,9 @@ class HardCoreMapping:
         from mimarsinan.mapping.packing.placement_engine import run_placement
 
         materializer = RuntimeMaterializer(self)
-        classes = binding_classes(unmapped_cores, self.unused_cores)
+        # an on-demand pool (a scheduled pass's, ``_scheduled_pass_pool``) holds unbound cores only
+        lazy = isinstance(self.unused_cores, CorePool)
+        classes = binding_classes(unmapped_cores, [HardCore(1, 1)] if lazy else self.unused_cores)
         if classes is None:
             run_placement(
                 softcores=unmapped_cores,

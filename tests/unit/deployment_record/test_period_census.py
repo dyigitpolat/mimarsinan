@@ -641,7 +641,7 @@ def _record(**platform):
 class TestThePresenceRule:
     def test_the_write_keys_are_the_s0_policy_keys(self):
         assert WRITE_KEYS == ("inference_batch_K", "write_overlap", "write_ports", "inference_rate_hz",
-                              "min_lifetime_hours")
+                              "min_lifetime_hours", "min_inference_rate_hz")
 
     def test_without_a_batch_no_write_quantity_is_present_on_either_plane(self):
         candidate = _candidate_quantities(_platform())

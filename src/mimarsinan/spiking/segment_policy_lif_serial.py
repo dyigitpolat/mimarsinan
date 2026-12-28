@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import List, Optional
 
 import torch
 
+from mimarsinan.chip_simulation.membrane_leak import NO_LEAK
 from mimarsinan.chip_simulation.soma_law import SomaLaw
 from mimarsinan.models.nn.activations.lif_serial import (
     SerialFoldSlot,
@@ -15,6 +17,7 @@ from mimarsinan.models.nn.activations.lif_serial import (
     serial_fold_theta,
 )
 from mimarsinan.models.nn.lif_kernels import in_measurement_plane
+from mimarsinan.models.spiking.membrane_leak import leaking_node
 from mimarsinan.models.spiking.serial import SerialFoldUnsupportedError
 from mimarsinan.spiking.cycle_trains import CycleStack, CycleTrain, encode_train, streams
 from mimarsinan.spiking.segment_policy_lif_fold import CycleFoldSlot, cycle_fold_applies, twin_parameters
@@ -36,8 +39,9 @@ def run_streamed_lif_cycles(
     """
     slot = _arm_serial_slot(policy.soma_law, node, perceptron, lif, dep_events)
     fold = None if slot is not None else _arm_cycle_fold(policy.soma_law, node, perceptron, lif, dep_events)
-    train, events = _run_window(node, lif, forward_node, dep_trains, dep_events, T,
-                                slot if slot is not None else fold, keep_events)
+    with leaking_node(lif, perceptron, policy.soma_law):
+        train, events = _run_window(node, lif, forward_node, dep_trains, dep_events, T,
+                                    slot if slot is not None else fold, keep_events)
     if fold is not None and not fold.agrees:
         # The twin's own pre-activation departs from the deployed decomposition: a gauge defect, not a tie, so the
         # window runs in the twin's own arithmetic and the departure shows as counts.
@@ -132,6 +136,8 @@ def _arm_serial_slot(
             f"point and the twins must share it exactly."
         )
     weight, bias = twin_parameters(perceptron)  # [U-PFOLD] each core its own position's over a fold per position
+    if soma_law.leak is not None and not serial_fold_integer_lattice(lif):  # a leak counts integer units: none here
+        soma_law = replace(soma_law, membrane_leak=NO_LEAK, membrane_leak_amount=0)
     slot = SerialFoldSlot(
         soma_law=soma_law,
         weight=weight,

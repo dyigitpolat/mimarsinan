@@ -1,0 +1,310 @@
+{
+ "format": "published-chip/1",
+ "name": "jia2020_65nm",
+ "display_name": "SRAM in-memory processor, 65 nm, one array of 2304 x 256 one-bit cells (Jia et al., 2020)",
+ "paper": {
+  "id": "jia2020a",
+  "doi": "10.1109/JSSC.2020.2987714",
+  "read_version": "the open version of the article, 10 pages",
+  "pdf_sha256": "c234901adbb8e37f97337da5a3319d4b480e5a50b5f24cb924daeed4d424afc3"
+ },
+ "readings_written": "2026-12-28T02:59:55+08:00",
+ "estimate_run_before": false,
+ "known_before": "A hand estimate from the same constants was known when these readings were written (records/revision/costval/published/hand_estimate.json). It gives, as estimate over measurement: 4-bit CNN energy 0.78, 1-bit CNN energy 0.93 to 1.60. The time is ambiguous: 0.39 to 1.91 (4-bit) and 0.30 to 2.10 (1-bit) over the readings of the cycle count and of the weight loads.",
+ "variants": {
+  "cnn_4b": {
+   "platform": {
+    "cores": [
+     {
+      "max_axons": 2304,
+      "max_neurons": 64,
+      "count": 1,
+      "has_bias": true
+     }
+    ],
+    "weight_bits": 4,
+    "activation_bits": 4,
+    "core_semantics": "mvm",
+    "allow_coalescing": true,
+    "allow_neuron_splitting": true,
+    "allow_scheduling": true,
+    "max_schedule_passes": 1048576,
+    "readout_law": {
+     "adc_bits": 8,
+     "mult_bits": 24,
+     "output_law": "identity",
+     "range": "calibrated"
+    },
+    "onchip_arithmetic": {
+     "classes": [
+      "L"
+     ]
+    },
+    "cores_per_tile": 1,
+    "tile_grid_rows": 1,
+    "tile_grid_cols": 1
+   },
+   "physics": {
+    "t_cycle": {
+     "nominal": 8875.0,
+     "unit": "ns",
+     "evidence_kind": "derived",
+     "citation": "jia2020a Fig. 8 (cycles read from the bars) and Fig. 11",
+     "derivation": "One pass is one matrix-vector product. Fig. 8 shows C_CIMU of about 355 cycles at B_x = 4, and transfers overlap it ('pipelining data transfers and CIMU operation'): 355 cycles at 40 MHz.",
+     "low": 2500.0,
+     "high": 8875.0,
+     "note": "Low end: the printed peak of 1.9 one-bit TOPS at 40 MHz needs 2304 x 256 x 2 operations every 25 cycles per input bit. The two statements of the paper disagree, and the bars are the ones about a whole product."
+    },
+    "t_sync_barrier": {
+     "nominal": 0.0,
+     "unit": "ns",
+     "evidence_kind": "derived",
+     "derivation": "Not stated: the control of the CPU between products is missing."
+    },
+    "e_sync_barrier": {
+     "nominal": 0.0,
+     "unit": "pJ",
+     "evidence_kind": "derived",
+     "derivation": "Not stated: the CPU's instructions between products are missing."
+    },
+    "t_core_init": {
+     "nominal": 0.0,
+     "unit": "ns",
+     "evidence_kind": "derived",
+     "derivation": "Not stated."
+    },
+    "e_core_init": {
+     "nominal": 0.0,
+     "unit": "pJ",
+     "evidence_kind": "derived",
+     "derivation": "Not stated."
+    },
+    "e_mac": {
+     "nominal": 0.07979166666666665,
+     "unit": "pJ",
+     "evidence_kind": "derived",
+     "citation": "jia2020a Fig. 11 (0.7 V memories, 0.85 V rest, 40 MHz)",
+     "derivation": "CIMA 9.7 pJ and ADC 1.79 pJ per column and one-bit step. A 4-bit output takes 4 columns x 4 input bits, over 2304 rows. Rows are gated by bank ('activity-gating of CIMA banks'), so the array energy follows the used rows."
+    },
+    "e_neuron_update": {
+     "nominal": 8.3,
+     "unit": "pJ",
+     "evidence_kind": "derived",
+     "citation": "jia2020a Fig. 11 (0.7 V memories, 0.85 V rest, 40 MHz)",
+     "derivation": "Digital datapath 8.3 pJ per output."
+    },
+    "e_local_mem_read_per_byte": {
+     "nominal": 3.0,
+     "unit": "pJ",
+     "evidence_kind": "derived",
+     "citation": "jia2020a Fig. 11 (0.7 V memories, 0.85 V rest, 40 MHz)",
+     "derivation": "Reshaping buffer 12 pJ per 32-bit input word."
+    },
+    "e_dma_per_byte": {
+     "nominal": 10.0,
+     "unit": "pJ",
+     "evidence_kind": "derived",
+     "citation": "jia2020a Fig. 11 (0.7 V memories, 0.85 V rest, 40 MHz)",
+     "derivation": "A 32-bit word moved to the array costs one access of the data memory (33 pJ) and one DMA transfer (7.0 pJ): 10 pJ per byte. Weight words take the same path, and the external memory that must hold them is not stated and not priced."
+    },
+    "e_readout_per_byte": {
+     "nominal": 10.0,
+     "unit": "pJ",
+     "evidence_kind": "derived",
+     "citation": "jia2020a Fig. 11 (0.7 V memories, 0.85 V rest, 40 MHz)",
+     "derivation": "The same path from the array to the data memory."
+    },
+    "e_program_per_byte": {
+     "nominal": 0.0,
+     "unit": "pJ",
+     "evidence_kind": "derived",
+     "derivation": "The array's own write energy is not stated and is missing."
+    },
+    "t_program_per_byte": {
+     "nominal": 6.25,
+     "unit": "ns",
+     "evidence_kind": "derived",
+     "citation": "jia2020a p.7",
+     "derivation": "'The cycles required for DMA transfer of each 768-b row segment is C_A=24 (>C_LOAD)': 96 B in 24 cycles at 40 MHz."
+    },
+    "p_static_per_core": {
+     "nominal": 0.0,
+     "unit": "mW",
+     "evidence_kind": "derived",
+     "derivation": "Not stated apart: the block energies are measured at the operating point."
+    },
+    "p_static_global": {
+     "nominal": 0.0,
+     "unit": "mW",
+     "evidence_kind": "derived",
+     "derivation": "Not stated."
+    }
+   }
+  },
+  "cnn_1b": {
+   "platform": {
+    "cores": [
+     {
+      "max_axons": 2304,
+      "max_neurons": 256,
+      "count": 1,
+      "has_bias": true
+     }
+    ],
+    "weight_bits": 1,
+    "activation_bits": 1,
+    "core_semantics": "mvm",
+    "allow_coalescing": true,
+    "allow_neuron_splitting": true,
+    "allow_scheduling": true,
+    "max_schedule_passes": 1048576,
+    "readout_law": {
+     "adc_bits": 8,
+     "mult_bits": 24,
+     "output_law": "identity",
+     "range": "calibrated"
+    },
+    "onchip_arithmetic": {
+     "classes": [
+      "L"
+     ]
+    },
+    "cores_per_tile": 1,
+    "tile_grid_rows": 1,
+    "tile_grid_cols": 1
+   },
+   "physics": {
+    "t_cycle": {
+     "nominal": 2250.0,
+     "unit": "ns",
+     "evidence_kind": "derived",
+     "citation": "jia2020a Fig. 8 (cycles read from the bars) and Fig. 11",
+     "derivation": "One pass is one matrix-vector product. Fig. 8 shows C_CIMU of about 90 cycles at B_x = 1, and transfers overlap it ('pipelining data transfers and CIMU operation'): 90 cycles at 40 MHz.",
+     "low": 625.0,
+     "high": 2250.0,
+     "note": "Low end: the printed peak of 1.9 one-bit TOPS at 40 MHz needs 2304 x 256 x 2 operations every 25 cycles per input bit. The two statements of the paper disagree, and the bars are the ones about a whole product."
+    },
+    "t_sync_barrier": {
+     "nominal": 0.0,
+     "unit": "ns",
+     "evidence_kind": "derived",
+     "derivation": "Not stated: the control of the CPU between products is missing."
+    },
+    "e_sync_barrier": {
+     "nominal": 0.0,
+     "unit": "pJ",
+     "evidence_kind": "derived",
+     "derivation": "Not stated: the CPU's instructions between products are missing."
+    },
+    "t_core_init": {
+     "nominal": 0.0,
+     "unit": "ns",
+     "evidence_kind": "derived",
+     "derivation": "Not stated."
+    },
+    "e_core_init": {
+     "nominal": 0.0,
+     "unit": "pJ",
+     "evidence_kind": "derived",
+     "derivation": "Not stated."
+    },
+    "e_mac": {
+     "nominal": 0.006345486111111111,
+     "unit": "pJ",
+     "evidence_kind": "derived",
+     "citation": "jia2020a Fig. 11 (0.7 V memories, 0.85 V rest, 40 MHz)",
+     "derivation": "CIMA 9.7 pJ and the binarizing batch normalization 4.92 pJ per column, over 2304 rows ('the ABN supports BNNs'). Rows are gated by bank ('activity-gating of CIMA banks'), so the array energy follows the used rows."
+    },
+    "e_neuron_update": {
+     "nominal": 0.0,
+     "unit": "pJ",
+     "evidence_kind": "derived",
+     "citation": "jia2020a Fig. 11 (0.7 V memories, 0.85 V rest, 40 MHz)",
+     "derivation": "The binary output of the batch normalization is the activation, so the digital datapath stays idle.",
+     "low": 0.0,
+     "high": 8.3,
+     "note": "High end: the datapath runs for every output as well."
+    },
+    "e_local_mem_read_per_byte": {
+     "nominal": 3.0,
+     "unit": "pJ",
+     "evidence_kind": "derived",
+     "citation": "jia2020a Fig. 11 (0.7 V memories, 0.85 V rest, 40 MHz)",
+     "derivation": "Reshaping buffer 12 pJ per 32-bit input word."
+    },
+    "e_dma_per_byte": {
+     "nominal": 10.0,
+     "unit": "pJ",
+     "evidence_kind": "derived",
+     "citation": "jia2020a Fig. 11 (0.7 V memories, 0.85 V rest, 40 MHz)",
+     "derivation": "A 32-bit word moved to the array costs one access of the data memory (33 pJ) and one DMA transfer (7.0 pJ): 10 pJ per byte. Weight words take the same path, and the external memory that must hold them is not stated and not priced."
+    },
+    "e_readout_per_byte": {
+     "nominal": 10.0,
+     "unit": "pJ",
+     "evidence_kind": "derived",
+     "citation": "jia2020a Fig. 11 (0.7 V memories, 0.85 V rest, 40 MHz)",
+     "derivation": "The same path from the array to the data memory."
+    },
+    "e_program_per_byte": {
+     "nominal": 0.0,
+     "unit": "pJ",
+     "evidence_kind": "derived",
+     "derivation": "The array's own write energy is not stated and is missing."
+    },
+    "t_program_per_byte": {
+     "nominal": 6.25,
+     "unit": "ns",
+     "evidence_kind": "derived",
+     "citation": "jia2020a p.7",
+     "derivation": "'The cycles required for DMA transfer of each 768-b row segment is C_A=24 (>C_LOAD)': 96 B in 24 cycles at 40 MHz."
+    },
+    "p_static_per_core": {
+     "nominal": 0.0,
+     "unit": "mW",
+     "evidence_kind": "derived",
+     "derivation": "Not stated apart: the block energies are measured at the operating point."
+    },
+    "p_static_global": {
+     "nominal": 0.0,
+     "unit": "mW",
+     "evidence_kind": "derived",
+     "derivation": "Not stated."
+    }
+   }
+  }
+ },
+ "platform_readings": {
+  "cores": "'x dimensionality up to 3*3*256=2304 ... and A dimensionality up to 256 x 2304' (p.2). A weight of b bits takes b parallel one-bit columns, so the array holds 2304 x 256/b weights.",
+  "has_bias": "Offsets and batch normalization run in the near-memory datapath (Fig. 5): no array row holds a bias.",
+  "onchip_arithmetic": "The near-memory datapath applies ReLU (Fig. 5). Pools run on the CPU, outside the array.",
+  "readout_law": "An 8-bit ADC per column (p.4). It changes no cost."
+ },
+ "plan": {
+  "keys": {
+   "position_multiplexing": true,
+   "split_wide_layers": true
+  },
+  "why": "One array holds one part of one layer. Each weight part is loaded once per image and serves every position."
+ },
+ "networks": {
+  "cnn_4b": {
+   "measured": {
+    "images_per_s": 23.0,
+    "uj_per_image": 105.2
+   }
+  },
+  "cnn_1b": {
+   "measured": {
+    "images_per_s": 176.0,
+    "uj_per_image": 5.31
+   }
+  }
+ },
+ "network_reading": "Fig. 11: 3 x 3 convolutions of 128, 128, 256, 256, 256, 256 outputs, pools after layers 2, 4 and 6, dense layers of 1024, 1024 and 10 outputs, on 3 x 32 x 32 with padding 1. Layer 7 reads 4,096 inputs, more than the 2,304 rows of the only array, and the toolchain carries no partial sum across passes. It enters as two dense layers of 2,304 and 1,792 inputs whose digital results are added outside the array, which is how a chip with one array must compute it.",
+ "published_scope": "Fig. 11: energy per classification and throughput at 0.7 V and 0.85 V. The paper does not say whether the weight loads count, nor the batch.",
+ "comparison": {
+  "time": "Primary: batch 1, compute time and the weight loads of every image, since the paper states no batch. Secondary: compute time alone (loads spread over a large batch), and both at the low end of t_cycle.",
+  "energy": "Energy per image without the host CPU, weight transfers included. Secondary: without the weight transfers."
+ }
+}

@@ -10,7 +10,9 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from mimarsinan.models.nn.activations.integer_law import IntegerLawRangeError, apply_law, grid_codes, round_half_away
+from mimarsinan.models.nn.activations.integer_law import (
+    IntegerLawRangeError, apply_law, grid_codes, integral_accumulator, round_half_away,
+)
 from mimarsinan.models.nn.activations.lane_quantization import LaneSeam, quantize_to_lane_grid
 from mimarsinan.models.nn.activations.value_quantizer import boundary_grid_of, quantize_to_value_grid
 
@@ -21,6 +23,19 @@ OFFSET_MULTIPLIER = "offset_multiplier"
 #: The stamped-law keys of a lane (WI-5e; else absent): the output grid's offset and the fused operand's multiplier,
 #: step and offset per channel.
 OUTPUT_OFFSET, OPERAND_M, OPERAND_STEP, OPERAND_OFFSET = "output_offset", "operand_m", "operand_step", "operand_offset"
+
+
+def _operand_steps(operand: torch.Tensor, steps: torch.Tensor, owner: str) -> torch.Tensor:
+    """The fused operand's grid step per channel, an infinite step (code 0) where the law reads no operand: a
+    channel whose operand is an off element (a zero-padded or pruned one, step 0 and multiplier 0 in the law) adds
+    0, as its off operand row does on the cores. A nonzero value there is refused by name."""
+    none = steps == 0
+    if not bool(none.any()):
+        return steps
+    if bool((torch.where(none, operand.to(torch.float64), torch.zeros((), dtype=torch.float64)) != 0).any()):
+        raise IntegerLawRangeError(f"{owner} operand: a nonzero value in a channel whose law reads no operand (an off "
+                                   "element adds 0)")
+    return torch.where(none, torch.full_like(steps, float("inf")), steps)
 
 
 def straight_through(values: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
@@ -80,22 +95,24 @@ class ReadoutStamp:
     def accumulate(self, codes: torch.Tensor, state: ReadoutState) -> torch.Tensor:
         """The integer accumulator: the owner's own forward on the input codes, integer weights, zero bias."""
         mapper, perceptron = self.owner
-        weight, _law = self._on(codes.device)
-        overrides = {self.weight_name: weight}
-        if self.bias_name is not None:
-            overrides[self.bias_name] = weight.new_zeros(weight.shape[0])
+        name = getattr(mapper, "name", None) or getattr(perceptron, "name", None)
+
+        def forward(x: torch.Tensor, w: torch.Tensor) -> torch.Tensor:
+            overrides = {self.weight_name: w}
+            if self.bias_name is not None:
+                overrides[self.bias_name] = w.new_zeros(w.shape[0])
+            with torch.no_grad(), torch.backends.cudnn.flags(enabled=False):
+                return torch.func.functional_call(mapper, overrides, (x,))
+
         saved = (perceptron.input_activation, perceptron.activation)
         perceptron.input_activation, perceptron.activation = nn.Identity(), nn.Identity()
         state.rerunning = True
         try:
-            with torch.no_grad(), torch.backends.cudnn.flags(enabled=False):
-                acc = torch.func.functional_call(mapper, overrides, (codes,))
+            return integral_accumulator(codes, self._on(codes.device)[0], forward,
+                                        where=f"{type(mapper).__name__} {name!r}")
         finally:
             perceptron.input_activation, perceptron.activation = saved
             state.rerunning = False
-        if not bool(torch.equal(acc, torch.round(acc))):
-            raise IntegerLawRangeError(f"{type(mapper).__name__}: the fp64 accumulator is not integral")
-        return acc
 
     def _input_offset(self, device: torch.device) -> Optional[torch.Tensor]:
         """The offset of the perceptron's input grid (``None`` without one): its codes read ``x + o``. A lane stamp
@@ -133,8 +150,8 @@ class ReadoutStamp:
         if (operand is None) != (OPERAND_M not in per):
             raise IntegerLawRangeError(f"{type(self.owner[0]).__name__}: a lane operand and its law disagree")
         if operand is not None:
-            q = grid_codes(operand, per[OPERAND_STEP], where=f"{type(self.owner[0]).__name__} operand",
-                           offset=per[OPERAND_OFFSET])
+            q = grid_codes(operand, _operand_steps(operand, per[OPERAND_STEP], type(self.owner[0]).__name__),
+                           where=f"{type(self.owner[0]).__name__} operand", offset=per[OPERAND_OFFSET])
             operands = ((q, per[OPERAND_M]),)
         codes = apply_law(acc, m0=per["m0"], bias=bias, shift=per["shift"], lo=per["lo"], hi=per["hi"],
                           adc_shift=per["adc_shift"], adc_levels=per["adc_levels"], operands=operands)

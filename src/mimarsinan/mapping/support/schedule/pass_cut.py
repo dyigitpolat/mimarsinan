@@ -71,6 +71,9 @@ class CutNode:
     latency: int
     sources: Tuple[int, ...]
     out_width: int
+    #: The sources no live axon reads, such as a fused add's operand, which enters behind the converter. They cross a
+    #: boundary like every source, and they set no cycle, so a pass never replays them (``pass_timing.delayed_reads``).
+    untimed: Tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -270,13 +273,15 @@ def cut_nodes_from_cores(cores: Iterable, segment_ids: Iterable[int]) -> List[Cu
 def cut_nodes_from_census(specs: Sequence[Any], census: Any) -> List[CutNode]:
     """The shape-only plane's cut nodes (``core_id`` = spec index): sources from the wire census
     (``pair_wires``), intra-segment only; duck-typed on the specs' ``segment_id``, ``latency_tag`` and
-    ``output_count``."""
+    ``output_count``. A read on operand rows only is ``untimed`` (``untimed_pairs``)."""
     sources: Dict[int, set] = {i: set() for i in range(len(specs))}
+    untimed = getattr(census, "untimed_pairs", frozenset())
     for producer, consumer in getattr(census, "pair_wires", {}):
         if (specs[int(producer)].segment_id or 0) == (specs[int(consumer)].segment_id or 0):
             sources[int(consumer)].add(int(producer))
     return [CutNode(core_id=i, latency=int(spec.latency_tag or 0), sources=tuple(sorted(sources[i])),
-                    out_width=int(spec.output_count)) for i, spec in enumerate(specs)]
+                    out_width=int(spec.output_count),
+                    untimed=tuple(p for p in sorted(sources[i]) if (p, i) in untimed)) for i, spec in enumerate(specs)]
 
 
 def with_widths(nodes: Sequence[CutNode], specs: Sequence[Any]) -> List[CutNode]:

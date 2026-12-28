@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
-from mimarsinan.deployment_record.platform_physics.hosts.store import host_owned
+from mimarsinan.deployment_record.platform_physics.hosts.store import CHIP, STORE_ACTIVE, host_owned, owner
 from mimarsinan.deployment_record.platform_physics.hosts.transfer import chip_buffer
 from mimarsinan.deployment_record.platform_physics.profile import PlatformPhysics
 from mimarsinan.deployment_record.quantities.compute_technology import share_physics
@@ -185,7 +185,8 @@ def programming_byte_energies(physics: Any) -> Tuple[Tuple[str, str], ...]:
     bytes stream from host memory over the link, so the link and host memory take the transfer's place; [U-J5 L-1] a
     chip-buffer transfer row (``hosts.transfer``) stays, since every arriving byte passes the buffer."""
     if not host_owned(physics):
-        return PROGRAMMING_BYTE_ENERGIES
+        active = ((STORE_ACTIVE, "store_active"),) if owner(physics) == CHIP and physics.has(STORE_ACTIVE) else ()
+        return PROGRAMMING_BYTE_ENERGIES + active  # the declared store devices draw active power while a byte moves
     kept = tuple(row for row in PROGRAMMING_BYTE_ENERGIES if row[1] != "dma" or chip_buffer(physics, row[0]))
     return (("e_link_per_byte", "link"), ("e_host_mem_per_byte", "host_memory")) + kept
 

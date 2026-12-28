@@ -71,6 +71,7 @@ from mimarsinan.mapping.support.residency_rules import ProgramGraph
 from mimarsinan.mapping.support.schedule.residency_composition import ResidencySelection, shape_only_program
 from mimarsinan.mapping.support.schedule.residency_units import plan_period_facts, units_period_census
 from mimarsinan.mapping.support.schedule.schedule_budget import effective_core_budget
+from mimarsinan.mapping.support.wide_layers import WideLayerSplit
 from mimarsinan.models.builders import BUILDERS_REGISTRY, build_model
 from mimarsinan.models.spiking.hybrid.carry import run_pass_transfer
 from mimarsinan.pipelining.core.deployment_plan import DeploymentPlan
@@ -121,7 +122,7 @@ def walk(config: dict):
     mapping = IRMapping(q_max=1.0, firing_mode=str(config.get("firing_mode", "Default")),
                         max_axons=int(config["max_axons"]), max_neurons=int(config["max_neurons"]),
                         allow_coalescing=bool(config.get("allow_coalescing", False)),
-                        hardware_bias=bool(config.get("has_bias", True)))
+                        hardware_bias=bool(config.get("has_bias", True)), wide_layers=WideLayerSplit.of(config))
     mapping.collect_wire_census = True
     ir = mapping.map(rep)
     return ir, list(ir.layout_softcores), census_of_walk(mapping), ProgramGraph.of_walk(mapping)

@@ -212,6 +212,11 @@ def require_generatable(spec: CoreSpec) -> CoreSpec:
             f"declares membrane_arithmetic="
             f"{spec.soma_law.membrane_arithmetic!r} with no register to emit. "
             f"Declare membrane_bits on the platform.")
+    if spec.soma_law.leak is not None:
+        raise CoreSpecError(
+            f"the generated core has no leak in its neuron update; the law "
+            f"declares membrane_leak={spec.soma_law.membrane_leak!r}. Deploy the "
+            f"vendored stock core, or drop the leak.")
     if spec.per_event and spec.membrane_signed:
         raise CoreSpecError(
             "the event-serial law is refused on a two's-complement register: "

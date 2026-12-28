@@ -77,13 +77,13 @@ def physics_completeness(
 
 #: Which constant each absolute axis needs FIRST, for a readout that names one thing
 #: rather than a list nobody reads. Derived from the pricer's own refusal order; each tuple
-#: lists ALTERNATIVES ([U-C2 G-2] the compute time per timestep, or per synaptic operation
-#: on a chip without a fixed timestep).
+#: lists ALTERNATIVES ([U-C2 G-2] the compute time per timestep, per synaptic operation
+#: on a chip without a fixed timestep, or per device cycle on a chip driven pass by pass).
 _AXIS_HEAD_CONSTANT = {
     "chip_area_mm2": ("area_per_core_total", "area_per_cell"),
     "energy_per_inference_mj": ("e_synaptic_event_total", "e_mac"),
-    "e2e_latency_s": ("t_cycle", "t_synaptic_op"),
-    "throughput_inferences_s": ("t_cycle", "t_synaptic_op"),
+    "e2e_latency_s": ("t_cycle", "t_synaptic_op", "t_device_cycle"),
+    "throughput_inferences_s": ("t_cycle", "t_synaptic_op", "t_device_cycle"),
 }
 #: [U-A] What an axis needs beside its head constant, in the pricer's refusal order: the chip area's chip-level area
 #: (the chip components' sum, or a declared area_global_fixed), refused by name where it is absent.

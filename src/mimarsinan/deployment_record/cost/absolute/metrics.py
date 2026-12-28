@@ -14,27 +14,33 @@ from mimarsinan.deployment_record.cost.absolute.context import (
     external_refusals as external_refusals)
 from mimarsinan.deployment_record.cost.absolute.energy import ENERGY_HEADLINE, price_energy
 from mimarsinan.deployment_record.cost.absolute.formulas import (
-    AREA_COMPONENTS, BUFFER_CAPACITY, CHIP_AREA_ADDERS, LATENCY_COMPONENTS, add_bands, carry_buffer_refusals,
+    BUFFER_CAPACITY, LATENCY_COMPONENTS, add_bands, carry_buffer_refusals,
     invert_band, scale_band)
 from mimarsinan.deployment_record.cost.absolute.walls.loads import load_refusals, price_loads
+from mimarsinan.deployment_record.cost.absolute.walls.rate import RATE_NAMES, price_rate
 from mimarsinan.deployment_record.cost.absolute.walls.static_power import static_sum
 from mimarsinan.deployment_record.cost.absolute.validity import (
-    aggregate_scales, footprint_cores, judged_geometry, mean_core_note)
+    judged_geometry)
 from mimarsinan.deployment_record.cost.absolute.writes import WriteInputs, WritePricing, price_write_inputs
-from mimarsinan.deployment_record.cost.compute_time import compute_time
+from mimarsinan.deployment_record.cost.compute_time import STEP_LAW, compute_law, compute_time
 from mimarsinan.deployment_record.cost.host_terms import (
     LATENCY_LINK, host_link_time, price_system_energy, store_refusal, write_link_bytes)
-from mimarsinan.deployment_record.cost.terms import PricingFlag
-from mimarsinan.deployment_record.platform_physics.area_components import fixed_area_refusal
-from mimarsinan.deployment_record.platform_physics.area_rule.pricing import rule_area
 from mimarsinan.deployment_record.platform_physics.converter import resolve as resolve_converter
+from mimarsinan.deployment_record.platform_physics.hosts.store import carry_time_table, with_program_devices
 from mimarsinan.deployment_record.platform_physics.profile import PlatformPhysics
+from mimarsinan.deployment_record.quantities.batch_rounds import SPAN_CORES, SPAN_KEYS, SPAN_STEPS, SPAN_SYNCS
+from mimarsinan.deployment_record.quantities.declarations.device_cycles import at_declared_core
 from mimarsinan.deployment_record.quantities.spec import Quantities
 from mimarsinan.deployment_record.schema.provenance import Band
+from mimarsinan.deployment_record.cost.absolute.area.pricing import (
+    _M2_TO_MM2 as _M2_TO_MM2,
+    AREA_HEADLINE as AREA_HEADLINE,
+    _state_area_band as _state_area_band,
+    _aggregate_footprint as _aggregate_footprint,
+    price_area as price_area,
+)
 
-_M2_TO_MM2 = 1e6
 
-AREA_HEADLINE = "chip_area_mm2"
 LATENCY_HEADLINE = "e2e_latency_s"
 THROUGHPUT_HEADLINE = "throughput_inferences_s"
 GATED_HEADLINES = (AREA_HEADLINE, ENERGY_HEADLINE, LATENCY_HEADLINE, THROUGHPUT_HEADLINE)
@@ -43,110 +49,6 @@ GATED_HEADLINES = (AREA_HEADLINE, ENERGY_HEADLINE, LATENCY_HEADLINE, THROUGHPUT_
 E2E_SUMMANDS: Tuple[Tuple[str, str], ...] = (("latency_host_s", "host: "), (LATENCY_LINK, "host link: "),
                                               ("latency_write_exposed_s", "writes: "))
 _E2E_LABEL = dict(E2E_SUMMANDS)
-
-
-def _state_area_band(ctx: PricingContext) -> Optional[Band]:
-    """State storage = area_per_state_bit × membrane_bits × neurons_physical."""
-    if not (ctx.priced("area_per_state_bit") and ctx.priced("membrane_bits")
-            and ctx.quantities.has("neurons_physical")):
-        return None
-    per_bit = ctx.physics.band("area_per_state_bit")
-    bits = ctx.physics.band("membrane_bits")
-    return scale_band(Band(per_bit.low * bits.low, per_bit.nominal * bits.nominal, per_bit.high * bits.high,
-                           "area_per_state_bit x membrane_bits"), ctx.quantities.get("neurons_physical").value
-                      * _M2_TO_MM2, "area_per_state_bit x membrane_bits x neurons_physical")
-
-
-def _aggregate_footprint(ctx: PricingContext) -> Optional[Tuple[Band, bool]]:
-    """[E190] (the per-core footprint over the declared cores, whether it was scaled), or None
-    with the area refused by name outside the footprint's validity."""
-    value = ctx.physics.band("area_per_core_total")
-    cores = ctx.quantities.get("cores_physical").value
-    inside = (scale_band(value, cores * _M2_TO_MM2, "area_per_core_total x cores_physical"), False)
-    if ctx.geometry is None:
-        return inside
-    bits = ctx.quantities.get("weight_bits").value if ctx.quantities.has("weight_bits") else None
-    scales, reason = aggregate_scales(ctx.physics, ctx.geometry, None if bits is None else int(bits))
-    if scales is None:
-        ctx.refuse(AREA_HEADLINE, f"area_per_core_total lies outside its validity: {reason}")
-        return None
-    if all(scale == 1.0 for scale in scales):
-        return inside
-    cells = footprint_cores(ctx.geometry, scales)
-    return scale_band(value, cells * _M2_TO_MM2,
-                      "area_per_core_total x cores_physical, scaled by core cells (declared scaling rule)"), True
-
-
-def price_area(ctx: PricingContext, readout_bits: Optional[int] = None) -> Tuple[PricingFlag, ...]:
-    """Chip area, with the flags it names: [U-AREA] a description's ``area_rule`` block prices its core grid and outside
-    part by the rule (``area_rule.pricing``, its kinds at ``readout_bits``); else the published per-core footprint if
-    there is one, else components; the adders and, for declared parts, R5's outside part on every path."""
-    components: List[Band] = []
-    evidence: List[str] = []
-    unpriced: List[str] = []
-    rule = rule_area(ctx.physics, ctx.quantities, ctx.geometry, readout_bits)
-    flags = () if rule is None else tuple(PricingFlag(AREA_HEADLINE, f.kind, f.reason, f.value) for f in rule.flags)
-    if rule is not None and rule.refusal is not None:
-        ctx.refuse(AREA_HEADLINE, rule.refusal)
-        return flags
-    if rule is not None and rule.band is not None:
-        components.append(Band(*rule.band, rule.basis))
-        evidence.append(rule.basis)
-    elif ctx.priced("area_per_core_total"):
-        if not ctx.quantities.has("cores_physical"):
-            ctx.refuse(AREA_HEADLINE, "area_per_core_total is declared but the "
-                                      "cores_physical census is absent")
-            return flags
-        footprint = _aggregate_footprint(ctx)
-        if footprint is None:
-            return flags
-        band, scaled = footprint
-        components.append(band)
-        evidence.append(f"cores: area_per_core_total [{ctx.physics.band('area_per_core_total').basis}]"
-                        + (" scaled by core cells (declared scaling rule)" if scaled else "")
-                        + mean_core_note(ctx.physics, ctx.geometry))
-    elif ctx.priced("area_per_cell"):
-        bands, notes, missing = ctx.component_bands(AREA_COMPONENTS, _M2_TO_MM2)
-        blocked = [ctx.blocked[c] for c, _f, _l in AREA_COMPONENTS if c in ctx.blocked]
-        if blocked:  # [E-5] a converter the run's resolution leaves unstated
-            ctx.refuse(AREA_HEADLINE, blocked[0])
-            return flags
-        if not bands:
-            ctx.refuse(AREA_HEADLINE, "area_per_cell is declared but the "
-                                      "cells_physical census is absent")
-            return flags
-        state = _state_area_band(ctx)
-        if state is not None:
-            bands.append(state)
-        components.extend(bands)
-        evidence.extend(notes)
-        unpriced.extend(missing)
-    else:
-        ctx.refuse(AREA_HEADLINE, "no compute-area source is declared: the target "
-                                  "declares neither area_per_core_total nor "
-                                  "area_per_cell")
-        return flags
-    # Beside the footprint on either path, and named unpriced where a census shows the work.
-    bands, notes, missing = ctx.component_bands(CHIP_AREA_ADDERS, _M2_TO_MM2)
-    blocked = [ctx.blocked[c] for c, _f, _l in CHIP_AREA_ADDERS if c in ctx.blocked]
-    if blocked:  # [U-F4] a declared component whose area the target never stated
-        ctx.refuse(AREA_HEADLINE, blocked[0])
-        return flags
-    components.extend(bands)
-    evidence.extend(notes)
-    unpriced.extend(missing)
-    if rule is None or rule.declared_parts:  # [U-A] the outside part beside the grid: R5's, for declared parts
-        if refused := fixed_area_refusal(ctx.physics):  # [U-A] the chip components' sum, else a sourced scalar
-            ctx.refuse(AREA_HEADLINE, refused)
-            return flags
-        value = ctx.physics.band("area_global_fixed")
-        components.append(scale_band(value, _M2_TO_MM2, "area_global_fixed"))
-        evidence.append(f"global: area_global_fixed [{value.basis}]")
-    source = "; ".join(evidence) + (rule.basis if rule is not None and rule.band is None else "")
-    if unpriced:
-        source += f"; unpriced: {', '.join(unpriced)}"
-    ctx.term(AREA_HEADLINE, "mm^2", add_bands(components, source), source)
-    return flags
 
 
 def _host_unpriced(host) -> List[str]:
@@ -169,7 +71,7 @@ def price_latency(ctx: PricingContext, writes: Optional[WritePricing] = None) ->
     components = [compute.band]
     evidence = [compute.evidence]
 
-    bands, notes, unpriced = ctx.component_bands(LATENCY_COMPONENTS, 1.0)
+    bands, notes, unpriced = ctx.component_bands(carry_time_table(ctx.physics, LATENCY_COMPONENTS), 1.0)
     components.extend(bands)
     evidence.extend(notes)
 
@@ -214,6 +116,39 @@ def price_latency(ctx: PricingContext, writes: Optional[WritePricing] = None) ->
     return band
 
 
+#: [thru:w3] An input's span under the batch pipeline: the barriers and core initializations of its passes.
+SPAN_HEADLINE = "latency_input_span_s"
+#: [thru:w3] The priced times that read passes ``e2e_latency_s`` prices per inference: e2e's static leg covers them, so
+#: none takes a leg of its own and none is its summand (the runtime ratchet reads this table).
+E2E_READINGS: Tuple[str, ...] = (SPAN_HEADLINE,)
+SPAN_COMPONENTS = (("t_sync_barrier", (SPAN_SYNCS,), SPAN_SYNCS), ("t_core_init", (SPAN_CORES,), SPAN_CORES))
+
+
+def price_input_span(ctx: PricingContext) -> None:
+    """[thru:w3] Under the batch pipeline, an input's span from its first pass to its last (``batch_rounds``): the
+    compute of the span's passes at ``t_cycle``, their barriers and core initializations, beside the headline (which
+    stays the time per inference that the throughput inverts). Priced by the step law only; on a chip priced per
+    synaptic operation, or with the span's steps withheld, it is refused by name. Absent without the batch pipeline."""
+    q = ctx.quantities
+    if not any(q.has(key) or q.withheld_reason(key) for key in SPAN_KEYS):
+        return
+    if compute_law(ctx.physics, ctx.priced) != STEP_LAW:
+        ctx.refuse(SPAN_HEADLINE, "an input's span is priced per step (t_cycle x input_span_steps); this chip prices "
+                                  "compute otherwise, and no plane states a span's events")
+        return
+    if not q.has(SPAN_STEPS):
+        ctx.refuse(SPAN_HEADLINE, f"the span's steps are withheld: {q.withheld_reason(SPAN_STEPS)}")
+        return
+    cycle = ctx.physics.band(STEP_LAW)
+    components = [scale_band(cycle, q.get(SPAN_STEPS).value, "t_cycle x input_span_steps")]
+    bands, notes, unpriced = ctx.component_bands(SPAN_COMPONENTS, 1.0)
+    source = "; ".join([f"compute: t_cycle [{cycle.basis}]"] + notes) + (
+        "; an input's span under the batch pipeline: the passes from its first to its last, per input")
+    if unpriced:
+        source += f"; unpriced: {', '.join(unpriced)}"
+    ctx.term(SPAN_HEADLINE, "s", add_bands(components + bands, source), source)
+
+
 def price_throughput(ctx: PricingContext, e2e: Optional[Band]) -> None:
     """Inverse steady-state latency (v1; pipelined overlap is a stated follow-up)."""
     if e2e is None:
@@ -228,7 +163,10 @@ def resolved_physics(quantities: Quantities, physics: PlatformPhysics,
                      readout_bits: Optional[int]) -> Tuple[PlatformPhysics, Mapping[str, str], Mapping[str, str]]:
     """(the physics a pricing reads, the converter's refused constants, the carry buffer's unstated ones): the
     converter at the run's bits and the carry buffer's table at the view's declared capacity, one rule for every
-    pricer that reads the description (``price_absolute``, the measured model's static leg)."""
+    pricer that reads the description (``price_absolute``, the measured model's static leg); a declared pass-time law's
+    program wall at the chip's core (``device_cycles.at_declared_core``); the store devices the program needs
+    (``hosts.store.with_program_devices``)."""
+    physics = at_declared_core(quantities, with_program_devices(physics, quantities))
     physics, converter_refused = resolve_converter(physics, readout_bits)
     physics, buffer_unstated = physics.at_carry_buffer(
         int(quantities.get(BUFFER_CAPACITY).value) if quantities.has(BUFFER_CAPACITY) else None)
@@ -266,7 +204,9 @@ def price_absolute(
     if refusals := external_refusals(physics):
         reason = f"{ABSOLUTE_PRICING}: " + "; ".join(r.reason for r in refusals)
         named = tuple(PricingRefusal(h, reason) for h in GATED_HEADLINES) + (
-            () if writes is None else tuple(price_write_inputs(writes, physics).refusals))
+            () if writes is None else tuple(price_write_inputs(writes, physics).refusals)
+            + (() if writes.policy.min_inference_rate_hz is None else tuple(PricingRefusal(n, reason)
+                                                                            for n in RATE_NAMES)))
         gated = tuple(PricingRefusal(name, why) for name, why in load_refusals(loads, physics))  # the law's own gate
         return AbsolutePricing(terms=(), refusals=refusals + named + gated)
     physics, converter_refused, buffer_unstated = resolved_physics(quantities, physics, readout_bits)
@@ -277,14 +217,16 @@ def price_absolute(
     ctx.write_link_bytes = None if writes is None else write_link_bytes(writes)  # [U-J] priced by an edge host only
     flags = price_area(ctx, readout_bits)  # [U-AREA] the area rule's flags, computed at read
     e2e = price_latency(ctx, priced_writes)
+    price_input_span(ctx)  # [thru:w3] beside the headline, under the batch pipeline only
     price_energy(ctx, e2e, priced_writes, compute)
     price_system_energy(ctx)  # [U-J2] the whole-system line beside the headline, where the host states one
     price_throughput(ctx, e2e)
     price_loads(ctx, loads)  # [U-ENERGY] the first load and the reprogramming per round, one law
+    rate = [] if writes is None or priced_writes is None else price_rate(ctx, e2e, writes.policy, priced_writes)
     terms, refusals = list(ctx.terms), list(ctx.refusals)
     if priced_writes is not None:
         terms += priced_writes.terms
         refusals += priced_writes.refusals
     return AbsolutePricing(terms=tuple(terms), refusals=tuple(refusals), flags=flags,
-                           verdicts=() if priced_writes is None else tuple(priced_writes.verdicts),
+                           verdicts=() if priced_writes is None else tuple(priced_writes.verdicts) + tuple(rate),
                            static_power=ctx.static)

@@ -6,28 +6,13 @@ import inspect
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, Optional
 
-from mimarsinan.common.refusal import ToolchainRefusal
-
-
-class StageOrderError(ToolchainRefusal, AssertionError):
-    """A stage reads a node no earlier stage produced: the program does not run in dependency order (H9)."""
-
-
-def require_inputs_produced(stage, state_buffer: Dict[int, Any]) -> None:
-    """[theorem box H9] every node a stage reads is the raw input or an earlier stage's stored output."""
-    if stage.kind == "neural":
-        reads = {int(s.node_id) for s in getattr(stage, "input_map", None) or ()}
-    elif stage.kind == "compute" and getattr(getattr(stage, "compute_op", None), "input_sources", None) is not None:
-        sources = stage.compute_op.input_sources
-        flat = sources.flatten() if hasattr(sources, "flatten") else sources
-        reads = {int(src.node_id) for src in flat if getattr(src, "node_id", None) is not None}
-    else:
-        return
-    missing = sorted(n for n in reads if n >= 0 and n not in state_buffer)
-    if missing:
-        raise StageOrderError(
-            f"stage {getattr(stage, 'name', '?')!r} reads node(s) {missing[:8]} that no earlier stage produced; a program "
-            f"runs its stages in dependency order (a pass after every pass it reads)")
+from mimarsinan.mapping.platform.mapping_structure import BatchPipelineError
+from mimarsinan.mapping.support.stage_order import (
+    StageOrderError as StageOrderError,
+    execution_neural_stages as execution_neural_stages,
+    require_inputs_produced as require_inputs_produced,
+)
+from mimarsinan.mapping.support.wavefront_stages import program_slots, serves_slot
 
 
 @dataclass
@@ -40,18 +25,6 @@ class HybridStageContext:
     remaining: Optional[Dict[int, int]] = None
     state_buffer_spikes: Optional[Dict[int, Any]] = None
     recorder: Any = None
-
-
-def execution_neural_stages(stage) -> list:
-    """The neural stages a backend EXECUTES for one program stage.
-
-    [C3 fused] a re-timed fused stage carries per-depth-level stages — each is
-    run through the backend's ordinary per-stage path (assemble → boundary
-    chain → encode → run → decode → store, real node-id I/O) — otherwise the
-    stage itself executes directly.
-    """
-    levels = getattr(stage, "retimed_level_stages", None)
-    return list(levels) if levels else [stage]
 
 
 def enumerate_execution_stages(stages):
@@ -98,6 +71,8 @@ def run_hybrid_stages(
     context_factory: Optional[Callable[[int, Any, Dict[int, Any]], HybridStageContext]] = None,
     stage_timer=None,
     timed_samples: Optional[int] = None,
+    input_slot: Optional[int] = None,
+    on_other_slot=None,
 ) -> Any:
     """Iterate ``mapping.stages`` with optional post-stage hooks.
 
@@ -112,7 +87,16 @@ def run_hybrid_stages(
     chip simulator measures those. [U-HOST] ``timed_samples``: the samples this
     traversal carries, stated by the runner that drives it (each timed call's
     count); a timed call without it refuses by name (``stage_timing``).
+
+    [thru:w2] A program of input slots (the batch pipeline) is run one input slot at a time, on that slot's rows only
+    (``input_slot``; ``hybrid_execution.input_slot_runs``): another slot's stage is not run, its index consumed as if
+    run, and handed to ``on_other_slot`` (an executor keeping the weights it loads, which every slot's resident stages
+    run on). A run of such a program that names no slot is refused by name.
     """
+    if input_slot is None and program_slots(mapping.stages) is not None:
+        raise BatchPipelineError(
+            "batch_pipeline_slots: a program of input slots runs one input slot's rows at a time, and this stage loop "
+            "was given no input slot; its executor runs each slot's rows (hybrid_execution.input_slot_runs) or refuses")
 
     def _ctx(index: int, stage) -> HybridStageContext:
         if context_factory is not None:
@@ -123,6 +107,13 @@ def run_hybrid_stages(
 
     index = 0
     for stage in mapping.stages:
+        if input_slot is not None and not serves_slot(stage, input_slot):
+            ctx = _ctx(index, stage)
+            levels = getattr(stage, "retimed_level_stages", None) if stage.kind == "neural" else None
+            index += len(levels) + 1 if levels else 1
+            if on_other_slot is not None:
+                _invoke_cb(on_other_slot, ctx)
+            continue
         if stage.kind == "neural":
             levels = getattr(stage, "retimed_level_stages", None)
             if levels:
@@ -130,7 +121,7 @@ def run_hybrid_stages(
                 # keeps program-level bookkeeping (input decref) and its
                 # outputs are stored by the levels under the same node ids.
                 for level_stage in levels:
-                    require_inputs_produced(level_stage, state_buffer)
+                    require_inputs_produced(level_stage, state_buffer, input_slot)
                     _invoke_cb(on_neural, _ctx(index, level_stage))
                     index += 1
                 if after_neural is not None:
@@ -140,14 +131,14 @@ def run_hybrid_stages(
                 continue
             ctx = _ctx(index, stage)
             index += 1
-            require_inputs_produced(stage, state_buffer)
+            require_inputs_produced(stage, state_buffer, input_slot)
             _invoke_cb(on_neural, ctx)
             if after_neural is not None:
                 _invoke_cb(after_neural, ctx)
         elif stage.kind == "compute":
             ctx = _ctx(index, stage)
             index += 1
-            require_inputs_produced(stage, state_buffer)
+            require_inputs_produced(stage, state_buffer, input_slot)
             if stage_timer is not None:
                 with stage_timer.time_compute_stage(ctx.stage_index, stage.name, timed_samples):
                     _invoke_cb(on_compute, ctx)

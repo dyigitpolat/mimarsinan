@@ -157,3 +157,10 @@ def ensure_verdict_tag(message: str) -> str:
     if _declared_verdict(message) is not None:
         return message
     return tag_with_verdict(VERDICT_HEURISTIC_FAILED, message)
+
+
+def _is_capacity_failure(exc: BaseException) -> bool:
+    """Whether ``exc`` is the packer's capacity failure (``CoreCapacityRefusal``, which ``hybrid_segment`` re-raises
+    with its diagnosis, W04). Any other error (``NotImplementedError``, ``RecursionError``, a defect) is not, and
+    propagates unwrapped."""
+    return isinstance(exc, CoreCapacityRefusal)

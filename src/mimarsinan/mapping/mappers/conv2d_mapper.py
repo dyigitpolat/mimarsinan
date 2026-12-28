@@ -12,6 +12,7 @@ from mimarsinan.mapping.mappers.conv_unfold import (
     conv_patch_gather,
     conv_slot_unfold,
 )
+from mimarsinan.mapping.mappers.grouped_conv import grouped_source_scale, refuse_one_patch
 from mimarsinan.mapping.mappers.flowchart import FlowchartFCSpec, FlowchartNodeEstimate
 from mimarsinan.mapping.mappers.scale_propagation import (
     perceptron_boundary_scale,
@@ -30,6 +31,9 @@ from mimarsinan.transformations.perceptron.position_forward import (
 class Conv2DPerceptronMapper(Mapper):
     """2D convolution: efficient nn.Conv2d forward; shared-weight Perceptron (im2col+matmul) in IR, tiled as needed."""
 
+    #: Groups of the kernel; a grouped one holds each output's own group (``grouped_conv``).
+    groups: int = 1
+
     def __init__(
         self,
         source_mapper,
@@ -45,6 +49,7 @@ class Conv2DPerceptronMapper(Mapper):
         use_batchnorm: bool = True,
         name: str = "Conv2DPerceptron",
         base_activation_name=None,
+        groups: int = 1,
     ):
         super().__init__(source_mapper)
 
@@ -79,9 +84,11 @@ class Conv2DPerceptronMapper(Mapper):
         self.name = str(name)
         self.use_batchnorm = bool(use_batchnorm)
         self.max_neurons = max_neurons
+        if int(groups) != 1:
+            self.groups = int(groups)
 
         k_h, k_w = self.kernel_size
-        patch_size = self.in_channels * k_h * k_w
+        patch_size = self.in_channels // self.groups * k_h * k_w
 
         self.perceptron = Perceptron(
             output_channels=self.out_channels,
@@ -106,6 +113,7 @@ class Conv2DPerceptronMapper(Mapper):
     def patch_gather(self, input_shape) -> ConvPatchGather:
         """This convolution's unfold over an ``(C, H, W)`` input: the slot table the NF event-serial twin folds
         through, pinned equal to the IR mapping's gather (``conv_helpers.gather_conv_patches``) by test."""
+        refuse_one_patch(self)
         c_in, h_in, w_in = (int(v) for v in input_shape)
         if c_in != self.in_channels:
             raise ValueError(
@@ -125,6 +133,8 @@ class Conv2DPerceptronMapper(Mapper):
         return conv_slot_unfold(self.patch_gather(input_shape))
 
     def propagate_source_scale(self, deps, out_scales):
+        if self.groups > 1:
+            return grouped_source_scale(self, deps, out_scales)
         return perceptron_per_source_scale(self, deps, out_scales)
 
     def propagate_boundary_scale(self, deps, out_scales, default):
@@ -132,7 +142,7 @@ class Conv2DPerceptronMapper(Mapper):
 
     def flowchart_node_estimate(self, out_shape):
         k_h, k_w = self.kernel_size
-        in_f = int(self.in_channels * k_h * k_w)
+        in_f = int(self.in_channels // self.groups * k_h * k_w)
         out_f = int(self.out_channels)
         sw_text = (
             f"SW perceptrons=1 (shared conv weights, patch={in_f}, "
@@ -168,7 +178,7 @@ class Conv2DPerceptronMapper(Mapper):
             y = conv_positions(self.perceptron, x, self.kernel_size, self.stride, self.padding, self.dilation)
         else:
             w = self.perceptron.layer.weight.view(
-                self.out_channels, self.in_channels, self.kernel_size[0], self.kernel_size[1]
+                self.out_channels, self.in_channels // self.groups, self.kernel_size[0], self.kernel_size[1]
             )
             # Read the LIVE additive term, never the construction-time ``self.bias``
             # flag: Normalization Fusion replaces a bias-free layer with a
@@ -181,7 +191,8 @@ class Conv2DPerceptronMapper(Mapper):
                 x, w, b,
                 stride=self.stride,
                 padding=self.padding,
-                dilation=self.dilation
+                dilation=self.dilation,
+                groups=self.groups,
             )
 
         if self.use_batchnorm or not isinstance(self.perceptron.normalization, nn.Identity):

@@ -18,6 +18,7 @@ from mimarsinan.mapping.export.entry_offsets import (
 from mimarsinan.mapping.export.law_grids import CoreGrid, assign_core_grids, data_sources
 from mimarsinan.mapping.export.law_rules import (  # the law's public names stay importable from here
     MAX_SHIFT as MAX_SHIFT,
+    LawInputs,
     ReadoutLawDeclarationError,
     ReadoutLawPsumError as ReadoutLawPsumError,
     ReadoutLawRatioError as ReadoutLawRatioError,
@@ -38,14 +39,14 @@ from mimarsinan.mapping.export.operand_laws import (
     output_groups_of,
     stamp_operand_laws,
 )
-from mimarsinan.mapping.export.output_law import OutputLawError, identity_output_indices, solve_identity_law
+from mimarsinan.mapping.export.output_law import OutputLawError, identity_indices, solve_identity_law
 from mimarsinan.mapping.ir import NeuralCore
 from mimarsinan.mapping.ir.core_law import CoreLaw
 from mimarsinan.mapping.lanes.declaration import LaneDeclarationError, lane_operand_conflict, lanes_executed
 from mimarsinan.mapping.lanes.install import install_lane_laws
 from mimarsinan.mapping.support.bias_drive import install_bias_row_drives, reads_a_core, refuse_drives_off_their_grid
 from mimarsinan.mapping.support.drive_rule import DriveGrid
-from mimarsinan.mapping.support.grid_declarations import ParameterGrids, identity_output_law
+from mimarsinan.mapping.support.grid_declarations import ParameterGrids
 from mimarsinan.models.nn.activations.integer_law import (
     FP64_EXACT_BOUND,
     IntegerLawRangeError,
@@ -180,11 +181,12 @@ def solve_ir_laws(ir_graph, perceptron_ranges: Mapping[int, float], spec: Readou
 
 
 def install_readout_laws(ir_graph, model, platform_constraints: Mapping[str, Any], *,
-                         weight_quantization: bool, weight_bits: int) -> int:
-    """The Soft Core Mapping hook: solve and stamp every core's law and the model's; 0 when undeclared."""
+                         weight_quantization: bool, weight_bits: int) -> Optional[LawInputs]:
+    """The Soft Core Mapping hook: solve and stamp every core's law and the model's; returns what the solver was given,
+    None when undeclared."""
     readout_law: Optional[Mapping[str, Any]] = platform_constraints.get("readout_law")
     if readout_law is None:
-        return 0
+        return None
     if not weight_quantization:
         raise ReadoutLawDeclarationError("readout_law needs weight quantization: the law reads integer weights")
     spec = ReadoutLawSpec.from_declaration(
@@ -205,18 +207,38 @@ def install_readout_laws(ir_graph, model, platform_constraints: Mapping[str, Any
     if not quantizers and not operands:
         raise ReadoutLawDeclarationError("readout_law declared but no readout quantizer is installed (Readout Law)")
     ranges = {**{index: float(entry[2].range) for index, entry in quantizers.items()}, **operands}
-    identity = frozenset(identity_output_indices(ir_graph, model_repr, quantizers)
-                         if identity_output_law(readout_law) else ())
+    identity = identity_indices(ir_graph, model_repr, quantizers, platform_constraints)
     refuse_stale_fixed_range(quantizers, readout_law.get("range_value"), skip=identity)
     groups = output_groups_of(model_repr)
     grids, steps = assign_core_grids(ir_graph, ranges, spec.activation_bits, groups=groups)
     bind_payload_steps(ir_graph, model_repr, steps, groups, spec.activation_bits)
-    laws = solve_ir_laws(ir_graph, ranges, spec, grids=grids, floors=operand_floors(model_repr),
-                         real_bias=ParameterGrids.from_config(platform_constraints).law_bias,
-                         identity_outputs=identity)
+    inputs = LawInputs(solve_ir_laws, dict(
+        perceptron_ranges=ranges, spec=spec, grids=grids, floors=operand_floors(model_repr),
+        real_bias=ParameterGrids.from_config(platform_constraints).law_bias, identity_outputs=identity))
+    laws = inputs.solve(ir_graph)
     for node in ir_graph.nodes:
         if isinstance(node, NeuralCore):
             node.readout_law = laws[int(node.id)]  # pyright: ignore[reportAttributeAccessIssue] -- declared-only attribute
+    _stamp_network(model, ir_graph, laws, weight_bits=weight_bits)
+    return inputs
+
+
+def _stamp_network(model, ir_graph, laws: Mapping[int, CoreLaw], *, weight_bits: int) -> None:
     stamp_model_laws(model, ir_graph, laws, weight_bits=weight_bits)
-    stamp_operand_laws(model_repr, ir_graph, laws)
-    return len(laws)
+    stamp_operand_laws(model.get_mapper_repr(), ir_graph, laws)
+
+
+def network_reads_laws(model) -> bool:
+    """Whether the network reads the laws of its program: Soft Core Mapping stamped them on it."""
+    quantizers = readout_quantizers_by_perceptron(model.get_mapper_repr()).values()
+    return any(quantizer.stamped is not None for _, _, quantizer in quantizers)
+
+
+def stamp_program_laws(ir_graph, model, *, weight_bits: int) -> None:
+    """The laws a program's cores carry, stamped on a network that reads none: a run that starts from stored files
+    holds the network as Normalization Fusion wrote it, before Soft Core Mapping numbered its layers and solved their
+    laws."""
+    laws = {int(node.id): node.readout_law for node in ir_graph.nodes  # pyright: ignore[reportAttributeAccessIssue]
+            if getattr(node, "readout_law", None) is not None}
+    model.get_mapper_repr().assign_perceptron_indices()
+    _stamp_network(model, ir_graph, laws, weight_bits=weight_bits)

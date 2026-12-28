@@ -11,6 +11,8 @@ _PRICERS = Path(vocabulary.__file__).resolve().parents[1] / "cost" / "absolute"
 _COMPUTE_TIME = _PRICERS.parent / "compute_time.py"
 #: [U-J] The edge host's link, host-memory and idle terms, which the absolute pricer reads (``cost/host_terms.py``).
 _HOST_TERMS = _PRICERS.parent / "host_terms.py"
+#: The rows of a chip-owned store's declared devices, which the pricer's tables take from the store's rule.
+_STORE = Path(vocabulary.__file__).resolve().parent / "hosts" / "store.py"
 _DECLARED = "declared, not multiplied"
 #: Shrink-only: time rows no formula reads until a compute model per core class (E187, E188) lands.
 UNREAD_ALLOWLIST = frozenset({"t_array_read", "t_adc_conversion", "t_hop"})
@@ -20,7 +22,7 @@ def _pricing_source() -> str:
     """[U-ENERGY m-6] Every module of the pricer's package, its subpackages included (``walls``, ``tables``: the
     module budget splits a package into subpackages, and the rows they read are read by the pricer)."""
     return "\n".join(path.read_text(encoding="utf-8")
-                     for path in sorted(_PRICERS.rglob("*.py")) + [_COMPUTE_TIME, _HOST_TERMS])
+                     for path in sorted(_PRICERS.rglob("*.py")) + [_COMPUTE_TIME, _HOST_TERMS, _STORE])
 
 
 def unread_rows(rows, source: str):

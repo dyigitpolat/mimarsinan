@@ -286,3 +286,6 @@ def test_warn_once_on_unshifted_negative_boundary(capsys) -> None:
 
     warn_once_lossy_negative_clamp("all_positive_stage", torch.tensor([[0.2]]))
     assert capsys.readouterr().out == ""
+
+    warn_once_lossy_negative_clamp("a stage that reads no input", torch.zeros(2, 0))
+    assert capsys.readouterr().out == ""

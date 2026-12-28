@@ -24,20 +24,12 @@ from __future__ import annotations
 import pytest
 import numpy as np
 
+from sanafe_plugins import needs_sanafe
 from mimarsinan.chip_simulation.sanafe.records import SanafeRunRecord
 
 
-def _have_sanafe() -> bool:
-    try:
-        import sanafe  # noqa: F401
-        return True
-    except Exception:
-        return False
-
-
 pytestmark = [
-    pytest.mark.skipif(not _have_sanafe(),
-                       reason="SANA-FE not installed (scripts/bootstrap_sanafe.sh)"),
+    needs_sanafe(),
     pytest.mark.slow,
     pytest.mark.integration,
 ]

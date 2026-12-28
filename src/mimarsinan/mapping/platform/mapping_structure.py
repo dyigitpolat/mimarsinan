@@ -3,84 +3,25 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, fields
-from typing import Any, Literal, Mapping, Optional, Tuple
+from typing import Any, Mapping, Optional, Tuple
 
-from mimarsinan.common.refusal import ToolchainRefusal
-from mimarsinan.mapping.support.period_census import RESIDENCY_STEP_RULES, STEP_INDEX
 from mimarsinan.mapping.platform.platform_constraints import resolve_platform_mapping_params
+from mimarsinan.mapping.support.plan_declarations import (  # noqa: F401  (re-exported: the plan keys' refusals)
+    BatchPipelineError as BatchPipelineError, PoolAdmissionError as PoolAdmissionError, PositionMultiplexingError,
+    ResidencyPlanError, layer_copies_declaration, multiplexed_layers_declaration, refuse_batch_slots,
+    refuse_kernel_sharing_on_signed_rows, refuse_layers_with_copies, refuse_wide_layer_split, residency_declaration,
+    refuse_slots_beside_operands as refuse_slots_beside_operands, wavefront_group_ends_declaration)
+from mimarsinan.mapping.support.tiling_mode import (
+    compute_core_input_count as compute_core_input_count,
+    TilingMode as TilingMode,
+    WideFanInUnsupportedError as WideFanInUnsupportedError,
+    compute_fc_tiling_mode as compute_fc_tiling_mode,
+)
 
 #: Field metadata of a capability served only when declared, so an undeclared one leaves every dict unchanged.
 DECLARED_ONLY = {"declared_only": True}
-
-
-class ResidencyPlanError(ToolchainRefusal, ValueError):
-    """A declared ``residency_plan`` the toolchain cannot plan or execute exactly; the message names why."""
-
-
-class PoolAdmissionError(ResidencyPlanError):
-    """[W03] The declared core pool does not admit a composition: a phase does not pack on the declared counts, or a
-    pass cannot hold the other passes' pinned cores beside its own (the floor then tries the next r)."""
-
-
-class PositionMultiplexingError(ToolchainRefusal, ValueError):
-    """A declared ``position_multiplexing`` the toolchain cannot plan or execute exactly; the message names why."""
-
-
-def residency_declaration(value: Any) -> Tuple[str, Optional[int]]:
-    """The one rule judging a declared ``residency_plan`` (``{step, index}``): its (rule, index), or a refusal by
-    name. Read where the key enters (``ChipCapabilities``) and where a step is selected (``ResidencySelection``)."""
-    if not isinstance(value, Mapping) or set(value) - {"step", "index"}:
-        raise ResidencyPlanError(f"residency_plan must be a mapping {{step, index}}, got {value!r}")
-    rule, index = value.get("step"), value.get("index")
-    if rule not in RESIDENCY_STEP_RULES:
-        raise ResidencyPlanError(f"residency_plan step {rule!r} is not one of {list(RESIDENCY_STEP_RULES)}")
-    if (rule == STEP_INDEX) != (index is not None):
-        raise ResidencyPlanError(f"residency_plan index is required iff step is 'index', got {dict(value)!r}")
-    if index is not None and (isinstance(index, bool) or not isinstance(index, int) or index < 0):
-        raise ResidencyPlanError(f"residency_plan index must be an integer >= 0, got {index!r}")
-    return str(rule), index
-
-
-def compute_core_input_count(n_sources: int, has_bias: bool, hardware_bias: bool, bias_rows: int = 1) -> int:
-    """Return the effective axon count for a core; hardware_bias keeps the bias in a register (no axon), otherwise the bias spends ``bias_rows`` always-on axon rows (1 = the unsplit legacy row)."""
-    if has_bias and not hardware_bias:
-        return n_sources + int(bias_rows)
-    return n_sources
-
-
-TilingMode = Literal["single", "coalescing", "output_tiled"]
-
-
-class WideFanInUnsupportedError(ToolchainRefusal, ValueError):
-    """A layer's fan-in exceeds one core and the chip cannot coalesce; raised instead of emitting an unrunnable mapping.
-    [W12] A refusal by name (Lemma A): the declaration cannot hold the layer."""
-
-
-def compute_fc_tiling_mode(
-    in_features: int,
-    out_features: int,
-    max_axons: int | None,
-    max_neurons: int | None,
-    has_bias: bool,
-    hardware_bias: bool,
-    allow_coalescing: bool,
-    bias_rows: int = 1,
-) -> TilingMode:
-    """Decide the FC mapping path (single/coalescing/output_tiled); wide fan-in maps via coalescing, or raises WideFanInUnsupportedError when allow_coalescing is False."""
-    effective_in = compute_core_input_count(in_features, has_bias, hardware_bias, bias_rows)
-    is_wide = max_axons is not None and effective_in > max_axons
-    if is_wide:
-        if not allow_coalescing:
-            raise WideFanInUnsupportedError(
-                f"Layer fan-in {effective_in} exceeds max_axons {max_axons} but "
-                f"allow_coalescing=False: this chip cannot map a wide fan-in (no "
-                f"inter-core membrane partial-sum transfer). Enable coalescing, raise "
-                f"max_axons, or reduce the layer's fan-in."
-            )
-        return "coalescing"
-    if max_neurons is not None and out_features > max_neurons:
-        return "output_tiled"
-    return "single"
+#: A declared-only capability the mapping walk reads: the pass planner takes the walk's cores and never the key.
+WALK_ONLY = {**DECLARED_ONLY, "walk_only": True}
 
 
 @dataclass(frozen=True)
@@ -106,6 +47,25 @@ class ChipCapabilities:
     position_multiplexing: Optional[bool] = field(default=None, metadata=DECLARED_ONLY)
     # [U-F4] Under position multiplexing, levels share passes as a wavefront; None = undeclared (one level per pass).
     pipelined_multiplexing: Optional[bool] = field(default=None, metadata=DECLARED_ONLY)
+    # Under position multiplexing, the perceptron indices whose banks share one copy; None = undeclared (every bank).
+    multiplexed_layers: Optional[Tuple[int, ...]] = field(default=None, metadata=DECLARED_ONLY)
+    # [thru:k] Under pipelined multiplexing, a wavefront group's free cores hold more copies of its banks; None =
+    # undeclared (one copy per bank). The cores one copy of a group may take; None = undeclared (every declared core).
+    layer_replication: Optional[bool] = field(default=None, metadata=DECLARED_ONLY)
+    wavefront_group_cores: Optional[int] = field(default=None, metadata=DECLARED_ONLY)
+    # [thru:w2] Under pipelined multiplexing, a run serves this many inputs, which share the wavefront groups' passes;
+    # None = undeclared (one input per run). The inputs whose carried values the chip holds at once (the chip's
+    # statement); None = unstated, so a declared batch_pipeline_slots is refused.
+    batch_pipeline_slots: Optional[int] = field(default=None, metadata=DECLARED_ONLY)
+    carry_input_slots: Optional[int] = field(default=None, metadata=DECLARED_ONLY)
+    # [resident] Under layer replication, the copies' allocation and allotment ({allocation, copies, stationary}); None =
+    # undeclared (each wavefront group's copies fill the chip alone, the owner's rule).
+    layer_copies: Optional[Mapping[str, Any]] = field(default=None, hash=False, metadata=DECLARED_ONLY)
+    # [partition] Under pipelined multiplexing, the program levels after which a wavefront group ends; None = undeclared
+    # (a group ends where one copy of its banks no longer packs).
+    wavefront_group_ends: Optional[Tuple[int, ...]] = field(default=None, metadata=DECLARED_ONLY)
+    # A kernel no pass holds is cut along its outputs (``support/wide_layers.py``); None = undeclared (it is refused).
+    split_wide_layers: Optional[bool] = field(default=None, metadata=WALK_ONLY)
 
     def __post_init__(self) -> None:
         if self.residency_plan is not None:
@@ -125,6 +85,37 @@ class ChipCapabilities:
         if self.pipelined_multiplexing and not self.position_multiplexing:
             raise PositionMultiplexingError("pipelined_multiplexing shares passes between the levels position "
                                             "multiplexing serves: it needs position_multiplexing")
+        if self.multiplexed_layers is not None:
+            object.__setattr__(self, "multiplexed_layers", multiplexed_layers_declaration(self.multiplexed_layers))
+            if not self.position_multiplexing:
+                raise PositionMultiplexingError("multiplexed_layers selects the banks position multiplexing serves "
+                                                "on one copy: it needs position_multiplexing")
+        if self.layer_replication is not None and not isinstance(self.layer_replication, bool):
+            raise PositionMultiplexingError(f"layer_replication must be a bool, got {self.layer_replication!r}")
+        if self.layer_replication and not self.pipelined_multiplexing:
+            raise PositionMultiplexingError("layer_replication copies the banks of pipelined multiplexing's wavefront "
+                                            "groups: it needs pipelined_multiplexing")
+        groups = self.wavefront_group_cores
+        if groups is not None and (isinstance(groups, bool) or not isinstance(groups, int) or groups < 1):
+            raise PositionMultiplexingError(f"wavefront_group_cores must be an integer >= 1, got {groups!r}")
+        if groups is not None and not self.layer_replication:
+            raise PositionMultiplexingError("wavefront_group_cores bounds the cores one copy of a wavefront group "
+                                            "takes so that the rest hold copies: it needs layer_replication")
+        refuse_batch_slots(self.batch_pipeline_slots, self.carry_input_slots, self.pipelined_multiplexing)
+        refuse_layers_with_copies(self.multiplexed_layers, self.layer_replication, self.batch_pipeline_slots)
+        if self.layer_copies is not None:
+            layer_copies_declaration(self.layer_copies)
+            if not self.layer_replication:
+                raise PositionMultiplexingError("layer_copies allots the copies of layer_replication's wavefront "
+                                                "groups: it needs layer_replication")
+        if self.wavefront_group_ends is not None:
+            object.__setattr__(self, "wavefront_group_ends",
+                               wavefront_group_ends_declaration(self.wavefront_group_ends))
+            if not self.pipelined_multiplexing or groups is not None:
+                raise PositionMultiplexingError("wavefront_group_ends states where pipelined multiplexing's wavefront "
+                                                "groups end: it needs pipelined_multiplexing, without the bound "
+                                                "wavefront_group_cores")
+        refuse_wide_layer_split(self.split_wide_layers, self.allow_scheduling)
 
     @classmethod
     def from_platform_constraints(
@@ -141,6 +132,7 @@ class ChipCapabilities:
         """
         cores = constraints.get("cores") or constraints.get("core_types") or ()
         allow_coalescing = bool(constraints.get("allow_coalescing", False))
+        refuse_kernel_sharing_on_signed_rows(constraints.get("position_multiplexing"), cores)
         geometry = (
             resolve_platform_mapping_params(
                 list(cores), allow_coalescing=allow_coalescing
@@ -163,6 +155,14 @@ class ChipCapabilities:
             ),
             position_multiplexing=constraints.get("position_multiplexing"),
             pipelined_multiplexing=constraints.get("pipelined_multiplexing"),
+            multiplexed_layers=constraints.get("multiplexed_layers"),
+            layer_replication=constraints.get("layer_replication"),
+            wavefront_group_cores=constraints.get("wavefront_group_cores"),
+            batch_pipeline_slots=constraints.get("batch_pipeline_slots"),
+            carry_input_slots=constraints.get("carry_input_slots"),
+            layer_copies=constraints.get("layer_copies"),
+            wavefront_group_ends=constraints.get("wavefront_group_ends"),
+            split_wide_layers=constraints.get("split_wide_layers"),
         )
 
     def declared_fields(self) -> dict[str, Any]:
@@ -209,7 +209,7 @@ class ChipCapabilities:
             **self.permission_kwargs(),
             "max_schedule_passes": self.max_schedule_passes,
             **{f.name: declared[f.name] for f in fields(self)
-               if f.metadata.get("declared_only") and f.name in declared},
+               if f.metadata.get("declared_only") and f.name in declared and not f.metadata.get("walk_only")},
         }
 
 

@@ -121,7 +121,8 @@ def test_lava_runs_each_neuron_on_its_own_threshold(lava_graph_slot):
     from mimarsinan.chip_simulation.lava_loihi.core_worker import _WaveCoreHost
 
     behavior = NeuralBehaviorConfig.for_lava({"spiking_mode": "lif", "firing_mode": "Default",
-                                              "spike_generation_mode": "Uniform"})
+                                              "spike_generation_mode": "Uniform",
+                                              "lif_window_firing": "fire_while_integrating"})
     weights = np.array([[1.0, 2.0, 1.0], [3.0, 0.0, 1.0], [1.0, 1.0, 1.0], [2.0, 2.0, 0.0]], dtype=np.float32)
     thetas = np.array([2.0, 5.0, 3.0, 7.0])
     rates = np.array([[1.0, 0.5, 0.25], [0.5, 0.75, 1.0]], dtype=np.float32)

@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+from mimarsinan.chip_simulation.membrane_leak import (
+    LEAK_FORMS,
+    MAX_LEAK_AMOUNT,
+    MEMBRANE_LEAK_KEY,
+    MEMBRANE_LEAKS,
+    STEP_LEAK,
+)
 from mimarsinan.chip_simulation.soma_axes import (
     FIRING_GRANULARITIES,
     FIRING_GRANULARITY_KEY,
@@ -12,6 +19,7 @@ from mimarsinan.chip_simulation.soma_axes import (
     derived_firing_granularity,
     derived_membrane_arithmetic,
 )
+from mimarsinan.config_schema.registry.relevance import Relevance as R
 from mimarsinan.config_schema.registry.types import (
     Category,
     ConfigKeySchema as _E,
@@ -83,4 +91,23 @@ ENTRIES = (
            "property, so the representable magnitude range is symmetric and a "
            "logical row expands into an excitatory/inhibitory physical pair.",
        ),
+    _E("membrane_leak", domain="event", group="spiking", owner="SomaLaw",
+       type=T.ENUM, options=MEMBRANE_LEAKS, category=Category.ADVANCED,
+       exposure="user", label="Membrane Leak",
+       effect="What the membrane loses once per step of the neuron's own window",
+       doc="none: the membrane keeps its charge. arithmetic_shift: u becomes u - (u >> k). constant_step: u moves k "
+           "units towards zero and stops there; k is membrane_leak_amount. The leak acts on the chip's integer "
+           "membrane after the reset, on the neuron's whole charge. It is legal under streamed LIF and under "
+           "synchronized LIF that fires while integrating. A neuron that integrates its window before it emits, "
+           "and the TTFS family, are refused. A pipeline run trains with the leak from weight quantization on, which "
+           "sets the integer thresholds the leak counts in.",
+       relevant=R.when("spiking_family", in_=("lif",)),
+       legal_values=SOMA_LEGAL_VALUES[MEMBRANE_LEAK_KEY],
+       empty_means="none: the membrane keeps its charge"),
+    _E("membrane_leak_amount", domain="event", group="spiking", owner="SomaLaw",
+       type=T.INT, category=Category.ADVANCED, exposure="user", label="Membrane Leak Amount",
+       doc="k of the declared membrane_leak: the places of the arithmetic shift (at most 31), or the units of the "
+           "constant step.",
+       bounds=(1, MAX_LEAK_AMOUNT[STEP_LEAK]), relevant=R.when("membrane_leak", in_=LEAK_FORMS),
+       empty_means="no leak is declared"),
 )

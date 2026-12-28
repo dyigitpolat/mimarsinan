@@ -28,7 +28,12 @@ from mimarsinan.deployment_record.quantities.value_domain import (
     value_window,
 )
 from mimarsinan.deployment_record.platform_physics.converter import declared_adc_bits
+from mimarsinan.deployment_record.platform_physics.pass_time import PASS_TIME_FIELD, PassTimeDeclaration
+from mimarsinan.deployment_record.quantities.batch_rounds import (
+    declared_slots, evaluated_tiles, input_span, rounds_per_inference)
 from mimarsinan.deployment_record.quantities.compute_technology import compute_split
+from mimarsinan.deployment_record.quantities.declarations.device_cycles import modeled_device_cycles
+from mimarsinan.deployment_record.quantities.planes.live_carry import buffered_live_values
 from mimarsinan.deployment_record.quantities.planes.loads import CANDIDATE_NO_ENTRIES, load_inputs
 from mimarsinan.deployment_record.quantities.write_law import plane_writes
 from mimarsinan.mapping.platform.weight_cells import cell_factors
@@ -68,6 +73,7 @@ def candidate_context_from_platform(
     [U-J] ``host_boundary``: the walk's host-chip boundary census, sized where the physics prices the link.
     [U-LIF2 W12] ``window_firing``: the run's resolved value, which sets the neuron cycles per window.
     """
+    census = carry
     carry, carry_refusal = onchip_carry(carry, pcfg)  # [U-F4] each carried value held as the chip declares it
     context = _spiking_rule_context(
         pcfg, host_macs=host_macs, onchip_macs=onchip_macs, host_params=host_params,
@@ -85,6 +91,7 @@ def candidate_context_from_platform(
     context = replace(context, carry_onchip_bytes=None if carry is None else carry.get(ONCHIP_CENSUS),
                       carry_onchip_refusal=carry_refusal, carry_buffer_capacity_bytes=declared_buffer_bytes(pcfg))
     context = host_link_context(context, pcfg, host_boundary, passes)
+    context = _batch_pipeline_context(context, pcfg, passes)
     if context.timesteps is not None:
         context = replace(context, neuron_cycles_per_window=int(neuron_cycles_per_window(  # [U-LIF2 r6] no arrivals:
             context.timesteps, window_firing)))  # the plane states no per-core wiring and no neurons_used to price
@@ -104,7 +111,40 @@ def candidate_context_from_platform(
         latency_steps=rule.latency_steps, mac_events=rule.mac_events, carry_out_bytes=rule.carry_out_bytes,
         carry_in_bytes=rule.carry_in_bytes, value_bits=value_bits(pcfg), value_rule=rule,
         carry_onchip_bytes=sized.get(ONCHIP_CARRY),
+        live_values=None if census is None else buffered_live_values(census, context.timesteps, pcfg),
     ), pcfg, passes)
+
+
+def _batch_pipeline_context(context: CandidateQuantityContext, pcfg: Mapping[str, Any],
+                            passes: Optional[Any]) -> CandidateQuantityContext:
+    """[thru:w3] Under a declared ``batch_pipeline_slots`` the runs one inference costs and an input's span over the
+    candidate's pass rows (``batch_rounds``), each pass's steps by the plane's own rule (the value window of its
+    latencies in the value domain, its executed steps otherwise); the context itself without it."""
+    rounds = rounds_per_inference(pcfg)
+    if rounds == (None, None):
+        return context
+    value = names_value_domain(pcfg)
+
+    def steps_of(row: Any) -> Optional[int]:
+        if value:
+            return None if row.stage_latencies is None else value_window(row.stage_latencies)
+        return row.compute_steps
+
+    span, withheld = ({}, {}) if passes is None else input_span(passes.rows, steps_of, evaluated_tiles)
+    return replace(context, batch_rounds=rounds, batch_slots=declared_slots(pcfg), input_span=tuple(sorted(span.items())),
+                   input_span_withheld=tuple(sorted(withheld.items())))
+
+
+def _pass_time_census(context: CandidateQuantityContext, pcfg: Mapping[str, Any],
+                      passes: Optional[Any]) -> CandidateQuantityContext:
+    """The device cycles of the candidate's passes where the resolved physics declares a pass-time law; the context
+    unchanged on every other chip."""
+    declared = (pcfg.get("platform_physics_resolved") or {}).get(PASS_TIME_FIELD)
+    if declared is None or passes is None:
+        return context
+    cycles, withheld = modeled_device_cycles(passes, pcfg, PassTimeDeclaration.from_dict(declared),
+                                             window=context.timesteps, activity=context.activity_factor)
+    return replace(context, device_cycles=cycles, device_cycles_withheld=withheld or None)
 
 
 def _event_census(context: CandidateQuantityContext, pcfg: Mapping[str, Any],
@@ -113,6 +153,7 @@ def _event_census(context: CandidateQuantityContext, pcfg: Mapping[str, Any],
     (pass, segment) row its busiest physical core's events by the model ``synaptic_events`` uses (the value rule's one
     event per committed cell, or cells x timesteps x the declared activity_factor), for the latency and, through the
     write law's inputs, the overlapped compute. The context unchanged on every other chip, or without the census."""
+    context = _pass_time_census(context, pcfg, passes)
     if passes is None or not prices_per_event(pcfg.get("platform_physics_resolved")):
         return context
     value_rule = context.mac_events is not None

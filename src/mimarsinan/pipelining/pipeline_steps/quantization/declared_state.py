@@ -10,10 +10,12 @@ from __future__ import annotations
 
 from typing import Any, Dict, Mapping, Sequence, Tuple
 
-from mimarsinan.mapping.export.output_law import model_output_perceptrons
+from mimarsinan.mapping.export.output_law import declare_unrounded_readouts, model_output_perceptrons
 from mimarsinan.mapping.lanes.declaration import lanes_executed
-from mimarsinan.mapping.lanes.declared_lanes import declare_lane_state
+from mimarsinan.mapping.lanes.declared_lanes import declare_lane_state, refuse_host_sum_ranges
+from mimarsinan.mapping.lanes.model_lanes import lane_absorbed
 from mimarsinan.mapping.support.grid_declarations import identity_output_law
+from mimarsinan.mapping.support.host_grids import declare_host_grids
 from mimarsinan.mapping.support.quantizer_state import (
     QuantizerStateError,
     declare_boundary_grids,
@@ -29,23 +31,32 @@ from mimarsinan.mapping.support.quantizer_state_banks import (
 
 
 def declare_entry_state(model, entries: list, quantizers: list, config: Mapping[str, Any]) -> int:
-    """After calibration: the declared entry grids (and operand bank entries) replace the calibrated ones (0 when
-    undeclared). On a lane chip (WI-5e) the DAC reads unsigned 2^b codes."""
+    """After calibration: the declared entry grids (and operand bank entries) replace the calibrated ones, and the host
+    rounds each operation the map declares a host grid for (0 when undeclared). On a lane chip (WI-5e) the DAC reads
+    unsigned 2^b codes."""
     state = load_quantizer_state(config.get("quantizer_state"))
     if state is None:
         return 0
     unsigned = lanes_executed(config) is not None
     return (declare_boundary_grids(model, entries, quantizers, state, unsigned_dac=unsigned)
-            + declare_bank_entry_grids(model, entries, quantizers, state, unsigned_dac=unsigned))
+            + declare_bank_entry_grids(model, entries, quantizers, state, unsigned_dac=unsigned)
+            + (declare_host_grids(model, state, int(config["activation_bits"]), lane_absorbed(model, config))
+               if state.host_grids else 0))
+
+
 def declare_readout_state(model, perceptrons: list, quantizers: list, platform: Mapping[str, Any],
                           pools: Sequence[Tuple[str, Any]] = ()) -> Dict[str, int]:
     """After calibration: the declared readout ranges (with a lane program's offsets and pool lane ranges, WI-5e),
     then the identity output law's inert quantizers (an output core writes its exact integers, so its trained forward
-    requantizes nothing). The step report's counts."""
+    requantizes nothing). The step report's counts. A declared range on the holder of an add that stays on the host
+    is refused by name (``refuse_host_sum_ranges``)."""
     report: Dict[str, int] = {}
     state = load_quantizer_state(platform.get("quantizer_state"))
     if state is not None:
+        refuse_host_sum_ranges(model, platform, state)
         report["declared_ranges"] = declare_readout_ranges(model, perceptrons, quantizers, state)
+        if state.unrounded:
+            report["unrounded_readouts"] = declare_unrounded_readouts(model, perceptrons, quantizers, state)
         if state.bank_readout_ranges:
             report["declared_bank_ranges"] = declare_bank_readout_ranges(model, perceptrons, quantizers, state)
         if state.group_ranges:

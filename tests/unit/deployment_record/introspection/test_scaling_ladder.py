@@ -226,6 +226,24 @@ class TestPackedTiles:
         assert hand == _positions(4) * (1 + 3) + 1 == 65
         assert ladder.packed_tiles(census, {**platform, "allow_coalescing": True}) == hand
 
+    def test_several_core_shapes_count_each_used_core_by_its_own_members(self):
+        """A chip of two core shapes packs (no refusal): each used core counts its own physical members, so with
+        coalescing declared and 8-axon narrow cores the 10- and 11-axon softcores land fused on narrow cores or
+        whole on wide ones, and the count equals the packer's own sum of members over its used cores."""
+        network = _network(4)
+        narrow = {"max_axons": 8, "max_neurons": 16, "count": 64, "has_bias": False}
+        wide = {"max_axons": 32, "max_neurons": 16, "count": 64, "has_bias": False}
+        platform = {**_platform(64), "cores": [narrow, wide]}
+        census = ladder.shape_census(network, platform)
+        bound = sum(math.ceil(int(s.input_count) / 8) * math.ceil(int(s.output_count) / 16) for s in census.softcores)
+        pack = pack_layout(softcores=census.softcores,
+                           core_types=[LayoutHardCoreType(8, 16, bound), LayoutHardCoreType(32, 16, bound)],
+                           allow_neuron_splitting=platform["allow_neuron_splitting"], allow_coalescing=True)
+        assert pack.feasible
+        tiles = ladder.packed_tiles(census, platform)
+        assert tiles == sum(int(s.tiles) for s in pack.used_core_snapshots)
+        assert len(pack.used_core_snapshots) <= tiles
+
 
 class TestReplicationAndResolution:
     def test_replication_equals_a_hand_count_on_a_two_layer_conv_point(self):
@@ -498,14 +516,19 @@ class TestRefusalsAndPurity:
             ladder.ladder_row(network, census, priced, {**platform, "weight_bits": 8}, READING)
         assert isinstance(refused.value, ToolchainRefusal) and isinstance(refused.value, ValueError)
 
-    def test_two_declared_core_shapes_are_refused_by_name(self):
+    def test_two_declared_core_shapes_pack_schedule_and_price(self):
+        """A heterogeneous chip is a chip the estimate prices: the packed count reads each core by its own members
+        (formerly refused by name), and the row carries its passes and both headlines."""
         network = _network(4)
         platform = {**_platform(8), "cores": [{"max_axons": 15, "max_neurons": 16, "count": 4, "has_bias": False},
                                               {"max_axons": 16, "max_neurons": 16, "count": 4, "has_bias": False}]}
         census = ladder.shape_census(network, platform)
-        with pytest.raises(ladder.LadderGeometryError) as refused:
-            ladder.packed_tiles(census, platform)
-        assert isinstance(refused.value, ToolchainRefusal) and isinstance(refused.value, ValueError)
+        tiles = ladder.packed_tiles(census, platform)
+        assert tiles >= len(census.softcores)
+        priced = ladder.price_program(network, census, platform, _facts, tiles=tiles)
+        row = ladder.ladder_row(network, census, priced, platform, READING)
+        assert row["packed_tiles"] == tiles and row["cores"] == 8 and row["passes"] >= 1
+        assert all(row["headlines"][h] is not None for h in ("e2e_latency_s", "energy_per_inference_mj"))
 
     def test_a_program_with_no_on_chip_softcore_is_refused_by_name(self):
         """Under the spiking contract the one conv is the encoding layer and runs on the host: the

@@ -8,7 +8,7 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 import torch
 
 from mimarsinan.mapping.lanes.declaration import lanes_executed
-from mimarsinan.mapping.lanes.plan import LanePlan, plan_lanes
+from mimarsinan.mapping.lanes.plan import LanePlan, planned_lanes
 from mimarsinan.mapping.support.range_rule import RangeSite, least_squares_ranges
 from mimarsinan.models.nn.activations.integer_law import grid_levels
 from mimarsinan.models.nn.activations.lane_quantization import (
@@ -46,19 +46,22 @@ def install_model_lanes(plan: LanePlan, activation_bits: int) -> List[Tuple[str,
     return pools
 
 
+def _model_plan(model, config) -> Optional[LanePlan]:
+    """The declared lanes' plan on ``model`` (``None`` when no lane runs: the model's graph is then not read)."""
+    return None if lanes_executed(config) is None else planned_lanes(model.get_mapper_repr(), config)
+
+
 def install_planned_lanes(model, config, activation_bits: int) -> Optional[List[Tuple[str, ReadoutQuantizer]]]:
     """The Readout Law hook: plan and install the declared lanes (``None`` when no lane runs, nothing changed)."""
-    declaration = lanes_executed(config)
-    if declaration is None:
-        return None
-    return install_model_lanes(plan_lanes(model.get_mapper_repr(), declaration), activation_bits)
+    plan = _model_plan(model, config)
+    return None if plan is None else install_model_lanes(plan, activation_bits)
 
 
 def lane_absorbed(model, config) -> frozenset:
     """``id`` of every host-op mapper the declared lanes absorb (empty when no lane runs): Boundary Quantization's
     segment entries leave them out (a perceptron reading a lane reads a core)."""
-    declaration = lanes_executed(config)
-    return frozenset() if declaration is None else plan_lanes(model.get_mapper_repr(), declaration).absorbed()
+    plan = _model_plan(model, config)
+    return frozenset() if plan is None else plan.absorbed()
 
 
 def pool_lane_quantizers(model_repr) -> List[Tuple[str, ReadoutQuantizer]]:

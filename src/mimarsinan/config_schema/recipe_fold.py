@@ -75,6 +75,9 @@ def _fold_sim_enables(
 
 def _soma_law_denies_membrane_readout(law: SomaLaw) -> Optional[str]:
     """The membrane decode ``Q_T = theta*c_T + m_T`` needs a lossless membrane."""
+    if law.leak is not None:
+        return (f"membrane_leak={law.membrane_leak!r} takes charge from the membrane every step, so the residual "
+                f"membrane is not the unemitted charge")
     bounds = law.membrane_bounds
     if bounds is None:
         return None

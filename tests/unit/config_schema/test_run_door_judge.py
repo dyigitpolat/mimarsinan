@@ -57,11 +57,11 @@ from mimarsinan.config_schema.registry import (
     parse_deployment_document,
     retired_key_errors,
 )
-from mimarsinan.config_schema.registry import build as build_module
 from mimarsinan.config_schema.registry import declaration_judge, entries_platform
 from mimarsinan.config_schema.registry.consumer_reading import read_like_consumers
 from mimarsinan.config_schema.registry.declaration_judge import document_declaration_errors
 from mimarsinan.config_schema.registry.entries_write import INJECTED_DECLARATIONS
+from mimarsinan.config_schema.registry.entry_tables import ALL_ENTRIES
 from mimarsinan.config_schema.resolve import resolve_draft
 from mimarsinan.gui.wizard.emit import emit_deployment_config
 from mimarsinan.config_schema.runtime import DerivationRefusal
@@ -80,7 +80,6 @@ from mimarsinan.config_schema.validation import (
     non_declarable_key_errors,
     validate_deployment_config,
 )
-from mimarsinan.data_handling.ffcv.spec_builder import _PIL_INTERP, _PILResize
 from mimarsinan.data_handling.preprocessing import PreprocessingSpec, interpolation_mode_names, resolve_preprocessing
 from mimarsinan.pipelining.core import platform_constraints_resolver as resolver_module
 from mimarsinan.pipelining.core import simulation_factory
@@ -806,6 +805,13 @@ AUDITED_LEGAL_SETS = {
     # [U-F4] audited against its one consumer, deployment_record/quantities/value_domain.py onchip_carry: a declared
     # on-chip carry buffer's capacity in bytes, compared with each wavefront group's live carry (above it refuses).
     "carry_buffer_bytes": "INT >= 1",
+    # [thru:k] audited against its one consumer, the pass planner (mapping/support/pipelined_multiplexing.py): the
+    # cores one copy of a wavefront group may take under layer_replication.
+    "wavefront_group_cores": "INT >= 1",
+    # [thru:w2] audited against their one consumer, the pass planner's rule (mapping_structure.refuse_batch_slots): the
+    # inputs one run serves (two or more), and the inputs whose carried values the chip holds at once.
+    "batch_pipeline_slots": "INT >= 2",
+    "carry_input_slots": "INT >= 1",
     "conversion_draws": "INT >= 1",
     "core_semantics": "ENUM spiking | mvm",
     "cores_per_tile": "INT >= 0",
@@ -841,6 +847,8 @@ AUDITED_LEGAL_SETS = {
     "max_schedule_passes": "INT >= 1",
     "max_simulation_samples": "INT >= 0",
     "min_lifetime_hours": "FLOAT > 0",
+    # Audited against its one consumer, cost/absolute/walls/rate.py: the rate the priced latency must sustain.
+    "min_inference_rate_hz": "FLOAT > 0",
     "model_config_mode": "ENUM user | search",
     "nf_scm_parity_atol": "FLOAT >= 0",
     "nf_scm_parity_max_mismatch_fraction": "FLOAT in [0, 1]",
@@ -909,6 +917,8 @@ AUDITED_LEGAL_SETS = {
     "firing_granularity": "ENUM per_cycle | per_event",
     "membrane_arithmetic": "ENUM unbounded | saturating_unsigned | saturating_signed",
     "membrane_bits": "INT in [0, 64]",
+    "membrane_leak": "ENUM none | arithmetic_shift | constant_step",
+    "membrane_leak_amount": "INT in [1, 2147483647]",
     "odin_fpga_device_index": "INT >= 0",
     "odin_fpga_sample_count": "INT >= 1",
     "odin_fpga_transport": "ENUM rtl_cosim | xrt",
@@ -1106,11 +1116,17 @@ class TestNestedFieldConsumersAgree:
         assert str(refusal.value) == stated[0]
 
     def test_the_absent_interpolation_is_the_consumers_default(self):
-        """The field's absent meaning is read from its consumers, never written by hand: the spec's default, the
-        document reading's fallback and the FFCV writer's fallback agree."""
+        """The field's absent meaning is read from its consumers, never written by hand: the spec's default and the
+        document reading's fallback agree."""
         absent = REGISTRY["preprocessing"].value_schema.fields["interpolation"].absent_means
         assert absent == PreprocessingSpec().interpolation
         assert resolve_preprocessing({"resize_to": 32}).interpolation == absent
+
+    def test_the_absent_interpolation_is_the_ffcv_writers_fallback(self):
+        pytest.importorskip("ffcv", reason="optional ffcv backend not installed")
+        from mimarsinan.data_handling.ffcv.spec_builder import _PIL_INTERP, _PILResize
+
+        absent = REGISTRY["preprocessing"].value_schema.fields["interpolation"].absent_means
         assert _PILResize(None, 32, None)._interp == _PIL_INTERP[absent]
 
     @pytest.mark.parametrize("value", interpolation_mode_names())
@@ -1122,11 +1138,7 @@ class TestNestedFieldConsumersAgree:
 
 
 def _raw_entries():
-    return {entry.flat_key: entry for entry in (
-        build_module._RUN + build_module._MODEL + build_module._SEMANTICS + build_module._CONVERSION
-        + build_module._PRUNING + build_module._TUNING + build_module._ENDPOINT + build_module._EXECUTION
-        + build_module._PLATFORM + build_module._PHYSICS + build_module._LOWERING + build_module._TARGET
-        + build_module._WRITE + build_module._READOUT + build_module._RESIDENCY)}
+    return {entry.flat_key: entry for entry in ALL_ENTRIES}
 
 
 class TestNoDeadDeclaration:

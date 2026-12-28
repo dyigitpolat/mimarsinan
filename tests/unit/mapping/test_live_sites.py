@@ -40,6 +40,8 @@ SITES = {
         "the pass projection: fused and own latencies, pins and delivery delays",
     "mimarsinan.mapping.packing.pass_timing:_reads_of": "the pass projection's delivery delays on a placed view",
     "mimarsinan.mapping.packing.pass_timing:late_stage_input_readers": "the stage-input timing rule (W33)",
+    "mimarsinan.mapping.packing.schedule_residency_plan:_untimed_sources":
+        "the residency plan's delayed reads: the sources of a core that set no delay",
     "mimarsinan.certification.program_check.unbounded.latency:identity_timing":
         "the static check's model of the schedule",
     "mimarsinan.certification.program_check.tiles:_facts": "the program check's live rows (H1-latency, R6)",
@@ -47,6 +49,11 @@ SITES = {
 
 #: Readers of an axon's marks or a core's weights in the schedule's closure that decide no axon's liveness, each read.
 OUTSIDE = {
+    "mimarsinan.certification.program_check.unbounded.identity_ir:_check_core":
+        "compares a core's fan-in with its IR node's, source by source and weight by weight; every axon is compared",
+    "mimarsinan.certification.program_check.unbounded.identity_ir:check_identity_ir":
+        "compares the host ops' and the program's sources with the IR's; the start steps it compares are "
+        "identity_timing's (listed)",
     "mimarsinan.chip_simulation.odin_hacc.pass_build:pass_mapping":
         "builds a pass's hard-core mapping (its sources and weights); its schedule is ChipLatency's",
     "mimarsinan.chip_simulation.odin_rtl.reference:route_of_source": "routes a source's events by its kind",
@@ -59,6 +66,10 @@ OUTSIDE = {
         "converts the IR to soft cores; copies each node's latency",
     "mimarsinan.mapping.ir.legacy_convert:ir_source_to_spike_source": "converts a source's kind",
     "mimarsinan.mapping.ir.legacy_convert:neural_core_to_soft_core": "converts a node's sources and weights",
+    "mimarsinan.mapping.ir.lane_law:operand_producers":
+        "the producers of a fused add's operand rows: they deliver no charge (their weights are 0, the predicate reads "
+        "them dead) and hand a code to the lane of a value-domain core, whose depth in the IR counts them; no window "
+        "exists there, so no axon's liveness is decided",
     "mimarsinan.mapping.latency.unread:drop_unread":
         "the removal's reader index (a source that is not off reads its neuron; after the dead-read sweep every "
         "in-segment read that is not off is live) and the matrix's shape for the compaction masks",
@@ -84,6 +95,8 @@ OUTSIDE = {
 #: closure loads, each read: every one writes the program the predicate reads (its weights, its wiring, its masks), and
 #: none hands a schedule a decision on which axons count.
 HANDOVER = {
+    "mimarsinan.certification.randomized.arms.event_switches:_rows_placed_backwards":
+        "a seeded fault of the randomized harness: reverses every placed axon row of a core, sources and weights together",
     "mimarsinan.certification.randomized.program:_rekey_residency_classes":
         "re-keys the layout specs' residency classes from each node's residency key (its bank); writes "
         "layout_softcores, no wiring",
@@ -97,10 +110,6 @@ HANDOVER = {
     "mimarsinan.mapping.lanes.ir.reduction_banks:bank_ir_cores": "moves reduction cores' matrices into shared banks",
     "mimarsinan.mapping.mappers.operand.emission:emit_operand_product":
         "emits an operand product's write op and bank instances; its producers order the write op's hoist",
-    "mimarsinan.mapping.packing.hybrid_build_pool:_build_single_pool":
-        "builds the pool's stages (packing and placement); hands the banks to the packer",
-    "mimarsinan.mapping.packing.hybrid_build_scheduled:_build_scheduled":
-        "builds the scheduled stages (packing and placement); hands the banks to the packer",
     "mimarsinan.mapping.packing.hybrid_segment_helpers:_remap_external_sources_to_segment_inputs":
         "rewires a segment's external reads to its inputs: the program's wiring",
     "mimarsinan.mapping.packing.schedule_bank_clustered:dedup_resident_stage_matrices":
@@ -137,6 +146,11 @@ MARK_RETURNS_REVIEWED = {
     "absorb": "a lane walk's absorbed op: returns its output sources (off windows dropped), not marks",
     "block": "the program check's canonical fan-in of a node by source code (two IRs compared for the certificate); "
              "by name it would be every model's block",
+    "ir_source_codes": "the static check's source codes of IR sources, compared with the single-pass plan's; no schedule",
+    "host_reads": "the names run's expected host input: values standing for sources, compared with the executor's gather",
+    "_read_by_the_output_alone": "the names run's outputs whose node no stage and no host op reads (the membrane decode)",
+    "law_row_codes": "the program check's neuron per row of a core whose law states fused operands, compared between two "
+                     "IRs for the certificate; no liveness is read from it",
     "of": "builds a source sequence's columnar form; its marks are read back through source_arrays (listed)",
 }
 

@@ -66,15 +66,12 @@ class _LayoutIRMappingFC:
                     f"({src_arr.shape} vs in_features={in_features})"
                 )
             core_count = int(src_arr.shape[1])
-            tiles = (
-                self._fc_bank_tiles(
+            if core_count > 1:
+                tiles = self._fc_bank_tiles(
                     in_features, out_features, fc_biases is not None,
                     self.param_encoded_bias_rows(
                         bias_scale, parameter_scale, name=name),
                 )
-                if core_count > 1 else None
-            )
-            if tiles is not None:
                 return self._map_fc_banked(
                     src_arr=src_arr, output_shape=output_shape, tiles=tiles,
                     fc_weights=fc_weights, fc_biases=fc_biases,
@@ -88,34 +85,29 @@ class _LayoutIRMappingFC:
                     coalescing_group_id=coalescing_group_id,
                     coalescing_role=coalescing_role, bias_scale=bias_scale,
                 )
-            outs = []
-            for i in range(core_count):
-                col_sources = src_arr[:, i]
-                if hasattr(col_sources, "flatten"):
-                    col_sources = col_sources.flatten()
-                outs.append(
-                    self.map_fc(
-                        col_sources,
-                        np.array([out_features, 1]),
-                        fc_weights,
-                        fc_biases,
-                        activation_scale,
-                        parameter_scale,
-                        input_activation_scale,
-                        name=(f"{name}_col{i}" if name else None),
-                        normalization_type=normalization_type,
-                        activation_type=activation_type,
-                        perceptron_index=perceptron_index,
-                        perceptron_output_column=i,
-                        psum_group_id=psum_group_id,
-                        psum_role=psum_role,
-                        coalescing_group_id=coalescing_group_id,
-                        coalescing_role=coalescing_role,
-                        bias_scale=bias_scale,
-                    ).flatten()
-                )
-            out = stack_source_views(outs, axis=1)
-            return out.reshape(tuple(output_shape))
+            col_sources = src_arr[:, 0]
+            if hasattr(col_sources, "flatten"):
+                col_sources = col_sources.flatten()
+            column = self.map_fc(
+                col_sources,
+                np.array([out_features, 1]),
+                fc_weights,
+                fc_biases,
+                activation_scale,
+                parameter_scale,
+                input_activation_scale,
+                name=(f"{name}_col0" if name else None),
+                normalization_type=normalization_type,
+                activation_type=activation_type,
+                perceptron_index=perceptron_index,
+                perceptron_output_column=0,
+                psum_group_id=psum_group_id,
+                psum_role=psum_role,
+                coalescing_group_id=coalescing_group_id,
+                coalescing_role=coalescing_role,
+                bias_scale=bias_scale,
+            ).flatten()
+            return stack_source_views([column], axis=1).reshape(tuple(output_shape))
 
         has_bias = fc_biases is not None
         strategy = MappingStrategy.resolve(

@@ -85,6 +85,8 @@ DEPLOYMENT_CHOICES: Mapping[str, str] = {
     "lif_membrane_init": "the window-start membrane guard of the LIF lowering",
     "lif_membrane_readout": "how the lowering decodes output cores (counts with the membrane)",
     "lif_window_firing": "the firing of a synchronized LIF hop in its window (both forms declared, option A)",
+    "membrane_leak": "the leak form of the deployed neurons (a chip's backend row names the forms it runs)",
+    "membrane_leak_amount": "the strength of the deployed neurons' leak",
     "membrane_arithmetic": "derived from membrane_bits and membrane_signed (declaring the width declares it)",
     "quantizer_state": "the deployment's calibrated ranges and entry grids",
     "readout_ranges": "how the deployment calibrates the law's output ranges (per perceptron or consumer group)",

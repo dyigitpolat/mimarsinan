@@ -6,6 +6,8 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 
+import pytest
+
 from mimarsinan.deployment_record.cost.absolute.metrics import price_absolute
 from mimarsinan.deployment_record.cost.output_stage import CHIP_ONLY_TERM, output_stage_note
 from mimarsinan.deployment_record.quantities.from_record import from_record
@@ -38,6 +40,47 @@ class TestOutputStageOfProgram:
         assert any(note.startswith("operand rows:") for note in stage.notes), "the operand port's array overhead"
         again = OutputStage.from_dict(json.loads(json.dumps(stage.to_dict())))
         assert again == stage
+
+    @pytest.mark.parametrize("mult_bits", [24, 32])
+    def test_a_program_that_adds_on_the_cores_states_the_least_bits_a_multiplier_keeps(self, mult_bits):
+        """Two multipliers of a fused add share one shift: the wider fills ``mult_bits``, and a wider declaration gives
+        both the same number of further bits."""
+        platform = _lane_platform(readout_law={"adc_bits": 32, "range": "calibrated", "mult_bits": mult_bits})
+        program = build_lane_program(residual_block_net(), (3, 16, 16), num_classes=10, platform=platform)
+        stage = output_stage_of_program(program.ir, platform)
+        kept, cores = {}, 0
+        for node in program.ir.nodes:
+            law = getattr(node, "readout_law", None)
+            if law is None or not (law.operand_row >= 0).any():
+                continue
+            cores += 1
+            for m0, m1, row in zip(law.m0.tolist(), law.operand_m.tolist(), law.operand_row.tolist()):
+                if row >= 0:
+                    wide, narrow = max(m0, m1), min(m0, m1)
+                    assert 2 ** (mult_bits - 1) <= wide < 2 ** mult_bits
+                    kept.setdefault(len(bin(narrow)) - 2, set()).add(node.name)
+        assert stage.multiplier_bits == {"least_bits": min(kept), "mult_bits": mult_bits, "cores": cores,
+                                         "core": stage.multiplier_bits["core"]}
+        assert stage.multiplier_bits["core"] in kept[min(kept)] and min(kept) < mult_bits
+        note = next(n for n in stage.notes if n.startswith("output multipliers:"))
+        assert f"at least {min(kept)} of {mult_bits} bits" in note and "readout_law.mult_bits" in note
+        assert note in output_stage_note(json.loads(json.dumps(stage.to_dict()))), "printed beside the priced point"
+        assert OutputStage.from_dict(json.loads(json.dumps(stage.to_dict()))) == stage
+
+    def test_eight_more_bits_leave_the_narrow_multiplier_eight_more(self):
+        least = {}
+        for mult_bits in (24, 32):
+            platform = _lane_platform(readout_law={"adc_bits": 32, "range": "calibrated", "mult_bits": mult_bits})
+            program = build_lane_program(residual_block_net(), (3, 16, 16), num_classes=10, platform=platform)
+            least[mult_bits] = output_stage_of_program(program.ir, platform).multiplier_bits["least_bits"]
+        assert least[32] == least[24] + 8
+
+    def test_a_program_without_a_fused_add_states_no_multiplier_bits(self):
+        platform = _lane_platform(classes=("L", "P"))
+        program = build_lane_program(residual_block_net(), (3, 16, 16), num_classes=10, platform=platform)
+        stage = output_stage_of_program(program.ir, platform)
+        assert stage.label == EXECUTED and stage.multiplier_bits is None
+        assert "multiplier_bits" not in stage.to_dict() and not any("multipliers" in n for n in stage.notes)
 
     def test_a_chip_without_the_declaration_has_no_output_stage(self):
         program = build_lane_program(residual_block_net(), (3, 16, 16), num_classes=10, platform=lane_platform(None))

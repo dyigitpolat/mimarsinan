@@ -13,6 +13,10 @@ ROWS: Tuple[Tuple[str, Tuple[str, str], str], ...] = (
     # --- structural: the chip and what the mapping occupies ---------------------
     ("cells_used", _COUNT,
      "Weight cells the mapping actually occupies, post-compaction, as mapped."),
+    ("distinct_weight_cells", _COUNT,
+     "The cells that hold the network's weights once, whatever the copies the mapping makes (a bias where it is a "
+     "row): the capacity a chip needs to keep every weight. Present on a record whose run declares "
+     "weight_cell_census."),
     ("cells_physical", _COUNT,
      "Weight cells the DECLARED chip provides (its parameter capacity over every "
      "declared core) — area prices the chip, not the cores a mapping allocated."),
@@ -112,6 +116,10 @@ ROWS: Tuple[Tuple[str, Tuple[str, str], str], ...] = (
      "buffer a scheduled chip must provision. Wires with disjoint live ranges "
      "share it. A capacity fact for constraints; deliberately not an energy "
      "multiplicand."),
+    ("carry_peak_live_value_bytes", (DATA, "B"),
+     "The peak live carried values of a value-domain program at its value grid (activation_bits): the size a "
+     "declared on-chip carry buffer (carry_buffer_bytes) holds them in. Absent without that buffer, and on a spiking "
+     "program, whose buffer holds carry_peak_live_bytes. A capacity fact, never priced."),
     # --- dynamics: what an execution did ------------------------------------------
     ("timesteps", _COUNT, "Timesteps of one inference window (S)."),
     ("neuron_cycles_per_window", _COUNT, "[U-LIF2 W12] Cycles a neuron runs per window: S, or 2S where a synchronized "
@@ -119,6 +127,20 @@ ROWS: Tuple[Tuple[str, Tuple[str, str], str], ...] = (
     ("latency_steps", _COUNT,
      "End-to-end latency in timesteps: the sum of per-segment executed timesteps "
      "for one sample — what t_cycle converts to seconds."),
+    ("device_cycles", _COUNT,
+     "Device cycles of the passes of one inference on a chip driven pass by pass, by the measured pass-time law "
+     "(pass_time_law): the events each core's pass receives and emits, its time steps, CLEAR and barrier. MODELED at "
+     "candidate time from the declared activity_factor, and formed only where the physics declares the law; no record "
+     "states it."),
+    # [thru:w3] An input's span under the batch pipeline (batch_pipeline_slots): per input, never per round.
+    ("input_span_steps", _COUNT,
+     "[thru:w3] Under the batch pipeline, the executed steps of the passes from an input's first pass to its last "
+     "(the largest over the run's inputs): the passes it waits across, other inputs' instances in them included."),
+    ("input_span_syncs", _COUNT,
+     "[thru:w3] The barriers between the passes of an input's span (the largest over the run's inputs)."),
+    ("input_span_cores", _COUNT,
+     "[thru:w3] The cores the passes of an input's span evaluate, each pass's once (the largest over the run's "
+     "inputs): their initializations lie on the input's path."),
     ("total_spikes", _COUNT,
      "Spike EMISSIONS counted by the simulator — not synapse arrivals."),
     ("boundary_events", _COUNT,

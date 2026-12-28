@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import shutil
-import subprocess
-import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -15,6 +12,9 @@ import pytest
 import torch
 import torch.nn as nn
 
+from nevresim_tools import missing_compiler, missing_nevresim, missing_sources
+from sanafe_plugins import REMEDY, missing_sanafe, sanafe_plugins_stale
+from sanafe_plugins import have_sanafe_plugins as have_sanafe_plugins  # re-exported
 from spiking_points import point_of_mode
 from mimarsinan.chip_simulation.behavior_config import NeuralBehaviorConfig
 from mimarsinan.chip_simulation.recording.compare import Diff, compare_records, format_first_diff
@@ -48,23 +48,6 @@ SUPPORTED_SPIKE_GENERATION_MODES: tuple[str, ...] = (
 
 _REBUILD_BACKENDS: frozenset[BackendName] = frozenset({"nevresim", "sanafe"})
 
-_PLUGIN_BUILD_DIR = "build/mimarsinan_sanafe_plugins"
-_PLUGIN_SOURCE_DIR = Path("src/mimarsinan/chip_simulation/sanafe/plugins")
-_REQUIRED_PLUGIN_LIBS = (
-    "libmimarsinan_dendrite.so",
-    "libmimarsinan_soma.so",
-)
-_PLUGIN_CPP_SOURCES = (
-    "mimarsinan_dendrite.cpp",
-    "mimarsinan_soma.cpp",
-    "mimarsinan_ttfs_continuous_soma.cpp",
-    "mimarsinan_ttfs_quantized_soma.cpp",
-    "mimarsinan_ttfs_cycle_soma.cpp",
-    "mimarsinan_ttfs_cascade_soma.cpp",
-)
-#: Headers the plugins compile from outside their own folder (the timing somas' one timing decision).
-_PLUGIN_SHARED_HEADERS = (Path("nevresim/include/simulator/compute_policy/timing_decision.hpp"),)
-
 
 @dataclass
 class ParityResult:
@@ -97,11 +80,10 @@ def nevresim_connectivity_mode() -> NevresimConnectivityMode:
 
 
 def ensure_nevresim_path() -> Path:
-    """Configure ``NevresimDriver.nevresim_path``; skip when the tree is absent."""
-    root = mimarsinan_root()
-    path = root / "nevresim"
-    if not path.is_dir():
-        pytest.skip(f"nevresim tree missing at {path}")
+    """Configure ``NevresimDriver.nevresim_path``; skip by name when the sources are absent."""
+    path = mimarsinan_root() / "nevresim"
+    if missing := missing_sources():
+        pytest.skip(missing)
     from mimarsinan.chip_simulation.nevresim.nevresim_driver import NevresimDriver
 
     NevresimDriver.nevresim_path = str(path)
@@ -127,105 +109,29 @@ def have_sanafe() -> bool:
         return False
 
 
-def have_sanafe_plugins() -> bool:
-    root = mimarsinan_root()
-    return all(
-        (root / _PLUGIN_BUILD_DIR / lib).is_file()
-        for lib in _REQUIRED_PLUGIN_LIBS
-    )
-
-
-def _plugin_sources_dir() -> Path:
-    return mimarsinan_root() / _PLUGIN_SOURCE_DIR
-
-
-def _plugin_build_dir() -> Path:
-    return mimarsinan_root() / _PLUGIN_BUILD_DIR
-
-
-def sanafe_plugins_stale() -> bool:
-    """True when plugin sources are newer than the built ``.so`` artifacts."""
-    if not have_sanafe_plugins():
-        return True
-    build = _plugin_build_dir()
-    src_dir = _plugin_sources_dir()
-    cmake_lists = src_dir / "CMakeLists.txt"
-    source_mtimes = [
-        *(path.stat().st_mtime for name in _PLUGIN_CPP_SOURCES if (path := src_dir / name).is_file()),
-        *(path.stat().st_mtime for rel in _PLUGIN_SHARED_HEADERS if (path := mimarsinan_root() / rel).is_file()),
-        cmake_lists.stat().st_mtime,
-    ]
-    if not source_mtimes:
-        return True
-    newest_source = max(source_mtimes)
-    oldest_plugin = min(
-        (build / lib).stat().st_mtime for lib in _REQUIRED_PLUGIN_LIBS
-    )
-    return newest_source > oldest_plugin
-
-
 def have_cxx_compiler() -> bool:
-    if shutil.which("g++"):
-        return True
-    for versioned in ("g++-13", "g++-12", "g++-11"):
-        if shutil.which(versioned):
-            return True
-    return False
+    """Whether a C++20 compiler runs here, as the toolchain's own probe finds it."""
+    return not missing_compiler()
 
 
-def build_sanafe_plugins() -> Path:
-    """Compile mimarsinan SANA-FE plugins through the project's own build script.
-
-    ``scripts/build_sanafe_plugins.py`` is the single build entry point since the
-    SANA-FE submodule became a declared dependency: CMake fetches the v2.1.1
-    header archive, pinned by SHA256, into ``build/``. ``MIMARSINAN_SANAFE_SRC``
-    still points the build at an existing checkout.
-    """
-    root = mimarsinan_root()
-    plugin_build = _plugin_build_dir()
-    subprocess.run(
-        [sys.executable, str(root / "scripts" / "build_sanafe_plugins.py")],
-        cwd=root,
-        check=True,
-    )
-    if not have_sanafe_plugins():
-        raise RuntimeError(f"plugin build finished but {_PLUGIN_BUILD_DIR} is incomplete")
-    return plugin_build
-
-
-def ensure_sanafe(*, rebuild_if_stale: bool = True) -> None:
-    """Install SANA-FE when missing and build plugins when absent or stale."""
-    if not have_sanafe():
-        subprocess.run(
-            [sys.executable, "-m", "pip", "install", "sanafe"],
-            check=True,
-        )
-    if not have_sanafe():
-        pytest.fail("SANA-FE install failed; run make install SANAFE=1")
-    if rebuild_if_stale and sanafe_plugins_stale():
-        try:
-            build_sanafe_plugins()
-        except (subprocess.CalledProcessError, RuntimeError) as exc:
-            pytest.fail(f"SANA-FE plugin rebuild failed: {exc}")
-    if not have_sanafe_plugins():
-        pytest.fail(
-            "mimarsinan SANA-FE plugins missing after rebuild; "
-            "run make install SANAFE=1"
-        )
+def ensure_sanafe() -> None:
+    """Skip by name where the package or the plugins are absent, and refuse a stale plugin set: the session's first
+    process builds it before the workers start (``sanafe_plugins``), and a test never installs or builds anything."""
+    if missing := missing_sanafe():
+        pytest.skip(missing)
+    if sanafe_plugins_stale():
+        pytest.fail(f"the SANA-FE plugins are older than their sources; {REMEDY}")
 
 
 def ensure_nevresim_ready() -> Path:
-    """Configure nevresim path and verify the C++ toolchain is available."""
-    path = ensure_nevresim_path()
-    if not have_cxx_compiler():
-        pytest.fail(
-            "C++ compiler (g++) required for nevresim parity compile step"
-        )
-    return path
+    """Configure nevresim's path; skip by name where its sources or a C++20 compiler are absent."""
+    if missing := missing_nevresim():
+        pytest.skip(missing)
+    return ensure_nevresim_path()
 
 
-def ensure_backend_ready(backend: BackendName, *, rebuild_if_stale: bool = True) -> None:
-    """Prepare a backend for parity: rebuild artifacts when needed."""
+def ensure_backend_ready(backend: BackendName) -> None:
+    """Check that a backend can run here: skip or fail by name where it cannot."""
     if backend == "loihi":
         if not have_lava():
             pytest.skip("Lava not installed or SubtractiveLIFReset unavailable")
@@ -234,7 +140,7 @@ def ensure_backend_ready(backend: BackendName, *, rebuild_if_stale: bool = True)
         ensure_nevresim_ready()
         return
     if backend == "sanafe":
-        ensure_sanafe(rebuild_if_stale=rebuild_if_stale)
+        ensure_sanafe()
         return
     raise ValueError(f"unknown backend {backend!r}")
 

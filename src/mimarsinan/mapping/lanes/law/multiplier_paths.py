@@ -38,7 +38,7 @@ law it was, integer for integer; every twin reads the same law, so exactness at 
 
 from __future__ import annotations
 
-from typing import Optional, Sequence, Tuple
+from typing import Any, Dict, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -113,3 +113,29 @@ def refuse_lost_paths(core, *, shift: int, mult_bits: int, ratio0: float, m0: in
                     mult_bits=mult_bits,
                     why=f"its rounding moves an output by up to {reach / (1 << (int(shift) + 1)):.3g} output codes "
                         f"over its codes (up to {reach}, the floor 2^{int(shift)}: half a code)")
+
+
+def least_multiplier_bits(ir_graph: Any, mult_bits: int) -> Optional[Dict[str, Any]]:
+    """Over the fused adds of a program, the least number of bits a multiplier keeps at the shift it shares: the wider
+    of a column's two multipliers fills ``mult_bits``, the other keeps what the shared shift leaves. ``core`` names one
+    core at the minimum, ``cores`` counts the cores that add a second input; None where no core does."""
+    least: Dict[int, int] = {}  # per law object (the position cores of a kernel share one)
+    found, cores = None, 0
+    for node in ir_graph.nodes:
+        law = getattr(node, "readout_law", None)
+        if law is None or not getattr(law, "has_operands", False):
+            continue
+        if id(law) not in least:
+            fused = np.asarray(law.operand_row) >= 0
+            least[id(law)] = min(int(m).bit_length() for m in np.concatenate([law.m0[fused], law.operand_m[fused]]))
+        bits, cores = least[id(law)], cores + 1
+        if found is None or bits < found[0]:
+            found = (bits, node.name)
+    return None if found is None else {"least_bits": found[0], "mult_bits": int(mult_bits), "core": found[1],
+                                       "cores": cores}
+
+
+def multiplier_bits_note(bits: Dict[str, Any]) -> str:
+    return (f"output multipliers: {bits['cores']} cores add a second input at one shared shift, and the smaller of "
+            f"their two multipliers keeps at least {bits['least_bits']} of {bits['mult_bits']} bits (core "
+            f"{bits['core']!r}); each bit added to readout_law.mult_bits is one more for both")

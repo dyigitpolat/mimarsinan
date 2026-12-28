@@ -1,6 +1,9 @@
 from __future__ import annotations
 from dataclasses import replace
 from typing import Any, Optional, Sequence, Tuple
+
+import numpy as np
+
 from mimarsinan.mapping.layout.layout_packer import pack_layout
 from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
 from mimarsinan.mapping.verification.layout_verification_packing import (
@@ -13,6 +16,7 @@ from mimarsinan.mapping.support.schedule.pass_planner import (
 from mimarsinan.mapping.support.pipelined_multiplexing import census_producers
 from mimarsinan.mapping.support.residency_rules import fit_rule_applies, passes_pinned, unscheduled_pack_holds
 from mimarsinan.mapping.support.schedule.residency_composition import ShapeOnlyResidency, refuse_without_cut_census
+from mimarsinan.mapping.support.stage_order import planned_passes, require_pass_order
 from mimarsinan.mapping.packing.infeasibility_proofs import CoreCapacityRefusal, named_message
 
 
@@ -30,6 +34,13 @@ def compute_mapping_stats(
     census: Optional[Any] = None,
     program: Optional[Any] = None,
     pipelined_multiplexing: Optional[bool] = None,
+    multiplexed_layers: Optional[Sequence[int]] = None,
+    layer_replication: Optional[bool] = None,
+    wavefront_group_cores: Optional[int] = None,
+    batch_pipeline_slots: Optional[int] = None,
+    carry_input_slots: Optional[int] = None,
+    layer_copies: Optional[Any] = None,
+    wavefront_group_ends: Optional[Sequence[int]] = None,
 ) -> Tuple[LayoutVerificationStats, Optional[str]]:
     """Pack softcores and compute verification statistics with scheduling support.
 
@@ -59,7 +70,9 @@ def compute_mapping_stats(
     [E-3] With the builder's segments (``runs``, else the census's) the unscheduled pack is the builder's single
     pool (``pack_layout(runs=...)``: segment by segment from one pool), so the unscheduled feasibility and the fit
     rule judge the program the builder builds, and refuse where it refuses, by the same name.
-    [U-F4] A declared ``pipelined_multiplexing`` reads each spec's producers off the ``census``.
+    [U-F4] A declared ``pipelined_multiplexing`` reads each spec's producers off the ``census``. [thru:k] The layer
+    copies' keys reach the one planner as the builder's do, [thru:w2] as do the batch pipeline's.
+    With the ``census``, a program that would read a softcore of a later pass is refused by name (``require_pass_order``).
     """
     if census is None or program is None:
         refuse_without_cut_census("compute_mapping_stats", residency_plan)
@@ -84,6 +97,8 @@ def compute_mapping_stats(
         else None
     )
 
+    if census is not None and segment_runs is not None and residency_plan is None:  # one stage per segment at least
+        require_pass_order(softcores, census, np.asarray(segment_runs, dtype=np.int64)[None, :])
     if flat_stats is not None and not allow_scheduling:
         return flat_stats, None
 
@@ -103,6 +118,10 @@ def compute_mapping_stats(
         position_multiplexing=position_multiplexing,
         pipelined_multiplexing=pipelined_multiplexing,
         producers=census_producers(census, len(softcores)) if pipelined_multiplexing else None,
+        multiplexed_layers=multiplexed_layers,
+        layer_replication=layer_replication, wavefront_group_cores=wavefront_group_cores,
+        batch_pipeline_slots=batch_pipeline_slots, carry_input_slots=carry_input_slots,
+        layer_copies=layer_copies, wavefront_group_ends=wavefront_group_ends,
     )
 
     if not plan.feasible:
@@ -124,9 +143,10 @@ def compute_mapping_stats(
     used_axons_total = used_neurons_total = 0
     all_feasible = True
     packs = {}
-    for index in sorted(range(len(plan.pass_lists)), key=lambda q: len(plan.pass_lists[q]), reverse=True):
+    pass_lists = plan.pass_lists  # a property that joins every segment's passes: read once, not per pass
+    for index in sorted(range(len(pass_lists)), key=lambda q: len(pass_lists[q]), reverse=True):
         pr = packs[index] = pack_layout(
-            softcores=plan.pass_lists[index],
+            softcores=pass_lists[index],
             core_types=core_types,
             allow_neuron_splitting=allow_neuron_splitting,
             allow_coalescing=allow_coalescing,
@@ -150,6 +170,8 @@ def compute_mapping_stats(
     if fit_rule_applies(residency_plan) and flat_stats is not None and unscheduled_pack_holds(pack, core_types) and not (
             _pinned_whole(plan, [packs[q] for q in range(len(packs))], all_feasible, core_types)):
         return flat_stats, None  # [fix_b, fix_c] the fit rule: the planned passes write every period, the pack holds
+    if census is not None:
+        require_pass_order(softcores, census, planned_passes(plan, softcores))
     if best_stats is not None and all_feasible and allocated_capacity > 0:
         best_stats = replace(
             best_stats,

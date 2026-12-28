@@ -14,7 +14,10 @@ import re
 import shutil
 from pathlib import Path
 
+import pytest
+
 from mimarsinan.common.env import nevresim_root
+from nevresim_tools import missing_sources
 
 FIXTURE = Path(__file__).resolve().parents[2] / "fixtures" / "nevresim_90af7d2" / "include"
 #: The files W33's change adds to nevresim's include tree.
@@ -24,7 +27,11 @@ _LOCAL_CYCLE = re.compile(r"local_cycle = cycle\s*-\s*chip\.get_cores\(\)\[core_
 
 
 def checkout_tree() -> Path:
-    return Path(nevresim_root())
+    """The tree, or a skip by name on a checkout that holds none."""
+    root = Path(nevresim_root())
+    if missing := missing_sources(root):
+        pytest.skip(missing)
+    return root
 
 
 def _copy(tmp, name: str) -> Path:

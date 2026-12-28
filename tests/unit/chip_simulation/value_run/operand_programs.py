@@ -93,10 +93,11 @@ class OperandProgram:
 def build_operand_program(
     model: nn.Module, input_shape: tuple, *, num_classes: int, platform: Optional[dict] = None,
     weight_bits: int = 8, seed: int = 0, calibration_size: int = 32, readout_law: Optional[dict] = None,
-    price: Optional[Callable] = None,
+    price: Optional[Callable] = None, geometry: Optional[dict] = None,
 ) -> OperandProgram:
     """The integer program of ``model`` with its products lowered onto the platform's operand core type
-    (``price``: the stationary choice's price, the declared physics' by default)."""
+    (``price``: the stationary choice's price, the declared physics' by default; ``geometry``: the tiler limits the
+    IR is mapped at, ``IRMapping``'s, no limit by default)."""
     platform = dict(platform or operand_platform())
     if readout_law is not None:
         platform["readout_law"] = dict(readout_law)
@@ -123,7 +124,7 @@ def build_operand_program(
         perceptron.set_parameter_scale(max(1.0, math.floor(q_max / peak)) if peak > 0 else 1.0)
     repr_.assign_perceptron_indices()
     with contextlib.redirect_stdout(io.StringIO()):
-        ir = IRMapping(q_max=q_max, firing_mode="Default").map(repr_)
+        ir = IRMapping(q_max=q_max, firing_mode="Default", **(geometry or {})).map(repr_)
     install_boundary_grids(ir, flow)
     quantize_ir_graph(ir, weight_bits, weight_quantization=True)
     install_readout_laws(ir, flow, platform, weight_quantization=True, weight_bits=weight_bits)

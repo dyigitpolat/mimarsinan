@@ -315,11 +315,14 @@ class TestTheProgrammingTermsAppear:
         assert "e_core_program" in terms["energy_load_mj"].source
 
     def test_the_terms_are_the_declared_constants_times_the_sealed_census(self):
-        """The first load writes every sealed core once: its payload bytes (each core's sealed params_bytes) and its
-        cores, on the declared rows (Loihi declares no entry width, so the entries are named, not priced); the static
-        leg is the chip's static power over the load's own wall."""
+        """The first load writes every core of the sealed pass that loads once: its payload bytes (each core's sealed
+        params_bytes) and its cores, on the declared rows (Loihi declares no entry width, so the entries are named, not
+        priced); the static leg is the chip's static power over the load's own wall. The other sealed pass reuses the
+        loaded weights and programs no parameter."""
         record = make_full_record()
-        cores = [core for segment in record.schedule.segments() for core in segment.cores]
+        loading, reusing = record.schedule.segments()
+        assert (reusing.programming, reusing.params_programmed, record.schedule.reuse_passes) == ("resident", 0, 1)
+        cores = loading.cores
         payload_bytes = sum(core.params_bytes for core in cores)
         physics = _physics("loihi")
         terms = self._terms(physics)

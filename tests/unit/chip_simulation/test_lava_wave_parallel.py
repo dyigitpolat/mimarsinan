@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import numpy as np
@@ -18,7 +19,7 @@ from mimarsinan.chip_simulation.lava_loihi.wave_schedule import (
     wave_levels,
 )
 from mimarsinan.code_generation.cpp_chip_model import SpikeSource
-from mimarsinan.common.env import LOIHI_WAVE_WORKERS_VAR
+from mimarsinan.common.env import LOIHI_WAVE_WORKERS_VAR, loihi_wave_workers
 from mimarsinan.mapping.latency.chip import ChipLatency
 from mimarsinan.mapping.packing.softcore import HardCore, HardCoreMapping
 
@@ -172,6 +173,12 @@ def _run_segment(host: _FakeLavaHost) -> np.ndarray:
     seg = _diamond_segment()
     rates = np.array([[0.5, 1.0], [0.25, 0.75]], dtype=np.float64)
     return host._run_neural_segment_scheduled(seg, rates)
+
+
+def test_the_suite_bounds_the_wave_workers_whatever_the_hosts_cpus():
+    """The conftest's default: a worker per CPU would start a Lava runtime per core of a wave, in every xdist worker."""
+    assert LOIHI_WAVE_WORKERS_VAR in os.environ
+    assert loihi_wave_workers() <= int(os.environ[LOIHI_WAVE_WORKERS_VAR])
 
 
 class TestParallelSerialEquality:

@@ -20,6 +20,7 @@ and `resolve_exec_policy`, which delegates the spiking-mode → C++
 | `main_cpp_template_debug_spikes.py` | Debug main that prints per-cycle firing neuron indices instead of output counts. |
 | `main_cpp_template_real_valued_exec.py` | Non-spiking (real-valued compute/execution) main for ANN-equivalent reference runs. |
 | `mapping_spans_export.py` | Writes `chip_spans.txt` (consumed by nevresim `mapping_loader.hpp`) and emits the dimensions-only `RuntimeChipConfig` header for runtime chips. |
+| `membrane_leak_cpp.py` | `leak_policies(leak)`: the C++ fire policies that leak after the reset (`LeakAfterFire`, `ShiftLeak`, `StepLeak`), written ahead of `main.cpp` where the point declares a leak and nowhere else; `nevresim_policy_types.nevresim_lif_fire_policy` names them. nevresim's own `leak_amount_` is a constant subtracted before the comparison, so it stays 0. |
 
 ## Slotted spike sources (Wave 2 coverage W9)
 

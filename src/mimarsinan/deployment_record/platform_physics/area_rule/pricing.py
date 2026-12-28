@@ -1,6 +1,6 @@
 """[U-AREA] The pricer's rule path (W3): chip_area_mm2 of a description that declares an ``area_rule`` block.
 
-``price_absolute`` (cost/absolute/metrics.py, ``price_area``) asks ``rule_area`` first. A physics without a block
+``price_absolute`` (cost/absolute/area/pricing.py, ``price_area``) asks ``rule_area`` first. A physics without a block
 returns None and keeps R5's path whole. A block of complete declared terms keeps R5's path for its value (its
 components, adders and outside part) and names only its size against a published one (ruling R3). Any other block
 prices its core grid and outside part by the rule here; the adders (lanes, carry buffer) stay R5's, beside it.

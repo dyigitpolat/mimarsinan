@@ -4,7 +4,11 @@ Before W33 the generated simulator read its T-cycle stage input at the global cy
 L > 0 read cycle t of a host-encoded slice at global cycle t (L cycles early, its last L cycles never), identity
 programs included, and a carried slice read above latency 0 and a delayed slice under COLLAPSE were refused by name.
 Each test runs the program on nevresim with its refusals in force and compares the final output counts, gathered from
-the stages' output counts, with the HCM run of the identity program at atol 0 on 3 seeded samples."""
+the stages' output counts, with the HCM run of the identity program at atol 0 on 3 seeded samples.
+
+The programs are mapped as Soft Core Mapping maps a per-cycle cascade, with the depth-balancing relays (``relays``):
+the executors refuse by name a program that reads a producer of its segment at a latency gap other than one
+(``mapping/latency/cycle_windows.py``). A reader of the host's values may still start late, and these tests hold it."""
 
 from __future__ import annotations
 
@@ -104,11 +108,11 @@ def _assert_equal_to_the_hcm_identity_run(program, ir, semantics, connectivity=N
 @pytest.mark.slow
 @pytest.mark.timeout(900)
 @pytest.mark.parametrize("semantics", sorted(SEMANTICS))
-@pytest.mark.parametrize("kind", ["skew3", "skip", "shift_probe"])
+@pytest.mark.parametrize("kind", ["late_host_read", "two_hosts", "intra_to_cross"])
 def test_an_identity_program_with_a_raised_host_reader(kind, semantics):
     """The identity program raises a reader of a host-encoded slice above latency 0 (ALAP)."""
     ensure_nevresim_ready()
-    ir = V.ir_of(V.branchy_repr(kind))
+    ir = V.ir_of(V.branchy_repr(kind), relays=True)
     identity = build_identity_hybrid_mapping(ir_graph=ir)
     assert any(_late_readers(s) for s in V.neural_passes(identity))
     _assert_equal_to_the_hcm_identity_run(identity, ir, semantics)
@@ -130,12 +134,12 @@ def test_a_carried_slice_read_above_latency_zero(semantics):
 @pytest.mark.slow
 @pytest.mark.timeout(900)
 def test_the_compile_time_chip_reads_in_core_local_time():
-    """The same rule on nevresim's compile-time (constant-evaluated) chip: skew3's identity program, cascaded TTFS. (A
+    """The same rule on nevresim's compile-time (constant-evaluated) chip: an identity program, cascaded TTFS. (A
     LIF segment's spike-count record build does not compile on the compile-time chip, before W33 as after: the
     self-tests of ``_tests/all.hpp`` evaluate ``SpikingExecution`` in a constant expression and the recorder's
     ``make_unique`` is not constant-evaluable; the default runtime chip is unaffected.)"""
     ensure_nevresim_ready()
-    ir = V.ir_of(V.branchy_repr("skew3"))
+    ir = V.ir_of(V.branchy_repr("late_host_read"), relays=True)
     identity = build_identity_hybrid_mapping(ir_graph=ir)
     assert any(_late_readers(s) for s in V.neural_passes(identity))
     _assert_equal_to_the_hcm_identity_run(identity, ir, "cascaded_ttfs", connectivity="compile_time")
@@ -144,11 +148,15 @@ def test_the_compile_time_chip_reads_in_core_local_time():
 @pytest.mark.slow
 @pytest.mark.timeout(900)
 def test_a_delayed_slice_under_collapse():
-    """Fuzz seed 58 C 2 under cascaded TTFS: a slice delivered 1 cycle late (refused by name before W33)."""
+    """Fuzz seed 58 C 2 under cascaded TTFS: a slice delivered 1 cycle late is refused by name, and the program mapped
+    with the relays delivers every slice on time and runs."""
     ensure_nevresim_ready()
-    ir = V.ir_of(V.random_rep(58))
+    delayed = V.build(V.ir_of(V.random_rep(58)), 2, None)
+    assert any(getattr(s, REPLAY_DELAYS, None) for s in V.neural_passes(delayed))
+    R.assert_refused_at_the_executor(delayed, R.CASCADED_TTFS)
+    ir = V.ir_of(V.random_rep(58), relays=True)
     u1 = V.build(ir, 2, None)
-    assert any(getattr(s, REPLAY_DELAYS, None) for s in V.neural_passes(u1))
+    assert not any(getattr(s, REPLAY_DELAYS, None) for s in V.neural_passes(u1))
     _assert_equal_to_the_hcm_identity_run(u1, ir, "cascaded_ttfs")
 
 

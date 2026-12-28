@@ -120,7 +120,13 @@ verdict establishes `ir-tiling` against the IR at unbounded geometry instead of 
 stays assumed with the note in its own note. [W49] Hard Core Mapping runs its sampled certificates (spike-count twin,
 value twin, operand program) under `certification.host_condition.host_kernel_replay`; `gates/host_condition_gate.py`
 prints Theorem 1's host condition (`[HostCondition] Theorem 1 host condition: ...`) and appends its `host_condition`
-record after the static check's two in `deployment_record_hcm`. Neither refuses a run.
+record after the static check's two in `deployment_record_hcm`; the host condition never refuses a run.
+
+`gates/static_program_gate.reject_violated_plan` refuses by name, before any simulation, a deployment whose static
+check found a condition of Theorem 1 violated (`program_check.ViolatedConditionError`: the condition, the rule, the
+place), whatever the sampled run would say; `static_program_check.json` is written first. An open condition, a program
+form the check cannot read and a check that did not run reject nothing, and no configuration key turns the rejection
+off (`certification/ARCHITECTURE.md`, violated and open conditions).
 
 ## The NF twin as the program evaluates its host kernels (Wave 2 final unit ups, U-PS)
 
@@ -136,6 +142,12 @@ declaration every gate reads the twin on its batch as before. [U-TGAUGE2] The tw
 unit, the value domain: the executor's count read decoded by its program's output gauge
 (`chip_simulation/hybrid_run/output_decode.executor_output_values`), as the walk decodes its own output; the deployed
 census reads the flow through `DeployedValueReadout`, and the membrane diagnostic counts the value domain's class flips.
+
+A run may start at Soft Core Mapping or at Hard Core Mapping from stored files. The network it reads back is the one
+Normalization Fusion stored, before Soft Core Mapping solved the readout laws on the network in memory. The one later
+reader of those laws, the operand certificate's network reference (`core/gates/value_gates._operand_program_gate`),
+therefore takes them from the program (`mapping/export/law_solver.stamp_program_laws`), and its atol-0 comparison holds
+as in an uninterrupted run (`tests/integration/test_operand_program_restart.py`).
 
 ## Dependencies
 - `chip_simulation` — spiking-mode semantics and `SpikingDeploymentContract` read by `DeploymentPlan`; `BACKEND_REGISTRY` splices the simulation-step tail; simulation runners, cost extraction, and record comparison for the verification steps and parity gates.

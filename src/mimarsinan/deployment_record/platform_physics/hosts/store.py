@@ -40,20 +40,17 @@ no byte can be priced twice or on neither, and without a declaration it prices a
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
+from dataclasses import replace
+from typing import Any, Optional, Sequence, Tuple
 
-from mimarsinan.common.refusal import ToolchainRefusal
-from mimarsinan.deployment_record.platform_physics.area_components import load_component
+from mimarsinan.deployment_record.platform_physics.hosts.store_declaration import (
+    CHIP as CHIP, HOST as HOST, NONE as NONE, STORE_FIELD as STORE_FIELD, STORES as STORES,
+    BackingStore as BackingStore, BackingStoreError as BackingStoreError, judged_store as judged_store,
+    restated_store as restated_store, store_block as store_block, store_from_declaration as store_from_declaration)
 from mimarsinan.deployment_record.platform_physics.hosts.transfer import chip_buffer
+from mimarsinan.deployment_record.platform_physics.store_devices import STORE_DEVICE_ROWS
 from mimarsinan.deployment_record.schema.provenance import Band
 
-STORE_FIELD = "backing_store"
-CHIP, HOST = "chip", "host"
-STORES = (CHIP, HOST)
-#: A store's source fields; a declaration's top level holds one store, a block's note and the departure mark.
-_SOURCE_FIELDS = frozenset({"citation", "derivation", "note"})
-_TOP_FIELDS = frozenset(STORES) | {"note", "overridden"}
 #: The edge host's link and host-memory rows (the vocabulary's HOST group): a host-owned store's rows too.
 LINK_ROWS = ("e_link_per_byte", "t_link_per_byte", "t_link_transfer", "e_host_mem_per_byte", "t_host_mem_per_byte")
 #: [U-J4] The per-byte energy rows a link-crossing byte pays (the link, then host memory).
@@ -63,7 +60,15 @@ CARRY_QUANTITIES = ("carry_in_bytes", "carry_out_bytes")
 #: The chip's store rows of the energy table: the carry's re-injection and read-back (``formulas.ENERGY_COMPONENTS``
 #: labels), which a host-owned store does not charge.
 CHIP_CARRY_LABELS = ("carry_inject", "carry_readout")
-_MEMORY_PHY, _LINK_PHY = "memory_phy", "link_phy"
+#: The rows of a chip-owned store's declared devices (``store_devices``), and the on-chip buffer that takes the place
+#: of a store the chip declares it does not have: its access energy, its declared capacity and the live carry it holds
+#: (at the value grid on a value-domain program, at the transfer's size on a spiking one).
+STORE_ACTIVE, STORE_TIME = "e_store_active_per_byte", "t_store_per_byte"
+BUFFER_ACCESS, BUFFER_CAPACITY, PEAK_LIVE = ("e_carry_buffer_per_byte", "carry_buffer_capacity_bytes",
+                                             "carry_peak_live_bytes")
+PEAK_LIVE_VALUES = "carry_peak_live_value_bytes"
+#: The weights a program writes in one period: 0 where the chip holds them all, absent without a declared batch.
+PERIOD_WRITES = "period_rewrite_bytes"
 #: The write law's note for a host-owned store's write transfer (``PlatformPhysics.store_transfer_note``).
 TRANSFER_NOTE = ("the write transfer streams from the host-owned store over the host-chip link: priced there "
                  "(energy_host_link_mj, energy_host_mem_mj), refused by name without the link")
@@ -77,101 +82,6 @@ PAYLOAD_TIME_UNPRICED = ("t_link_per_byte, t_host_mem_per_byte(host-sourced payl
 #: [U-J5 L-5] Where the physics declares no transfer latency, the payload's one transfer per pass is named unpriced.
 PAYLOAD_TRANSFER_UNPRICED = ("t_link_transfer(host-sourced payload: one transfer per pass carrying it; the physics "
                              "prices the link and declares no t_link_transfer)")
-
-
-class BackingStoreError(ToolchainRefusal, ValueError):
-    """A backing-store declaration stating both stores or none, an unknown field or no source, or one the chip's
-    area components or a host attach row contradict."""
-
-
-@dataclass(frozen=True)
-class BackingStore:
-    """Where the chip's backing store lives (``CHIP`` or ``HOST``), its source, and whether a run restated it."""
-
-    store: str
-    citation: str = ""
-    derivation: str = ""
-    note: str = ""
-    #: A run's restatement (a declared departure from the chip description).
-    overridden: bool = False
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {self.store: {"citation": self.citation, "derivation": self.derivation, "note": self.note},
-                **({"overridden": True} if self.overridden else {})}
-
-
-def store_from_declaration(data: Any, where: str, *, overridden: bool = False) -> BackingStore:
-    """The declaration ``data`` judged: one store with its source; both, none, an unknown field or no source refuse."""
-    if not isinstance(data, Mapping):
-        raise BackingStoreError(f"{where}: {STORE_FIELD} is a mapping of one store ({list(STORES)}) to its source")
-    if unknown := sorted(set(data) - _TOP_FIELDS):
-        raise BackingStoreError(f"{where}: {STORE_FIELD} fields {unknown} are not among {sorted(_TOP_FIELDS)}")
-    stated = [store for store in STORES if store in data]
-    if len(stated) > 1:
-        raise BackingStoreError(f"{where}: {STORE_FIELD} states both stores {stated}: a chip's backing store is its "
-                                "own DRAM or the host's memory, never both")
-    if not stated:
-        raise BackingStoreError(f"{where}: {STORE_FIELD} states no store: declare {list(STORES)}")
-    source = data[stated[0]]
-    if not isinstance(source, Mapping) or set(source) - _SOURCE_FIELDS:
-        raise BackingStoreError(f"{where}: {STORE_FIELD} {stated[0]!r} states its source as {sorted(_SOURCE_FIELDS)}, "
-                                f"got {source!r}")
-    text = {key: str(source.get(key) or "") for key in sorted(_SOURCE_FIELDS)}
-    block = str(data.get("note") or "")
-    if not any(text.values()) and not (overridden and block):
-        raise BackingStoreError(f"{where}: {STORE_FIELD} {stated[0]!r} states no source (a citation, derivation or "
-                                "note): where a store lives is a declaration with its source, never assumed")
-    note = " ".join(part for part in (block, text["note"]) if part)
-    return BackingStore(store=stated[0], citation=text["citation"], derivation=text["derivation"], note=note,
-                        overridden=overridden or bool(data.get("overridden")))
-
-
-def store_block(store: str, note: str, citation: str = "") -> Dict[str, Dict[str, Any]]:
-    """A run's named block restating the store (``resolve.merge_override_blocks`` merges it): a declared departure."""
-    return {STORE_FIELD: {store: {"citation": citation, "note": note}}}
-
-
-def _kind(decl: Any) -> str:
-    return load_component(decl.component).kind
-
-
-def _kinds(components: Sequence[Any]) -> Dict[str, Tuple[Any, ...]]:
-    out: Dict[str, Tuple[Any, ...]] = {}
-    for decl in components:
-        out[_kind(decl)] = out.get(_kind(decl), ()) + (decl,)
-    return out
-
-
-def judged_store(store: Optional[BackingStore], components: Sequence[Any], where: str) -> None:
-    """The chip's area components agree with its store where it declares them: a memory PHY exactly when the store
-    is the chip's, and a host-owned store over a link PHY to the host; refused by name otherwise."""
-    if not components:
-        return
-    kinds = _kinds(components)
-    memory = [d.component for d in kinds.get(_MEMORY_PHY, ())]
-    if store is None and memory:
-        raise BackingStoreError(f"{where}: the chip declares a memory PHY {memory} and no {STORE_FIELD}: a memory PHY "
-                                "is the chip's own DRAM interface, so declare its store chip-owned (with its source)")
-    if store is not None and store.store == CHIP and not memory:
-        raise BackingStoreError(f"{where}: the store is chip-owned, and the chip's components declare no memory "
-                                "PHY: a chip's own DRAM is reached through its memory PHY (declare it among "
-                                "chip_components)")
-    if store is not None and store.store == HOST:
-        if memory:
-            raise BackingStoreError(f"{where}: the store is host-owned, and the chip declares a memory PHY {memory}: "
-                                    "its area would price a DRAM interface the chip does not use")
-        if not any((d.link or {}).get(HOST) for d in kinds.get(_LINK_PHY, ())):
-            raise BackingStoreError(f"{where}: the store is host-owned, and the chip's components declare no link PHY "
-                                    "to the host: a host-owned store is reached over the host-chip link")
-
-
-def restated_store(components: Tuple[Any, ...], declaration: Any, where: str) -> Tuple[BackingStore, Tuple[Any, ...]]:
-    """A run's restatement: the store it declares (marked overridden) and the chip components that store keeps (a
-    host-owned store drops the chip's memory PHYs)."""
-    new = store_from_declaration(declaration, where, overridden=True)
-    if new.store == HOST:
-        components = tuple(d for d in components if _kind(d) != _MEMORY_PHY)
-    return new, components
 
 
 def attach_refusal(store: Optional[BackingStore], fed: Sequence[str]) -> Optional[str]:
@@ -188,13 +98,34 @@ def prices_host_link(physics: Any) -> bool:
 
 
 def owner(physics: Any) -> Optional[str]:
-    """The store the physics declares (``CHIP``, ``HOST``) or None."""
+    """The store the physics declares (``CHIP``, ``HOST``, ``NONE``) or None where it states none that applies."""
     store = getattr(physics, STORE_FIELD, None)
-    return None if store is None else store.store
+    if store is None or (store.beside_link and not prices_host_link(physics)):
+        return None
+    return store.store
+
+
+def with_program_devices(physics: Any, quantities: Any) -> Any:
+    """``physics`` as a program is priced on it: devices declared for writing programs only (``devices_for_writes``) stay
+    where the program writes weights in a period, and leave with their rows where the chip holds every weight, or where
+    the view states no period."""
+    store = getattr(physics, STORE_FIELD, None)
+    if store is None or not store.devices_for_writes:
+        return physics
+    if quantities.has(PERIOD_WRITES) and quantities.get(PERIOD_WRITES).value > 0:
+        return replace(physics, backing_store=replace(store, devices_for_writes=False))
+    kept = {key: row for key, row in physics.constants.items() if key not in STORE_DEVICE_ROWS or row.overridden}
+    return replace(physics, constants=kept, backing_store=replace(store, devices=None, devices_for_writes=False))
 
 
 def host_owned(physics: Any) -> bool:
     return owner(physics) == HOST
+
+
+def crosses_link(physics: Any) -> bool:
+    """Whether the pass carry leaves the chip over the host-chip link: not to a store of the chip's own, nor where the
+    chip declares none and keeps it in its on-chip buffer."""
+    return owner(physics) not in (CHIP, NONE)
 
 
 def store_refusal(ctx: Any) -> Optional[str]:
@@ -202,6 +133,8 @@ def store_refusal(ctx: Any) -> Optional[str]:
     store (the traffic would be priced on both stores or on neither), or a host-owned store without the link. ``ctx``
     states ``physics``, ``quantities`` and the write law's crossing (``write_link_bytes``: its ``store`` part)."""
     store, link, q = owner(ctx.physics), prices_host_link(ctx.physics), ctx.quantities
+    if store == NONE:
+        return _without_a_store(ctx)
     if store == CHIP or (store is None and not link) or (store == HOST and link):
         return None
     crossing = getattr(ctx, "write_link_bytes", None)
@@ -218,16 +151,64 @@ def store_refusal(ctx: Any) -> Optional[str]:
             f"physics declares no host-chip link ({', '.join(LINK_ROWS)}): {' and '.join(traffic)} cannot be priced")
 
 
+def _without_a_store(ctx: Any) -> Optional[str]:
+    """Why a program does not run on a chip that declares no backing store, or None: it writes weights in a period, or
+    the values it carries do not fit the declared on-chip buffer."""
+    q, crossing = ctx.quantities, getattr(ctx, "write_link_bytes", None)
+    if crossing and crossing.store:
+        return (f"{STORE_FIELD}: the chip declares no backing store, and the program writes {crossing.store:g} B of "
+                "weights per inference: its weights exceed what the cores hold at once")
+    keeps = any(q.has(k) and q.get(k).value for k in CARRY_QUANTITIES)
+    sized = CARRY_QUANTITIES + ((PEAK_LIVE_VALUES,) if keeps else ())
+    held = next((q.withheld_reason(k) for k in sized if q.withheld_reason(k)), None)
+    if held:
+        return f"{STORE_FIELD}: the chip declares no backing store, and the values it keeps have no size: {held}"
+    if not keeps:
+        return None
+    room = q.get(BUFFER_CAPACITY).value if q.has(BUFFER_CAPACITY) else 0
+    key, how = ((PEAK_LIVE_VALUES, "at the value grid") if q.has(PEAK_LIVE_VALUES)
+                else (PEAK_LIVE, "at the size the passes transfer"))
+    live = q.get(key).value if q.has(key) else None
+    if live is not None and live <= room:
+        return None
+    size = "of no stated size" if live is None else f"{live:.0f} B at most, {how}"
+    return (f"{STORE_FIELD}: the chip declares no backing store, and the values it keeps between passes ({size}) do "
+            f"not fit its on-chip carry buffer of {room:.0f} B")
+
+
 def chip_store_table(physics: Any, table: Any) -> Any:
-    """An energy table without the chip's own store rows of the carry where the store is host-owned; [U-J5 L-1] a
-    chip-internal buffer row stays (``hosts.transfer``: every byte entering the buffer pays it)."""
-    if owner(physics) != HOST:
+    """An energy table with the carry's rows on the declared store. Host-owned: without the chip's own store rows,
+    [U-J5 L-1] a chip-internal buffer row staying (``hosts.transfer``: every byte entering the buffer pays it). None:
+    both directions access the on-chip buffer. A chip-owned store of declared devices: their active power beside each
+    transfer."""
+    store = owner(physics)
+    if store == NONE:
+        return tuple((BUFFER_ACCESS,) + tuple(row[1:]) if row[2] in CHIP_CARRY_LABELS else row for row in table)
+    if store == CHIP and physics.has(STORE_ACTIVE):
+        return tuple(table) + tuple((STORE_ACTIVE, row[1], f"store_{row[2]}") for row in table
+                                    if row[2] in CHIP_CARRY_LABELS)
+    if store != HOST:
         return table
     return tuple(row for row in table if row[2] not in CHIP_CARRY_LABELS or chip_buffer(physics, row[0]))
 
 
 def _ends(fn, *bands: Band) -> Tuple[float, float, float]:
     return tuple(fn(*(getattr(b, end) for b in bands)) for end in ("low", "nominal", "high"))  # type: ignore
+
+
+def carry_time_table(physics: Any, table: Any) -> Any:
+    """A latency table with the carry's time on a chip-owned store of declared devices, each direction serial."""
+    if owner(physics) != CHIP or not physics.has(STORE_TIME):
+        return table
+    return tuple(table) + tuple((STORE_TIME, (key,), f"store {key}") for key in CARRY_QUANTITIES)
+
+
+def store_stage(physics: Any) -> Optional[Band]:
+    """A byte's time out of the declared store into the chip's port: the host-chip link's stage on a host-owned store
+    (``link_stage``), the devices' on a chip-owned one that declares them, None elsewhere."""
+    if host_owned(physics):
+        return link_stage(physics)
+    return physics.band(STORE_TIME) if owner(physics) == CHIP and physics.has(STORE_TIME) else None
 
 
 def link_stage(physics: Any, what: str = "the host-owned store's stage") -> Optional[Band]:
@@ -274,8 +255,12 @@ def injection_byte_energy(physics: Any) -> Optional[Band]:
     host memory on a host-owned store (``store_byte_energy``), else the chip's ``e_dma_per_byte`` (None undeclared);
     [U-J5 L-1] on a host-owned store a chip-buffer ``e_dma_per_byte`` beside the link and host memory."""
     dma = physics.band("e_dma_per_byte") if physics.has("e_dma_per_byte") else None
+    if owner(physics) == NONE:  # a byte kept in the on-chip buffer is read out of it
+        return physics.band(BUFFER_ACCESS) if physics.has(BUFFER_ACCESS) else None
     if not host_owned(physics):
-        return dma
+        if dma is None or owner(physics) != CHIP or not physics.has(STORE_ACTIVE):
+            return dma
+        return Band(*_ends(lambda *v: sum(v), dma, physics.band(STORE_ACTIVE)), f"e_dma_per_byte + {STORE_ACTIVE}")
     link = store_byte_energy(physics, "a byte injected from the host-owned store")
     if dma is None or not chip_buffer(physics, "e_dma_per_byte"):
         return link
@@ -284,9 +269,9 @@ def injection_byte_energy(physics: Any) -> Optional[Band]:
 
 
 def slower_port(physics: Any, port: Band) -> Band:
-    """The chip's per-byte write port on its store: the port itself, or on a host-owned store the slower of the port
-    and the store's stage (the payload streams from host memory over the link into it)."""
-    stage = link_stage(physics) if host_owned(physics) else None
+    """The chip's per-byte write port on its store: the port itself, or the slower of the port and the store's stage
+    (``store_stage``: the payload streams out of the store into it)."""
+    stage = store_stage(physics)
     if stage is None:
         return port
     return Band(*_ends(max, port, stage), f"the slower of the chip's port [{port.basis}] and {stage.basis}")

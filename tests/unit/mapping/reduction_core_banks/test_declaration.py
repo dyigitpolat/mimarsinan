@@ -19,7 +19,7 @@ from mimarsinan.config_schema.registry.decision_classes import COST_ONLY
 from mimarsinan.mapping.platform.mapping_structure import PositionMultiplexingError
 
 from unit.config_schema.test_target_doors import PC, _load, _refused_by_name, _verdicts
-from unit.mapping.packing.test_operand_sign_granularity import OPERAND, STATIC, _document
+from unit.mapping.packing.test_operand_sign_granularity import STATIC, _document
 from unit.mapping.pool_lane_multiplexing.test_declaration import POOL_LANES
 
 KEY = "reduction_core_banks"
@@ -79,8 +79,7 @@ class TestTheLegalSet:
     def test_beside_executed_pool_lanes_it_takes_both_values(self):
         assert tuple(REGISTRY[KEY].legal_values({**STATE, **POOL_LANES, **MUX})) == (False, True)
 
-    @pytest.mark.parametrize("extra", [{"pruning": True}, {"lif_depth_balancing_relays": True},
-                                       {"cores": [STATIC, OPERAND]}], ids=["pruning", "relays", "operand_core_type"])
+    @pytest.mark.parametrize("extra", [{"pruning": True}, {"lif_depth_balancing_relays": True}], ids=["pruning", "relays"])
     def test_where_position_multiplexing_admits_only_false_so_does_it(self, extra):
         state = {**STATE, **POOL_LANES, **MUX, **extra}
         assert tuple(REGISTRY["position_multiplexing"].legal_values(state)) == (False,)

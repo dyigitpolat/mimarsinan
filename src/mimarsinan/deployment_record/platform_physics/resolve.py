@@ -14,6 +14,8 @@ from mimarsinan.deployment_record.platform_physics.profile import (
     PlatformPhysicsValidity,
 )
 from mimarsinan.deployment_record.platform_physics.registry import get_platform_physics
+from mimarsinan.deployment_record.platform_physics.hosts.store_declaration import CHIP
+from mimarsinan.deployment_record.platform_physics.store_devices import DEFAULT_DEVICES, store_device_rows
 
 #: The profile an operator gets when they declare constants for a target we ship none for.
 CUSTOM_PROFILE_NAME = "custom"
@@ -41,21 +43,33 @@ def resolve_platform_physics(
     ``None`` is meaningful: a run that names no profile and overrides nothing must
     report no absolute area/energy number at all, rather than one computed from
     framework defaults wearing a vendor's name. A declared ``lane_block`` (W08) adds
-    the lane rows the physics lacks; it never makes a chip priceable on its own.
+    the lane rows the physics lacks, as a chip-owned store's declared devices add
+    theirs (``store_devices``; the shipped default where neither the description nor the run states any); neither makes
+    a chip priceable on its own.
     """
     if priced_under(profile_name, overrides) is None:  # [U-CHIPKEYS4] the one reading the faithfulness label takes
         return None
     overrides = overrides or {}
     base = get_platform_physics(profile_name) if profile_name else _CUSTOM
-    physics = apply_overrides(base, overrides)
+    physics = _with_default_devices(apply_overrides(base, overrides))
     validity = physics.validity
     rows = lane_block_rows(lane_block, physics.constants,
                            TargetNode(technology_node_nm=validity.technology_node_nm, supply_v=validity.supply_v))
+    if physics.backing_store is not None:
+        rows.update(store_device_rows(physics.backing_store.devices, physics.constants))
     if not rows:
         return physics
     constants = dict(physics.constants)
     constants.update({key: constant_from_declaration(key, data) for key, data in rows.items()})
     return replace(physics, constants=constants)
+
+
+def _with_default_devices(physics: PlatformPhysics) -> PlatformPhysics:
+    """The physics with its description's default store devices, where its own store states none and no run restated it."""
+    store, default = physics.backing_store, DEFAULT_DEVICES.get(physics.name)
+    if default is None or store is None or store.store != CHIP or store.overridden or store.devices is not None:
+        return physics
+    return replace(physics, backing_store=replace(store, devices=default, devices_for_writes=True))
 
 
 def physics_declarations(config: Mapping[str, Any]) -> Tuple[str, Mapping[str, Any]]:

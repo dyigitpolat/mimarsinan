@@ -26,9 +26,11 @@ from __future__ import annotations
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from mimarsinan.deployment_record.cost.absolute.walls.loads import LOAD_ENERGY
+from mimarsinan.deployment_record.cost.absolute.walls.rate import RATE_NAMES, RATE_VERDICT
 from mimarsinan.deployment_record.cost.absolute.writes import LATENCY_WRITE
 from mimarsinan.deployment_record.cost.host_terms import HOST_DECOMPOSITION
 from mimarsinan.deployment_record.introspection.scaling_ladder_law import layer_pipelined, write_law_absence
+from mimarsinan.mapping.support.period_census import first_load_rows
 from mimarsinan.deployment_record.quantities.write_law import (
     WritePolicy, plane_write_census, write_quantities,
 )
@@ -60,7 +62,7 @@ def stationary_weight_cells(mapper_repr: Any, softcores: Sequence[Any]) -> int:
     return cells
 
 
-def reuse_columns(*, onchip_macs: Optional[float], logical_cells: int, k: Optional[int],
+def reuse_columns(*, onchip_macs: Optional[float], logical_cells: int, k: Optional[float],
                   pi_by_axis: Mapping[str, Optional[Sequence[float]]]) -> Dict[str, Any]:
     """R (MACs per weight), K x R and Pi x R per axis."""
     if onchip_macs is None or not logical_cells:
@@ -79,8 +81,9 @@ def _verdict(admits: List[bool]) -> str:
 def min_batch(*, x_fluid: float, x_packed: float, max_writes: Optional[float], rate_hz: Optional[float],
               lifetime_hours: Optional[float], endurance: Optional[Corners],
               write_time_per_period: Optional[Corners], write_time_source: str, k: Optional[int],
-              pulses_per_write: Optional[Corners] = None) -> Dict[str, Any]:
-    """The endurance and write-bandwidth ceilings on K, their crossover endurance, and the verdict at K. [U-C C-1]
+              pulses_per_write: Optional[Corners] = None, serves: Optional[float] = None) -> Dict[str, Any]:
+    """The endurance and write-bandwidth ceilings on K, their crossover endurance, and the verdict at K (``serves``:
+    the inferences one loading serves where a batch of K spans several runs, ``batch_rounds``). [U-C C-1]
     With ``pulses_per_write`` the ceilings read endurance in writes (low with most pulses), crossovers in cycles at
     each write-time corner's own pulses (one iteration count sets both), so a corner's binding and crossover agree."""
     out: Dict[str, Any] = {"write_time_source": write_time_source, "inference_batch_K": k}
@@ -125,8 +128,9 @@ def min_batch(*, x_fluid: float, x_packed: float, max_writes: Optional[float], r
         out["binding"] = {c: NO_WRITES if a == 0.0 and b == 0.0 else "endurance" if a >= b else "write bandwidth"
                           for c, (a, b) in pairs.items()}
     verdict: Dict[str, str] = {}
-    verdict["endurance"] = "undetermined" if end is None or not k else _verdict([k >= v for v in end])
-    verdict["bandwidth"] = "undetermined" if bw is None or not k else _verdict([k >= v for v in bw])
+    served = serves or k
+    verdict["endurance"] = "undetermined" if end is None or not served else _verdict([served >= v for v in end])
+    verdict["bandwidth"] = "undetermined" if bw is None or not served else _verdict([served >= v for v in bw])
     both = [verdict["endurance"], verdict["bandwidth"]]
     verdict["both"] = ("undetermined" if "undetermined" in both else "refused" if "refused" in both
                        else "straddles" if "straddles" in both else "admitted")
@@ -195,6 +199,13 @@ def period_writes(passes: Any, platform: Mapping[str, Any], bits: Any) -> Tuple[
     return written, int(values["period_rewrite_bytes"].value), (None if wear is None else wear.value, source)
 
 
+def first_load(passes: Any, bits: Any) -> Tuple[Optional[int], int]:
+    """(payload bytes, None without the weight bits; physical cores) that the deployment's first load writes."""
+    writing = [row for row in first_load_rows(() if passes is None else passes.rows) if not row.resident]
+    size = None if bits is None else sum(row.core_bytes(i, int(bits)) for row in writing for i in range(len(row.core_cells)))
+    return size, sum(len(row.core_cells) for row in writing)
+
+
 def load_column(program: Mapping[str, Any], refused: Mapping[str, str], *, wall: str,
                 energy: str) -> Tuple[Dict[str, Any], Dict[str, str]]:
     """[U-ENERGY] A ladder column (once: the first load; period: the reprogramming per round) read off the program
@@ -214,13 +225,15 @@ def write_law_columns(pricing: Any, k: Any) -> Dict[str, Any]:
     with the period census), with the headlines at that batch."""
     terms = {t.name: t.band for t in pricing.terms if t.band is not None}
     refused = {r.name: r.reason for r in pricing.refusals}
-    return {"inference_batch_K": k, "terms": {n: _triple(terms.get(n)) for n in WRITE_LAW_TERMS},
-            "refusals": {n: refused[n] for n in WRITE_LAW_TERMS if n in refused},
+    names = WRITE_LAW_TERMS + tuple(n for n in RATE_NAMES if n in terms or n in refused)  # where a rate is required
+    return {"inference_batch_K": k, "terms": {n: _triple(terms.get(n)) for n in names if n != RATE_VERDICT},
+            "refusals": {n: refused[n] for n in names if n in refused},
             "verdicts": [{"name": v.name, "verdict": v.verdict, "reason": getattr(v, "reason", "")}
                          for v in getattr(pricing, "verdicts", ())]}
 
 
-def _write_time_per_period(priced: Any, axes: Mapping[str, Any], k: Optional[int]) -> Tuple[Optional[List[float]], str]:
+def _write_time_per_period(priced: Any, axes: Mapping[str, Any], k: Optional[float]
+                           ) -> Tuple[Optional[List[float]], str]:
     exposed = (priced.write_law.get("terms") or {}).get("latency_write_exposed_s") if priced.write_law else None
     if exposed is not None and k:
         return [v * k for v in exposed], ("the write law's exposed write time at K, times K (serial: the write "
@@ -232,7 +245,8 @@ def _write_time_per_period(priced: Any, axes: Mapping[str, Any], k: Optional[int
     return None, "no write time is priced"
 
 
-def _time_per_inference(priced: Any, axes: Mapping[str, Any], k: Optional[int]) -> Tuple[Optional[List[float]], str]:
+def _time_per_inference(priced: Any, axes: Mapping[str, Any], k: Optional[float]
+                        ) -> Tuple[Optional[List[float]], str]:
     headline = (priced.write_law.get("terms") or {}).get("e2e_latency_s") if priced.write_law else None
     if headline is not None:
         return list(headline), "e2e_latency_s priced with the write law at K"
@@ -258,19 +272,21 @@ def endurance_fields(physics: Any) -> Dict[str, Any]:
 
 def row_readings(priced: Any, *, x_fluid: float, x_packed: float, k: Optional[int], logical_cells: int,
                  onchip_macs: Optional[float], rate_hz: Optional[float], lifetime_hours: Optional[float],
-                 axes: Mapping[str, Any], multiplexed: bool) -> Dict[str, Any]:
-    """The CL5 reading columns of one ladder row: write law at K, reuse per write, minimum batch, latency semantics."""
-    t_w, t_w_source = _write_time_per_period(priced, axes, k)
-    tpi, tpi_source = _time_per_inference(priced, axes, k)
+                 axes: Mapping[str, Any], multiplexed: bool, serves: Optional[float] = None) -> Dict[str, Any]:
+    """The CL5 reading columns of one ladder row: write law at K, reuse per write, minimum batch, latency semantics.
+    ``serves``: the inferences one loading of the weights serves (``batch_rounds``), K where unstated."""
+    served = serves or k
+    t_w, t_w_source = _write_time_per_period(priced, axes, served)
+    tpi, tpi_source = _time_per_inference(priced, axes, served)
     compute = (axes.get("time") or {}).get("terms", {}).get("compute_only")
     return {
         "write_law": dict(priced.write_law) or {"absent": write_law_absence(priced.terms)},
-        "reuse": reuse_columns(onchip_macs=onchip_macs, logical_cells=logical_cells, k=k,
+        "reuse": reuse_columns(onchip_macs=onchip_macs, logical_cells=logical_cells, k=served,
                                pi_by_axis={a: (axes.get(a) or {}).get("pi") for a in axes}),
         "min_batch": min_batch(x_fluid=x_fluid, x_packed=x_packed, max_writes=priced.max_writes[0], rate_hz=rate_hz,
                                lifetime_hours=lifetime_hours, endurance=priced.endurance_band,
                                write_time_per_period=t_w, write_time_source=t_w_source, k=k,
-                               pulses_per_write=priced.pulses_band),
+                               pulses_per_write=priced.pulses_band, serves=serves),
         "latency_semantics": latency_semantics(time_per_inference=tpi, compute_only=compute, k=k, rate_hz=rate_hz,
                                                carry=dict(priced.carry or {}), passes=priced.passes,
                                                latency_steps=priced.latency_steps, multiplexed=multiplexed,

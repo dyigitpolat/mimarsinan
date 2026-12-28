@@ -1,4 +1,6 @@
-"""The identity output law (WI-5d): an output core writes the exact integer ``M0 acc + B``, never a requantized code."""
+"""The identity output law (WI-5d): a core writes the exact integer ``M0 acc + B``, never a requantized code. The program's
+output cores take it under a declared ``output_law``, and a perceptron that the declared quantizer state leaves unrounded
+takes it always: training gives its output no grid, so only host operations may read it."""
 
 from __future__ import annotations
 
@@ -12,7 +14,14 @@ from mimarsinan.mapping.export.law_grids import CoreGrid
 from mimarsinan.mapping.ir import IRSource, NeuralCore
 from mimarsinan.mapping.ir.core_law import CoreLaw
 from mimarsinan.mapping.mappers.leading_dim import Ensure2DMapper, MergeLeadingDimsMapper, SplitLeadingDimMapper
-from mimarsinan.mapping.support.quantizer_state import perceptron_fx_names
+from mimarsinan.mapping.support.grid_declarations import identity_output_law
+from mimarsinan.mapping.support.quantizer_state import (
+    DECLARED_STATE_ATTRIBUTE,
+    QuantizerState,
+    load_quantizer_state,
+    named_perceptrons,
+    perceptron_fx_names,
+)
 from mimarsinan.mapping.mappers.structural import (
     ConcatMapper,
     EinopsRearrangeMapper,
@@ -145,3 +154,63 @@ def identity_output_indices(ir_graph, model_repr, quantizers: Mapping[int, Any])
             f"{sorted(names.get(i, i) for i in model)}"
         )
     return program
+
+
+def core_readers(model_repr, perceptron: Any) -> List[Any]:
+    """The perceptrons that read ``perceptron``'s output through wiring mappers only."""
+    consumers = model_repr.consumer_map()
+    order, _, _ = model_repr._ensure_exec_graph()
+    frontier = [r for node in order if getattr(node, "perceptron", None) is perceptron
+                for r in consumers.get(id(node), [])]
+    found = []
+    while frontier:
+        reader = frontier.pop()
+        if getattr(reader, "perceptron", None) is not None:
+            found.append(reader.perceptron)
+        elif isinstance(reader, WIRING_MAPPERS):
+            frontier.extend(consumers.get(id(reader), []))
+    return found
+
+
+def declare_unrounded_readouts(model, perceptrons: list, quantizers: list, state: QuantizerState) -> int:
+    """After calibration: the readout quantizer of each perceptron the map leaves unrounded is inert and carries the
+    map's digest. A perceptron that a core reads is refused by name: a core reads codes of a grid."""
+    by_perceptron = {id(p): q for p, q in zip(perceptrons, quantizers)}
+    targets = named_perceptrons(model, state, state.unrounded)
+    for name, perceptron in targets.items():
+        readers = core_readers(model.get_mapper_repr(), perceptron)
+        if readers:
+            raise OutputLawError(f"quantizer_state leaves {name!r} unrounded, and the core(s) of "
+                                 f"{sorted(str(r.name) for r in readers)[:3]} read it: a core reads the codes of a grid")
+        quantizer = by_perceptron[id(perceptron)]
+        quantizer.calibrate(0.0)
+        setattr(quantizer, DECLARED_STATE_ATTRIBUTE, state.sha256)
+    return len(targets)
+
+
+def unrounded_indices(ir_graph, model_repr, quantizers: Mapping[int, Any], platform: Mapping[str, Any]) -> Set[int]:
+    """The perceptron indices the declared quantizer state leaves unrounded, refused by name where a core of the
+    program reads one."""
+    state = load_quantizer_state(platform.get("quantizer_state"))
+    if state is None or not state.unrounded:
+        return set()
+    fx = {id(p): name for name, p in perceptron_fx_names(model_repr).items()}
+    names = {index: name for index, entry in quantizers.items()
+             if (name := fx.get(id(entry[1]))) is not None and name in state.unrounded}
+    cores = {int(n.id): n for n in ir_graph.nodes if isinstance(n, NeuralCore)}
+    readers = _readers(ir_graph)
+    core_names = {str(n.name) for n in cores.values()}
+    for core in cores.values():
+        read_by = [r for r in readers.get(int(core.id), []) if r in core_names]
+        if core.perceptron_index is not None and int(core.perceptron_index) in names and read_by:
+            raise OutputLawError(f"quantizer_state leaves {names[int(core.perceptron_index)]!r} unrounded, and the "
+                                 f"core(s) {sorted(set(read_by))[:3]} read it: a core reads the codes of a grid")
+    return set(names)
+
+
+def identity_indices(ir_graph, model_repr, quantizers: Mapping[int, Any], platform: Mapping[str, Any]) -> frozenset:
+    """Every perceptron index whose cores take the identity law: the program's outputs under a declared
+    ``output_law`` 'identity', and the readouts the declared quantizer state leaves unrounded."""
+    outputs = (identity_output_indices(ir_graph, model_repr, quantizers)
+               if identity_output_law(platform.get("readout_law")) else set())
+    return frozenset(outputs) | unrounded_indices(ir_graph, model_repr, quantizers, platform)

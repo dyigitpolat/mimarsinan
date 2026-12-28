@@ -31,6 +31,7 @@ from mimarsinan.certification.randomized.arms import (
     ON_LONG_WINDOW,
     ON_SCHEDULED,
     ON_VALUES,
+    SINGLE_CONDITION_ARMS,
     one_latency_unrefused,
 )
 from mimarsinan.certification.randomized.attribution import (
@@ -98,6 +99,40 @@ WALK_WITNESS = (ON_SCHEDULED, 67)
 WALK_OFF_WITNESS = 165
 
 
+#: One condition off, every other as deployed (``SINGLE_CONDITION_ARMS``) -> its first counterexample with an equal
+#: control: H0, H1-theta, H5-collapse, R4 and H8 on programs with relay cores, R1, R2 and R6 on programs without them.
+SINGLE_WITNESSES = {"only/H0": 0, "only/H1-theta": 0, "only/H5-collapse": 7, "only/R4": 5, "only/H8": 90, "only/R1": 3,
+                    "only/R2": 3, "only/R6": 16}
+
+
+class TestOneConditionOff:
+    @pytest.mark.parametrize("arm", sorted(SINGLE_WITNESSES))
+    def test_the_condition_alone_changes_an_output_and_its_control_does_not(self, arm):
+        off, control = run_instance(SINGLE_WITNESSES[arm], arm), run_instance(SINGLE_WITNESSES[arm], arm, control=True)
+        assert off.outcome == COUNTEREXAMPLE and off.mismatches, off.to_dict()
+        assert control.outcome == EQUAL and control.windows == off.windows, control.to_dict()
+        assert control.decisions_changed in (0, None) and off.decisions_changed is None or off.decisions_changed >= 0
+
+    def test_relay_cores_mask_the_start_steps_and_the_delays(self):
+        """With relay cores every edge inside a segment spans one step, so a pass needs no pin and no delay and
+        switching either off changes no output."""
+        for condition in ("R1", "R2"):
+            masked = replace(ARMS[f"only/{condition}"], id=f"masked/{condition}", relay_cores=True)
+            ARMS[masked.id] = masked
+            try:
+                outcomes = [run_instance(seed, masked.id).outcome for seed in range(24)]
+            finally:
+                del ARMS[masked.id]
+            assert outcomes.count(EQUAL) >= 8 and not {COUNTEREXAMPLE, REFERENCE_ERROR, RUN_ERROR} & set(outcomes)
+
+    def test_without_relay_cores_the_refusal_is_off_for_both_programs_only_inside_the_run(self):
+        from mimarsinan.models.spiking.hybrid import lif_step
+
+        held = lif_step.require_cycle_windows
+        assert run_instance(SINGLE_WITNESSES["only/R1"], "only/R1", control=True).outcome == EQUAL
+        assert lif_step.require_cycle_windows is held
+
+
 class TestCodeLevelWitnesses:
     @pytest.mark.parametrize("arm", sorted(OFF_WITNESSES))
     def test_off_arm_differs_and_control_agrees(self, arm):
@@ -109,7 +144,8 @@ class TestCodeLevelWitnesses:
 
     def test_every_switching_arm_has_a_witness(self):
         switching = {a for a, arm in ARMS.items() if arm.hypothesis and arm.exercisable and arm.changes_a_field}
-        assert switching == set(OFF_WITNESSES) | set(WINDOW_WITNESSES)
+        assert switching == set(OFF_WITNESSES) | set(WINDOW_WITNESSES) | set(SINGLE_WITNESSES)
+        assert set(SINGLE_WITNESSES) == set(SINGLE_CONDITION_ARMS)
 
     @pytest.mark.parametrize("arm", sorted(WINDOW_WITNESSES))
     def test_the_window_rule_refuses_the_witness_by_name(self, arm):

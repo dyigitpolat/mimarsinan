@@ -1,0 +1,28 @@
+{
+  "format_version": 1,
+  "name": "odin_fpga",
+  "display_name": "ODIN on the FPGA (the published 256 x 256 core on an AMD Alveo U55C at 100 MHz, run pass by pass; time only)",
+  "description_file": "odin_fpga.md",
+  "validity": {
+    "measurement_kind": "silicon",
+    "technology_node_nm": 16.0,
+    "supply_v": null,
+    "temperature_c": null,
+    "array_size_assumed": "one published ODIN core, 256 rows by 256 neurons, 4-bit synapses, run by the card's sequencer",
+    "notes": "Measured on the card: the pass-time law gives the device cycles of every pass from the events the pass receives and emits. The description states time only. The energy and the area of the 28 nm chip are in the description 'odin' and do not hold on the card, so both are refused by name here."
+  },
+  "pass_time_law": {
+    "core": "published",
+    "citation": "card records of the published core (sessions of 2026-12-10): 7,680 resident and 7,680 as-run calibration passes at 18 time steps, the cycles per time step from a run at 10 time steps, and a run at 6 time steps predicted before it ran, every pass to the cycle (chip_simulation/odin_hacc/pass_time_law.py)",
+    "note": "The published core's law holds at 256 x 256. A generated core of another geometry declares 'generated' instead (platform_physics.pass_time.pass_time_block)."
+  },
+  "constants": {
+    "t_device_cycle": {
+      "nominal": 10.0,
+      "unit": "ns",
+      "evidence_kind": "derived",
+      "citation": "card records of the published core (sessions of 2026-12-10)",
+      "derivation": "one cycle of the 100 MHz clock of the sequencer and the core on the card"
+    }
+  }
+}

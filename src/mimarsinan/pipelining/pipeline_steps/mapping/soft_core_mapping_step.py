@@ -1,6 +1,6 @@
 from mimarsinan.common.reporter import emit_reporter_event
 import warnings
-from typing import Iterable, cast
+from typing import Any, Iterable, cast
 
 import mimarsinan.pipelining.core.nf_scm_parity as nf_scm_parity
 from mimarsinan.config_schema.registry import effective_value as _effective
@@ -23,6 +23,7 @@ from mimarsinan.mapping.export.chip_quantize import ParameterGrids, bias_registe
 from mimarsinan.mapping.export.law_solver import install_readout_laws
 from mimarsinan.mapping.ir.dynamic_bank import validate_bindings
 from mimarsinan.mapping.lanes.install import lanes_report
+from mimarsinan.mapping.lanes.law.multiplier_paths import multiplier_bits_note
 from mimarsinan.mapping.lanes.output_stage import output_stage_of_program
 from mimarsinan.mapping.platform.platform_constraints import resolve_platform_mapping_params
 from mimarsinan.mapping.support.core_types import bind_core_types, check_core_codes, refuse_unbuilt_domain
@@ -50,6 +51,7 @@ from mimarsinan.models.nn.activations.ttfs_spiking import refresh_perceptron_bia
 from mimarsinan.mapping.platform.packaging_contract import packaging_contract_for
 from mimarsinan.mapping.support.bias_drive import install_bias_row_drives
 from mimarsinan.mapping.support.boundary_grids import install_boundary_grids
+from mimarsinan.mapping.support.wide_layers import WideLayerSplit
 from mimarsinan.spiking.scale_aware_boundaries import propagate_boundary_input_scales
 from mimarsinan.transformations.pruning.committed_masks import (
     commit_perceptron_pruning,
@@ -157,6 +159,7 @@ class SoftCoreMappingStep(PipelineStep):
         super().__init__(self.REQUIRES, self.PROMISES, self.UPDATES, self.CLEARS, pipeline)
         self.trainer: BasicTrainer | None = None
         self._soft_core_spiking_metric = None
+        self._law_inputs: Any = None
 
     def _validation_sample_batches(self, n_batches: int) -> list:
         """Inputs-only validation batches for calibration/parity sampling; process() must construct the trainer first."""
@@ -224,8 +227,9 @@ class SoftCoreMappingStep(PipelineStep):
                 q_max=q_max, firing_mode=self.pipeline.config["firing_mode"], max_axons=None, max_neurons=None,
                 allow_coalescing=False, hardware_bias=resolved_hardware_bias,
             )
-            self.add_entry("ir_graph_unbounded", self._derive_unbounded_ir(
-                reference_source, unbounded_mapping, plan, platform_constraints, bits), 'pickle')
+            reference = self._derive_unbounded_ir(reference_source, unbounded_mapping, plan, platform_constraints, bits)
+            reference["law_inputs"] = self._law_inputs  # what the static check solves the program's laws again from
+            self.add_entry("ir_graph_unbounded", reference, 'pickle')
 
         write_ir_graph_visualizations(self, model, ir_graph)
 
@@ -235,9 +239,10 @@ class SoftCoreMappingStep(PipelineStep):
         print_weight_reuse_report(ir_graph)
         if lanes_report(ir_graph) is not None:  # [WI-5e] fused lanes moved the cores' depths
             max_latency = IRLatency(ir_graph).calculate()
-        self._emit_deployment_record_scm(
-            ir_graph, window_record, int(max_latency), output_stage_of_program(ir_graph, platform_constraints),
-        )
+        output_stage = output_stage_of_program(ir_graph, platform_constraints)
+        if output_stage is not None and output_stage.multiplier_bits is not None:
+            print(f"[SoftCoreMappingStep] {multiplier_bits_note(output_stage.multiplier_bits)}")
+        self._emit_deployment_record_scm(ir_graph, window_record, int(max_latency), output_stage)
         if compute_ops:
             print(f"[SoftCoreMappingStep] Model contains {len(compute_ops)} non-neural operations:")
             for op in compute_ops:
@@ -391,6 +396,7 @@ class SoftCoreMappingStep(PipelineStep):
             max_neurons=resolved_max_neurons,
             allow_coalescing=resolved_allow_coalescing,
             hardware_bias=resolved_hardware_bias,
+            wide_layers=WideLayerSplit.of(platform_constraints),
         )
 
         mapper_repr = model.get_mapper_repr()
@@ -462,9 +468,11 @@ class SoftCoreMappingStep(PipelineStep):
         ir_graph = apply_ir_pruning_if_enabled(self, model, ir_graph,
                                                _PHASE_TAG_SCM if report else f"{_PHASE_TAG_SCM}.unbounded_ir",
                                                report=report)
-        install_readout_laws(  # [E282.S] declared-only: absent readout_law is a no-op
+        law_inputs = install_readout_laws(  # [E282.S] declared-only: absent readout_law is a no-op
             ir_graph, model, platform_constraints, weight_quantization=plan.weight_quantization, weight_bits=bits,
         )
+        if report:
+            self._law_inputs = law_inputs
         validate_bindings(ir_graph, packaging=packaging_contract_for(plan))  # [N2] no-op without operand banks
         if bind_core_types(ir_graph, model, platform_constraints):  # [WI-5g] lane cores bind too; codes checked
             check_core_codes(ir_graph)

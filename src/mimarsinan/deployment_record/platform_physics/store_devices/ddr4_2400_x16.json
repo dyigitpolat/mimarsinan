@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "name": "ddr4_2400_x16",
+  "display_name": "One 16 Gb DDR4-2400 device of 16 data lines, on a 64-bit port shared by four",
+  "devices_per_port": 4,
+  "rows": {
+    "self_refresh": {
+      "low": 28.2,
+      "nominal": 39.0,
+      "high": 78.6,
+      "unit": "mW",
+      "evidence_kind": "datasheet",
+      "citation": "Micron 16Gb DDR4 SDRAM data sheet, Rev. H 8/2021, Table 150 (die F)",
+      "note": "Self refresh keeps the stored data. IDD6 x 1.2 V + IPP6x 6 mA x 2.5 V by case temperature: 11 mA at 25 C gives 28.2 mW (low), 20 mA at 45 C gives 39.0 mW (nominal), 53 mA, the maximum up to 85 C, gives 78.6 mW (high). A sleeping port leaks 0.13 mW beside it, which is not charged."
+    },
+    "active": {
+      "nominal": 112.0,
+      "unit": "mW",
+      "evidence_kind": "derived",
+      "citation": "Micron 16Gb DDR4 SDRAM data sheet, Rev. H 8/2021, Table 150 (die F)",
+      "derivation": "Active standby with refresh, the state while bytes stream: (IDD3N_x16 + IDD5R - IDD2N) x VDD + IPP5R x VPP = 85 mA x 1.2 V + 4 mA x 2.5 V = 112 mW, from maximum limits. The energy of the burst itself is the chip's transfer row (e_dma_per_byte, e_readout_per_byte)."
+    },
+    "port_active": {
+      "nominal": 30.1284,
+      "unit": "mW",
+      "evidence_kind": "derived",
+      "citation": "CACTI 7 (extio_technology.cc:779-787, extio.cc:49-53)",
+      "derivation": "One 64-bit DDR4 port on the chip while its clock runs: 30 mW static of the PHY plus 1000 nA x 107 pins x 1.2 V = 0.1284 mW of pin leakage."
+    },
+    "time_per_byte": {
+      "nominal": 0.2222222222222222,
+      "unit": "ns",
+      "evidence_kind": "derived",
+      "citation": "wang2020shuhai Table V p.7",
+      "derivation": "A 64-bit DDR4-2400 channel is measured at 18 GB/s (36 GB/s over two channels), so one of its four 16-bit devices moves 4.5 GB/s: 1 B / 4.5 GB/s = 0.2222 ns."
+    }
+  }
+}

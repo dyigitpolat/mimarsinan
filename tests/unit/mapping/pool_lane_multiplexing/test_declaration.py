@@ -13,7 +13,7 @@ from mimarsinan.common.refusal import ToolchainRefusal
 from mimarsinan.config_schema.registry import REGISTRY
 
 from unit.config_schema.test_target_doors import PC, _load, _refused_by_name, _verdicts
-from unit.mapping.packing.test_operand_sign_granularity import OPERAND, STATIC, _document
+from unit.mapping.packing.test_operand_sign_granularity import STATIC, _document
 
 #: Executed on-chip lanes with the pool class (WI-5e): the classes beside the integer path's readout law.
 POOL_LANES = {"onchip_arithmetic": {"classes": ["L", "E", "P"]},
@@ -29,8 +29,7 @@ class TestTheLegalSet:
         state = {**STATE, **POOL_LANES, "position_multiplexing": True}
         assert tuple(REGISTRY["pipelined_multiplexing"].legal_values(state)) == (False, True)
 
-    @pytest.mark.parametrize("extra", [{"pruning": True}, {"lif_depth_balancing_relays": True},
-                                       {"cores": [STATIC, OPERAND]}], ids=["pruning", "relays", "operand_core_type"])
+    @pytest.mark.parametrize("extra", [{"pruning": True}, {"lif_depth_balancing_relays": True}], ids=["pruning", "relays"])
     def test_the_rule_s_other_exclusions_stay_beside_pool_lanes(self, extra):
         state = {**STATE, **POOL_LANES, **extra}
         assert tuple(REGISTRY["position_multiplexing"].legal_values(state)) == (False,)

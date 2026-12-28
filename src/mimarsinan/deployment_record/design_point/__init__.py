@@ -5,7 +5,7 @@ one judged row from a built program; ``chip_rows`` refuses a declaration whose c
 """
 
 from mimarsinan.deployment_record.design_point.chip_rows import declaration_refusals
-from mimarsinan.deployment_record.design_point.rows import judged_row
+from mimarsinan.deployment_record.design_point.rows import judged_row, priced_row
 from mimarsinan.deployment_record.design_point.schema import (
     SCHEMA_ID,
     SCHEMA_VERSION,
@@ -19,5 +19,6 @@ __all__ = [
     "declaration_refusals",
     "instance_json_schema",
     "judged_row",
+    "priced_row",
     "validate_instance",
 ]

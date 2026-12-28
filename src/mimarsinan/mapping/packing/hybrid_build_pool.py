@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-import copy
 from typing import Iterable, Sequence
 
-import numpy as np
 
 from mimarsinan.mapping.support.activation_scales import (
     compute_node_buffer_scales as _compute_node_buffer_scales,
@@ -16,6 +14,7 @@ from mimarsinan.mapping.packing.softcore import HardCore
 from mimarsinan.mapping.packing.hybrid_segment import _flush_neural_segment
 from mimarsinan.mapping.packing.hybrid_segment_helpers import (
     _apply_reindex_to_ir_sources,
+    _compute_stage,
     _make_available_hardware_cores,
     _reindex_nodes,
 )
@@ -35,6 +34,8 @@ from mimarsinan.mapping.platform.mapping_structure import (
     MappingStrategy,
 )
 from mimarsinan.mapping.platform.platform_constraints import pool_sign_granularity
+from mimarsinan.mapping.support.plan_declarations import refuse_kernel_sharing_on_signed_rows
+from mimarsinan.mapping.support.stage_order import require_program_order
 from mimarsinan.mapping.layout.segmentation import (
     NeuralSegment,
     partition_ir_graph,
@@ -63,6 +64,7 @@ def build_hybrid_hard_core_mapping(
 
     if strategy is None:
         strategy = MappingStrategy.resolve(ChipCapabilities())
+    refuse_kernel_sharing_on_signed_rows(strategy.capabilities.position_multiplexing, cores_config)
 
     consumed_by = build_ir_consumed_by(ir_graph)
 
@@ -92,6 +94,13 @@ def build_hybrid_hard_core_mapping(
             residency_plan=strategy.capabilities.residency_plan,
             position_multiplexing=strategy.capabilities.position_multiplexing,
             pipelined_multiplexing=strategy.capabilities.pipelined_multiplexing,
+            multiplexed_layers=strategy.capabilities.multiplexed_layers,
+            layer_replication=strategy.capabilities.layer_replication,
+            wavefront_group_cores=strategy.capabilities.wavefront_group_cores,
+            batch_pipeline_slots=strategy.capabilities.batch_pipeline_slots,
+            carry_input_slots=strategy.capabilities.carry_input_slots,
+            layer_copies=strategy.capabilities.layer_copies,
+            wavefront_group_ends=strategy.capabilities.wavefront_group_ends,
         )
         # [fix_b, fix_c] the fit rule (U1 and every declared plan but stateless): the unscheduled pack holds unwritten
         specs = _segment_specs(list(ir_graph.get_neural_cores()), ir_graph=ir_graph)[0]
@@ -103,6 +112,7 @@ def build_hybrid_hard_core_mapping(
 
     if not stages:
         raise ValueError("Cannot build HybridHardCoreMapping: IRGraph has no stages.")
+    require_program_order(stages, getattr(ir_graph, "dynamic_bank_bindings", None))
 
     output_sources = ir_graph.output_sources.copy()
     _apply_reindex_to_ir_sources(output_sources, all_reindex_maps)
@@ -221,13 +231,7 @@ def _build_single_pool(
             stages.append(stage)
             all_reindex_maps.update(seg_reindex)
         else:
-            node = segment.compute_op
-            op_copy = copy.copy(node)
-            op_copy.input_sources = np.array(
-                node.input_sources.flatten(), dtype=object,
-            ).reshape(node.input_sources.shape)
-            _apply_reindex_to_ir_sources(op_copy.input_sources, all_reindex_maps)
-            stages.append(HybridStage(kind="compute", name=node.name, compute_op=op_copy))
+            stages.append(_compute_stage(segment.compute_op, all_reindex_maps))
     if not identity and not retimed_level_stages:
         project_passes(stages[first_stage:])
     if not identity:  # [W03] one shared pool holds every segment side by side: the planner pins the fit

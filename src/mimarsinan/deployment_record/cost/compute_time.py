@@ -1,6 +1,6 @@
 """[U-C2] The compute time of one inference by the chip's declared law, and the per-core programming wall.
 
-Two compute-time laws (``platform_physics/vocabulary.py``), one per chip class:
+Three compute-time laws (``platform_physics/vocabulary.py``), one per chip class:
 
 - per timestep, ``t_cycle x latency_steps``: a chip whose every timestep takes the declared wall (a timestep-
   synchronous chip, or a measured sustained per-timestep wall);
@@ -15,6 +15,10 @@ Two compute-time laws (``platform_physics/vocabulary.py``), one per chip class:
   name, as an absent census is. The same per-row events price the overlapped write exposure (``pass_compute_walls``)
   and the layer-pipelined bound (``busiest_stage``). Inter-core spike delivery inside a row is not priced (the
   timestep-synchronous discipline that keeps ``t_hop`` out of the step law).
+
+- per device cycle, ``t_device_cycle x device_cycles``: a chip driven pass by pass as on the FPGA card
+  (``platform_physics.pass_time``), its cycles counted by the measured pass-time law
+  (``quantities.declarations.device_cycles``). Declared, it takes precedence over both others.
 
 A declared ``t_cycle`` takes precedence (a timestep's wall holds the events of the step), so a profile declaring both,
 the capability probe among them, keeps the step law. ``t_core_program`` (survey gap B6.2) is the time twin of
@@ -37,12 +41,15 @@ from typing import Any, Callable, List, Mapping, Optional, Sequence, Tuple
 
 from mimarsinan.deployment_record.build.write_census import pass_programmed_cores
 from mimarsinan.deployment_record.cost.absolute.formulas import add_bands, scale_band
-from mimarsinan.deployment_record.platform_physics.hosts.store import host_owned, link_stage, prices_host_link
+from mimarsinan.deployment_record.platform_physics.hosts.store import (
+    host_owned, link_stage, prices_host_link, store_stage)
+from mimarsinan.deployment_record.platform_physics.pass_time import PASS_TIME_FIELD
 from mimarsinan.deployment_record.platform_physics.profile import PlatformPhysics
 from mimarsinan.deployment_record.schema.provenance import Band
 
 STEP_LAW = "t_cycle"
 EVENT_LAW = "t_synaptic_op"
+PASS_LAW = "t_device_cycle"
 CORE_PROGRAM = "t_core_program"
 #: [targeted M2] The per-core event census: per (pass, segment) row its busiest physical core's events, summed.
 BUSIEST_EVENTS = "synaptic_events_busiest_core"
@@ -63,7 +70,10 @@ class ComputeTime:
 
 
 def compute_law(physics: Any, priced: Optional[Callable[[str], bool]] = None) -> Optional[str]:
-    """The law the physics prices compute time by: ``t_cycle`` where declared, else ``t_synaptic_op``, else None."""
+    """The law the physics prices compute time by: ``t_device_cycle`` where it declares a pass-time law, else
+    ``t_cycle`` where declared, else ``t_synaptic_op``, else None."""
+    if getattr(physics, PASS_TIME_FIELD, None) is not None:
+        return PASS_LAW
     has = priced or physics.has
     return STEP_LAW if has(STEP_LAW) else EVENT_LAW if has(EVENT_LAW) else None
 
@@ -105,6 +115,16 @@ def compute_time(physics: Any, quantities: Any, priced: Optional[Callable[[str],
     law = compute_law(physics, priced)
     if law is None:
         return ComputeTime(refusal="t_cycle is undeclared — the one constant that converts latency_steps to seconds")
+    if law == PASS_LAW:
+        if not physics.has(PASS_LAW):
+            return ComputeTime(refusal="a pass-time law is declared without t_device_cycle, the clock its cycles take")
+        if not quantities.has("device_cycles"):
+            return ComputeTime(refusal="t_device_cycle is declared but the device_cycles census is absent ("
+                               + (quantities.withheld_reason("device_cycles") or "this plane counts no pass by the "
+                                  "pass-time law: a sealed record states no input events per pass") + ")")
+        band = physics.band(PASS_LAW)
+        return ComputeTime(scale_band(band, quantities.get("device_cycles").value, "t_device_cycle x device_cycles"),
+                           f"compute: t_device_cycle [{band.basis}] x the passes' device cycles by the pass-time law")
     if law == STEP_LAW:
         if not quantities.has("latency_steps"):
             return ComputeTime(refusal="t_cycle is declared but the latency_steps census is absent")
@@ -144,6 +164,9 @@ def pass_compute_walls(physics: Any, census: Any, pass_sops: Optional[Sequence[f
                           "one total per inference)")
         sop = physics.band(EVENT_LAW)
         return [scale_band(sop, float(e), "t_c") for e in pass_sops], ""
+    if law == PASS_LAW:
+        return None, ("overlapped writes hide behind compute, and a chip driven pass by pass streams a core's program "
+                      "on the port its stimulus takes")
     return None, "overlapped writes hide behind compute, which needs t_cycle"
 
 
@@ -157,7 +180,7 @@ def busiest_stage(physics: Any, pass_sops: Optional[Sequence[float]]) -> Optiona
                       "t_synaptic_op x the most loaded core's synaptic events of one pass")
 
 
-def exposed_beyond(write: Band, k: int, compute: Band) -> Band:
+def exposed_beyond(write: Band, k: float, compute: Band) -> Band:
     """The write law's overlapped exposure of one pass: max(0, t_w / K - t_c) corner-wise (monotone up in the write,
     down in the compute it hides behind)."""
     return Band(max(0.0, write.low / k - compute.high), max(0.0, write.nominal / k - compute.nominal),
@@ -174,13 +197,15 @@ def core_program_walls(census: Any, physics: Any) -> Optional[List[Band]]:
 
 
 def store_walls(walls: Optional[List[Band]], census: Any, physics: Any) -> Optional[List[Band]]:
-    """[U-J3] Per pass, the write wall on the declared store: on a host-owned store (``hosts.store``) a written pass's
-    payload streams from host memory over the link, so its wall is the slower of the chip's port wall and the payload
-    at the store's per-byte stage, plus one transfer latency (``t_link_transfer``); ``walls`` elsewhere."""
-    stage = link_stage(physics) if host_owned(physics) else None
+    """[U-J3] Per pass, the write wall on the declared store (``hosts.store.store_stage``): a written pass's payload
+    streams out of it, so its wall is the slower of the chip's port wall and the payload at the store's per-byte
+    stage; on a host-owned store, over the link, plus one transfer latency (``t_link_transfer``). ``walls`` where the
+    store states no stage."""
+    stage = store_stage(physics)
     if stage is None:
         return walls
-    transfer = physics.band("t_link_transfer") if physics.has("t_link_transfer") else None
+    linked = host_owned(physics) and physics.has("t_link_transfer")
+    transfer = physics.band("t_link_transfer") if linked else None
     out: List[Band] = []
     for index, census_pass in enumerate(census.passes):
         own = None if walls is None else walls[index]

@@ -88,13 +88,34 @@ def test_membrane_readout_decode_refuses_a_saturating_membrane():
         )
 
 
-def test_neuron_splitting_is_refused_at_the_executor_seam():
+def test_an_output_tile_of_a_neuron_split_passes_the_executor_seam():
+    """A neuron-split fragment carries every axon and a disjoint neuron slice: output tiling, fold-invariant."""
     _, hybrid = build_chain()
     mutated = copy.deepcopy(hybrid)
     stage = next(s for s in mutated.stages if s.hard_core_mapping is not None)
     stage.hard_core_mapping.soft_core_placements_per_hard_core[0][0][
         "split_group_id"] = 7
-    with pytest.raises(MappingTransformRefusalError, match="neuron splitting"):
+    build_flow(mutated, law=PER_EVENT_UNBOUNDED, packed=True)
+
+
+@pytest.mark.parametrize("field", ["psum_role", "coalescing_group_id"])
+def test_a_fan_in_fragment_is_refused_at_the_executor_seam(field):
+    _, hybrid = build_chain()
+    mutated = copy.deepcopy(hybrid)
+    stage = next(s for s in mutated.stages if s.hard_core_mapping is not None)
+    stage.hard_core_mapping.soft_core_placements_per_hard_core[0][0][field] = 1
+    with pytest.raises(MappingTransformRefusalError, match="fan-in splitting"):
+        build_flow(mutated, law=PER_EVENT_UNBOUNDED, packed=True)
+
+
+def test_a_fused_fan_in_is_refused_at_the_executor_seam():
+    """A wide layer's core over several physical cores, whose placement names no coalescing group (a shared bank)."""
+    _, hybrid = build_chain()
+    mutated = copy.deepcopy(hybrid)
+    stage = next(s for s in mutated.stages if s.hard_core_mapping is not None)
+    core = stage.hard_core_mapping.cores[0]
+    core.fused_component_axons = [core.axons_per_core // 2, core.axons_per_core // 2]
+    with pytest.raises(MappingTransformRefusalError, match="fuses 2 physical cores"):
         build_flow(mutated, law=PER_EVENT_UNBOUNDED, packed=True)
 
 

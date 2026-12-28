@@ -12,12 +12,11 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from mimarsinan.certification.program_check.declaration import CheckDeclaration
-from mimarsinan.certification.program_check.reads import segment_carried
 from mimarsinan.certification.program_check.report import ConditionResult, Violation
 from mimarsinan.certification.program_check.tiles import SweepFacts
 from mimarsinan.certification.program_check.view import K_CORE, K_INPUT, ProgramView, UnitView
 from mimarsinan.mapping.packing.executed_reads import CACHED, REPLAYED, SliceDelivery
-from mimarsinan.mapping.packing.pass_timing import carried_nodes, executed_core_latencies
+from mimarsinan.mapping.packing.pass_timing import executed_core_latencies
 from mimarsinan.mapping.latency.chip import PINNED_LATENCIES, ChipLatency
 from mimarsinan.mapping.packing import phase_channels as PCH
 from mimarsinan.certification.program_check.unbounded.keys import output_channels
@@ -86,7 +85,7 @@ def _residents(unit: UnitView, h: int) -> Set[int]:
     return {p.node for p in unit.cores[h].placements}
 
 
-def check_timing(program: Any, delta: ProgramView, facts: SweepFacts, ident: IdentityTiming,
+def check_timing(delta: ProgramView, facts: SweepFacts, ident: IdentityTiming,
                  results: Dict[str, ConditionResult], deliveries: Dict[int, List[SliceDelivery]], *,
                  timed: bool) -> None:
     """H1-latency, R1 and R2 under timed semantics; R3 (carry scope and edge classes) on every program. R2 reads
@@ -101,8 +100,7 @@ def check_timing(program: Any, delta: ProgramView, facts: SweepFacts, ident: Ide
                              f"{len(pins)} pinned latencies for {len(hcm.cores)} cores"))
         executed = _executed(hcm) if timed else None
         timed_here = timed and executed is not None
-        carried = carried_nodes(program.stages, unit.stage)
-        seg_carried = segment_carried(program, unit)
+        carried, seg_carried = delta.carried.of(unit.stage), delta.carried.of(unit.program_stage)
         by_slice = {d.index: d for d in deliveries[unit.index]}
         fused: List[Optional[int]] = []
         segs: List[Optional[int]] = []
@@ -170,7 +168,7 @@ def _channels(program: Any, node: int, size: int) -> Optional[Tuple[int, ...]]:
         return None
 
 
-def _neuron_channels(ir_graph: Any) -> Callable[[int, int], Optional[Tuple[int, ...]]]:
+def neuron_channels(ir_graph: Any) -> Callable[[int, int], Optional[Tuple[int, ...]]]:
     """Per IR node and size, the channel identity of the IR neuron at each of its first ``size`` program outputs
     (``keys.output_channels``: the perceptron channel of each kept column, a host op's and the raw input's output
     index), read off the IR and not off any builder's channel table; None where the node has none."""
@@ -199,7 +197,7 @@ def check_slices(program: Any, delta: ProgramView, iota: ProgramView, ident: Ide
     channel identity of the IR neuron at each program output, so a builder's table fault is not compared with a
     table the same builder made; a channel the encoder refuses by name fails too). A unit holding neurons of two
     identity units fails by name (``multi_home_unit``), never a skip."""
-    neuron_channels = _neuron_channels(ir_graph)
+    channels_of_neurons = neuron_channels(ir_graph)
     kinds: Dict[Tuple[int, int], str] = {}
     for u, unit in enumerate(iota.units):
         for d in iota_deliveries[unit.index]:
@@ -225,7 +223,7 @@ def check_slices(program: Any, delta: ProgramView, iota: ProgramView, ident: Ide
             if not decl.dithered_encode or d.kind in (REPLAYED, CACHED):
                 continue
             size = unit.slices[d.index][2]
-            got, want = _channels(program, d.node, size), neuron_channels(d.node, size)
+            got, want = _channels(program, d.node, size), channels_of_neurons(d.node, size)
             if got is None or got != want:
                 r4.add(Violation("R4", "phase_channel", f"{where} slice {d.index}",
                                  f"node {d.node} rotated by channels {_head(got)}, its neurons' channels at unbounded "

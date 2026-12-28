@@ -25,6 +25,7 @@ from mimarsinan.models.spiking.serial.refusals import (
     SomaLawRefusalError,
     refuse_cycle_atomic,
     refuse_cycle_atomic_walk,
+    refuse_membrane_leak,
     refuse_saturating_membrane,
 )
 
@@ -46,6 +47,7 @@ __all__ = [
     "lif_serial_fold",
     "refuse_cycle_atomic",
     "refuse_cycle_atomic_walk",
+    "refuse_membrane_leak",
     "refuse_saturating_membrane",
     "require_event_counts",
     "require_serial_deployment_admissible",

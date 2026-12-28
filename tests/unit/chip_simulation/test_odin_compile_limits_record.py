@@ -47,7 +47,7 @@ from mimarsinan.chip_simulation.odin_fpga.chip_configs import (
     WIDE_CHIP,
     chip_configs,
 )
-from mimarsinan.mapping.export.odin_gen.variants import PROVEN_VARIANTS
+from mimarsinan.mapping.export.odin_gen.variants import FAMILY_VARIANTS, PROVEN_VARIANTS
 
 
 @pytest.fixture(scope="module")
@@ -135,7 +135,11 @@ class TestTheStudiedConfigurationsAreTheProvenOnes:
             c.geometry["chip_config"] for c in configurations()
             if c.kind == "wrapper"
         }
-        assert {c.name for c in chip_configs()} <= wrappers
+        # The geometry family's chips are costed by place and route (their own
+        # bitstream builds and the out-of-context core sweep), not by this study.
+        family = {v.name for v in FAMILY_VARIANTS}
+        assert {c.name for c in chip_configs() if c.variant not in family} <= wrappers
+        assert not {c.name for c in chip_configs() if c.variant in family} & wrappers
 
     def test_a_chip_wrapper_carries_the_core_memories_as_well_as_the_kernel_s(self):
         wide = configuration_named(f"wrapper_nc1_{WIDE_CHIP}")

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from typing import Dict
+from typing import Dict, Tuple, cast
 
 import torch
 import torch.nn as nn
@@ -14,9 +14,12 @@ from mimarsinan.chip_simulation.hybrid_run.hybrid_execution import (
     decref_consumers,
     decref_op_consumers,
     gather_final_output_torch,
+    input_slot_runs,
+    scatter_rows,
     store_segment_output_torch,
 )
 from mimarsinan.chip_simulation.hybrid_run.hybrid_stage_runner import run_hybrid_stages
+from mimarsinan.chip_simulation.names_seam import armed_names_run
 from mimarsinan.chip_simulation.value_run import operand_payloads
 from mimarsinan.chip_simulation.value_run.host_ops import execute_host_op
 from mimarsinan.chip_simulation.value_run.value_execution import (
@@ -80,16 +83,66 @@ class ValueHybridCoreFlow(nn.Module):
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self._execute(x, retain_state=False)[0]
+        return self._by_input_slot(x, retain_state=False)[0]
 
     def run_retaining_state(self, x: torch.Tensor):
         """``(output, state buffer of every node, flat input)``: the forward without state-buffer pruning."""
-        return self._execute(x, retain_state=True)
+        return cast(Tuple[torch.Tensor, Dict[int, torch.Tensor], torch.Tensor],
+                    self._by_input_slot(x, retain_state=True))
 
-    def _execute(self, x: torch.Tensor, *, retain_state: bool):
+    def _by_input_slot(self, x: torch.Tensor, *, retain_state: bool):
+        """[thru:w2] A program of input slots runs once per slot on its rows (``input_slot_runs``), the output, the
+        retained state and the flat input put back in batch order; any other program runs once."""
+        runs = input_slot_runs(self.hybrid_mapping.stages, int(x.shape[0]))
+        if runs == [(None, None)]:
+            return self._execute(x, retain_state=retain_state)
+        batch = int(x.shape[0])
+        recorder = self.stage_count_recorder
+        if recorder is None:
+            parts = [(rows, self._execute(x[rows], retain_state=retain_state, input_slot=b)) for b, rows in runs]
+        else:
+            parts = self._slot_runs_recorded(x, runs, recorder, batch, retain_state)
+        output = scatter_rows([(rows, run[0]) for rows, run in parts], batch)
+        if not retain_state:
+            return output, None, None
+        state = {node: scatter_rows([(rows, run[1][node]) for rows, run in parts], batch) for node in parts[0][1][1]}
+        return output, state, scatter_rows([(rows, run[2]) for rows, run in parts], batch)
+
+    def _slot_runs_recorded(self, x, runs, recorder, batch, retain_state):
+        """[portfolio] The stage recorder of a program of input slots hears each node once, over the whole batch in
+        batch order: every slot's run records its rows (the last stage writing a node wins, as in one run), and the
+        node's rows are put back in batch order before the recorder hears them. Without this the recorder heard each
+        slot's rows separately and kept only the last slot's (the twin certificate then compared a slot's rows with
+        the whole batch's)."""
+        per_node: Dict[int, list] = {}
+        parts = []
+        try:
+            for b, rows in runs:
+                seen: Dict[int, torch.Tensor] = {}
+
+                def collect(stage, counts, _seen=seen):
+                    for sl in stage.output_map:
+                        _seen[int(sl.node_id)] = counts[:, sl.offset:sl.offset + sl.size]
+
+                self.stage_count_recorder = collect
+                parts.append((rows, self._execute(x[rows], retain_state=retain_state, input_slot=b)))
+                for node, value in seen.items():
+                    per_node.setdefault(node, []).append((rows, value))
+        finally:
+            self.stage_count_recorder = recorder
+        for node, pieces in per_node.items():
+            whole = scatter_rows(pieces, batch)
+            stage = _RecordedNode(node, int(whole.shape[1]))
+            recorder(stage, whole)
+        return parts
+
+    def _execute(self, x: torch.Tensor, *, retain_state: bool, input_slot=None):
         batch = x.shape[0]
         x_flat = x.reshape(batch, -1).to(self.execution_device, self.value_dtype)
         state_buffer: Dict[int, torch.Tensor] = {_RAW_INPUT_NODE_ID: x_flat}
+        names = armed_names_run()
+        if names is not None:
+            names.begin_run(x_flat)
         # [F1] refcounted state-buffer pruning (the spiking flows' discipline):
         # without it every node's activations live until the forward ends.
         remaining = {} if retain_state else dict(_consumer_counts(self.hybrid_mapping))
@@ -112,6 +165,8 @@ class ValueHybridCoreFlow(nn.Module):
             )
             spent["assemble"] += time.perf_counter() - _t
             _t = time.perf_counter()
+            if names is not None:
+                names.begin_stage(stage)
             bindings = getattr(self.hybrid_mapping, "dynamic_bank_bindings", None)
             payloads = operand_payloads.materialize(stage, buf, bindings) if bindings else None
             payload_hook = self.payload_recorder
@@ -145,9 +200,15 @@ class ValueHybridCoreFlow(nn.Module):
             spent["compute"] += time.perf_counter() - _t
             decref_op_consumers(buf, remaining, op)
 
+        def on_other_slot(_index, stage, _buf):
+            # [thru:w2] another input slot's stage: the weights it loads stay loaded for this slot's resident stages
+            if stage.kind == "neural" and not getattr(stage, "schedule_weights_resident", False):
+                scope.begin_chain(stage.hard_core_mapping)
+
         run_hybrid_stages(
             self.hybrid_mapping, state_buffer,
             on_neural=on_neural, on_compute=on_compute,
+            input_slot=input_slot, on_other_slot=on_other_slot,
         )
         _wall = time.perf_counter() - t_fwd
         if _wall > 5.0:   # slow forwards only; tests stay silent
@@ -160,3 +221,14 @@ class ValueHybridCoreFlow(nn.Module):
             batch, self.execution_device, self.value_dtype,
         )
         return output, state_buffer, x_flat
+
+
+class _RecordedNode:
+    """[portfolio] A one-node stage view for the recorder of a program of input slots: the node's whole width."""
+
+    class _Slice:
+        def __init__(self, node_id: int, size: int):
+            self.node_id, self.offset, self.size = node_id, 0, size
+
+    def __init__(self, node_id: int, size: int):
+        self.output_map = (self._Slice(node_id, size),)

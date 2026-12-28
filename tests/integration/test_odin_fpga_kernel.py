@@ -357,6 +357,7 @@ class TestTheKernelIsHonestWhenItCannotComply:
         over it: on a card, what catches a refused opcode is B1's certificate
         (the counts are wrong), not a typed refusal.
         """
+        require_simulator()
         with timed("P7a wrapper bad opcode"):
             capture, status, _build, _run = run_kernel_program_over_axi(
                 [Op(OP_SHADOW, (0, 0, 0))], n_cores=1)
@@ -369,6 +370,7 @@ class TestTheKernelIsHonestWhenItCannotComply:
         assert decode_capture(header, capacity=SHIPPED_CAPTURE_EVENTS) == ((), header[1])
 
     def test_the_same_program_without_the_bad_opcode_does_not_raise_err(self):
+        require_simulator()
         with timed("P7a wrapper clean control program"):
             _capture, status, _build, _run = run_kernel_program_over_axi(
                 [Op(OP_TAG, (7,)), Op(OP_WAIT, (32,))], n_cores=1)

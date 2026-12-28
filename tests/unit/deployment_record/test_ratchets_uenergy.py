@@ -22,7 +22,7 @@ import pytest
 
 import mimarsinan
 from mimarsinan.deployment_record.cost.absolute import price_absolute
-from mimarsinan.deployment_record.cost.absolute.metrics import E2E_SUMMANDS, LATENCY_HEADLINE
+from mimarsinan.deployment_record.cost.absolute.metrics import E2E_READINGS, E2E_SUMMANDS, LATENCY_HEADLINE
 from mimarsinan.deployment_record.cost.absolute.walls.loads import LOAD_FIGURES
 from mimarsinan.deployment_record.cost.absolute.writes import WriteInputs
 from mimarsinan.deployment_record.cost.host_terms import LATENCY_LINK
@@ -54,9 +54,11 @@ _PRESETS = ("axon_in", "axon_out", "dendrite", "soma_access", "soma_spike_out", 
 #: them, keyed by module now that the scan covers every package, and the end-to-end summands).
 TIME_RULES = {
     **{f"chip_simulation/sanafe/presets.py:{p}_latency_s": NOT_CHIP for p in _PRESETS},
-    "certification/program_check/report.py:compile_wall_s": NOT_CHIP,
-    "certification/program_check/report.py:wall_s": NOT_CHIP,
+    "certification/program_check/report/__init__.py:compile_wall_s": NOT_CHIP,
+    "certification/program_check/report/__init__.py:wall_s": NOT_CHIP,
     "certification/randomized/screen.py:median_wall_s": NOT_CHIP,
+    "certification/repair/worker.py:t_s": NOT_CHIP,
+    "certification/repair/worker.py:wall_s": NOT_CHIP,
     "chip_simulation/cost_extraction.py:wall_s": NOT_CHIP,
     "chip_simulation/ledger_schema.py:wall_s": NOT_CHIP,
     "chip_simulation/odin_fpga/records.py:execution_s": NOT_CHIP,
@@ -65,11 +67,13 @@ TIME_RULES = {
     "chip_simulation/sanafe/stats.py:max_sim_time_s": NOT_CHIP,
     "chip_simulation/sanafe/stats.py:sim_time_s": NOT_CHIP,
     "config_schema/defaults.py:allow_per_layer_s": NOT_CHIP,
-    "config_schema/registry/decision_classes.py:allow_per_layer_s": NOT_CHIP,
+    "config_schema/registry/key_classes/chip_keys.py:allow_per_layer_s": NOT_CHIP,
     DR + "cost/absolute/context.py:PricingContext.term:name [unit unit]": WRITER,
     DR + "cost/absolute/metrics.py:latency_host_s": SUMMAND,
     DR + "cost/absolute/metrics.py:price_latency:LATENCY_HEADLINE": E2E,
     DR + "cost/absolute/metrics.py:price_latency:LATENCY_LINK": SUMMAND,
+    # [thru:w3] an input's span under the batch pipeline: a reading of passes e2e's leg covers per inference
+    DR + "cost/absolute/metrics.py:price_input_span:SPAN_HEADLINE": READING,
     DR + "cost/absolute/walls/loads.py:_put:name [unit unit]": WRITER,
     DR + "cost/absolute/walls/loads.py:price_loads:wall_name": LOAD_WALL,
     DR + "cost/absolute/writes.py:_price_technologies:LATENCY_WRITE": SUMMAND,
@@ -123,7 +127,10 @@ TIME_RULES = {
         "execution_s", "host_ops_s", "programming_s", "segment_boundary_init_s")},
     "pipelining/pipeline_steps/verification/sanafe_simulation_step.py:max_sim_time_s": NOT_CHIP,
     "quantity:host_ops_s": NOT_CHIP,  # [composition: U-HOST] a diagnostic no pricer reads
+    "search/optimizers/agent_evolve_package/optimizer.py:wall_s": NOT_CHIP,
     "search/optimizers/budget.py:wall_s": NOT_CHIP,
+    **{f"search/optimizers/compilagent/repair/{f}": NOT_CHIP for f in (
+        "backend.py:wall_s", "episode.py:check_wall_s", "episode.py:wall_s", "llm.py:wall_s")},
     "tuning/orchestration/ft_pass_wall.py:wall_s": NOT_CHIP,
     "tuning/orchestration/run_instrumentation.py:max_ft_pass_wall_s": NOT_CHIP,
     "tuning/orchestration/run_instrumentation.py:wall_s": NOT_CHIP,
@@ -212,6 +219,9 @@ def time_rule_failures(terms):
                 failures.append((term.name, "not a summand of e2e under its label exactly once"))
             if legs:
                 failures.append((term.name, f"a summand with a leg of its own: {legs}"))
+        elif term.name in E2E_READINGS:  # [thru:w3] a reading of passes e2e prices: no leg of its own
+            if legs:
+                failures.append((term.name, f"a reading with a leg of its own: {legs}"))
         elif term.name in load_walls:
             if legs not in ([], [load_walls[term.name]]) or (by_name.get("energy_static_mj") and load_walls[
                     term.name] in by_name and not legs):
@@ -272,7 +282,7 @@ BY_HAND = ("a view a caller states by hand (a published case's census, a chip's 
 PROBE = "every catalog key at a placeholder: a capability question, never a priced value"
 #: Every site that builds a view a pricer reads, by module and function, with its rule.
 VIEW_SITES = {
-    DR + "quantities/from_candidate.py:from_candidate": PLANE,
+    DR + "quantities/from_candidate/__init__.py:from_candidate": PLANE,
     DR + "quantities/from_record.py:from_record": PLANE,
     DR + "quantities/from_level.py:from_level": PLANE,
     DR + "quantities/planes/states.py:plane_view": FOUR_STATE,

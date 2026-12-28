@@ -357,9 +357,9 @@ class TestTheCorrelationCases:
 
 
 class TestTheWizardReadout:
-    def test_the_latency_axes_read_either_compute_law(self):
+    def test_the_latency_axes_read_any_compute_law(self):
         for axis in ("e2e_latency_s", "throughput_inferences_s"):
-            assert physics_panel._AXIS_HEAD_CONSTANT[axis] == ("t_cycle", "t_synaptic_op")
+            assert physics_panel._AXIS_HEAD_CONSTANT[axis] == ("t_cycle", "t_synaptic_op", "t_device_cycle")
 
     def test_a_declared_alternative_is_never_named_missing(self):
         assert physics_panel._first_missing(_odin(), "e2e_latency_s") == "a quantity this run does not produce"

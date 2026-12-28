@@ -33,6 +33,7 @@ class IRMappingCore(LayoutIRMapping):
         allow_coalescing: bool = False,
         hardware_bias: bool = False,
         onchip_residual_merge: bool = False,
+        wide_layers: Any = None,
     ):
         super().__init__(
             max_axons=max_axons,
@@ -40,6 +41,7 @@ class IRMappingCore(LayoutIRMapping):
             allow_coalescing=allow_coalescing,
             hardware_bias=hardware_bias,
             onchip_residual_merge=onchip_residual_merge,
+            wide_layers=wide_layers,
         )
 
         assert firing_mode in ("Default", "Novena", "TTFS"), \
@@ -55,6 +57,8 @@ class IRMappingCore(LayoutIRMapping):
         output_sources = super().map(model_representation)
         # Downstream consumers require a real numpy object array of IRSource, not the shape-only LayoutSourceView, so materialise here.
         output_sources = np.asarray(output_sources, dtype=object)
+        position = {node_id: k for k, node_id in enumerate(self.program_order())}
+        self.nodes.sort(key=lambda node: position[int(node.id)])
         for node in self.nodes:
             if isinstance(node, NeuralCore):
                 sc_idx = self._node_id_to_softcore_idx.get(node.id)

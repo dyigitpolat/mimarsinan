@@ -18,7 +18,8 @@ from mimarsinan.deployment_record.cost.absolute.context import external_refusals
 from mimarsinan.deployment_record.cost.absolute.formulas import (
     add_bands, mul_bands, programming_byte_energies, scale_band)
 from mimarsinan.deployment_record.cost.absolute.walls.write_walls import (
-    PassWalls, entries_named, entry_bytes, expose, exposed_write, iterations, pass_write_times, zero)
+    PassWalls, entries_named, entry_bytes, expose, exposed_write, iterations, pass_write_times,
+    serial_period, zero)
 from mimarsinan.deployment_record.cost.write_lifetime import (
     LIFETIME_HOURS, LIFETIME_INFERENCES, LIFETIME_VERDICT, SECONDARY_MARKERS, WritePricing, join_lifetimes,
     price_lifetime)
@@ -85,7 +86,7 @@ def chip_byte_rows(physics: PlatformPhysics) -> Tuple[Tuple[str, str], ...]:
 def _write_energy(census: Any, physics: PlatformPhysics, policy: WritePolicy,
                   entries_absent: str = "") -> Tuple[Optional[Band], str]:
     """(per-inference write energy in mJ, or None with the refusal reason)."""
-    k = policy.batch_k
+    k = policy.inferences_per_period
     payload = sum(p.payload_bytes for p in census.passes)
     cells = sum(p.written_cells_backing_store for p in census.passes)
     producer = sum(p.written_cells_producer for p in census.passes)
@@ -98,6 +99,9 @@ def _write_energy(census: Any, physics: PlatformPhysics, policy: WritePolicy,
     if dma and (routed is None or (buffer and payload)):  # a chip-buffer row: every arriving byte pays it
         parts.append(scale_band(physics.band("e_dma_per_byte"), payload / k * _J_TO_MJ,
                                 "e_dma_per_byte x period_rewrite_bytes / K" + (BUFFER_BASIS if routed else "")))
+    if payload and (active := next((row for row in chip_byte_rows(physics) if row[1] == "store_active"), None)):
+        parts.append(scale_band(physics.band(active[0]), payload / k * _J_TO_MJ,
+                                f"{active[0]} x period_rewrite_bytes / K"))
     if payload and (routed is not None or not dma):
         notes.append(routed or "unpriced: e_dma_per_byte(write transfer)")
     if producer and policy.producer_write_source == "host" and policy.payload_bits is not None:
@@ -206,6 +210,7 @@ def _price_technologies(writes: WriteInputs, split: TechnologySplit, chip: Platf
     else:
         joined = [add_bands([w[q] for _, (w, _, _) in timed if w is not None], "the technologies' walls, shared ports")
                   for q in range(len(writes.census.passes))]
+        out.period_wall = serial_period(joined, writes.policy)
         producer = add_bands([p for _, (_, p, _) in timed if p is not None], "every technology's producer writes")
         exposed, reason = expose(joined, producer, writes.census, chip, writes.policy, writes.compute_sealed,
                                  writes.pass_core_types, writes.pass_sops)
@@ -251,8 +256,8 @@ def price_write_terms(census: Any, physics: PlatformPhysics, policy: WritePolicy
     else:
         out.energy = out.term(ENERGY_WRITE, "mJ", energy)
     named = entries_named(census, physics, ("t_program_per_byte",), entries_absent)
-    exposed, reason = exposed_write(census, physics, policy, written_extents, compute_sealed, pass_core_types,
-                                    pass_sops, walls, named)
+    exposed, reason, out.period_wall = exposed_write(census, physics, policy, written_extents, compute_sealed,
+                                                     pass_core_types, pass_sops, walls, named)
     if exposed is None:
         out.refuse(LATENCY_WRITE, reason)
     else:

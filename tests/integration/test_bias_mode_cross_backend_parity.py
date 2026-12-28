@@ -88,7 +88,9 @@ def test_hcm_sanafe_cascaded_ttfs_parity_both_bias_modes(hw_bias):
 
     Mode B (always-on axon) requires the bias spike to land at each consuming
     core's gated window start, so the depth-1 core's bias ramps in-window like HCM."""
-    pytest.importorskip("sanafe")
+    from integration.parity_harness import ensure_sanafe
+
+    ensure_sanafe()
     from mimarsinan.chip_simulation.behavior_config import NeuralBehaviorConfig
     from mimarsinan.chip_simulation.sanafe.runner import SanafeRunner
     from mimarsinan.chip_simulation.recording.compare import compare_records

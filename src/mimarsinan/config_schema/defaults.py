@@ -3,30 +3,11 @@
 from __future__ import annotations
 
 from typing import Dict, Set
+from mimarsinan.config_schema.recipes.default_recipes import (
+    DEFAULT_TRAINING_RECIPE as DEFAULT_TRAINING_RECIPE,
+    DEFAULT_TUNING_RECIPE as DEFAULT_TUNING_RECIPE,
+)
 
-DEFAULT_TRAINING_RECIPE: Dict[str, object] = {
-    "optimizer": "adamw",
-    "weight_decay": 0.05,
-    "betas": [0.9, 0.999],
-    "scheduler": "cosine",
-    "warmup_ratio": 0.1,
-    "grad_clip_norm": 1.0,
-    "layer_wise_lr_decay": 0.75,
-    "label_smoothing": 0.1,
-}
-
-DEFAULT_TUNING_RECIPE: Dict[str, object] = {
-    "optimizer": "adamw",
-    "weight_decay": 0.01,
-    "betas": [0.9, 0.999],
-    "scheduler": "cosine",
-    # [WS-A A4] tuning inherits the finetune recipe's proven conditioning
-    # (the same peak lr wrecked a pretrained backbone at LLRD 1.0/no-warmup).
-    "warmup_ratio": DEFAULT_TRAINING_RECIPE["warmup_ratio"],
-    "grad_clip_norm": 1.0,
-    "layer_wise_lr_decay": DEFAULT_TRAINING_RECIPE["layer_wise_lr_decay"],
-    "label_smoothing": 0.0,
-}
 
 DEFAULT_DEPLOYMENT_PARAMETERS: Dict[str, object] = {
     "lr": 0.001, "fast_lr_scale": 1.0,
@@ -164,6 +145,7 @@ CONFIG_KEYS_SET: Set[str] = {
     "value_parity_samples", "wq_host_normalization_batches",  # [U-POST G1] WQ's host normalizations
     # [ODIN P1] the soma-law axes (derived defaults, no schema default) and their platform widths.
     "firing_granularity", "membrane_arithmetic", "membrane_bits", "membrane_signed", "weight_sign_granularity",
+    "membrane_leak", "membrane_leak_amount",
     # torch DataLoader worker count; read via config.get with a fallback of 4.
     "num_workers", "proven_recovery_depth",
     # Keys with NO default, where absence is meaningful: workload-profile-injectable ones, and the target's declared physics (no profile => no absolute area/energy number at all, never a defaulted one).
@@ -171,13 +153,17 @@ CONFIG_KEYS_SET: Set[str] = {
     "endpoint_floor_lr", "platform_physics_profile", "platform_physics_overrides",
     # Wave 1 declarations (registry/entries_{lowering,target,write,readout,residency}.py): no
     # defaults, so an absent key leaves every resolution and program byte for byte.
-    "decompose_leaf_modules", "target", "target_overrides", "target_claim_class",
+    "decompose_leaf_modules", "grouped_convolutions_on_cores", "target", "target_overrides", "target_claim_class",
     "target_faithfulness_class", "readout_law", "inference_batch_K", "write_overlap",
-    "write_ports", "inference_rate_hz", "min_lifetime_hours", "residency_plan",
+    "write_ports", "inference_rate_hz", "min_lifetime_hours", "min_inference_rate_hz", "residency_plan",
     # Wave 2 N2 declaration (registry/entries_readout.py): no default, absent is G2's per-perceptron law.
     "readout_ranges", "host_kernel_evaluation",  # U-PS (entries_host.py): absent, host kernels run on their batch
     # Wave 2 (registry/entries_residency.py): no default, an absent key leaves every program byte for byte.
-    "position_multiplexing", "pipelined_multiplexing", "carry_buffer_bytes", "reduction_core_banks",
+    "position_multiplexing", "pipelined_multiplexing", "carry_buffer_bytes", "reduction_core_banks", "multiplexed_layers",
+    "split_wide_layers",  # no default, absent keeps every kernel whole
+    "layer_replication", "wavefront_group_cores",  # [thru:k] no default, absent is one copy per bank byte for byte
+    "layer_copies", "wavefront_group_ends",  # [resident, partition] no default, absent is the planner byte for byte
+    "batch_pipeline_slots", "carry_input_slots",  # [thru:w2] no default, absent is one input per run byte for byte
     # Wave 2 WI-5a to WI-5c declarations (registry/entries_grids.py): no default, absent is the calibrated,
     # integer-lattice, weight-grid-bias program.
     "quantizer_state", "weight_scale_rule", "bias_resolution", "weight_scale_granularity",
@@ -186,7 +172,7 @@ CONFIG_KEYS_SET: Set[str] = {
     # Wave 2 WI-5g (registry/entries_core_types.py): no default, absent binds no layer to a core type.
     "layer_core_types",
     # U-S (registry/entries_census.py): no default, absent runs no event census and seals every record byte for byte.
-    "event_census_samples",
+    "event_census_samples", "weight_cell_census",
     # U-HV (registry/entries_odin_hacc.py): no default, absent is the development split for both ODIN steps.
     "odin_sample_split",
     "readout_aware_training",  # U-ADC (registry/entries_endpoint.py): no default, absent is the law-free recovery

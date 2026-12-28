@@ -1,0 +1,191 @@
+{
+ "format": "published-chip/1",
+ "name": "jia2021_16nm",
+ "display_name": "SRAM in-memory accelerator, 16 nm, 16 cores of 1152 x 256 one-bit cells (Jia et al., JSSC 2021)",
+ "paper": {
+  "id": "jia2021scalable",
+  "doi": "10.1109/JSSC.2021.3119018",
+  "pdf_sha256": "5cfc0c80ba5111b90052c79799aa1a46fd313f754a2a68fa07d8c6b18a65be2e"
+ },
+ "readings_written": "2026-12-28T02:59:55+08:00",
+ "estimate_run_before": false,
+ "known_before": "A hand estimate from the same constants was known when these readings were written (records/revision/costval/published/hand_estimate.json). It gives, as estimate over measurement: ResNet-50 time 1.01 and energy 0.92 (0.58 if the array energy scales with the used rows), CNN time 1.21 and energy 1.32 (1.20).",
+ "platform": {
+  "cores": [
+   {
+    "max_axons": 1152,
+    "max_neurons": 64,
+    "count": 16,
+    "has_bias": true
+   }
+  ],
+  "weight_bits": 4,
+  "activation_bits": 4,
+  "core_semantics": "mvm",
+  "allow_coalescing": true,
+  "allow_neuron_splitting": true,
+  "allow_scheduling": true,
+  "max_schedule_passes": 1048576,
+  "readout_law": {
+   "adc_bits": 8,
+   "mult_bits": 24,
+   "output_law": "identity",
+   "range": "calibrated"
+  },
+  "onchip_arithmetic": {
+   "classes": [
+    "L",
+    "E"
+   ]
+  },
+  "cores_per_tile": 1,
+  "tile_grid_rows": 4,
+  "tile_grid_cols": 4
+ },
+ "platform_readings": {
+  "cores": "'includes a 1152 (row) x 256 (column), capacitor-based IMC bit-cell array' (p.4), a 4 x 4 array of cores. A 4-bit weight takes four parallel one-bit columns (bit-parallel, p.2), so a core holds 1152 x 64 weights. The 2304 x 128 configuration is left out.",
+  "has_bias": "The digital datapath beside the array adds the bias ('bias-shift and scaling for batch normalization', p.6): no array row holds it.",
+  "allow_coalescing": "Partial inner products of two cores are summed over a face-to-face connection, and a third core extends this ('for further arbitrary extension', p.8).",
+  "readout_law": "'Each CL is followed by an 8-b SAR ADC' (p.5). It changes no cost.",
+  "onchip_arithmetic": "ReLU and the addition of a shortcut run in the digital datapath of a core (p.7). Its average pooling exists too, but the toolchain realizes a pool on array cores, which this chip does not, so pools stay outside the arrays.",
+  "tiles": "One core per network tile, a 4 x 4 grid."
+ },
+ "plan": {
+  "keys": {
+   "position_multiplexing": true,
+   "pipelined_multiplexing": true,
+   "layer_replication": true,
+   "split_wide_layers": true
+  },
+  "why": "The chip runs layers as a pipeline over copies of their weights ('supports weight-data parallelism and layer pipelining', p.4), at batch 1 ('batch-size of 1 is the focus', p.4)."
+ },
+ "physics": {
+  "t_cycle": {
+   "nominal": 200.0,
+   "unit": "ns",
+   "evidence_kind": "derived",
+   "citation": "jia2021scalable p.9 and Table IV, p.11",
+   "derivation": "One pass is one matrix-vector product on every core. A 4-bit input is applied one bit at a time (p.2) and 'CIMA ADC outputs provided at 20 MS/s' (p.9), so a product takes 4 x 50 ns. Check: 16 x 1152 x 64 MACs x 2 operations / 200 ns = 11.8 TOPS, the printed peak at 4 bits."
+  },
+  "t_sync_barrier": {
+   "nominal": 0.0,
+   "unit": "ns",
+   "evidence_kind": "derived",
+   "derivation": "The paper states no barrier: layers run as a pipeline whose buffers absorb the network latency. A real start-up cost is therefore missing."
+  },
+  "e_sync_barrier": {
+   "nominal": 0.0,
+   "unit": "pJ",
+   "evidence_kind": "derived",
+   "derivation": "As t_sync_barrier."
+  },
+  "t_core_init": {
+   "nominal": 0.0,
+   "unit": "ns",
+   "evidence_kind": "derived",
+   "derivation": "No reset of a core is stated."
+  },
+  "e_core_init": {
+   "nominal": 0.0,
+   "unit": "pJ",
+   "evidence_kind": "derived",
+   "derivation": "No reset of a core is stated."
+  },
+  "e_mac": {
+   "nominal": 0.016562499999999997,
+   "unit": "pJ",
+   "evidence_kind": "derived",
+   "citation": "jia2021scalable Table III, p.9",
+   "derivation": "CIMA 19.08 pJ per output activation for a 3 x 3 x 128 kernel at 4-bit weights and activations, 1152 MACs, the ADCs included ('29% of the energy of the CIMA', p.5): 16.56 fJ per MAC. Unused rows are gated (p.7), so the array energy follows the used rows.",
+   "note": "The ADC share is spread over the MACs as well, as the toolchain's converter models do. A core with few used rows converts the same columns, so its energy is priced too low."
+  },
+  "e_neuron_update": {
+   "nominal": 4.49,
+   "unit": "pJ",
+   "evidence_kind": "derived",
+   "citation": "jia2021scalable Table III, p.9",
+   "derivation": "Per output activation: bit reconstruction 3.89 pJ and the digital datapath 0.60 pJ.",
+   "note": "The toolchain counts an output once. Where a fan-in spans k cores, the reconstruction runs k times on the chip and is priced once."
+  },
+  "e_local_mem_read_per_byte": {
+   "nominal": 0.9555555555555555,
+   "unit": "pJ",
+   "evidence_kind": "derived",
+   "citation": "jia2021scalable Table III, p.9",
+   "derivation": "Input buffer 8.60 pJ per output activation 'assuming full utilization of the CIMA' (p.9): 64 outputs x 8.60 pJ = 550.4 pJ for one product, which reads 1152 four-bit inputs (576 B): 0.9556 pJ per byte."
+  },
+  "e_noc_value_per_byte_hop": {
+   "nominal": 0.54,
+   "unit": "pJ",
+   "evidence_kind": "derived",
+   "citation": "jia2021scalable Table III, p.9",
+   "derivation": "OCN 0.27 pJ 'for sending all four bits of one output activation through one OCN block': 0.54 pJ per byte and block. One hop between neighbouring cores is read as one block."
+  },
+  "e_readout_per_byte": {
+   "nominal": 0.54,
+   "unit": "pJ",
+   "evidence_kind": "derived",
+   "citation": "jia2021scalable Table III, p.9",
+   "derivation": "A value kept for a later pass leaves its core once, through one OCN block."
+  },
+  "e_dma_per_byte": {
+   "nominal": 0.0,
+   "unit": "pJ",
+   "evidence_kind": "derived",
+   "derivation": "A value read by a later pass sits in an input buffer, whose energy e_local_mem_read_per_byte holds. Weight bytes come from the 28 MB weight buffer, whose energy the published figures exclude (Table V, note 2)."
+  },
+  "e_write_per_cell": {
+   "nominal": 0.92,
+   "unit": "pJ",
+   "evidence_kind": "derived",
+   "citation": "jia2021scalable Table III, p.9",
+   "derivation": "CIMA write 0.23 pJ per bit, 4 bits per weight."
+  },
+  "write_verify_iterations": {
+   "nominal": 1.0,
+   "unit": "iterations",
+   "evidence_kind": "derived",
+   "citation": "jia2021scalable p.9",
+   "derivation": "'the standard SRAM write operation'."
+  },
+  "t_program_per_byte": {
+   "nominal": 0.0,
+   "unit": "ns",
+   "evidence_kind": "derived",
+   "derivation": "The paper states no loading rate, and its throughput leaves out the cycles of the weight buffer (Table V, note 2). The estimate leaves them out too."
+  },
+  "p_static_per_core": {
+   "nominal": 0.0,
+   "unit": "mW",
+   "evidence_kind": "derived",
+   "derivation": "The block energies 'are the total numbers' measured at the operating point (p.9): leakage is inside them."
+  },
+  "p_static_global": {
+   "nominal": 0.0,
+   "unit": "mW",
+   "evidence_kind": "derived",
+   "derivation": "No other static power is stated."
+  }
+ },
+ "networks": {
+  "vgg11": {
+   "measured": {
+    "images_per_s": 7815.0,
+    "images_per_s_per_w": 51500.0
+   },
+   "reading": "Table V: eight 3 x 3 convolutions (128 x 4, 256 x 4) and three dense layers of 1024 outputs, as printed, on 3 x 32 x 32. Padding 1, pools of 2 x 2 after layers 4, 6 and 8, so layer 9 reads 4,096 values. The kind of pool is not stated (average here, same cost)."
+  },
+  "resnet50": {
+   "measured": {
+    "images_per_s": 581.0,
+    "images_per_s_per_w": 3000.0
+   },
+   "reading": "Table V: 48 convolutions in four stacks and the dense layer, input 64 x 56 x 56. The first convolution and pool are not in the list and stay out. Shortcut projections run off the chip, as in the paper. 'Stride 2' stands between the stacks, so the first 1 x 1 convolution of a stack takes it."
+  }
+ },
+ "published_scope": "Table V, note 2: 'Energy, throughput and utilization are for array-based accelerator core, assuming 28MB weight buffer. The energy and cycles for embedded L2 weight buffers is not included.'",
+ "comparison": {
+  "time": "Primary: compute time per image of the plan at batch 1, against 1 / (images per second). Secondary: the same plan with a batch pipeline of 16 inputs per run (carry_input_slots 16 is our assumption, not the paper's).",
+  "energy": "Energy per image without the host, writes of the array included, against (images per second) / (images per second per watt) / (images per second)."
+ }
+}

@@ -107,6 +107,7 @@ class LayoutMappingService:
             allow_coalescing=request.allow_coalescing,
             hardware_bias=request.hardware_bias,
             rows_per_input=request.rows_per_input,
+            wide_layers=request.wide_layers,
         )
 
 

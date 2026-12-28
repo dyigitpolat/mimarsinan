@@ -47,13 +47,23 @@ LANE_FIELDS = frozenset({"onchip_arithmetic.lane_block", "onchip_arithmetic.lane
 #: P-1 (owner answer "Build it", 2026-10-28: pipelined position multiplexing, a declared decision of the pass planner,
 #: cost-only in ``config_schema/registry/decision_classes.py``, deferred by name in
 #: ``certification/randomized/cost_draws.py``), and [U-L2] U-L2's B-1 (W02's banked reduction cores, cost-only in
-#: ``decision_classes.py``, deferred by name in ``cost_draws.py``; final_units/ul2, plan item B-1).
+#: ``decision_classes.py``, deferred by name in ``cost_draws.py``; final_units/ul2, plan item B-1), and [thru:k] the
+#: throughput branch's layer copies (layer_replication, wavefront_group_cores: cost-only, deferred by name;
+#: PL/thru/design.md (b)), [thru:w2] and its batch pipeline (batch_pipeline_slots: cost-only, deferred by name), and
+#: [partition] the partition into wavefront groups stated as data (wavefront_group_ends: cost-only, deferred by name).
 LATER = frozenset({"cores.weight_sign_granularity", "cores.operand.write_source", "cores.write_physics",
                    "position_multiplexing", "cores.compute_physics", "event_census_samples",
-                   "pipelined_multiplexing", "reduction_core_banks"})
+                   "pipelined_multiplexing", "reduction_core_banks", "layer_replication", "wavefront_group_cores",
+                   "batch_pipeline_slots", "layer_copies", "wavefront_group_ends"})
 #: [U-C4] The cells per stored weight (B3 intake open item 4): two pricing-only core-type fields, recorded in
 #: RA/11_wave2/final_units/uc4/report.md.
 WEIGHT_CELLS = frozenset({"cores.cells_per_weight", "cores.weight_cell_rows"})
+#: Position multiplexing's per-layer mask (which banks share one copy): a declared decision of the pass planner,
+#: cost-only with position multiplexing's hypotheses, deferred by name in ``cost_draws.py``.
+LAYER_MASK = frozenset({"multiplexed_layers"})
+#: The cut of a kernel no pass holds, along its outputs: a declared decision of the mapping walk, cost-only by the lemma
+#: on output tiling and by pass transparency, deferred by name in ``cost_draws.py``.
+WIDE_LAYERS = frozenset({"split_wide_layers"})
 
 
 def _cost_only():
@@ -74,8 +84,8 @@ class TestCostOnlySet:
         assert S0_SET | LANE_FIELDS <= _cost_only()
 
     def test_the_tree_s_set_is_the_confirmed_28_and_the_later_amendments(self):
-        assert _cost_only() == S0_SET | LANE_FIELDS | LATER | WEIGHT_CELLS
-        assert len(_cost_only()) == 38
+        assert _cost_only() == S0_SET | LANE_FIELDS | LATER | WEIGHT_CELLS | LAYER_MASK | WIDE_LAYERS
+        assert len(_cost_only()) == 45  # [resident] layer_copies, [partition] wavefront_group_ends, split_wide_layers
 
 
 ONE_GEOMETRY = [{"max_axons": 64, "max_neurons": 64, "count": 6, "has_bias": True},

@@ -21,6 +21,8 @@ read on a census."""
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from mimarsinan.deployment_record.cost import host_terms as HT
@@ -50,7 +52,9 @@ def _physics(store=None, host=True, profile=GENERIC):
     return resolve_platform_physics(profile, merge_override_blocks(blocks) if blocks else None)
 
 
-CHIP_STORE, HOST_STORE, NO_STORE = _physics(ST.CHIP), _physics(ST.HOST), _physics()
+CHIP_STORE, HOST_STORE = _physics(ST.CHIP), _physics(ST.HOST)
+#: The generic chip states a store beside the link of its own: a chip that states none is it without that store.
+NO_STORE = replace(_physics(), backing_store=None)
 CHIP_ONLY = _physics(host=False)
 BASE = dict(synaptic_events=1e6, cores_physical=8, latency_steps=32, timesteps=4, neurons_used=100, segment_cores=1,
             host_macs=0, compute_op_count=0, host_memory_bound_bytes=0)

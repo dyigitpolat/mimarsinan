@@ -5,11 +5,18 @@ from __future__ import annotations
 
 from typing import Any, List, Mapping
 
+from mimarsinan.chip_simulation.core_semantics import is_mvm_core_semantics, resolve_core_semantics
 from mimarsinan.mapping.lanes.declaration import lane_operand_conflict
+from mimarsinan.mapping.platform.cell_error import CELL_ERROR, cell_error_errors
 from mimarsinan.mapping.platform.platform_constraints import (
     PER_AXON, PER_SYNAPSE, SIGN_GRANULARITY_FIELD, SignGranularityError, operand_sign_conflict, pool_sign_granularity,
 )
 from mimarsinan.mapping.platform.weight_cells import weight_cell_errors
+from mimarsinan.mapping.support.conversion_groups import conversion_row_errors
+from mimarsinan.mapping.support.plan_declarations import (
+    PositionMultiplexingError, refuse_kernel_sharing_on_signed_rows, refuse_resident_copies_on_role_pools,
+    refuse_slots_beside_operands,
+)
 
 
 def platform_sign_errors(config: Mapping[str, Any]) -> List[str]:
@@ -31,6 +38,26 @@ def platform_lane_errors(config: Mapping[str, Any]) -> List[str]:
     """Why executed lanes refuse beside the chip's core types, else [] (both doors, beside the per-axon rule): an
     operand core type is not composed with lanes on the integer path (``lane_operand_conflict``)."""
     return [c for c in (lane_operand_conflict(config),) if c is not None]
+
+
+def platform_operand_plan_errors(config: Mapping[str, Any]) -> List[str]:
+    """Why a declared plan refuses beside the chip's operand core types, else [] (both doors): a batch pipeline
+    (``refuse_slots_beside_operands``), and resident layer copies where the operand cores are a pool of their own
+    (``refuse_resident_copies_on_role_pools``)."""
+    cores = declared if isinstance(declared := config.get("cores"), (list, tuple)) else ()
+    operand = [isinstance(core, Mapping) and core.get("operand") is not None for core in cores]
+    if not any(operand):
+        return []
+    copies = config.get("layer_copies")
+    errors: List[str] = []
+    for rule in (lambda: refuse_slots_beside_operands(config.get("batch_pipeline_slots")),
+                 lambda: refuse_resident_copies_on_role_pools(
+                     copies.get("allocation") if isinstance(copies, Mapping) else None, not all(operand))):
+        try:
+            rule()
+        except PositionMultiplexingError as refusal:
+            errors.append(str(refusal))
+    return errors
 
 
 def platform_residency_errors(config: Mapping[str, Any]) -> List[str]:
@@ -56,7 +83,31 @@ def platform_residency_errors(config: Mapping[str, Any]) -> List[str]:
             f"(declare '{PER_SYNAPSE}' on every core type, or no residency_plan)"]
 
 
+def platform_sharing_errors(config: Mapping[str, Any]) -> List[str]:
+    """Why a declared ``position_multiplexing`` refuses on the chip's core types, else [] (both doors): no kernel is
+    shared on a chip that packs per axon (``refuse_kernel_sharing_on_signed_rows``)."""
+    if not config.get("allow_scheduling"):
+        return []
+    cores = declared if isinstance(declared := config.get("cores"), (list, tuple)) else ()
+    try:
+        refuse_kernel_sharing_on_signed_rows(config.get("position_multiplexing"), cores)
+    except (PositionMultiplexingError, SignGranularityError) as refusal:
+        return [str(refusal)]
+    return []
+
+
 def platform_weight_cell_errors(config: Mapping[str, Any]) -> List[str]:
     """[U-C4] Why a core type's weight cells refuse at both doors, else []: a ``cells_per_weight`` above 1 without its
     ``weight_cell_rows``, or rows that do not divide it (``weight_cells.weight_cell_errors``)."""
     return weight_cell_errors(config.get("cores"))
+
+
+def platform_array_errors(config: Mapping[str, Any]) -> List[str]:
+    """Why the declared error of the cells or the declared conversion groups refuse at both doors, else []: no such
+    shipped description or curve, an error on spiking cores (the array executor runs value programs), or a core type
+    whose rows are not one conversion group."""
+    cores = declared if isinstance(declared := config.get("cores"), (list, tuple)) else ()
+    noisy = [i for i, core in enumerate(cores) if isinstance(core, Mapping) and core.get(CELL_ERROR) is not None]
+    spiking = [] if not noisy or is_mvm_core_semantics(resolve_core_semantics(config)) else [
+        f"cores {noisy} declare {CELL_ERROR} on spiking cores: the write error is modelled on value cores only"]
+    return spiking + cell_error_errors(cores) + conversion_row_errors(config)

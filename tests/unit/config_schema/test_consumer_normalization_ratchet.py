@@ -45,6 +45,8 @@ CLASSIFIED = {
     ("model_training/training_recipe.py", "build_scheduler"): (NESTED, {"lower": 1}),
     ("data_handling/preprocessing.py", "_resolve_normalize"): (NESTED, {"lower": 1}),
     ("data_handling/ffcv/spec_builder.py", "_PILResize.__init__"): (JUDGED, {"lower": 1}),
+    # [resident] layer_copies' copies map: a perceptron index key as spelled, one rule at the chip door and the planner.
+    ("mapping/support/plan_declarations.py", "layer_copies_declaration"): (JUDGED, {"strip": 1}),
     # spiking_mode: retired as a document key, written canonical by fold_spiking_axes.
     ("mapping/pruning/liveness_semantics.py", "bias_can_activate"): (DERIVED, {"lower": 1}),
     ("mapping/pruning/liveness_transfer/constant_policy.py", "domain_admits_nonzero_constants"):
@@ -70,6 +72,11 @@ CLASSIFIED = {
     ("common/env.py", "simulation_step_timeout_override"): (OTHER, {"strip": 1}),
     # [U-H] the RTL simulator suite's directory (MIMARSINAN_HW_SIM_BIN), blank meaning the vendored default.
     ("common/env.py", "hw_sim_bin_dir"): (OTHER, {"strip": 1}),
+    # The AgentEvolve package's interpreter and source folder (AGENT_EVOLVE_PYTHON, AGENT_EVOLVE_SRC).
+    ("common/env.py", "agent_evolve_python"): (OTHER, {"strip": 1}),
+    ("common/env.py", "agent_evolve_src"): (OTHER, {"strip": 1}),
+    # The repair layer's model-provider key (OPENROUTER_API_KEY).
+    ("common/env.py", "openrouter_api_key"): (OTHER, {"strip": 1}),
     # IR op types and activation-type strings.
     ("mapping/pruning/boundary_policy.py", "_computeop_relays_deadness"): (OTHER, {"lower": 1}),
     ("mapping/pruning/certificate/dyadic_grid.py", "_op_preserves_dyadic_grid"): (OTHER, {"lower": 1}),
@@ -174,6 +181,22 @@ CLASSIFIED = {
     ("spiking/theta_cotrain.py", "emit_theta_install_witness"): (OTHER, {"lower": 1}),
     ("visualization/graphviz/common.py", "try_render_dot"): (OTHER, {"lower": 1, "strip": 1}),
     ("visualization/search_viz/html/sections_table.py", "render_table_section"): (OTHER, {"lower": 1}),
+    # The repair layer and the AgentEvolve package bridge: source lines, a refusal's first line, frame lines, a
+    # census row's model name, a model reply's code block, gate lines, git output, ledger and key-file lines,
+    # and the registry's documentation text on a ladder's card. None reads a declared registry value.
+    ("certification/repair/sites.py", "_line_of"): (OTHER, {"strip": 3}),
+    ("certification/repair/targets.py", "targets_from_census"): (OTHER, {"strip": 1}),
+    ("certification/repair/words.py", "first_line"): (OTHER, {"strip": 1}),
+    ("certification/repair/words.py", "model_frames"): (OTHER, {"strip": 1}),
+    ("search/optimizers/agent_evolve_package/space.py", "Ladder.card"): (OTHER, {"strip": 2}),
+    ("search/optimizers/agent_evolve_package/space.py", "registry_card"): (OTHER, {"rstrip": 2}),
+    ("search/optimizers/compilagent/repair/backend.py", "MimarsinanSourceBackend.validate_intervention"):
+        (OTHER, {"strip": 1}),
+    ("search/optimizers/compilagent/repair/codec.py", "_gate_lines"): (OTHER, {"strip": 1}),
+    ("search/optimizers/compilagent/repair/codec.py", "extract_code"): (OTHER, {"strip": 1}),
+    ("search/optimizers/compilagent/repair/episode.py", "_git_head"): (OTHER, {"strip": 1}),
+    ("search/optimizers/compilagent/repair/llm.py", "Ledger.spent"): (OTHER, {"strip": 1}),
+    ("search/optimizers/compilagent/repair/llm.py", "read_key"): (OTHER, {"strip": 2}),
 }
 
 

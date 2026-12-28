@@ -17,7 +17,9 @@ from mimarsinan.chip_simulation.soma_axes import (
     resolved_membrane_bits,
     resolved_membrane_signed,
 )
+from mimarsinan.chip_simulation.membrane_leak import LEAK_KEYS, MEMBRANE_LEAK_AMOUNT_KEY, MEMBRANE_LEAK_KEY
 from mimarsinan.chip_simulation.soma_law import FIRING_MODE_KEY, SomaLaw
+from mimarsinan.config_schema.derivation.membrane_leak import leak_violations
 from mimarsinan.mapping.platform.platform_constraints import bias_mode_for_cores
 
 _PARAM_ENCODED_BIAS = "param_encoded"
@@ -30,6 +32,8 @@ _REMEDY_KEYS: Dict[str, Tuple[str, ...]] = {
     FIRING_GRANULARITY_KEY: (FIRING_GRANULARITY_KEY,),
     FIRING_MODE_KEY: (FIRING_MODE_KEY, FIRING_GRANULARITY_KEY),
     _MEMBRANE_INIT_KEY: (_MEMBRANE_INIT_KEY, FIRING_GRANULARITY_KEY),
+    MEMBRANE_LEAK_KEY: LEAK_KEYS,
+    MEMBRANE_LEAK_AMOUNT_KEY: LEAK_KEYS,
 }
 
 
@@ -113,6 +117,7 @@ def _register_pairing_violations(cfg: Mapping[str, Any], law: SomaLaw) -> Iterat
 
 def _contract_violations(cfg: Mapping[str, Any]) -> Iterator[Tuple[str, str]]:
     """Every ``(offending key, message)`` this resolved point violates."""
+    yield from leak_violations(cfg, float_weights=_declares_float_weights(cfg))
     law = SomaLaw.resolve(cfg)
     if law.is_default_point:
         return

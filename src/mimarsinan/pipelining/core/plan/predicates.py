@@ -53,6 +53,11 @@ class PlanPredicates:
         """Whether this plan targets the value-domain MVM core family."""
         return is_mvm_core_semantics(self.core_semantics)
 
+    @property
+    def grouped_convolutions_on_cores(self) -> bool:
+        """Whether the run declares that its cores hold grouped convolutions."""
+        return bool(self.config.get("grouped_convolutions_on_cores", False))
+
     def mode_policy(self):
         """The behavior-carrying mode policy for this plan (domain-first dispatch)."""
         if self.is_mvm:

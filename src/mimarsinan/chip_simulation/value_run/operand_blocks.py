@@ -8,6 +8,7 @@ from typing import List, Mapping, Sequence, Tuple
 import numpy as np
 import torch
 
+from mimarsinan.chip_simulation.names_seam import armed_names_run
 from mimarsinan.common.refusal import ToolchainRefusal
 from mimarsinan.mapping.ir.deployment_dtype import VALUE_ARITHMETIC
 from mimarsinan.mapping.ir.dynamic_bank import stage_bound_banks
@@ -60,6 +61,9 @@ def bank_payload(values: torch.Tensor, binding) -> torch.Tensor:
     axons, neurons = binding.payload_shape
     flat = values.reshape(values.shape[0], -1)
     block = flat[:, binding.payload_offset: binding.payload_offset + axons * neurons].reshape(-1, axons, neurons)
+    names = armed_names_run()
+    if names is not None:
+        return names.payload(block, binding)
     if binding.payload_step is None:
         return block
     step = torch.tensor(float(binding.payload_step), dtype=VALUE_ARITHMETIC.core_dtype, device=block.device)

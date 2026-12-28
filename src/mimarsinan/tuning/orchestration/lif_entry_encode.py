@@ -51,7 +51,8 @@ def calibrate_segment_entry_gauges(model, calibration_x: torch.Tensor, *, simula
     """Lift each host value node feeding a segment entry to the ``quantile`` of its positive values on the calibration
     batch where that exceeds its propagated gauge, and re-establish the gauge; returns ``{name: (before, after)}``."""
     repr_ = model.get_mapper_repr()
-    producers = {id(src): src for _, src in host_fed_segment_entries(repr_) if _gauged_by_its_values(src)}
+    producers = {id(src): src for _, found in host_fed_segment_entries(repr_) for src in found
+                 if _gauged_by_its_values(src)}
     if not producers:
         return {}
     samples: dict = {}
@@ -112,6 +113,6 @@ def install_deployed_entry_encode(model, pipeline_config, *, trainer=None) -> in
     if host_side_encoders:
         # A boundary Soft Core Mapping's shift carries is encoded shifted at the deployed sites, which the sigma-free
         # entry encode does not model: its entries keep the walk's own encode.
-        installed += sum(int(install_lif_input_quantizer(p, simulation_steps)) for p, src in entries
-                         if getattr(src, "_negative_shift", None) is None)
+        installed += sum(int(install_lif_input_quantizer(p, simulation_steps)) for p, producers in entries
+                         if all(getattr(src, "_negative_shift", None) is None for src in producers))
     return installed

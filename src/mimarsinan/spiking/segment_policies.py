@@ -5,6 +5,7 @@ from __future__ import annotations
 import torch
 
 from mimarsinan.chip_simulation.hybrid_run.output_decode import decode_held
+from mimarsinan.chip_simulation.recording.host_rounding import note_rounding
 from mimarsinan.chip_simulation.soma_law import SomaLaw
 from mimarsinan.mapping.mappers.source_gauges import read_source_gauges
 from mimarsinan.mapping.support.activation_scales import hop_scale
@@ -171,6 +172,7 @@ class LifSegmentPolicy(HostCurrencyHooks):
                 rate = rate.clamp(0.0, 1.0)
             if "grid" in abl:
                 return rate * scale
+            note_rounding(rate, T)
             return RoundedStaircaseFunction.apply(rate, T) * scale
 
         def train_of(dep):

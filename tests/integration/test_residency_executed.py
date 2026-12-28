@@ -20,9 +20,9 @@ compared too (``certificate_verdicts``). [fix round M1] A value-domain record wi
 certificate row, only the static program check's two records (W15, ``STATIC_RECORDS``), which read outside scope
 there: the value domain without a readout law runs the fp64 float path, not the integer law. So on t0_44r the records
 compare those two verdicts and the printed lines carry the sampled ones. A static record passes only where its theorem
-is established (W15's rule), so the runs are certified when every sampled certificate passes and every static record
-is established, outside scope with its stated reason, or conditional with the conditions that stay with the sampled
-run (``uncertified``), never failed.
+is verified for every input (the strict result), so the runs are certified when every sampled certificate passes and
+every static record is verified, or names what keeps it from it: the clauses still assumed, the reason it is outside
+scope, or the conditions that stay with the sampled run (``uncertified``), never failed.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ import pytest
 
 from spiking_points import point_of_mode
 from integration.parity_harness import ensure_nevresim_path
-from mimarsinan.certification.program_check.report import ESTABLISHED_ON_PROGRAM
+from mimarsinan.certification.program_check.report import ESTABLISHED_ON_PROGRAM, VERIFIED
 from mimarsinan.deployment_record.schema.record import DEPLOYMENT_RECORD_FILENAME, load_deployment_record
 from mimarsinan.pipelining.session import PipelineSession
 
@@ -79,24 +79,27 @@ def gate_verdicts(text: str) -> list:
 STATIC_BACKEND = "static"
 STATIC_RECORDS = {"static_program_check_theorem1", "static_program_check_proposition2"}
 #: A static verdict's class by the prefix the check writes (``program_check.report``, ``check.py``); every class but
-#: ``failed`` is one a certified run may record, each but ``established`` with what it names.
-_STATIC_PREFIXES = ((ESTABLISHED_ON_PROGRAM, "established"), ("outside_scope: ", "outside_scope"),
-                    ("conditional: ", "conditional"), ("not claimed: ", "not_claimed"), ("failed", "failed"))
-NAMED_STATIC = ("outside_scope", "conditional", "not_claimed")
+#: ``failed`` and ``undecided`` is one a certified run may record, each but ``verified`` with what it names.
+_STATIC_PREFIXES = ((VERIFIED, "verified"), (ESTABLISHED_ON_PROGRAM, "sample_checked"),
+                    ("outside_scope: ", "outside_scope"), ("conditional: ", "conditional"),
+                    ("not claimed: ", "not_claimed"), ("undecided: ", "undecided"), ("failed", "failed"))
+NAMED_STATIC = ("sample_checked", "outside_scope", "conditional", "not_claimed")
 _OPEN = " stay with the sampled run"
 
 
 def static_verdict(certificate) -> tuple:
-    """A static record's verdict (its ``detail``) as ``(class, what it names)``: ``("established", "")``; an
-    outside-scope or not-claimed verdict with its stated reason; a conditional one with the conditions that stay with
+    """A static record's verdict (its ``detail``) as ``(class, what it names)``: ``("verified", "")``; a verdict
+    established on the program (``sample_checked``) with the clauses it assumes; an outside-scope or not-claimed verdict with its stated reason; a conditional one with the conditions that stay with
     the sampled run; ``("failed", what failed)``; ``("unread", the verdict)`` for a text no prefix reads."""
     verdict = str(json.loads(certificate.detail or "{}").get("verdict", ""))
     for prefix, kind in _STATIC_PREFIXES:
         if not verdict.startswith(prefix):
             continue
         rest = verdict[len(prefix):]
-        if kind == "established":
+        if kind == "verified":
             return kind, ""
+        if kind == "sample_checked":
+            return kind, rest.partition("; assumed: ")[2].removesuffix(" (tested by the sampled run)")
         if kind == "conditional":
             if _OPEN not in rest:
                 break
@@ -115,7 +118,7 @@ def certificate_verdicts(record) -> dict:
 def uncertified(record) -> list:
     """What keeps the record's certificates from certifying its run (empty when nothing does): a sampled certificate
     that did not pass; a static record whose verdict is failed or unread, or names no reason or condition; a static
-    record whose ``passed`` is not its theorem being established (W15's rule)."""
+    record whose ``passed`` is not its theorem being verified for every input."""
     out = []
     for c in record.accuracy.certificates:
         if c.backend != STATIC_BACKEND:
@@ -123,9 +126,9 @@ def uncertified(record) -> list:
                 out.append(f"{c.name} [{c.backend}] did not pass")
             continue
         kind, named = static_verdict(c)
-        if bool(c.passed) != (kind == "established"):
+        if bool(c.passed) != (kind == "verified"):
             out.append(f"{c.name}: passed {c.passed} on a verdict of class {kind}")
-        if kind not in ("established", *NAMED_STATIC) or (kind != "established" and not named):
+        if kind not in ("verified", *NAMED_STATIC) or (kind != "verified" and not named):
             out.append(f"{c.name}: {kind} {named!r}")
     return out
 
@@ -238,26 +241,33 @@ def _record(*records):
 
 
 def test_the_static_verdicts_a_certified_run_may_record_are_named_and_never_failed():
-    """[fix round M1] W15 records a static record as passed only where its theorem is established; an outside-scope,
-    conditional or not-claimed verdict is recorded by name, never as a pass. A certified run's records: every sampled
-    certificate passes, and every static record is established or carries its stated reason or its conditions."""
-    from mimarsinan.certification.program_check.report import ESTABLISHED, FAILED, NOT_STATIC, P2, T1
+    """[fix round M1] A static record is passed only where its theorem is verified for every input; a verdict that
+    still assumes a clause, an outside-scope, conditional or not-claimed one is recorded by name, never as a pass. A
+    certified run's records: every sampled certificate passes, and every static record is verified or carries the
+    clauses it assumes, its stated reason or its conditions."""
+    from mimarsinan.certification.program_check.report import ASSUMED, ESTABLISHED, FAILED, NOT_STATIC, P2, T1
     from mimarsinan.deployment_record.schema import CertificateRecord
     from mimarsinan.pipelining.core.gates.static_program_gate import _error_records
 
+    DISCHARGING = sorted({clause.discharged_by for clause in ASSUMED})
     sampled = CertificateRecord("spike_count_streaming_twin", "hcm", True, 10, 1.0, 0.0, "").to_dict()
     established = _static_report(statuses=(("A", T1, ESTABLISHED), ("B", P2, ESTABLISHED))).certificate_records()
     outside = _static_report(in_scope=False, scope_note="the value domain without a readout law runs the fp64 float "
                              "path, not the integer law").certificate_records()
     conditional = _static_report(statuses=(("A", T1, ESTABLISHED), ("H4", P2, NOT_STATIC))).certificate_records()
     not_claimed = _static_report(statuses=(("A", T1, ESTABLISHED),), cascaded=True).certificate_records()
-    assert [static_verdict(CertificateRecord.from_dict(r)) for r in established] == [("established", "")] * 2
+    kinds = [static_verdict(CertificateRecord.from_dict(r)) for r in established]
+    assert [kind for kind, _ in kinds] == ["sample_checked"] * 2 and all("R6 walk" in named for _, named in kinds)
+    verified = _static_report(statuses=(("A", T1, ESTABLISHED), ("B", P2, ESTABLISHED),
+                                        *((name, T1, ESTABLISHED) for name in DISCHARGING))).certificate_records()
+    assert [static_verdict(CertificateRecord.from_dict(r)) for r in verified] == [("verified", "")] * 2
+    assert all(r["passed"] for r in verified) and not any(r["passed"] for r in established)
     assert [static_verdict(CertificateRecord.from_dict(r)) for r in outside] == [
         ("outside_scope", "the value domain without a readout law runs the fp64 float path, not the integer law")] * 2
-    assert [static_verdict(CertificateRecord.from_dict(r)) for r in conditional] == [
-        ("established", ""), ("conditional", "H4")]
+    assert [static_verdict(CertificateRecord.from_dict(r))[0] for r in conditional] == ["sample_checked", "conditional"]
+    assert static_verdict(CertificateRecord.from_dict(conditional[1])) == ("conditional", "H4")
     assert static_verdict(CertificateRecord.from_dict(not_claimed[1]))[0] == "not_claimed"
-    for records in (established, outside, conditional, not_claimed):
+    for records in (verified, established, outside, conditional, not_claimed):
         assert uncertified(_record(sampled, *records)) == []
         assert {n for (n, b) in certificate_verdicts(_record(sampled, *records)) if b == STATIC_BACKEND} == \
             STATIC_RECORDS
@@ -267,9 +277,10 @@ def test_the_static_verdicts_a_certified_run_may_record_are_named_and_never_fail
     unnamed = _static_report(in_scope=False, scope_note="").certificate_records()
     errored = _error_records(ValueError("an element the check reads"))
     passed_conditional = [dict(r, passed=True) for r in conditional]
-    for records, bad in ((failed, 1), (unknown, 2), (unnamed, 2), (errored, 2), (passed_conditional, 1)):
+    for records, bad in ((failed, 1), (unknown, 2), (unnamed, 2), (errored, 2), (passed_conditional, 2)):
         assert len(uncertified(_record(sampled, *records))) == bad, (records, uncertified(_record(sampled, *records)))
-    assert static_verdict(CertificateRecord.from_dict(errored[0]))[0] == "failed"
+    assert static_verdict(CertificateRecord.from_dict(errored[0]))[0] == "undecided"
+    assert static_verdict(CertificateRecord.from_dict(unknown[0])) == ("undecided", "unknown program form a_form")
     assert uncertified(_record(dict(sampled, passed=False), *established)) == [
         "spike_count_streaming_twin [hcm] did not pass"]
 
@@ -295,6 +306,7 @@ def test_t0_53rs_u1_twin_and_its_residency_steps_are_admitted_on_nevresim(monkey
     from mimarsinan.pipelining.core.platform_constraints_resolver import build_platform_constraints_resolved
     from mimarsinan.pipelining.core.simulation_factory import build_hybrid_mapping_for_pipeline
 
+    ensure_nevresim_path()
     vehicle = TV.template_vehicle("t0_53")
     assert vehicle.config.get("enable_nevresim_simulation")
     resolved = build_platform_constraints_resolved(vehicle.config)

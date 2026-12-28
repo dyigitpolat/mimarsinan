@@ -4,8 +4,10 @@ planner's streamed composition (the composition itself lives in
 
 from __future__ import annotations
 
+from mimarsinan.mapping.latency.depth_balancing import RELAY_MARKER
 from mimarsinan.mapping.packing.softcore import eliminated_core_extent
 from mimarsinan.mapping.platform.mapping_structure import PositionMultiplexingError
+from mimarsinan.mapping.support.position_multiplexing import layer_shares
 from mimarsinan.mapping.support.schedule.pass_planner import resident_passes
 
 
@@ -108,33 +110,51 @@ def stage_copies(stage) -> list:
     ]
 
 
+def stage_soft_cores(stage) -> list:
+    """[thru:w5] Per physical core: the soft cores it holds, each as its IR node and offsets (a soft core's weights are
+    its IR node's)."""
+    return [frozenset((int(p["ir_node_id"]), int(p["axon_offset"]), int(p["neuron_offset"])) for p in placements)
+            for placements in stage.hard_core_mapping.soft_core_placements_per_hard_core]
+
+
 def mark_multiplexed_residency(pass_stages: list, run_heads) -> None:
     """[W02] A pass that is not its run's first executes on the copies the first programmed: verify that every
     physical core holds exactly the head's bank regions, each bank-backed, then mark the pass weight-resident; any
-    divergence is refused by name, never claimed as residency."""
+    divergence is refused by name, never claimed as residency. [thru:w5] A pass that serves another input slot of its
+    head's own planned pass (``slot_turns``) holds the head's very soft cores, which need no bank: the same IR nodes at
+    the same offsets of every core."""
     if len(pass_stages) != len(run_heads):
         raise PositionMultiplexingError(
             f"position_multiplexing: {len(pass_stages)} executed passes for {len(run_heads)} planned ones")
-    head = None
+    head = head_cores = None
     for stage, is_head in zip(pass_stages, run_heads):
         copies = stage_copies(stage)
         if is_head:
-            head = copies
+            head, head_cores = copies, stage_soft_cores(stage)
             continue
-        if copies != head or any(region[0] is None for _a, _n, regions in copies for region in regions):
+        banked = all(region[0] is not None for _a, _n, regions in copies for region in regions)
+        if copies != head or not (banked or stage_soft_cores(stage) == head_cores):
             raise PositionMultiplexingError(
                 f"position_multiplexing: pass {stage.schedule_pass_index} of segment {stage.schedule_segment_index} "
                 f"places other weights than the first pass of its run, so it cannot execute on that pass's copies")
         stage.schedule_weights_resident = True
 
 
-def multiplexing_shares(cores: list, ir_graph, label: str, position_multiplexing) -> list:
-    """[W02] Per IR core whether it shares its bank's one copy (a bank instance IR elimination left whole), for the
-    pass planner; under ``position_multiplexing`` an IR without the layout walk's record, or a compacted bank instance,
-    refuses by name (moved from ``hybrid_build_scheduled``). [U-L] A core the lane fusion inserted carries a record of
+def multiplexing_shares(cores: list, ir_graph, label: str, position_multiplexing, multiplexed_layers=None) -> list:
+    """[W02] Per IR core whether it shares its bank's one copy (a bank instance IR elimination left whole, of a layer
+    ``multiplexed_layers`` lists when declared), for the
+    pass planner; under ``position_multiplexing`` an IR without the layout walk's record (a relay core has none), or a
+    compacted bank instance, refuses by name (moved from ``hybrid_build_scheduled``). [U-L] A core the lane fusion inserted carries a record of
     its own (its level in the fused program), so a pool lane's cores pass; a core inserted without one does not."""
-    if position_multiplexing and not (getattr(ir_graph, "layout_softcores", None) and all(
-            getattr(c, "layout_softcore_index", None) is not None for c in cores)):
+    unrecorded = [c for c in cores if getattr(c, "layout_softcore_index", None) is None]
+    if position_multiplexing and (unrecorded or not getattr(ir_graph, "layout_softcores", None)):
+        relays = [c.name for c in unrecorded if getattr(c, RELAY_MARKER, False)]
+        if relays:
+            raise PositionMultiplexingError(
+                f"position_multiplexing: {label!r} holds {len(relays)} depth-balancing relay cores (the first is "
+                f"{relays[0]!r}). They are inserted after the layout walk, so the shape-only plan that prices a "
+                f"deployment counts none of them, and its passes and cores would be those of another program than the "
+                f"one built; declare position_multiplexing false for this network")
         raise PositionMultiplexingError(
             f"position_multiplexing orders {label!r}'s passes by the layout walk's dependency "
             f"levels, and this IR carries no layout record for its cores")
@@ -144,4 +164,5 @@ def multiplexing_shares(cores: list, ir_graph, label: str, position_multiplexing
             f"position_multiplexing: IR elimination compacted bank instances of {label!r} into owned "
             "cores, which the shape-only plane plans as sharing their bank's copy; the planes would price two "
             "programs (declare it without pruning)")
-    return shares
+    masked = layer_shares(cores, multiplexed_layers, shares)
+    return shares if masked is None else masked

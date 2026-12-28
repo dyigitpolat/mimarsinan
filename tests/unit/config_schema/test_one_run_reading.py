@@ -414,6 +414,8 @@ WEIGHT_BITS_READERS = {
     "pipelining/pipeline_steps/quantization/quantization_verification_step.py": "grid",
     "pipelining/pipeline_steps/mapping/core_quantization_verification_step.py": "grid",
     "advisories/rules_graph_scale.py": "grid",
+    # The integer grid a stored network's laws are stamped on (a program with operand banks, weight-quantized).
+    "pipelining/core/gates/value_gates.py": "grid",
     "pipelining/core/platform_constraints_resolver.py": "every run",
     "pipelining/pipeline_steps/mapping/soft_core_mapping_step.py": "every run",
     "pipelining/pipeline_steps/mapping/soft_core_structured_pruning.py": "every run",
@@ -422,14 +424,18 @@ WEIGHT_BITS_READERS = {
     "pipelining/pipeline_steps/verification/deployment_record_assembly.py": "every run",
     "pipelining/pipeline_steps/verification/fidelity_emission.py": "every run",
     "deployment_record/objectives/context.py": "every run",
+    # The core geometry of a declared pass-time law (a chip driven pass by pass): runs that declare one.
+    "deployment_record/quantities/declarations/device_cycles.py": "every run",
     "deployment_record/introspection/scaling_ladder.py": "every run",
     # [U-AX] the per-axon row census: the ladder's walk reads each core's rows on the declared grid (per-axon runs).
     "deployment_record/introspection/scaling_ladder_lanes.py": "every run",
     "deployment_record/cost/absolute/energy.py": "every run",
-    "deployment_record/cost/absolute/metrics.py": "every run",
+    "deployment_record/cost/absolute/area/pricing.py": "every run",
     "deployment_record/quantities/from_level.py": "every run",
     "tuning/tuners/ttfs_cycle_adaptation_tuner.py": "every run",
     "tuning/tuners/pruning/pruning_tuner_masks.py": "every run",
+    # The architecture search states the deployed weight width (the resolved platform's) to its optimizer as fixed.
+    "pipelining/pipeline_steps/config/architecture_search_step.py": "every run",
     "search/problems/joint/model_build.py": "every run",
     "search/problems/joint/validate.py": "every run",
     # [U-AX] the per-axon row census: the joint search's walk reads the candidate's rows on the declared grid.

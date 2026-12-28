@@ -83,7 +83,9 @@ def test_the_deployed_ir_and_model_are_those_of_a_run_without_the_second_mapping
         _ir_fingerprint(without.cache["Soft Core Mapping.ir_graph"])
     state_a, state_b = model_a.state_dict(), model_b.state_dict()
     assert state_a.keys() == state_b.keys() and all(torch.equal(state_a[k], state_b[k]) for k in state_a)
-    assert without.cache["Soft Core Mapping.ir_graph_unbounded"] == {"ir": None, "note": "not derived (test)"}
+    entry = without.cache["Soft Core Mapping.ir_graph_unbounded"]
+    assert (entry["ir"], entry["note"]) == (None, "not derived (test)")
+    assert entry["law_inputs"] is None      # a spiking run solves no readout law
 
 
 def test_a_second_mapping_that_cannot_run_is_recorded_by_name(tmp_path, monkeypatch):
@@ -114,6 +116,7 @@ def test_the_static_gate_establishes_ir_tiling_given_the_ir_at_unbounded_geometr
     monkeypatch.setattr(gate.program_check, "declaration_from_config", lambda *a, **k: decl)
     pipeline = SimpleNamespace(config={}, working_directory=str(tmp_path))
     monkeypatch.setattr(gate, "backend_accumulation", lambda _pipeline: {})
+    monkeypatch.setattr(gate, "deployed_executor", lambda _pipeline: None)  # an empty configuration builds none
     report, records = gate.run_static_program_check(pipeline, ir, program, cores=constraints["cores"],
                                                     unbounded_ir=unbounded)
     assert report.results["ir-tiling"].status == ESTABLISHED and report.results["ir-tiling"].checked
@@ -126,8 +129,7 @@ def test_without_it_the_gate_keeps_ir_tiling_assumed_and_names_why(tmp_path):
     from types import SimpleNamespace
 
     program, ir = P.streamed_multipass()
-    pipeline = SimpleNamespace(config={"spiking_family": "lif", "spiking_variant": "streamed",
-                                       "simulation_steps": P.T}, working_directory=str(tmp_path))
+    pipeline = SimpleNamespace(config=P.gate_config(), working_directory=str(tmp_path))
     report, _records = gate.run_static_program_check(pipeline, ir, program, cores=P.V.cores(3), unbounded_ir=None,
                                                      unbounded_note="ValueError: no copy of this model")
     tiling = report.results["ir-tiling"]

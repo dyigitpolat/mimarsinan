@@ -18,9 +18,10 @@ def get_layout_result_from_request(
     tiling_max_axons: int | None = None,
     tiling_max_neurons: int | None = None,
     rows_per_input: int | None = None,
+    chip: dict | None = None,
 ):
     """Build model repr and run layout-mapping verification (cached per identical body); ``rows_per_input`` is the
-    declared pool's physical rows per logical input (2 under per-axon weight sign)."""
+    declared pool's physical rows per logical input (2 under per-axon weight sign), ``chip`` its whole declaration."""
     from mimarsinan.mapping.verification.layout_mapping_service import (
         DEFAULT_LAYOUT_MAPPING_SERVICE,
     )
@@ -31,6 +32,7 @@ def get_layout_result_from_request(
         tiling_max_axons=tiling_max_axons,
         tiling_max_neurons=tiling_max_neurons,
         rows_per_input=rows_per_input,
+        chip=chip,
     )
     result = DEFAULT_LAYOUT_MAPPING_SERVICE.get_verification(request)
     if not result.feasible:
@@ -188,6 +190,7 @@ def register_routes(app: FastAPI) -> None:
                 tiling_max_axons=tile_max_ax,
                 tiling_max_neurons=tile_max_neu,
                 rows_per_input=rows_per_input,
+                chip=body,
             )
             softcores = layout_result.softcores
             result = verify_hardware_config(

@@ -22,12 +22,14 @@ from typing import FrozenSet, List, Optional, Tuple
 
 import torch
 
+from mimarsinan.chip_simulation.names_seam import armed_names_run
 from mimarsinan.chip_simulation.stage_timesteps import integrate_then_emit_cycles, window_arrival_cycles, window_start
 from mimarsinan.chip_simulation.stage_wiring import dependency_levels
 from mimarsinan.models.spiking.hybrid.executors.packed_stage import build_packed_stage
 from mimarsinan.models.spiking.hybrid.membrane_readout import stash_membrane_readout_correction
 from mimarsinan.models.spiking.serial.refusals import (
     refuse_cycle_atomic,
+    refuse_membrane_leak,
     refuse_saturating_membrane,
     refuse_zero_reset_window_count,
 )
@@ -89,13 +91,17 @@ def gated_window_plan(seg: dict, T: int) -> GatedWindowPlan:
 
 def require_gated_window_admissible(soma_law, firing_mode) -> None:
     """Refuse by name what an input-free emission window cannot run: a per-event comparison, a zero reset (its
-    emission window emits at most one spike, never the window's count) and a register that clamps (it loses the
-    window charge it clamps). A signed register that asserts its rails runs, its own assertion the guard."""
+    emission window emits at most one spike, never the window's count), a register that clamps (it loses the window
+    charge it clamps) and a leak (the charge it keeps depends on the arrival steps). A signed register that asserts its
+    rails runs, its own assertion the guard."""
     refuse_cycle_atomic(soma_law, mechanism=GATED_EXECUTOR, theorem=(
         "its emission window fires each neuron at most once a cycle on the whole window's membrane."))
     if soma_law is not None and not soma_law.asserts_no_saturation:
         refuse_saturating_membrane(soma_law, mechanism=GATED_EXECUTOR, identity=(
             "it holds the window's whole charge before it emits, and a register that clamps loses what it clamps."))
+    refuse_membrane_leak(soma_law, mechanism=GATED_EXECUTOR, theorem=(
+        "it emits the count of the window's whole charge, and a leaking membrane keeps a charge that depends on the "
+        "steps at which the inputs arrive."))
     refuse_zero_reset_window_count(firing_mode, mechanism=GATED_EXECUTOR)
 
 
@@ -132,6 +138,7 @@ def run_neural_segment_gated(
     zeros_in = torch.zeros(batch_size, input_spike_train.shape[2], device=device, dtype=COMPUTE_DTYPE)
     train = input_spike_train.to(COMPUTE_DTYPE)
 
+    names = armed_names_run()
     for cycle in range(plan.cycles):
         staged, closing = [], []
         for bucket, arrive in zip(packed.buckets, arrivals):
@@ -166,8 +173,10 @@ def run_neural_segment_gated(
                 fires[:, n0:n1] = out
                 counts[:, n0:n1] += out
                 continue
-            group = len(bucket.core_indices)
-            charge = torch.einsum("gna,bga->bgn", bucket.weights, signals.reshape(batch_size, group, bucket.n_axons))
+            grouped = signals.reshape(batch_size, len(bucket.core_indices), bucket.n_axons)
+            if names is not None:
+                names.core_reads(bucket, grouped)
+            charge = torch.einsum("gna,bga->bgn", bucket.weights, grouped)
             if own and bucket.bias is not None:
                 charge = charge + bucket.bias
             policy.integrate(slice_state, charge.reshape(batch_size, -1))

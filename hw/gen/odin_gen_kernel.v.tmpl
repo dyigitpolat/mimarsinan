@@ -42,7 +42,13 @@
 // DETERMINISM IS THE CONTRACT, unchanged. Core time is ENABLED cycles: when the
 // sequencer wants a word the FIFO cannot yet give it, `core_en` drops and the
 // whole core domain stands still for that cycle, so execution is bit-exact
-// under ANY stream arrival pattern. `hw/tb/tb_odin_fpga_kernel_axi.v` injects
+// under ANY stream arrival pattern. The core domain stands still by a CLOCK
+// ENABLE on the kernel clock (`core_en` into every core's `CE` and every AER
+// bridge's `ce`), not by a gated clock: a clock derived by logic puts the cores
+// on a second clock tree behind the kernel clock's, and the skew between the two
+// trees failed hold timing at two cores and more (defect D-6). The enabled
+// cycles are the cycles the gated clock ticked in, so no count and no event
+// time moves. `hw/tb/tb_odin_fpga_kernel_axi.v` injects
 // seeded starvation against this fabric too.
 //
 // Capture layout, mirrored in `chip_simulation/odin_fpga/kernel_registers.py`:
@@ -204,9 +210,6 @@ module odin_fpga_kernel #(
 
     assign pop_fire = seq_fetching && pop_valid;
 
-    reg core_en_q;
-    always @(negedge clk) core_en_q <= core_en;
-    wire core_clk = clk & (core_en_q | rst);
 
     always @(posedge clk)
         if (rst || run_start) cycle <= 32'd0;
@@ -224,15 +227,16 @@ module odin_fpga_kernel #(
             wire [31:0] spec_axons_w, spec_neurons_w;
             wire [31:0] spec_mbits_w, spec_wbits_w, spec_flags_w;
 
-            odin_aer_bridge #(.ADDR_BITS(AER_BITS)) aer_i (
-                .clk (core_clk), .rst (rst), .start (aer_start && sel),
+            odin_aer_bridge_ce #(.ADDR_BITS(AER_BITS)) aer_i (
+                .clk (clk), .ce (core_en), .rst (rst), .start (aer_start && sel),
                 .addr (aer_word), .aer_ack (aerin_ack_w),
                 .aer_req (aerin_req_w), .aer_addr (aerin_addr_w),
                 .busy (aer_busy_w[c]), .timeout (aer_timeout_w[c])
             );
 
             odin_gen_core dut (
-                .CLK          (core_clk),
+                .CLK          (clk),
+                .CE           (core_en),
                 .RST          (rst),
                 .PROG_EN      (prog_en_r && sel),
                 .PROG_SEL     (prog_sel_r),
@@ -453,6 +457,89 @@ module odin_fpga_kernel #(
                     ap_ready <= 1'b1;
                     ap_idle  <= 1'b1;
                     if (!ap_start) state <= S_IDLE;
+                end
+            endcase
+        end
+    end
+
+endmodule
+
+// The AER-in bridge of `hw/fpga/kernel/odin_aer_bridge.v` with a clock enable:
+// the same state machine, advancing only in an enabled cycle (core time). The
+// stock kernel keeps the shared file, whose vendored core has no enable port.
+module odin_aer_bridge_ce #(
+    parameter ADDR_BITS = 17
+) (
+    input  wire                 clk,
+    input  wire                 ce,
+    input  wire                 rst,
+    input  wire                 start,
+    input  wire [ADDR_BITS-1:0] addr,
+    input  wire                 aer_ack,
+    output reg                  aer_req,
+    output reg  [ADDR_BITS-1:0] aer_addr,
+    output reg                  busy,
+    output reg                  timeout
+);
+
+    // The drain of one event is bounded by the core's own sweep (512 cycles
+    // per event on the stock geometry) plus output-handshake stalls; this
+    // guard is far above that bound and exists so a wedged link reports a
+    // FAILURE instead of hanging the kernel forever.
+    localparam [31:0] ACK_GUARD = 32'd2000000;
+
+    reg [31:0] guard;
+    reg [1:0]  state;
+
+    localparam S_IDLE     = 2'd0;
+    localparam S_WAIT_ACK = 2'd1;
+    localparam S_DROP_REQ = 2'd2;
+
+    always @(posedge clk) if (ce) begin
+        if (rst) begin
+            aer_req  <= 1'b0;
+            aer_addr <= {ADDR_BITS{1'b0}};
+            busy     <= 1'b0;
+            timeout  <= 1'b0;
+            guard    <= 32'd0;
+            state    <= S_IDLE;
+        end else begin
+            case (state)
+                S_IDLE: begin
+                    busy <= 1'b0;
+                    if (start) begin
+                        aer_addr <= addr;
+                        aer_req  <= 1'b1;
+                        busy     <= 1'b1;
+                        guard    <= 32'd0;
+                        state    <= S_WAIT_ACK;
+                    end
+                end
+                S_WAIT_ACK: begin
+                    if (aer_ack) begin
+                        aer_req <= 1'b0;
+                        guard   <= 32'd0;
+                        state   <= S_DROP_REQ;
+                    end else if (guard == ACK_GUARD) begin
+                        timeout <= 1'b1;
+                        busy    <= 1'b0;
+                        aer_req <= 1'b0;
+                        state   <= S_IDLE;
+                    end else begin
+                        guard <= guard + 32'd1;
+                    end
+                end
+                default: begin
+                    if (!aer_ack) begin
+                        busy  <= 1'b0;
+                        state <= S_IDLE;
+                    end else if (guard == ACK_GUARD) begin
+                        timeout <= 1'b1;
+                        busy    <= 1'b0;
+                        state   <= S_IDLE;
+                    end else begin
+                        guard <= guard + 32'd1;
+                    end
                 end
             endcase
         end

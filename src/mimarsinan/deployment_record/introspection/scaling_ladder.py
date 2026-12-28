@@ -21,7 +21,6 @@ import resource
 import time
 from typing import Any, Callable, Dict, Mapping, Optional, Sequence, Tuple
 
-from mimarsinan.deployment_record.build.payload_sizes import pass_program_bytes
 from mimarsinan.deployment_record.cost.absolute import price_absolute
 from mimarsinan.deployment_record.cost.absolute.host_split import columns_of, share_pricings, static_legs
 from mimarsinan.deployment_record.cost.compute_time import busiest_stage, compute_law
@@ -38,6 +37,7 @@ from mimarsinan.deployment_record.introspection.scaling_ladder_types import (  #
 from mimarsinan.deployment_record.objectives import CandidateStaticView, declared_core_capacity
 from mimarsinan.deployment_record.objectives.context import candidate_context_from_platform
 from mimarsinan.deployment_record.platform_physics import PlatformPhysics
+from mimarsinan.deployment_record.quantities.batch_rounds import period_inferences
 from mimarsinan.deployment_record.cost.absolute.writes import WriteInputs
 from mimarsinan.deployment_record.schema.provenance import Band
 from mimarsinan.mapping.lanes.shape_walk import LaneWalk
@@ -87,7 +87,7 @@ def shape_census(network: LadderNetwork, platform: Mapping[str, Any], *, wire_ce
         logical_cells=logical,
         as_mapped_cells=sum(int(s.input_count) * int(s.output_count) for s in softcores),
         wall_s=time.time() - start, program=ProgramGraph.of_walk(layout) if wire_census else None, runs=runs,
-        host_boundary=walk_host_boundary(layout, network),
+        host_boundary=walk_host_boundary(layout, network, platform),
         physical_rows=None if layout.rows_per_input == 1 else layout.physical_rows.as_dict(),
     )
     if lanes is None:
@@ -103,13 +103,13 @@ def packed_tiles(census: ShapeCensus, platform: Mapping[str, Any]) -> int:
     ceil(a / A) cores, as the hard-core packer does, and reports the instance as one used core, so a fused instance
     counts its member cores here (``LayoutCoreSnapshot.tiles``). Without it, nothing fuses and such a softcore does
     not pack (refused by name). [E-3] With the census's runs the pack is the builder's single pool (segment by
-    segment, each on cores of its own), so F is the footprint the builder's fit rule reads."""
+    segment, each on cores of its own), so F is the footprint the builder's fit rule reads. A chip of several core
+    shapes packs on all of them, and each used core counts its own physical members."""
     kwargs = ChipCapabilities.from_platform_constraints(platform).layout_kwargs()
     declared = core_types_from_declaration(platform["cores"])
     widths = {(t.max_axons, t.max_neurons) for t in declared}
-    if len(widths) != 1:
-        raise LadderGeometryError(f"x_packed counts fused cores by one declared core shape, got {sorted(widths)}")
-    width, neurons = widths.pop()
+    # The unbounded count of each type: enough for every softcore on the narrowest declared shape.
+    width, neurons = min(a for a, _ in widths), min(n for _, n in widths)
     bound = sum(-(-int(s.input_count) // width) * -(-int(s.output_count) // neurons) for s in census.softcores)
     unbounded = [LayoutHardCoreType(t.max_axons, t.max_neurons, bound) for t in declared]
     pack = pack_layout(softcores=census.softcores, core_types=unbounded,
@@ -117,7 +117,10 @@ def packed_tiles(census: ShapeCensus, platform: Mapping[str, Any]) -> int:
                        allow_coalescing=kwargs["allow_coalescing"], runs=getattr(census, "runs", None))
     if not pack.feasible:
         raise LadderGeometryError(f"the program does not pack even on unbounded cores: {pack.error}")
-    return sum(-(-int(s.axons_per_core) // width) for s in pack.used_core_snapshots or ())
+    if len(widths) == 1:
+        return sum(-(-int(s.axons_per_core) // width) for s in pack.used_core_snapshots or ())
+    # Several core shapes: each used core counts its own physical members (a fused core its member cores).
+    return sum(int(s.tiles) for s in pack.used_core_snapshots or ())
 
 
 def schedule_program(
@@ -192,8 +195,7 @@ def price_scheduled(
         physics=physics, quantity_context=context, noc_fragments=noc,
     ).quantities
     bits = platform.get("weight_bits")
-    once_tiles = sum(p.tiles for p in noc.pass_programs)  # physical cores: a fused core counts its members
-    once_bytes = None if bits is None else sum(b for p in noc.pass_programs for b in pass_program_bytes(p, int(bits)))
+    once_bytes, once_cores = point_reading.first_load(facts.passes, bits)  # the load law's census
     written, period_bytes, max_writes = point_reading.period_writes(facts.passes, platform, bits)
     terms: Dict[str, Dict[str, Band]] = {}
     refusals: Dict[str, Dict[str, str]] = {}
@@ -219,7 +221,7 @@ def price_scheduled(
         platform=platform, packed_tiles=tiles, passes=len(noc.pass_placements), latency_steps=facts.latency_steps,
         census_passes=None if facts.passes is None else len(facts.passes.rows),
         reprogram_passes=int(facts.programming.reprogram_passes), written_passes=written, carry=facts.carry,
-        period_bytes=period_bytes, once_bytes=once_bytes, once_cores=once_tiles,
+        period_bytes=period_bytes, once_bytes=once_bytes, once_cores=once_cores,
         max_writes=max_writes, terms=terms, refusals=refusals, static_legs=legs,
         wall_s=scheduled.wall_s + time.time() - start,
         write_law=write_law, **point_reading.endurance_fields(physics),
@@ -240,8 +242,7 @@ def ladder_row(
 ) -> Dict[str, Any]:
     """One row: the priced program read at the point's declared K, rate and lifetime. The capacity reading
     (x_packed) and the schedule reading (the period census) side by side; the regime, M's period writes and the
-    write census follow the schedule; M for every program of two or more passes; the CL5 reading columns
-    (``scaling_ladder_reading.row_readings``)."""
+    write census follow the schedule; M for every program of two or more passes; the CL5 reading columns."""
     require_declared_change(point_platform, priced.platform, ROW_KEYS,
                             "a row's platform may differ from its priced program")
     cores = sum(int(c.get("count", 1)) for c in point_platform["cores"])
@@ -249,6 +250,7 @@ def ladder_row(
                    for c in point_platform["cores"])
     x_fluid, x_packed = census.logical_cells / capacity, priced.packed_tiles / cores
     k = point_platform.get("inference_batch_K")
+    serves = period_inferences(point_platform)
     row: Dict[str, Any] = {
         "network": network.name, "resolution": list(network.resolution), "cores": cores,
         "weight_bits": point_platform.get("weight_bits"),
@@ -274,7 +276,7 @@ def ladder_row(
                headlines={h: law.triple(priced.terms.get("program", {}).get(h)) for h in _HEADLINES},
                headline_refusals={h: priced.refusals.get("program", {}).get(h) for h in _HEADLINES})
     for axis, names in _AXES.items():
-        row[axis] = law.axis_columns(priced.terms, priced.refusals, names, k=k, reading=reading,
+        row[axis] = law.axis_columns(priced.terms, priced.refusals, names, k=serves, reading=reading,
                                      multiplexed=multiplexed, x=x_packed, passes=priced.passes, axis=axis,
                                      legs=priced.static_legs)
     row["axes_priced"] = [axis for axis in _AXES if row[axis]["pi"] is not None]
@@ -287,7 +289,7 @@ def ladder_row(
         priced, x_fluid=x_fluid, x_packed=x_packed, k=k, logical_cells=census.logical_cells,
         onchip_macs=(network.host_census or {}).get("onchip_macs"), rate_hz=point_platform.get("inference_rate_hz"),
         lifetime_hours=point_platform.get("min_lifetime_hours"), axes={a: row[a] for a in _AXES},
-        multiplexed=multiplexed))
+        multiplexed=multiplexed, serves=serves))
     if multiplexed and priced.passes >= 2 and priced.packed_tiles > cores:
         f, c, p = priced.packed_tiles, cores, priced.passes
         row["bc4_saving_closed_form"] = (p - 1) * f / (p * (f - c))

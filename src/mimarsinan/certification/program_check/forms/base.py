@@ -44,6 +44,10 @@ STAGE: Dict[str, Readers] = {
     "schedule_residency_pass": (UNREAD,),
     # [U-F4] a wavefront group's head (its layout, the cores it loads unused) and each later pass's head ordinals.
     "schedule_wavefront": ("H10",), "schedule_dark_cores": ("tiles", "H10"), "schedule_core_ordinals": ("H10",),
+    # [thru:w1] under layer copies, a pass's copies loaded beside an instance it runs, run on off axons, read by nothing.
+    "schedule_idle_columns": ("tiles",),
+    # [thru:w4] under the batch pipeline, the input slot whose rows a stage serves: the slot's projection (H9, R3).
+    "schedule_input_slot": ("H9", "R3"),
 }
 IO_SLICE: Dict[str, Readers] = _same(("tiles", "H9"), "node_id", "offset", "size")
 CORE_MAPPING: Dict[str, Readers] = {
@@ -71,9 +75,11 @@ HARD_CORE: Dict[str, Readers] = {
 PLACEMENT: Dict[str, Readers] = {
     **_same(_TILES, "ir_node_id", "neuron_offset", "neurons", "neuron_range_in_original", "axon_offset", "axons",
             "weight_bank_id", "bank_axon_range", "bank_neuron_range"),
-    # [U-CG] H9 reads a group's roles: a group whose members each hold their whole fan-in is checked per member.
-    "coalescing_group_id": ("H9",), "coalescing_role": ("H9",), "split_group_id": ("H7",),
-    **_same((UNREAD,), "bank_includes_bias_row", "psum_role", "perceptron_index", "perceptron_output_slice",
+    # [U-CG] H9 reads a group's roles: a group whose members each hold their whole fan-in is checked per member. H7
+    # names a fan-in fragment by its role (a coalescing group, a partial-sum role) and reads a neuron split off its
+    # events, never off its split label (``unit_forms.per_event``).
+    "coalescing_group_id": ("H9", "H7"), "coalescing_role": ("H9",), "psum_role": ("H7",),
+    **_same((UNREAD,), "bank_includes_bias_row", "perceptron_index", "perceptron_output_slice", "split_group_id",
             "split_fragment_index", "split_original_neurons"),
 }
 MATRIX_PLACEMENT: Dict[str, Readers] = _same(_TILES, "axon_offset", "axons", "keep_cols", "keep_rows",

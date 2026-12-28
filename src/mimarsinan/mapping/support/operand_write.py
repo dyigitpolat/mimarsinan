@@ -34,6 +34,11 @@ class OperandWrite(ComputeAdapter):
         if self._quantizers and len(self._quantizers) != self.banks:
             raise ValueError(f"OperandWrite: {len(self._quantizers)} payload grids for {self.banks} banks")
 
+    @property
+    def resnap_bits(self) -> Tuple[int, ...]:
+        """The bits of each bank's re-snap grid, empty where the write hands its producers' codes on."""
+        return tuple(int(q.activation_bits) for q in self._quantizers)
+
     def payload_cells(self) -> int:
         return self.banks * self.payload_shape[0] * self.payload_shape[1]
 
