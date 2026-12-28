@@ -406,7 +406,7 @@
   "state": "value"
  },
  {
-  "what": "(b) CAP-RAM: converters, published (um2), drawn as a share of the published total",
+  "what": "(b) CAP-RAM: adcs, published (um2), drawn as a share of the published total",
   "value": "14678",
   "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/3",
   "family": "data file",
@@ -427,7 +427,7 @@
   "state": "value"
  },
  {
-  "what": "(b) CAP-RAM: converters, held-out estimate (um2), drawn as a share of the published total",
+  "what": "(b) CAP-RAM: adcs, held-out estimate (um2), drawn as a share of the published total",
   "value": "13728",
   "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/3",
   "family": "data file",
@@ -455,7 +455,7 @@
   "state": "value"
  },
  {
-  "what": "(b) IMAGINE: converters, published (um2), drawn as a share of the published total",
+  "what": "(b) IMAGINE: adcs, published (um2), drawn as a share of the published total",
   "value": "9800",
   "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/4",
   "family": "data file",
@@ -476,7 +476,7 @@
   "state": "value"
  },
  {
-  "what": "(b) IMAGINE: converters, logic and periphery, a named refusal (no estimate): one gray outlined segment, its length the groups' published area (um2) as a share of the published total",
+  "what": "(b) IMAGINE: adcs, logic and periphery, a named refusal (no estimate): one gray outlined segment, its length the groups' published area (um2) as a share of the published total",
   "value": "50960",
   "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/4",
   "family": "data file",
@@ -504,7 +504,7 @@
   "state": "value"
  },
  {
-  "what": "(b) NeuRRAM: converters, published (um2), drawn as a share of the published total",
+  "what": "(b) NeuRRAM: adcs, published (um2), drawn as a share of the published total",
   "value": "4.44528e+07",
   "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/5",
   "family": "data file",
@@ -525,7 +525,7 @@
   "state": "value"
  },
  {
-  "what": "(b) NeuRRAM: converters, held-out estimate (um2), drawn as a share of the published total",
+  "what": "(b) NeuRRAM: adcs, held-out estimate (um2), drawn as a share of the published total",
   "value": "1.56058e+07",
   "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/5",
   "family": "data file",
@@ -553,7 +553,7 @@
   "state": "value"
  },
  {
-  "what": "(b) HERMES-64: converters, published (um2), drawn as a share of the published total",
+  "what": "(b) HERMES-64: adcs, published (um2), drawn as a share of the published total",
   "value": "391500",
   "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/7",
   "family": "data file",
@@ -574,7 +574,7 @@
   "state": "value"
  },
  {
-  "what": "(b) HERMES-64: converters, held-out estimate (um2), drawn as a share of the published total",
+  "what": "(b) HERMES-64: adcs, held-out estimate (um2), drawn as a share of the published total",
   "value": "102400",
   "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/7",
   "family": "data file",
@@ -596,7 +596,7 @@
  },
  {
   "what": "(c) ResNet-18 B0 (reference): scheduled passes",
-  "value": 0,
+  "value": 1,
   "source": "records/e2e/routeb/rows_r20/C1.T-INT.b.B0.256x256/result.json#record/schedule/pass_count",
   "family": "data file",
   "state": "value"
@@ -918,7 +918,7 @@
  },
  {
   "what": "(c) DenseNet-BC B0 (reference): scheduled passes",
-  "value": 0,
+  "value": 1,
   "source": "records/e2e/routeb/rows_r20/S1.T-INT.b.B0.256x256/result.json#record/schedule/pass_count",
   "family": "data file",
   "state": "value"
@@ -1226,7 +1226,7 @@
  },
  {
   "what": "(c) PyramidNet-110 B0 (reference): scheduled passes",
-  "value": 0,
+  "value": 1,
   "source": "records/e2e/routeb/rows_r20/S4.T-INT.b.B0.256x256/result.json#record/schedule/pass_count",
   "family": "data file",
   "state": "value"
@@ -1534,7 +1534,7 @@
  },
  {
   "what": "(c) ViT-Lite-7/4, dynamic weights B0 (reference): scheduled passes",
-  "value": 0,
+  "value": 1,
   "source": "records/e2e/routeb/rows_r20/ViT.T-VAL8-OP.b-op.B0.256x256/result.json#record/schedule/pass_count",
   "family": "data file",
   "state": "value"
@@ -1841,6 +1841,13 @@
   "state": "value"
  },
  {
+  "what": "(c) ResNet-18 with one copy of each weight: published die area (mm2), a reference line",
+  "value": "43.7",
+  "source": "numbers_rework.tex onecopyarea (package K, 740 cores of 256 x 64 on generic 22 nm)",
+  "family": "data file",
+  "state": "value"
+ },
+ {
   "what": "(c) TrueNorth: published die area (mm2), a reference line",
   "value": "430",
   "source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T1-TN-02].value (Sec. VI-C 'Manufacturing Considerations', p.1550 (PDF p.14); core grid 64 x 64: Fig. 5 caption p.1542)",
@@ -1851,13 +1858,6 @@
   "what": "(c) Loihi: published die area (mm2), a reference line",
   "value": "60",
   "source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T1-LO-01].value (Sec. Results, 'Silicon Realization', p.95 (PDF p.14))",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(c) NeuRRAM: published die area (mm2), a reference line",
-  "value": "158.76",
-  "source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T3-NR-01].value (Extended Data Fig. 11c 'Micrograph of a 48-core NeuRRAM chip', PDF p.26 (labels read from the rendered page))",
   "family": "data file",
   "state": "value"
  },

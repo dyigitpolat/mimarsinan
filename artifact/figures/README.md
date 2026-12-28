@@ -1,115 +1,89 @@
 # Figure Scripts and Their Data
 
-This folder rebuilds the sixteen figures of the paper from one data file each. A figure script reads nothing but
-its data file, the style kit and the label table. It does not read a record, so a reader can rebuild every figure
-without the records zip. The records zip holds the records that the data files were built from.
-
-The folder `out/` holds the sixteen keys files only. The PDF and PNG files of each figure are not in this folder
-and come from one command (see Building the Figures).
+This folder rebuilds the twelve figures of the paper and the five figures of the supplementary material.
+A figure script reads its data file, the style kit and the label table, so every figure rebuilds without the records zip.
+The records zip holds the records that the data files were built from.
 
 ## Contents
 
-- `scripts/fig_<name>.py`: the sixteen figure scripts.
-- `data/fig_<name>.json`: one data file per figure, fifteen in all (Fig. 5, the invariants diagram, draws no
-  measured value and has none). `data/MANIFEST.sha256` holds the SHA-256 digest of each data file.
-- `_style.py`: the style kit. It sets the printed sizes, the type face, the colours by role and the checks that a
-  build runs on every figure.
-- `labels.tsv`: the paper's terms. A data file keeps the words of its records, and the kit prints the paper's word
-  in place of a whole string that the table lists.
+- `scripts/fig_<name>.py`: the seventeen figure scripts.
+- `data/fig_<name>.json`: one data file per figure, sixteen in all. Fig. 4 is a diagram without a measured value and does not have a data file. `data/MANIFEST.sha256` holds the SHA-256 digest of each data file.
+- `_style.py`: the style kit. It sets the printed sizes, the type face, the colors by role and the checks that a build runs on every figure.
+- `labels.tsv`: the terms of the paper. A data file keeps the words of its records, and the kit prints the word of the paper in place of a whole string that the table lists.
 - `make_all.py`: builds all figures or the ones named.
-- `out/<name>.keys.json`: the sixteen keys files of our build.
+- `out/<name>.keys.json`: the seventeen keys files of our build. A keys file lists every value that a figure draws with its key or its record.
 - `tests/test_ink_overlap.py`: a test of the kit's check that two labels do not overlap.
-- `scripts/build_fig_<name>_data.py`: eleven scripts that made data files from the records, for provenance only
-  (see Data Builders).
+- `scripts/build_fig_<name>_data.py`, `patch_fig_invariance_data.py` and `merge_fig_samearea_data.py`: the scripts that made data files from the records, for provenance only (see Data Builders).
 
 ## Building the Figures
 
 From this folder:
 
-    python3 make_all.py --no-copy               # all sixteen figures into out/
-    python3 make_all.py --no-copy fig_fronts    # one or more figures by name
-    python3 tests/test_ink_overlap.py           # the test of the kit, it prints "OK ... 4 checks"
+    python3 make_all.py --no-copy                 # all seventeen figures into out/
+    python3 make_all.py --no-copy fig_samearea    # one or more figures by name
+    python3 tests/test_ink_overlap.py             # the test of the kit
 
-`make_all.py` first compares each data file with `data/MANIFEST.sha256` and stops if one differs. It then runs
-each figure script in its own process. A script writes into `out/` three files:
-`<name>.pdf` at its printed size, `<name>.png` at 200 dpi and `<name>.keys.json`, which lists every value the figure
-draws with the key or the record it comes from. Each script prints one report line that starts with `OK` or `FAIL`.
+`make_all.py` first compares each data file with `data/MANIFEST.sha256` and stops if one differs.
+It then runs each figure script in its own process.
+A script writes three files into `out/`: `<name>.pdf` at its printed size, `<name>.png` at 200 dpi and `<name>.keys.json`.
+Without `--no-copy`, each script also copies its PDF into this folder.
+Each script prints a report line that starts with `OK`, or with `FAIL` if a check of the layout finds a label too close to the edge or to another label. The figure is written in both cases.
 
-Always pass `--no-copy`. Without it, `make_all.py` also copies each PDF into `../paper/figures`, the folder of our
-paper source, which this repository does not hold, and it stops with an error after the first figure.
+## Two Versions of matplotlib
 
-With the versions listed below, a build from this folder gave PNG files equal pixel for pixel to the ones we built
-for the paper. The PDF bytes of the two diagrams, Figs. 2 and 4, can differ from one build to the next while their
-PNG and keys files stay the same. A rebuilt keys file holds the same values as the one in `out/`.
+The figures of the paper come from two versions of matplotlib, whose text widths differ by fractions of a point.
+
+| matplotlib | Figures |
+|---|---|
+| 3.11.1 | Figs. 1, 2, 3, S1, S3 and S5 (`fig_capacity`, `fig_toolchain`, `fig_places`, `fig_card`, `fig_fronts`, `fig_block`) |
+| 3.10.9 | Figs. 4 to 12, S2 and S4 (all others) |
+
+With these versions, a build from this folder gives pages that equal those of the paper pixel for pixel at 200 dpi.
+One version builds all seventeen figures too, with the same values and small differences in the position of labels. With version 3.11.1, the layout checks then report `FAIL` for `fig_invariance`, `fig_compare`, `fig_space`, `fig_samearea`, `fig_writes` and `fig_regime`.
 
 ## Requirements
 
-- Python 3.12 with matplotlib 3.11.1, NumPy and Pillow. We built the figures with Python 3.12.3, NumPy 2.4.4 and
-  Pillow 12.2.0.
-- The diagram library sciviz at commit 945c459 of https://github.com/dyigitpolat/sciviz, for example
-  `pip install "git+https://github.com/dyigitpolat/sciviz@945c459ad2eef830d9f4468ad6eae068cee94ebf"`. The kit
-  puts the folder `sciviz` beside the checkout of this repository (`../../../sciviz` from this folder) first on
-  the import path, so a clone of sciviz placed there is used. Without that folder, the kit imports the installed
-  package.
-- CairoSVG (we used 2.9.0) and the cairo library, which sciviz uses to write the PDF of a diagram (Figs. 2 and 4).
-  When `rsvg-convert` or `inkscape` is on the path, sciviz uses that program instead. The PDF bytes can then
-  differ, while the keys file stays the same.
-- `pdftoppm` and `pdfinfo` from poppler-utils (we used 24.02.0), which the kit uses for the PNG and the size checks.
-- The Noto Sans fonts. The kit loads every `NotoSans*-*.ttf` from `/usr/share/fonts/truetype/noto` (the Debian and
-  Ubuntu package fonts-noto-core) or, when the environment variable `FIG_FONT_DIR` is set, from the folder it names.
-- Optional: with `FIG_MOCK=1`, the kit also sets each figure on a mock two-column page in `out/mock/`, which needs
-  `pdflatex` with the IEEEtran class and the lipsum package. A build without it draws the same figures.
+- Python 3.10 or 3.12 with matplotlib as above, NumPy and Pillow. We used Python 3.12.3 with NumPy 2.4.4 and Pillow 12.2.0 for version 3.11.1, and Python 3.10.20 with NumPy 2.2.6 and Pillow 12.2.0 for version 3.10.9.
+- The diagram library sciviz at commit 945c459 of https://github.com/dyigitpolat/sciviz, for example `pip install "git+https://github.com/dyigitpolat/sciviz@945c459ad2eef830d9f4468ad6eae068cee94ebf"`. The kit puts the folder `sciviz` beside the checkout of this repository first on the import path. Without that folder, the kit imports the installed package.
+- CairoSVG and the cairo library, which sciviz uses to write the PDF of Fig. 2. When `rsvg-convert` or `inkscape` is on the path, sciviz uses that program instead.
+- `pdftoppm` and `pdfinfo` from poppler-utils, which the kit uses for the PNG and the size checks.
+- The Noto Sans fonts. The kit loads every `NotoSans*-*.ttf` from `/usr/share/fonts/truetype/noto` (the Debian and Ubuntu package fonts-noto-core) or from the folder that the environment variable `FIG_FONT_DIR` names.
 
 ## Reading a Data File and a Keys File
 
-Each drawn value in a data file carries its source: a record with the field in it, or the key of a number the paper
-prints. A source of the form `ledger:<key>` names a printed number by its key in our table of printed numbers. The
-index in `artifact/numbers` (`index.json` and `index.md`) gives each key's value, record and field. A keys file
-lists, for every value a figure draws, what it is (`what`), the value (`value`) and its key (`key`) or record
-(`source`).
-
-## Source Paths and the Records Zip
-
-A data file and a keys file name each record by its place in the records zip, a path that begins with `records/`.
-A folder under `records/frozen/` holds a dated copy of records. Some data files also name records, notes and drafts
-of the paper that the zip does not hold, or a record at the place it had before we froze it, whose copy is then under
-`records/frozen/<copy>/` with the same rest of its path. For those, the data file itself holds the values the figure
-draws.
+Each drawn value in a data file carries its source: a record with the field in it, or the key of a number that the paper prints.
+A source of the form `ledger:<key>` names a printed number by its key in our table of printed numbers, and the index in `artifact/numbers` gives its value, record and field. Keys that the revised paper does not print any more are not in the index.
+A path that begins with `records/` is a place in the records zip. Some data files also name records and notes that the zip does not hold. For those, the data file itself holds the values that the figure draws.
 
 ## Figures, Data and Records
 
-The table gives, for each figure, the paper's figure number and the records in the zip that its data file was
-built from. A path with `<row>` stands for one folder per deployment row, and the count gives the rows the figure
-reads.
-
-| Figure file | Paper | Records in the zip |
+| Figure file | Figure | Records in the zip |
 |---|---|---|
 | `fig_capacity` | Fig. 1 | `records/08_significance/probes/arch/runs/capacity_census.json`<br>`records/frozen/cl5_exploration_t1_20261122T161849/11_wave2/explore/cl5/out_644b4c3bc5d7/capacity_counts.json` |
-| `fig_toolchain` | Fig. 2 | none: a diagram of the toolchain's stages (Section III), no measured value |
-| `fig_places` | Fig. 3 | `records/frozen/n2_cl7_t1_20261107T093743/11_wave2/n2_attention/r5_rerun_fig1_data/fig1_vit_block.json` |
-| `fig_classes` | Fig. 4 | `records/frozen/routeb_tint_supplement_t1_20261121T001425/e2e/routeb/rows_r20/<row>/result.json` (2 rows)<br>`records/frozen/routeb_tint_supplement_t1_20261121T001425/e2e/routeb/tables/r20/t1/WI-6/table.json` |
-| `fig_invariants` | Fig. 5 | none: a diagram of Theorem 1's invariants (Section IV), no measured value |
-| `fig_replay` | Fig. 6 | `records/frozen/exactness_block_t1_20261124T165039/exactness_block/644b4c3bc5d7_r3/w13/summary.json` |
-| `fig_exact` | Fig. 7 | `records/frozen/exactness_block_t1_20261124T165039/exactness_block/644b4c3bc5d7_r3/w12/screen/report.json` |
-| `fig_invariance` | Fig. 8 | `records/frozen/routeb_budget_ladder_t1_20261120T183320/tiers/paper_locks/r20b/ladder/run/tables/t2/ladder_rows.jsonl`<br>`records/frozen/routeb_tint_supplement_t1_20261121T001425/e2e/routeb/rows_r20/<row>/result.json` (17 rows)<br>`records/frozen/routeb_tint_supplement_t1_20261121T001425/e2e/routeb/tables/r20/t1/WI-6/table.json`<br>`records/frozen/routeb_tint_supplement_t1_20261121T001425/e2e/routeb/tables/r20/t1/WI-7/table.json` |
-| `fig_compare` | Fig. 9 | `records/hardware/multicore/r5_card_session_3/read/readings/expectations.json`<br>`records/hardware/multicore/r5_card_session_3/read/readings/readings.json` |
-| `fig_card` | Fig. 10 | `records/hardware/multicore/r5_card_session_3/read/keys/keys.json`<br>`records/hardware/multicore/r5_card_session_3/read/readings/readings.json` |
-| `fig_area` | Fig. 11 | `records/figures_v3/data/fig_invariance.json`<br>`records/tiers/fidelity/uarea/build_r6/w9/unit_facts.json`<br>`records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json`<br>`records/frozen/routeb_tint_supplement_t1_20261121T001425/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_r2.json` |
-| `fig_space` | Fig. 12 | `records/frozen/cl5_exploration_t1_20261122T161849/11_wave2/explore/cl5/out_644b4c3bc5d7/member_map.json`<br>`records/frozen/cl5_exploration_t1_20261122T161849/11_wave2/explore/cl5/out_644b4c3bc5d7/regime_map.json`<br>`records/frozen/cl5_exploration_t1_20261122T161849/11_wave2/explore/cl5/out_644b4c3bc5d7/summary.json` |
-| `fig_regime` | Fig. 13 | `records/frozen/cl5_exploration_t1_20261122T161849/11_wave2/explore/cl5/out_644b4c3bc5d7/regime_map.json` |
-| `fig_fronts` | Fig. 14 | `records/06_build/headline_v46_pairs/r3_nominal/b/pairs_r3b_record.json`<br>`records/tiers/paper_v6/fix5/study_build/reread/keys.json`<br>`records/tiers/paper_v6/fix5/study_build/reread/out/read/P0.json`<br>`records/tiers/paper_v6/fix5/study_build/reread_time/out/time_fronts.json` |
-| `fig_chipprops` | Fig. 15 | `records/frozen/cl6_t1_20261120T183429/11_wave2/explore/cl6/cifar10/records_644b4c3bc5d7/cifar10_summary_r2.json`<br>`records/frozen/cl6_t1_20261120T183429/11_wave2/explore/cl6/mnist_644b4c3bc5d7/summary.json`<br>`records/frozen/w34_adc_sweep_t1_20261120T183547/11_wave2/explore/cl6/w34/points_644b4c3bc5d7/collect_r4_t1.json` |
-| `fig_block` | Fig. 16 | `records/frozen/n2_cl7_t1_20261107T093743/11_wave2/n2_attention/r5/n2b/acceptance/price_n2b.softmax.O8.json`<br>`records/frozen/n2_cl7_t1_20261107T093743/11_wave2/n2_attention/r5_rerun_fig1_data/fig1_vit_block.json`<br>`records/frozen/n2_cl7_t1_20261107T093743/11_wave2/n2_attention/r5_rerun_n2b512/certify_n2b.gate.softmax.O8.i512.json`<br>`records/frozen/provisional/11_wave2/explore/cl5/out/regime_map.json` |
+| `fig_toolchain` | Fig. 2 | none: a diagram of the stages of the toolchain (Section III), no measured value |
+| `fig_places` | Fig. 3 | `records/frozen/n2_cl7_t1_20261107T093743/11_wave2/n2_attention/r5_rerun_fig1_data/fig1_vit_block.json`<br>`records/frozen/census_baseline_t1_20261109T230030/tiers/fcap/runs/r5b_merged/summary.json` |
+| `fig_invariants` | Fig. 4 | none: a diagram of the invariants of Theorem 1 (Section IV), no measured value |
+| `fig_replay` | Fig. 5 | `records/frozen/exactness_block_t1_20261124T165039/exactness_block/644b4c3bc5d7_r3/w13/summary.json` |
+| `fig_exact` | Fig. 6 | `records/revision/random_tests/screen/report.json`<br>`records/revision/random_tests/single/single_conditions.json`<br>`records/frozen/exactness_block_t1_20261124T165039/exactness_block/644b4c3bc5d7_r3/w12/screen/report.json`<br>`records/frozen/exactness_block_t1_20261124T165039/exactness_block/644b4c3bc5d7_r3/w13/summary.json`<br>`records/frozen/exactness_block_t1_20261125T031754/exactness_block/644b4c3bc5d7_r3/e1/w15/configs/rows.jsonl` |
+| `fig_invariance` | Fig. 7 | `records/revision/core_budgets/out/t3.json`<br>`records/revision/exploration/final/exp1.json`<br>`records/figures_v3/data/fig_invariance.json`<br>`records/frozen/routeb_budget_ladder_t1_20261120T183320/tiers/paper_locks/r20b/ladder/run/tables/t2/ladder_rows.jsonl` |
+| `fig_compare` | Fig. 8 | `records/revision/classifier_deployments/ours_column.json`<br>`records/revision/published_compilers/results.json`<br>`records/revision/priced_results/out_rc3/cv7.json`<br>`records/revision/priced_results/out_rc3/loihi.json`<br>`records/revision/estimate_checks/cimflow/decompose.json`<br>`records/hardware/multicore/r5_card_session_3/read/readings/expectations.json` |
+| `fig_area` | Fig. 9 | `records/tiers/fidelity/uarea/build_r6/w9/unit_facts.json`<br>`records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json`<br>`records/frozen/routeb_tint_supplement_t1_20261121T001425/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_r2.json` |
+| `fig_space` | Fig. 10 | `records/revision/exploration/final/exp1.json`<br>`records/revision/exploration/final/v5_rows.json` |
+| `fig_samearea` | Fig. 11 | `records/revision/equal_area/out/fig_samearea.json`<br>`records/revision/equal_area/out/FRONTS.json`<br>`records/revision/equal_area/out/table6.json`<br>`records/revision/figure_data/gains_test.json` |
+| `fig_writes` | Fig. 12 | `records/revision/write_error/n5/out/slots.json`<br>`records/revision/priced_results/out_rc3/fig_chipprops_b.json` |
+| `fig_card` | Fig. S1 | `records/hardware/multicore/r5_card_session_3/read/keys/keys.json`<br>`records/hardware/multicore/r5_card_session_3/read/readings/readings.json` |
+| `fig_regime` | Fig. S2 | `records/revision/priced_results/out_rc3/regime.json` |
+| `fig_fronts` | Fig. S3 | `records/06_build/headline_v46_pairs/r3_nominal/b/pairs_r3b_record.json`<br>`records/tiers/paper_v6/fix5/study_build/reread/keys.json`<br>`records/tiers/paper_v6/fix5/study_build/reread/out/read/P0.json`<br>`records/tiers/paper_v6/fix5/study_build/reread_time/out/time_fronts.json` |
+| `fig_adc` | Fig. S4 | `records/frozen/cl6_t1_20261120T183429/11_wave2/explore/cl6/cifar10/records_644b4c3bc5d7/cifar10_summary_r2.json`<br>`records/frozen/cl6_t1_20261120T183429/11_wave2/explore/cl6/mnist_644b4c3bc5d7/summary.json`<br>`records/frozen/w34_adc_sweep_t1_20261120T183547/11_wave2/explore/cl6/w34/points_644b4c3bc5d7/collect_r4_t1.json` |
+| `fig_block` | Fig. S5 | `records/frozen/n2_cl7_t1_20261107T093743/11_wave2/n2_attention/r5/n2b/acceptance/price_n2b.softmax.O8.json`<br>`records/frozen/n2_cl7_t1_20261107T093743/11_wave2/n2_attention/r5_rerun_fig1_data/fig1_vit_block.json`<br>`records/frozen/n2_cl7_t1_20261107T093743/11_wave2/n2_attention/r5_rerun_n2b512/certify_n2b.gate.softmax.O8.i512.json` |
 
-Fig. 6 (spike replay) draws a schematic with illustrative values next to one measured count, and its keys file says
-which is which.
+Fig. 5 draws a schematic with illustrative values beside one measured count, and its keys file says which is which.
+In Fig. 6(a), the rows on the FPGA and on the tiled IR come from older records (`artifact/experiments/fpga_pass_time` and `artifact/experiments/per_deployment_check`).
+The pass counts of Fig. 7 between the built deployments are plans, which the data file holds. In Fig. 8(b), the bars of the two compilers come from a comparison that is not published, and the data file holds them.
 
 ## Data Builders
 
-Eleven data files have their builder here: `scripts/build_fig_<name>_data.py` for `area`, `block`, `capacity`,
-`chipprops`, `classes`, `exact`, `invariance`, `regime`, `replay`, `space` and `toolchain`. The data files of
-Figs. 3, 9, 10 and 14 (`fig_places`, `fig_compare`, `fig_card`, `fig_fronts`) have no builder in this folder. A
-builder names the records it reads by their places in the records zip and imports helper modules of our working
-repository that this folder does not hold, so a reader does not run it. We publish the builders as provenance: each shows which field of which
-record a drawn value comes from and how a derived value was computed. The figure scripts and `make_all.py` never
-call them.
+The builders name the records that they read and import helper modules of our working repository that this folder does not hold, so a reader does not run them.
+We publish them as provenance: each shows which field of which record a drawn value comes from and how a derived value was computed.
+`patch_fig_invariance_data.py` replaced the rows of DenseNet-BC and PyramidNet-110 by their later deployments, and `merge_fig_samearea_data.py` added the gains of the third evaluation.
+The data files of `fig_places`, `fig_card` and `fig_fronts` do not have a builder in this folder.

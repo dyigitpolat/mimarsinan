@@ -57,7 +57,7 @@ KEY_LINE = 6.8
 STACK_AIR = 1.3
 
 BAR_H, PAIR_GAP = 2.9, 0.7
-GROUPS = (("array", "Array"), ("converters", "Converters"), ("periphery_logic_routing", "Logic and periphery"))
+GROUPS = (("array", "Array"), ("converters", "ADCs"), ("periphery_logic_routing", "Logic and periphery"))
 
 EXEC_PT, PLAN_PT = 3.0, 1.9
 LIN_DEC = 0.38
@@ -71,7 +71,7 @@ C_YPAD = (1.25, 1.35)
 BRACKET_DX, BRACKET_TICK = 6.0, 3.2
 
 
-OWN_TEXT, OTHER_TEXT, MODEL_TEXT = "Own cell or converter area", "Area from other papers", "Unfabricated design"
+OWN_TEXT, OTHER_TEXT, MODEL_TEXT = "Own cell or ADC area", "Area from other papers", "Unfabricated design"
 
 
 A_KEY_COL_W = 62.0875
@@ -352,7 +352,7 @@ class Placer:
                 return False
             if go(0):
                 best = [chosen[i] for i in range(len(items))]
-            print(f"pass 13 {NAME}: the deep step of the label search tried {tried[0]} places, "
+            print(f"{NAME}: the deep step of the label search tried {tried[0]} places, "
                   f"{sum(g is None for g in best)} label(s) without a place")
         book()
         return best
@@ -621,7 +621,7 @@ def panel_a(fig, ax, d, pw, keys):
     clear = min(((yb + vy) - ((xb + vx) / ppx + math.log10(BAND_FACTOR)) * ppy) / math.hypot(1.0, ppy / ppx)
                 for xb, yb, word, size, weight in inked
                 for vx, vy in TextPath((0, 0), word, size=size, prop=FontProperties(weight=weight)).vertices)
-    print(f"pass 23 {NAME}: (a) focal label {fs:g} pt bold over the plot (C-3), the forms' key from "
+    print(f"{NAME}: (a) focal label {fs:g} pt bold over the plot (C-3), the forms' key from "
           f"{base:.1f} pt over the foot; the key's ink to the band's edge {clear:.1f} pt (least {BAND_AIR:g} pt)")
     if clear < BAND_AIR:
         print(f"FAIL {NAME}: (a): the ink of the focal label or of a key under it is {clear:.1f} pt from the band")
@@ -925,18 +925,20 @@ def panel_c(fig, ax, d, pw, keys, forms):
     shades = [S.shade(blue, 0.42), S.tint(blue, 0.40), blue, S.tint(blue, 0.18)]
     tone = {i: shades[k % len(shades)] for k, i in enumerate(order)}
     rows_all = [r for n in nets for r in n["rows"]]
+    for r in rows_all:
+        r["passes"] = max(r["passes"], 1)
     p_hi = max(r["passes"] for r in rows_all)
     lo = min(r["area_low_mm2"] for r in rows_all) / C_YPAD[0]
     hi = max(r["area_mm2"] for r in rows_all) * C_YPAD[1]
 
     probe = [{"what": "(c) passes and area", "source": r["area_source"]} for r in rows_all[:1]]
     hidden = S.withheld(probe)
-    ax.set_xscale("symlog", linthresh=1.0, linscale=LIN_DEC)
-    ax.set_xlim(*S.frame_range(-0.12, p_hi * 1.15, probe, scale="symlog"))
+    ax.set_xscale("log")
+    ax.set_xlim(*S.frame_range(0.82, p_hi * 1.15, probe, scale="log"))
     ax.set_yscale("log")
     lo, hi = S.frame_range(lo, hi, probe, scale="log")
     ax.set_ylim(lo, hi)
-    ax.xaxis.set_major_locator(FixedLocator([0] + [10 ** k for k in range(1, int(math.log10(max(p_hi, 10))) + 1)]))
+    ax.xaxis.set_major_locator(FixedLocator([10 ** k for k in range(0, int(math.log10(max(p_hi, 10))) + 1)]))
     ax.xaxis.set_minor_locator(NullLocator())
     ax.xaxis.set_major_formatter(FuncFormatter(lambda v, pos=None: S.thousands(v)))
     decades = [10.0 ** k for k in range(math.ceil(math.log10(lo)), math.floor(math.log10(hi)) + 1)]
@@ -1016,7 +1018,7 @@ def panel_c(fig, ax, d, pw, keys, forms):
         if not lo < die["mm2"] < hi:
             continue
         y_pt = to_pt(ax, 1.0, die["mm2"])[1]
-        text = f"{die['label']} die"
+        text = die.get("text") or f"{die['label']} die"
         fsd = FS_DIE
         w = S.text_width_pt(fig, text, fsd)
         h, dsc, air = LINE_EM * fsd, DESC_EM * fsd, AIR_EM * fsd
@@ -1024,9 +1026,11 @@ def panel_c(fig, ax, d, pw, keys, forms):
             box = (2.0, y0, 2.0 + w, y0 + h)
             ink = (2.0, y0 + dsc - 0.3, 2.0 + w, y0 + h - air + 0.3)
             if place.free(box, ink):
-                ax.axhline(die["mm2"], color=S.C["gray2"], linewidth=0.55, zorder=0)
+                focus = die.get("focus")
+                ax.axhline(die["mm2"], color=blue if focus else S.C["gray2"], linewidth=0.8 if focus else 0.55, zorder=0,
+                           linestyle=(0, (4, 2)) if focus else "-")
                 place.block(box)
-                place.text(box, text, fsd, color=gray)
+                place.text(box, text, fsd, color=S.shade(blue, 0.42) if focus else gray)
                 keys.append({"what": f"(c) {die['label']}: published die area (mm2), a reference line",
                              "value": f"{die['mm2']:g}", "source": die["source"]})
                 break
@@ -1207,9 +1211,9 @@ def main():
         fig.add_artist(Line2D([(x - w - 4.6) / W], [y_mark], transform=fig.transFigure, linestyle="none", marker="o",
                               **marks[form]))
         x -= w + 4.6 + 3.5 + 6.0
-    wl = S.text_width_pt(fig, "Scheduled passes", fsl)
+    wl = S.text_width_pt(fig, "Passes", fsl)
     xc = min(c_left + c_w / 2.0, x - 2.0 - wl / 2.0)
-    fig.text(xc / W, y_txt, "Scheduled passes", ha="center", va="bottom", fontsize=fsl)
+    fig.text(xc / W, y_txt, "Passes", ha="center", va="bottom", fontsize=fsl)
 
     for r in keys:
         r.setdefault("ref", None)

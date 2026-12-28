@@ -224,8 +224,212 @@
   "source": "(internal note withheld)",
   "quote": "the exploration adapts and checks a network once per setting of the properties that change the computation and visits each chip description at each core budget"
  },
+ "tiles": {
+  "note": "(internal note withheld)",
+  "comp": {
+   "source": "records/paper/sections/01_introduction.tex:32",
+   "quote": "\\emph{Computation parameters} change the computation: quantization grids, converter precision and neuron model.",
+   "tiles": [
+    {
+     "picture": "quantization",
+     "label": "Quantization",
+     "wording": "quantization grids"
+    },
+    {
+     "picture": "converter",
+     "label": "Converter",
+     "wording": "converter precision"
+    },
+    {
+     "picture": "neuron",
+     "label": "Neuron model",
+     "wording": "neuron model"
+    }
+   ]
+  },
+  "cost": {
+   "source": "records/paper/sections/01_introduction.tex:31",
+   "quote": "\\emph{Cost-only parameters} change only cost: placement, layer splitting, pass partition and order, weights kept on chip across passes, batch and core geometry.",
+   "rows": 2,
+   "tiles": [
+    {
+     "picture": "placement",
+     "label": "Placement",
+     "wording": "placement"
+    },
+    {
+     "picture": "splitting",
+     "label": "Splitting",
+     "wording": "layer splitting"
+    },
+    {
+     "picture": "passorder",
+     "label": "Pass order",
+     "wording": "pass partition and order"
+    },
+    {
+     "picture": "kept",
+     "label": "Kept weights",
+     "wording": "weights kept on chip across passes"
+    },
+    {
+     "picture": "batch",
+     "label": "Batch",
+     "wording": "batch"
+    },
+    {
+     "picture": "geometry",
+     "label": "Core geometry",
+     "wording": "core geometry"
+    }
+   ]
+  },
+  "adm": {
+   "source": "records/paper/sections/01_introduction.tex:33",
+   "quote": "\\emph{Feasibility parameters} rule programs out: write endurance against a required service life, and inter-pass buffer size.",
+   "rows": 2,
+   "tiles": [
+    {
+     "picture": "endurance",
+     "label": "Endurance",
+     "wording": "write endurance against a required service life"
+    },
+    {
+     "picture": "buffer",
+     "label": "Buffer size",
+     "wording": "inter-pass buffer size"
+    }
+   ]
+  }
+ },
+ "scenes": {
+  "note": "added with the tiles: what each stage does, drawn beside its tiles; a picture carries no value",
+  "conversion": {
+   "labels": [
+    "Trained",
+    "IR"
+   ],
+   "source": "records/paper/sections/03_toolchain.tex:27",
+   "quote": "We reject a conversion into our IR whose relative output error against the trained network, in double precision on seeded random inputs, exceeds"
+  },
+  "adaptation": {
+   "label": "Retraining",
+   "source": "records/paper/sections/03_toolchain.tex:28",
+   "quote": "Adaptation then quantizes and retrains the IR into an integer network that fits the computation parameters."
+  },
+  "sampled": {
+   "label": "Sampled run",
+   "source": "records/paper/sections/04_bit_exact_mapping.tex:222",
+   "quote": "\\emph{Sampled run:} It compares $\\delta$ with $\\iota$ on",
+   "single_pass": {
+    "source": "records/paper/sections/01_introduction.tex:38",
+    "quote": "a check of each deployment against its single-pass program, which gives every weight tile its own core"
+   }
+  },
+  "static": {
+   "label": "Static check",
+   "invariants": [
+    "I1",
+    "I2",
+    "I3",
+    "I4"
+   ],
+   "source": "records/paper/sections/04_bit_exact_mapping.tex:195",
+   "quote": "\\State $v \\gets v \\wedge \\Call{Holds}{h, \\delta, \\iota}$ for $h = \\text{I1}, \\dots, \\text{I4}$"
+  },
+  "verdict_parts": {
+   "what": "the two marks before an outcome: the static check's (the invariants hold, the equal sign of the Static check) and the sampled run's (no differing output, the mark of the Sampled run)",
+   "source": "records/paper/sections/04_bit_exact_mapping.tex:215-216",
+   "quote": "A deployment that passes both parts is \\emph{bit-exact} [...] Passing only the sampled run makes it \\emph{sample-checked}, and a differing output rejects it."
+  },
+  "estimate_parts": {
+   "what": "the bars under latency and energy: the cores' events, the static power (energy only), the weight writes and the host CPU, in the colours of the Program frame; under area: the cores a program uses and the chip-level parts; under lifetime: the chip's life against the required service life",
+   "source": "records/paper/sections/03_toolchain.tex:102-121",
+   "quote": "The terms $t_{\\mathrm{h}}$ and $e_{\\mathrm{h}}$ cover the host CPU and its link, $e_{\\mathrm{w}}$ is the write and verify energy of all writes in \\eqref{toolchain:eq:write}, and $p_{\\mathrm{s}}$ the static power."
+  }
+ },
+ "chip_sheet": {
+  "note": "(internal note withheld)",
+  "rows": [
+   {
+    "class": "comp",
+    "entries": [
+     {
+      "picture": "quantization",
+      "what": "weight bits",
+      "source": "records/paper/sections/03_toolchain.tex:11",
+      "quote": "\\item core types, each with geometry, count, weight bits, one sign per weight or per input row, bias support, run-time writable weights and memory technology,"
+     },
+     {
+      "picture": "converter",
+      "what": "the output function from a core's sum through its converter",
+      "source": "records/paper/sections/03_toolchain.tex:12",
+      "quote": "\\item spiking or integer-valued execution semantics, the neuron model and the output function from a core's sum through its converter to its output code, the integer it emits,"
+     },
+     {
+      "picture": "neuron",
+      "what": "the neuron model",
+      "source": "records/paper/sections/03_toolchain.tex:12",
+      "quote": "\\item spiking or integer-valued execution semantics, the neuron model and the output function from a core's sum through its converter to its output code, the integer it emits,"
+     }
+    ]
+   },
+   {
+    "class": "cost",
+    "entries": [
+     {
+      "picture": "cores",
+      "what": "the cores of each type, their count",
+      "source": "records/paper/sections/03_toolchain.tex:11",
+      "quote": "\\item core types, each with geometry, count, weight bits, one sign per weight or per input row, bias support, run-time writable weights and memory technology,",
+      "class_basis": {
+       "source": "records/paper/sections/04_bit_exact_mapping.tex:171",
+       "quote": "outputs do not depend on core count, core geometry or passes allowed"
+      }
+     },
+     {
+      "picture": "geometry",
+      "what": "core geometry",
+      "source": "records/paper/sections/03_toolchain.tex:11",
+      "quote": "\\item core types, each with geometry, count, weight bits, one sign per weight or per input row, bias support, run-time writable weights and memory technology,"
+     },
+     {
+      "picture": "constants",
+      "icons": [
+       "clock",
+       "zap"
+      ],
+      "what": "cost constants",
+      "source": "records/paper/sections/03_toolchain.tex:14",
+      "quote": "\\item cost constants at low, nominal and high values (corners).",
+      "class_basis": {
+       "source": "records/paper/sections/04_bit_exact_mapping.tex:31",
+       "quote": "\\item \\emph{cost-only}: changes only the cores used, packing, passes, weights kept on chip, cost estimates or a rejection,"
+      }
+     }
+    ]
+   },
+   {
+    "class": "adm",
+    "entries": [
+     {
+      "picture": "endurance",
+      "what": "the write endurance of the memory technology",
+      "source": "records/paper/sections/03_toolchain.tex:94",
+      "quote": "Write endurance is \\val{sramendurance} for SRAM~\\cite{ielmini2018inmemory}, \\val{rramendurance} for resistive cells"
+     },
+     {
+      "picture": "buffer",
+      "what": "the inter-pass buffer a chip's sources state",
+      "source": "records/paper/sections/05_evaluation.tex:44",
+      "quote": "Where a chip's sources state no inter-pass buffer, we place it and the weight store in host memory"
+     }
+    ]
+   }
+  ]
+ },
  "pictograms": {
-  "note": "illustration only: the shapes of the pictures carry no value. One chip of two cores is drawn throughout: a network of four layers, two layers per pass, two passes",
+  "note": "illustration only: the shapes of the pictures carry no value. One chip of two cores is drawn throughout: a network of four layers, two layers per pass, two passes; the single-pass program has one core a layer",
   "network_layers": [
    3,
    4,
@@ -263,6 +467,7 @@
    1,
    0,
    2
-  ]
+  ],
+  "property_bars_note": "not drawn since 2026-12-01: the chip description's sheet draws chip_sheet's rows"
  }
 }

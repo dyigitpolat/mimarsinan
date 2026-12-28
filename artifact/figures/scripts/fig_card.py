@@ -117,8 +117,8 @@ def group(n):
 rows = []
 
 
-TITLES = {"published": "Published geometry", "widened": "Wider generated core"}
-PRINTED_TITLES = {"published": "Published core", "widened": "Wider core"}
+TITLES = {"published": "Published geometry", "widened": "Widened core"}
+PRINTED_TITLES = {"published": "Original core", "widened": "Widened core"}
 NAMES = []
 NAME_X = 0.6
 
@@ -185,7 +185,7 @@ for col, (g, tag) in enumerate(zip(D["geometries"], "ab")):
                                  y=1.0), (ax, rx), x0,
                    col == 0))
     with S.marks(fig, ref, series=tag):
-        S.title_run(ax, PANELS[-1][0], focal_run(g))
+        S.title_run(ax, PANELS[-1][0], focal_run(g), x=1.022)
     for a_ in (ax, rx):
         a_.tick_params(labelsize=FS_TICK, length=TICK_LEN)
     rx.tick_params(axis="x", pad=TICK_PAD)

@@ -332,7 +332,9 @@ def panel_controls(ax, ctrl, meta, slots):
                 else:
                     runs.append([i, c["reason"], [f"b/{n}"]])
         else:
-            number = count_text(c["differ"], c["of"]) if c["number"] == "count" else f"{c['share_pct']:.0f}%"
+
+            number = (f"{c['differ']:,}" if c["number"] == "bare" else count_text(c["differ"], c["of"])
+                      if c["number"] == "count" else f"{c['share_pct']:.0f}%")
             pairs.append(row_text(ax, y, name, number, tag))
             with mk:
                 ax.barh(y, c["share_pct"], height=BAR, color=S.C["gray"], edgecolor="none", zorder=3)

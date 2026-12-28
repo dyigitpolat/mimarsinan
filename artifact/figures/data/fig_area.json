@@ -2144,6 +2144,15 @@
  ],
  "dies": [
   {
+   "chip": "reference",
+   "label": "ResNet-18 with one copy of each weight",
+   "text": "Each weight once",
+   "type": "",
+   "mm2": 43.7,
+   "focus": true,
+   "source": "numbers_rework.tex onecopyarea (package K, 740 cores of 256 x 64 on generic 22 nm)"
+  },
+  {
    "chip": "TrueNorth",
    "label": "TrueNorth",
    "type": "T1",

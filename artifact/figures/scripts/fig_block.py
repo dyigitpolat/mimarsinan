@@ -355,7 +355,7 @@ for ax in (a, b):
 
 
 fig.canvas.draw()
-forms_key(fig, X_LAB[0] + 0.6, (("band", "Corner range", b.get_xticklabels()[0]),
+forms_key(fig, X_LAB[0] + 0.6, (("band", "Cost-case range", b.get_xticklabels()[0]),
                                 ("estimate", "Nominal estimate", b.xaxis.label)), TONE["accent"])
 
 for what, v, src, ref in LATE:

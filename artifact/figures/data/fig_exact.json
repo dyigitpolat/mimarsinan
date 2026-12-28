@@ -57,6 +57,84 @@
    "derived": ""
   },
   {
+   "id": "proptwo_lif",
+   "label": "LIF neuron windows",
+   "unit": "neuron-windows",
+   "differ": 0,
+   "compared": 278928,
+   "status": "measured",
+   "keys": [
+    {
+     "key": "proptwosynclif",
+     "display": "0 of 278,928",
+     "form": "adopted",
+     "class": "MEASURED",
+     "tier": "1",
+     "head": "paper",
+     "pending": false,
+     "what": "Proposition 2 measured: synchronized LIF identity programs differing from N"
+    }
+   ],
+   "note": "identity program against the integer network (Proposition 2), synchronized LIF",
+   "derived": "compared = the neuron-windows proptwosynclif prints; differing = the differing instances proptwosynclif prints (zero instances of 153, so zero neuron-windows)",
+   "source": {
+    "file": "records/revision/random_tests/screen/report.json",
+    "sha256": "5800074166407ff95dad64e7fad9f3befb84428b74ab830814338b0a951d1305"
+   }
+  },
+  {
+   "id": "proptwo_ttfs",
+   "label": "TTFS neuron windows",
+   "unit": "neuron-windows",
+   "differ": 0,
+   "compared": 272284,
+   "status": "measured",
+   "keys": [
+    {
+     "key": "proptwottfs",
+     "display": "0 of 272,284",
+     "form": "adopted",
+     "class": "MEASURED",
+     "tier": "1",
+     "head": "paper",
+     "pending": false,
+     "what": "Proposition 2 measured: synchronized TTFS identity programs differing from N"
+    }
+   ],
+   "note": "identity program against the integer network (Proposition 2), synchronized TTFS",
+   "derived": "compared = the neuron-windows proptwottfs prints; differing = the differing instances proptwottfs prints (zero instances of 136, so zero neuron-windows)",
+   "source": {
+    "file": "records/revision/random_tests/screen/report.json",
+    "sha256": "5800074166407ff95dad64e7fad9f3befb84428b74ab830814338b0a951d1305"
+   }
+  },
+  {
+   "id": "proptwo_value",
+   "label": "Integer neuron windows",
+   "unit": "output windows",
+   "differ": 0,
+   "compared": 224976,
+   "status": "measured",
+   "keys": [
+    {
+     "key": "proptwovalue",
+     "display": "0 of 224,976",
+     "form": "adopted",
+     "class": "MEASURED",
+     "tier": "1",
+     "head": "paper",
+     "pending": false,
+     "what": "Proposition 2 measured: value-domain identity programs differing from N"
+    }
+   ],
+   "note": "identity program against the integer network (Proposition 2), value domain",
+   "derived": "compared = the output windows proptwovalue prints; differing = the differing instances proptwovalue prints (zero instances of 118, so zero output windows)",
+   "source": {
+    "file": "records/revision/random_tests/screen/report.json",
+    "sha256": "5800074166407ff95dad64e7fad9f3befb84428b74ab830814338b0a951d1305"
+   }
+  },
+  {
    "id": "card",
    "label": "FPGA card, neuron windows",
    "unit": "neuron-windows",
@@ -87,72 +165,6 @@
    ],
    "note": "two ODIN realizations on the card",
    "derived": "differing = cardchecks total minus passing (every per-pass check passes); compared = cardwindows"
-  },
-  {
-   "id": "proptwo_lif",
-   "label": "LIF neuron windows",
-   "unit": "neuron-windows",
-   "differ": 0,
-   "compared": 54188,
-   "status": "measured",
-   "keys": [
-    {
-     "key": "proptwosynclif",
-     "display": "0 of 153 instances, 54,188 neuron-windows",
-     "form": "adopted",
-     "class": "MEASURED",
-     "tier": "1",
-     "head": "paper",
-     "pending": false,
-     "what": "Proposition 2 measured: synchronized LIF identity programs differing from N"
-    }
-   ],
-   "note": "identity program against the integer network (Proposition 2), synchronized LIF",
-   "derived": "compared = the neuron-windows proptwosynclif prints; differing = the differing instances proptwosynclif prints (zero instances of 153, so zero neuron-windows)"
-  },
-  {
-   "id": "proptwo_ttfs",
-   "label": "TTFS neuron windows",
-   "unit": "neuron-windows",
-   "differ": 0,
-   "compared": 48504,
-   "status": "measured",
-   "keys": [
-    {
-     "key": "proptwottfs",
-     "display": "0 of 136 instances, 48,504 neuron-windows",
-     "form": "adopted",
-     "class": "MEASURED",
-     "tier": "1",
-     "head": "paper",
-     "pending": false,
-     "what": "Proposition 2 measured: synchronized TTFS identity programs differing from N"
-    }
-   ],
-   "note": "identity program against the integer network (Proposition 2), synchronized TTFS",
-   "derived": "compared = the neuron-windows proptwottfs prints; differing = the differing instances proptwottfs prints (zero instances of 136, so zero neuron-windows)"
-  },
-  {
-   "id": "proptwo_value",
-   "label": "Integer neuron windows",
-   "unit": "output windows",
-   "differ": 0,
-   "compared": 41348,
-   "status": "measured",
-   "keys": [
-    {
-     "key": "proptwovalue",
-     "display": "0 of 118 instances, 41,348 output windows",
-     "form": "adopted",
-     "class": "MEASURED",
-     "tier": "1",
-     "head": "paper",
-     "pending": false,
-     "what": "Proposition 2 measured: value-domain identity programs differing from N"
-    }
-   ],
-   "note": "identity program against the integer network (Proposition 2), value domain",
-   "derived": "compared = the output windows proptwovalue prints; differing = the differing instances proptwovalue prints (zero instances of 118, so zero output windows)"
   },
   {
    "id": "static",
@@ -247,12 +259,12 @@
    "label": "Randomized test, 9 to 64 steps",
    "unit": "deployments",
    "differ": 0,
-   "compared": 200,
+   "compared": 1000,
    "status": "measured",
    "keys": [
     {
      "key": "screenlong",
-     "display": "200 deployments, 0 counterexamples",
+     "display": "0 of 1,000",
      "form": "adopted",
      "class": "MEASURED",
      "tier": "1",
@@ -270,6 +282,10 @@
      "ledger words of screenlong: T 9 to 64",
      "records/frozen/exactness_block_t1_20261124T165039/exactness_block/644b4c3bc5d7_r3/w12/screen/report.json at hypothesis_on_beyond_declared_window_scope: T in 9-64"
     ]
+   },
+   "source": {
+    "file": "records/revision/random_tests/screen/report.json",
+    "sha256": "5800074166407ff95dad64e7fad9f3befb84428b74ab830814338b0a951d1305"
    }
   }
  ],
@@ -280,7 +296,7 @@
    "tag_stem": "",
    "tag_sub": "",
    "differ": 0,
-   "of": 400,
+   "of": 2000,
    "unit": "accepted deployments",
    "number": "count",
    "share_pct": 0.0,
@@ -298,7 +314,7 @@
     },
     {
      "key": "screenaccepted",
-     "display": "400",
+     "display": "2,000",
      "form": "adopted",
      "class": "MEASURED",
      "tier": "1",
@@ -308,7 +324,11 @@
     }
    ],
    "note": "the code-level screen with every condition kept",
-   "derived": "differing = screencex, accepted = screenaccepted; share = 100 x differing / accepted"
+   "derived": "differing = screencex, accepted = screenaccepted; share = 100 x differing / accepted",
+   "source": {
+    "file": "records/revision/random_tests/screen/report.json",
+    "sha256": "5800074166407ff95dad64e7fad9f3befb84428b74ab830814338b0a951d1305"
+   }
   },
   "removed": [
    {
@@ -316,219 +336,219 @@
     "label": "Declared semantics",
     "tag_stem": "H0",
     "tag_sub": "",
-    "differ": 84,
-    "of": 100,
-    "unit": "accepted deployments",
-    "number": "count",
-    "share_pct": 84.0,
+    "differ": 765,
+    "of": 1000,
+    "unit": "differing of 1,000 deployments",
+    "number": "bare",
+    "share_pct": 76.5,
     "status": "measured",
+    "reason": "",
+    "derived": "share = 100 x differing / accepted",
     "keys": [
      {
-      "key": "armhzero",
-      "display": "84 of 100",
+      "key": "single_H0",
+      "display": "765 of 1,000",
       "form": "adopted",
       "class": "MEASURED",
       "tier": "1",
       "head": "paper",
       "pending": false,
-      "what": "the H0 arm's teeth at code level on R5 (switched off with paired controls): counterexamples of its 100 accepted deployments"
+      "what": "H0 switched off alone, relay cores on: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
      }
     ],
-    "note": "accepted deployments that differ, each with an equal paired control",
-    "derived": "share = 100 x differing / accepted, both printed by armhzero",
-    "reason": ""
+    "note": "accepted deployments that differ, each with an equal paired control"
    },
    {
     "id": "H1-theta",
     "label": "Equal stored values",
     "tag_stem": "H1",
     "tag_sub": "θ",
-    "differ": 44,
-    "of": 100,
-    "unit": "accepted deployments",
-    "number": "count",
-    "share_pct": 44.0,
+    "differ": 490,
+    "of": 1000,
+    "unit": "differing of 1,000 deployments",
+    "number": "bare",
+    "share_pct": 49.0,
     "status": "measured",
+    "reason": "",
+    "derived": "share = 100 x differing / accepted",
     "keys": [
      {
-      "key": "armhonetheta",
-      "display": "44 of 100",
+      "key": "single_H1-theta",
+      "display": "490 of 1,000",
       "form": "adopted",
       "class": "MEASURED",
       "tier": "1",
       "head": "paper",
       "pending": false,
-      "what": "the H1-theta arm's teeth at code level on R5 (switched off with paired controls): counterexamples of its 100 accepted deployments"
+      "what": "H1-theta switched off alone, relay cores on: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
      }
     ],
-    "note": "accepted deployments that differ, each with an equal paired control",
-    "derived": "share = 100 x differing / accepted, both printed by armhonetheta",
-    "reason": ""
+    "note": "accepted deployments that differ, each with an equal paired control"
+   },
+   {
+    "id": "R2",
+    "label": "Delivery delays",
+    "tag_stem": "R2",
+    "tag_sub": "",
+    "differ": 407,
+    "of": 1000,
+    "unit": "differing of 1,000 deployments",
+    "number": "bare",
+    "share_pct": 40.7,
+    "status": "measured",
+    "reason": "",
+    "derived": "share = 100 x differing / accepted",
+    "keys": [
+     {
+      "key": "single_R2",
+      "display": "407 of 1,000",
+      "form": "adopted",
+      "class": "MEASURED",
+      "tier": "1",
+      "head": "paper",
+      "pending": false,
+      "what": "R2 switched off alone, relay cores off: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
+     }
+    ],
+    "note": "accepted deployments that differ, each with an equal paired control"
+   },
+   {
+    "id": "R1",
+    "label": "Start steps",
+    "tag_stem": "R1",
+    "tag_sub": "",
+    "differ": 383,
+    "of": 1000,
+    "unit": "differing of 1,000 deployments",
+    "number": "bare",
+    "share_pct": 38.3,
+    "status": "measured",
+    "reason": "",
+    "derived": "share = 100 x differing / accepted",
+    "keys": [
+     {
+      "key": "single_R1",
+      "display": "383 of 1,000",
+      "form": "adopted",
+      "class": "MEASURED",
+      "tier": "1",
+      "head": "paper",
+      "pending": false,
+      "what": "R1 switched off alone, relay cores off: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
+     }
+    ],
+    "note": "accepted deployments that differ, each with an equal paired control"
    },
    {
     "id": "H5-collapse",
     "label": "Delivery across passes",
     "tag_stem": "H5",
     "tag_sub": "c",
-    "differ": 43,
-    "of": 100,
-    "unit": "accepted deployments",
-    "number": "count",
-    "share_pct": 43.0,
+    "differ": 370,
+    "of": 1000,
+    "unit": "differing of 1,000 deployments",
+    "number": "bare",
+    "share_pct": 37.0,
     "status": "measured",
+    "reason": "",
+    "derived": "share = 100 x differing / accepted",
     "keys": [
      {
-      "key": "armhfivecollapse",
-      "display": "43 of 100",
+      "key": "single_H5-collapse",
+      "display": "370 of 1,000",
       "form": "adopted",
       "class": "MEASURED",
       "tier": "1",
       "head": "paper",
       "pending": false,
-      "what": "the H5-collapse arm's teeth at code level on R5 (switched off with paired controls): counterexamples of its 100 accepted deployments"
+      "what": "H5-collapse switched off alone, relay cores on: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
      }
     ],
-    "note": "accepted deployments that differ, each with an equal paired control",
-    "derived": "share = 100 x differing / accepted, both printed by armhfivecollapse",
-    "reason": ""
+    "note": "accepted deployments that differ, each with an equal paired control"
    },
    {
     "id": "R4",
     "label": "Input encoding",
     "tag_stem": "R4",
     "tag_sub": "",
-    "differ": 24,
-    "of": 100,
-    "unit": "accepted deployments",
-    "number": "count",
-    "share_pct": 24.0,
+    "differ": 278,
+    "of": 1000,
+    "unit": "differing of 1,000 deployments",
+    "number": "bare",
+    "share_pct": 27.8,
     "status": "measured",
+    "reason": "",
+    "derived": "share = 100 x differing / accepted",
     "keys": [
      {
-      "key": "armrfour",
-      "display": "24 of 100",
+      "key": "single_R4",
+      "display": "278 of 1,000",
       "form": "adopted",
       "class": "MEASURED",
       "tier": "1",
       "head": "paper",
       "pending": false,
-      "what": "the R4 arm's teeth at code level on R5 (switched off with paired controls): counterexamples of its 100 accepted deployments"
+      "what": "R4 switched off alone, relay cores on: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
      }
     ],
-    "note": "accepted deployments that differ, each with an equal paired control",
-    "derived": "share = 100 x differing / accepted, both printed by armrfour",
-    "reason": ""
-   },
-   {
-    "id": "H8",
-    "label": "Exact counts, levels, sums",
-    "tag_stem": "H8",
-    "tag_sub": "",
-    "differ": 1,
-    "of": 100,
-    "unit": "accepted deployments",
-    "number": "count",
-    "share_pct": 1.0,
-    "status": "measured",
-    "keys": [
-     {
-      "key": "armheight",
-      "display": "1 of 100",
-      "form": "adopted",
-      "class": "MEASURED",
-      "tier": "1",
-      "head": "paper",
-      "pending": false,
-      "what": "the H8 arm's teeth at code level on R5 (switched off with paired controls): counterexamples of its 100 accepted deployments"
-     }
-    ],
-    "note": "accepted deployments that differ, each with an equal paired control",
-    "derived": "share = 100 x differing / accepted, both printed by armheight",
-    "reason": ""
-   },
-   {
-    "id": "H5-skew",
-    "label": "Pass timing",
-    "tag_stem": "H5",
-    "tag_sub": "s",
-    "differ": 0,
-    "of": 2740,
-    "unit": "accepted deployments",
-    "number": "count",
-    "share_pct": 0.0,
-    "status": "measured",
-    "keys": [
-     {
-      "key": "armhfiveskew",
-      "display": "0 of 2,740",
-      "form": "adopted",
-      "class": "MEASURED",
-      "tier": "1",
-      "head": "paper",
-      "pending": false,
-      "what": "the H5-skew arm's teeth at code level on R5 (switched off with paired controls): counterexamples of its 2,740 accepted deployments"
-     }
-    ],
-    "note": "accepted deployments that differ, each with an equal paired control",
-    "derived": "share = 100 x differing / accepted, both printed by armhfiveskew",
-    "reason": "Both: fan-ins balanced by relay cores"
+    "note": "accepted deployments that differ, each with an equal paired control"
    },
    {
     "id": "R6",
     "label": "Producer order",
     "tag_stem": "R6",
     "tag_sub": "",
-    "differ": 0,
-    "of": 2933,
-    "unit": "accepted deployments",
-    "number": "count",
-    "share_pct": 0.0,
+    "differ": 202,
+    "of": 1000,
+    "unit": "differing of 1,000 deployments",
+    "number": "bare",
+    "share_pct": 20.2,
     "status": "measured",
+    "reason": "",
+    "derived": "share = 100 x differing / accepted",
     "keys": [
      {
-      "key": "armrsix",
-      "display": "0 of 2,933",
+      "key": "single_R6",
+      "display": "202 of 1,000",
       "form": "adopted",
       "class": "MEASURED",
       "tier": "1",
       "head": "paper",
       "pending": false,
-      "what": "the R6 arm's teeth at code level on R5 (switched off with paired controls): counterexamples of its 2,933 accepted deployments"
+      "what": "R6 switched off alone, relay cores off: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
      }
     ],
-    "note": "accepted deployments that differ, each with an equal paired control",
-    "derived": "share = 100 x differing / accepted, both printed by armrsix",
-    "reason": "Both: fan-ins balanced by relay cores"
-   }
-  ],
-  "other": [
+    "note": "accepted deployments that differ, each with an equal paired control"
+   },
    {
-    "id": "replay",
-    "label": "Pass replay",
-    "tag_stem": "R1 to R6",
+    "id": "H8",
+    "label": "Exact counts, levels, sums",
+    "tag_stem": "H8",
     "tag_sub": "",
-    "differ": 956,
-    "of": 2494,
-    "unit": "random multi-pass programs",
-    "number": "count",
-    "share_pct": 38.331996792301524,
+    "differ": 13,
+    "of": 1000,
+    "unit": "differing of 1,000 deployments",
+    "number": "bare",
+    "share_pct": 1.3,
     "status": "measured",
+    "reason": "",
+    "derived": "share = 100 x differing / accepted",
     "keys": [
      {
-      "key": "replayneeded",
-      "display": "956 of 2,494",
-      "form": "carried",
+      "key": "single_H8",
+      "display": "13 of 1,000",
+      "form": "adopted",
       "class": "MEASURED",
-      "tier": "carried",
-      "head": null,
+      "tier": "1",
+      "head": "paper",
       "pending": false,
-      "what": "multi-pass programs that differ without pass replay (streamed LIF, base tree)"
+      "what": "H8 switched off alone, relay cores on: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
      }
     ],
-    "note": "random multi-pass programs of an earlier version without pass replay, streamed LIF; not one of the screen's switched conditions. The gray ids after the name: the earlier version lacks the six multi-pass mapping rules R1 to R6 at once (records/10_wave1/g5_residency_planner/u1_design.md, section 5.1, rules 1 to 6)",
-    "derived": "bar length = 100 x differing / compared, both printed by replayneeded; the label prints the ledger's form"
+    "note": "accepted deployments that differ, each with an equal paired control"
    }
   ],
+  "other": [],
   "switched": {
    "key": "hypswitched",
    "display": "7 plus 0",
@@ -548,6 +568,10 @@
    "head": "cl9",
    "pending": true,
    "what": "accepted deployments per switched-off arm of the code-level screen (denominator of the arm counts)"
+  },
+  "source": {
+   "file": "records/revision/random_tests/single/single_conditions.json",
+   "sha256": "09b2d421d1431bfc2f4194e9666a9b0467240dccbed01972978e8191f6598a80"
   }
  }
 }

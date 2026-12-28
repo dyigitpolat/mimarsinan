@@ -1,6 +1,6 @@
 [
  {
-  "what": "input: Trained network",
+  "what": "input: Network",
   "value": "takes a trained network, given as a graph of tensor operations with its weights",
   "source": "(internal note withheld)",
   "family": "data file",
@@ -10,6 +10,76 @@
   "what": "input: Chip description",
   "value": "A chip description lists core types (geometry, count, weight bits, sign granularity, bias, run-time writable matrix, write technology), the integer semantics and neuron model, the converter law at core outputs, the supported operation classes and banded cost constants",
   "source": "(internal note withheld)",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "input: Chip description: the sheet's Computation row: weight bits (a small picture, no value)",
+  "value": "\\item core types, each with geometry, count, weight bits, one sign per weight or per input row, bias support, run-time writable weights and memory technology,",
+  "source": "records/paper/sections/03_toolchain.tex:11",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "input: Chip description: the sheet's Computation row: the output function from a core's sum through its converter (a small picture, no value)",
+  "value": "\\item spiking or integer-valued execution semantics, the neuron model and the output function from a core's sum through its converter to its output code, the integer it emits,",
+  "source": "records/paper/sections/03_toolchain.tex:12",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "input: Chip description: the sheet's Computation row: the neuron model (a small picture, no value)",
+  "value": "\\item spiking or integer-valued execution semantics, the neuron model and the output function from a core's sum through its converter to its output code, the integer it emits,",
+  "source": "records/paper/sections/03_toolchain.tex:12",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "input: Chip description: the sheet's Cost-only row: the cores of each type, their count (a small picture, no value)",
+  "value": "\\item core types, each with geometry, count, weight bits, one sign per weight or per input row, bias support, run-time writable weights and memory technology,",
+  "source": "records/paper/sections/03_toolchain.tex:11",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "input: Chip description: the class of the cores of each type, their count",
+  "value": "outputs do not depend on core count, core geometry or passes allowed",
+  "source": "records/paper/sections/04_bit_exact_mapping.tex:171",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "input: Chip description: the sheet's Cost-only row: core geometry (a small picture, no value)",
+  "value": "\\item core types, each with geometry, count, weight bits, one sign per weight or per input row, bias support, run-time writable weights and memory technology,",
+  "source": "records/paper/sections/03_toolchain.tex:11",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "input: Chip description: the sheet's Cost-only row: cost constants (a small picture, no value)",
+  "value": "\\item cost constants at low, nominal and high values (corners).",
+  "source": "records/paper/sections/03_toolchain.tex:14",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "input: Chip description: the class of cost constants",
+  "value": "\\item \\emph{cost-only}: changes only the cores used, packing, passes, weights kept on chip, cost estimates or a rejection,",
+  "source": "records/paper/sections/04_bit_exact_mapping.tex:31",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "input: Chip description: the sheet's Feasibility row: the write endurance of the memory technology (a small picture, no value)",
+  "value": "Write endurance is \\val{sramendurance} for SRAM~\\cite{ielmini2018inmemory}, \\val{rramendurance} for resistive cells",
+  "source": "records/paper/sections/03_toolchain.tex:94",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "input: Chip description: the sheet's Feasibility row: the inter-pass buffer a chip's sources state (a small picture, no value)",
+  "value": "Where a chip's sources state no inter-pass buffer, we place it and the weight store in host memory",
+  "source": "records/paper/sections/05_evaluation.tex:44",
   "family": "data file",
   "state": "value"
  },
@@ -35,6 +105,27 @@
   "what": "class tag on Conversion and adaptation: Computation (the stage of the tag)",
   "value": "Adaptation fits the network to the properties that change the computation",
   "source": "(internal note withheld)",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "tile under Computation: Quantization (the paper's wording: quantization grids; its picture carries no value)",
+  "value": "\\emph{Computation parameters} change the computation: quantization grids, converter precision and neuron model.",
+  "source": "records/paper/sections/01_introduction.tex:32",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "tile under Computation: ADC (the paper's wording: converter precision; its picture carries no value)",
+  "value": "\\emph{Computation parameters} change the computation: quantization grids, converter precision and neuron model.",
+  "source": "records/paper/sections/01_introduction.tex:32",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "tile under Computation: Neuron model (the paper's wording: neuron model; its picture carries no value)",
+  "value": "\\emph{Computation parameters} change the computation: quantization grids, converter precision and neuron model.",
+  "source": "records/paper/sections/01_introduction.tex:32",
   "family": "data file",
   "state": "value"
  },
@@ -81,6 +172,48 @@
   "state": "value"
  },
  {
+  "what": "tile under Cost-only: Placement (the paper's wording: placement; its picture carries no value)",
+  "value": "\\emph{Cost-only parameters} change only cost: placement, layer splitting, pass partition and order, weights kept on chip across passes, batch and core geometry.",
+  "source": "records/paper/sections/01_introduction.tex:31",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "tile under Cost-only: Splitting (the paper's wording: layer splitting; its picture carries no value)",
+  "value": "\\emph{Cost-only parameters} change only cost: placement, layer splitting, pass partition and order, weights kept on chip across passes, batch and core geometry.",
+  "source": "records/paper/sections/01_introduction.tex:31",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "tile under Cost-only: Pass order (the paper's wording: pass partition and order; its picture carries no value)",
+  "value": "\\emph{Cost-only parameters} change only cost: placement, layer splitting, pass partition and order, weights kept on chip across passes, batch and core geometry.",
+  "source": "records/paper/sections/01_introduction.tex:31",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "tile under Cost-only: Kept weights (the paper's wording: weights kept on chip across passes; its picture carries no value)",
+  "value": "\\emph{Cost-only parameters} change only cost: placement, layer splitting, pass partition and order, weights kept on chip across passes, batch and core geometry.",
+  "source": "records/paper/sections/01_introduction.tex:31",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "tile under Cost-only: Batch (the paper's wording: batch; its picture carries no value)",
+  "value": "\\emph{Cost-only parameters} change only cost: placement, layer splitting, pass partition and order, weights kept on chip across passes, batch and core geometry.",
+  "source": "records/paper/sections/01_introduction.tex:31",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "tile under Cost-only: Core geometry (the paper's wording: core geometry; its picture carries no value)",
+  "value": "\\emph{Cost-only parameters} change only cost: placement, layer splitting, pass partition and order, weights kept on chip across passes, batch and core geometry.",
+  "source": "records/paper/sections/01_introduction.tex:31",
+  "family": "data file",
+  "state": "value"
+ },
+ {
   "what": "class tag on Mapping: Feasibility (the keys of the class)",
   "value": [
    "write endurance against a service-life floor",
@@ -119,49 +252,98 @@
   "state": "value"
  },
  {
-  "what": "stage: Check",
+  "what": "tile under Feasibility: Endurance (the paper's wording: write endurance against a required service life; its picture carries no value)",
+  "value": "\\emph{Feasibility parameters} rule programs out: write endurance against a required service life, and inter-pass buffer size.",
+  "source": "records/paper/sections/01_introduction.tex:33",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "tile under Feasibility: Buffer size (the paper's wording: inter-pass buffer size; its picture carries no value)",
+  "value": "\\emph{Feasibility parameters} rule programs out: write endurance against a required service life, and inter-pass buffer size.",
+  "source": "records/paper/sections/01_introduction.tex:33",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "stage: Verification",
   "value": "A deployment passing both is \\emph{certified}: equal to $\\iota$ for every input",
   "source": "(internal note withheld)",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "output: Program",
+  "what": "Conversion and adaptation: the strips Pretrained and IR, about equal (a pictogram, no value)",
+  "value": "We reject a conversion into our IR whose relative output error against the trained network, in double precision on seeded random inputs, exceeds",
+  "source": "records/paper/sections/03_toolchain.tex:27",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "Conversion and adaptation: Retraining (a pictogram, no value)",
+  "value": "Adaptation then quantizes and retrains the IR into an integer network that fits the computation parameters.",
+  "source": "records/paper/sections/03_toolchain.tex:28",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "Check: Sampled run, the rows Single-pass outputs and Plan outputs (a pictogram, no value)",
+  "value": "\\emph{Sampled run:} It compares $\\delta$ with $\\iota$ on",
+  "source": "records/paper/sections/04_bit_exact_mapping.tex:222",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "Check: the single-pass program, one core a tile (a pictogram, no value)",
+  "value": "a check of each deployment against its single-pass program, which gives every weight tile its own core",
+  "source": "records/paper/sections/01_introduction.tex:38",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "Check: Static verification, I1, I2, I3, I4",
+  "value": "\\State $v \\gets v \\wedge \\Call{Holds}{h, \\delta, \\iota}$ for $h = \\text{I1}, \\dots, \\text{I4}$",
+  "source": "records/paper/sections/04_bit_exact_mapping.tex:195",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "output: Plan",
   "value": "returns a program for the cores and the host CPU with its check",
   "source": "(internal note withheld)",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "output: Verdict",
+  "what": "output: Result",
   "value": "or a refusal naming the stage and its reason",
   "source": "(internal note withheld)",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "output: Verdict: outcome Bit-exact (the frozen text's name: Certified)",
+  "what": "output: Result: outcome Bit-exact (the frozen text's name: Certified)",
   "value": "A deployment passing both is \\emph{certified}: equal to $\\iota$ for every input",
   "source": "(internal note withheld)",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "output: Verdict: outcome Sample-checked (the frozen text's name: Sample-checked)",
+  "what": "output: Result: outcome Sample-verified (the frozen text's name: Sample-verified)",
   "value": "a deployment it does not establish is only \\emph{built and checked}",
   "source": "(internal note withheld)",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "output: Verdict: outcome Rejected (the frozen text's name: Refused by name)",
+  "what": "output: Result: outcome Rejected (the frozen text's name: Refused by name)",
   "value": "else it is refused by name",
   "source": "(internal note withheld)",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "output: Verdict: the printed outcome names (Bit-exact, Sample-checked, Rejected)",
+  "what": "output: Result: the printed outcome names (Bit-exact, Sample-verified, Rejected)",
   "value": "Passing both makes it \\emph{bit-exact}: on the toolchain's model of the cores, with analog arrays idealized as exact, it equals its single-pass program for every input. This assumes a correct cut of the IR into core-sized tiles and correct code for that model and the single-pass program. Only the sampled run tests that code (Section~\\ref{theory:sec:check}). Passing only the sampled run makes it \\emph{built and checked}. A differing output yields a named refusal",
   "source": "(internal note withheld)",
   "family": "data file",
@@ -171,6 +353,20 @@
   "what": "output: Cost estimate",
   "value": "latency, energy, area and lifetime are estimates",
   "source": "(internal note withheld)",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "output: the two marks before an outcome: the static check's (the invariants hold, the equal sign of the Static check) and the sampled run's (no differing output, the mark of the Sampled run)",
+  "value": "A deployment that passes both parts is \\emph{bit-exact} [...] Passing only the sampled run makes it \\emph{sample-checked}, and a differing output rejects it.",
+  "source": "records/paper/sections/04_bit_exact_mapping.tex:215-216",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "output: the bars under latency and energy: the cores' events, the static power (energy only), the weight writes and the host CPU, in the colours of the Program frame; under area: the cores a program uses and the chip-level parts; under lifetime: the chip's life against the required service life",
+  "value": "The terms $t_{\\mathrm{h}}$ and $e_{\\mathrm{h}}$ cover the host CPU and its link, $e_{\\mathrm{w}}$ is the write and verify energy of all writes in \\eqref{toolchain:eq:write}, and $p_{\\mathrm{s}}$ the static power.",
+  "source": "records/paper/sections/03_toolchain.tex:102-121",
   "family": "data file",
   "state": "value"
  },

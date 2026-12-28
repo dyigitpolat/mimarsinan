@@ -1,0 +1,541 @@
+[
+ {
+  "what": "(a) hermes_64, as trained, copies: each position, seed 1, plan B0: writing passes, accuracy (%)",
+  "value": [
+   0,
+   70.05
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) hermes_64, as trained, copies: one, seed 1, plan B5L: writing passes, accuracy (%)",
+  "value": [
+   5,
+   70.72
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, as trained, copies: each position, seed 1, plan B0: writing passes, accuracy (%)",
+  "value": [
+   0,
+   65.29
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, as trained, copies: one, seed 1, plan B5L: writing passes, accuracy (%)",
+  "value": [
+   5,
+   64.3
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) hermes_64, as trained, copies: each position, seed 2, plan B0: writing passes, accuracy (%)",
+  "value": [
+   0,
+   71.36
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) hermes_64, as trained, copies: one, seed 2, plan B5L: writing passes, accuracy (%)",
+  "value": [
+   5,
+   70.87
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, as trained, copies: each position, seed 2, plan B0: writing passes, accuracy (%)",
+  "value": [
+   0,
+   67.91
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, as trained, copies: one, seed 2, plan B5L: writing passes, accuracy (%)",
+  "value": [
+   5,
+   64.41
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) hermes_64, as trained, copies: each position, seed 0, plan B0: writing passes, accuracy (%)",
+  "value": [
+   0,
+   71.0
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) hermes_64, as trained, copies: each position, seed 0, plan B2: writing passes, accuracy (%)",
+  "value": [
+   9,
+   70.82
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) hermes_64, as trained, copies: each position, seed 0, plan L32: writing passes, accuracy (%)",
+  "value": [
+   33,
+   70.99
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) hermes_64, as trained, copies: each position, seed 0, plan Co-designed: writing passes, accuracy (%)",
+  "value": [
+   197,
+   70.98
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) hermes_64, as trained, copies: one, seed 0, plan W1: writing passes, accuracy (%)",
+  "value": [
+   2,
+   71.0
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) hermes_64, as trained, copies: one, seed 0, plan W05: writing passes, accuracy (%)",
+  "value": [
+   4,
+   70.77
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) hermes_64, as trained, copies: one, seed 0, plan B5L: writing passes, accuracy (%)",
+  "value": [
+   5,
+   70.91
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) hermes_64, as trained, copies: one, seed 0, plan B5m: writing passes, accuracy (%)",
+  "value": [
+   18,
+   70.86
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, as trained, copies: each position, seed 0, plan B0: writing passes, accuracy (%)",
+  "value": [
+   0,
+   66.66
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, as trained, copies: each position, seed 0, plan B2: writing passes, accuracy (%)",
+  "value": [
+   9,
+   66.55
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, as trained, copies: each position, seed 0, plan L32: writing passes, accuracy (%)",
+  "value": [
+   33,
+   66.58
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, as trained, copies: each position, seed 0, plan Co-designed: writing passes, accuracy (%)",
+  "value": [
+   197,
+   66.63
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, as trained, copies: one, seed 0, plan W1: writing passes, accuracy (%)",
+  "value": [
+   2,
+   63.89
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, as trained, copies: one, seed 0, plan W05: writing passes, accuracy (%)",
+  "value": [
+   4,
+   63.92
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, as trained, copies: one, seed 0, plan B5L: writing passes, accuracy (%)",
+  "value": [
+   5,
+   63.99
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, as trained, copies: one, seed 0, plan B5m: writing passes, accuracy (%)",
+  "value": [
+   18,
+   64.01
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) hermes_64, with error, copies: each position, seed 0, plan B0: writing passes, accuracy (%)",
+  "value": [
+   0,
+   69.69
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) hermes_64, with error, copies: each position, seed 0, plan B2: writing passes, accuracy (%)",
+  "value": [
+   9,
+   69.66
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) hermes_64, with error, copies: each position, seed 0, plan L32: writing passes, accuracy (%)",
+  "value": [
+   33,
+   69.75
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) hermes_64, with error, copies: each position, seed 0, plan Co-designed: writing passes, accuracy (%)",
+  "value": [
+   197,
+   69.72
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) hermes_64, with error, copies: one, seed 0, plan W1: writing passes, accuracy (%)",
+  "value": [
+   2,
+   71.59
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) hermes_64, with error, copies: one, seed 0, plan W05: writing passes, accuracy (%)",
+  "value": [
+   4,
+   71.63
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) hermes_64, with error, copies: one, seed 0, plan B5L: writing passes, accuracy (%)",
+  "value": [
+   5,
+   71.68
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) hermes_64, with error, copies: one, seed 0, plan B5m: writing passes, accuracy (%)",
+  "value": [
+   18,
+   71.56
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) hermes_64, with error, copies: each position, seed 1, plan B0: writing passes, accuracy (%)",
+  "value": [
+   0,
+   69.69
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) hermes_64, with error, copies: one, seed 1, plan B5L: writing passes, accuracy (%)",
+  "value": [
+   5,
+   71.76
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) hermes_64, with error, copies: each position, seed 2, plan B0: writing passes, accuracy (%)",
+  "value": [
+   0,
+   69.31
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) hermes_64, with error, copies: one, seed 2, plan B5L: writing passes, accuracy (%)",
+  "value": [
+   5,
+   71.47
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, with error, copies: each position, seed 0, plan B0: writing passes, accuracy (%)",
+  "value": [
+   0,
+   66.13
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, with error, copies: each position, seed 0, plan B2: writing passes, accuracy (%)",
+  "value": [
+   9,
+   66.1
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, with error, copies: each position, seed 0, plan L32: writing passes, accuracy (%)",
+  "value": [
+   33,
+   66.04
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, with error, copies: each position, seed 0, plan Co-designed: writing passes, accuracy (%)",
+  "value": [
+   197,
+   66.13
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, with error, copies: one, seed 0, plan W1: writing passes, accuracy (%)",
+  "value": [
+   2,
+   69.46
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, with error, copies: one, seed 0, plan W05: writing passes, accuracy (%)",
+  "value": [
+   4,
+   69.47
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, with error, copies: one, seed 0, plan B5L: writing passes, accuracy (%)",
+  "value": [
+   5,
+   69.52
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, with error, copies: one, seed 0, plan B5m: writing passes, accuracy (%)",
+  "value": [
+   18,
+   69.51
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, with error, copies: each position, seed 1, plan B0: writing passes, accuracy (%)",
+  "value": [
+   0,
+   65.41
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, with error, copies: one, seed 1, plan B5L: writing passes, accuracy (%)",
+  "value": [
+   5,
+   69.42
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, with error, copies: each position, seed 2, plan B0: writing passes, accuracy (%)",
+  "value": [
+   0,
+   67.09
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) neurram, with error, copies: one, seed 2, plan B5L: writing passes, accuracy (%)",
+  "value": [
+   5,
+   69.46
+  ],
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) accuracy on ideal arrays as trained, by seed (%)",
+  "value": {
+   "0": 74.36,
+   "1": 73.64,
+   "2": 73.7
+  },
+  "source": "write_error/n5/out/slots.json sha256 7bdb757abbf72341",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) ResNet-50 on NeuRRAM: overflow and least batches at the design",
+  "value": [
+   32.46367390950521,
+   {
+    "endurance": [
+     126.80807012841797,
+     40.10023272961613,
+     12.680807012841795
+    ],
+    "endurance_census": [
+     233.7574464,
+     73.92059506487273,
+     23.375744639999997
+    ],
+    "rate": null,
+    "least_batch_rate": null,
+    "time_without_writes_s": 0.16731141509592362
+   }
+  ],
+  "source": "priced_results/out_rc3/fig_chipprops_b.json sha256 a72aa10f9009b813",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) ResNet-18 on HERMES-64: overflow and least batches at the design",
+  "value": [
+   2.7858524322509766,
+   {
+    "endurance": [
+     2703.2948305664063,
+     6.316586283472228,
+     0.02534338903656006
+    ],
+    "endurance_census": [
+     12109.824,
+     28.296117503999998,
+     0.11352960000000001
+    ],
+    "rate": 66.49678600294445,
+    "least_batch_rate": 67,
+    "time_without_writes_s": 0.017176234859136004
+   }
+  ],
+  "source": "priced_results/out_rc3/fig_chipprops_b.json sha256 a72aa10f9009b813",
+  "family": "data file",
+  "state": "value"
+ }
+]

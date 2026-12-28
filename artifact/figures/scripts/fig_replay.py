@@ -288,11 +288,11 @@ ax.plot([X2 + BLOCK + 2.0, xb, xb, X2 + BLOCK + 2.0], [ya, ya, yb, yb], color=GR
 S.zero_mark(ax, xb, ROW_FOCAL, size=8.6)
 
 
-_count_label = text(xb - 7.2, ROW_FOCAL, f"{COUNT['display']['display']} random multi-pass programs differing",
+_count_label = text(xb - 7.2, ROW_FOCAL, f"{COUNT['display']['display']} random multi-pass plans differing",
                     size=FS["focal"], weight="bold", color=BLUE, ha="right")
 
 
-S.relabel(fig, "count", _count_label, f"Random multi-pass programs differing: {S.PENDING_TOKEN}", as_tag=True)
+S.relabel(fig, "count", _count_label, f"Random multi-pass plans differing: {S.PENDING_TOKEN}", as_tag=True)
 
 _count.__exit__(None, None, None)
 

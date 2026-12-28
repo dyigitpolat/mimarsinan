@@ -1,9 +1,9 @@
 [
  {
   "what": "random multi-pass programs that differ from their single-pass programs (focal label, caption)",
-  "value": "0 of 9,494",
-  "key": "gfivefuzz",
-  "source": "records/frozen/exactness_block_t1_20261124T165039/exactness_block/644b4c3bc5d7_r3/w13/summary.json:jobs/0/theorem_programs/differ; records/frozen/exactness_block_t1_20261124T165039/exactness_block/644b4c3bc5d7_r3/w13/summary.json:jobs/0/theorem_programs/N",
+  "value": "0 of 8,653",
+  "key": "gfivefuzzpart",
+  "source": "records/frozen/exactness_block_t1_20261124T165039/exactness_block/644b4c3bc5d7_r3/w13/summary.json:jobs/0/theorem_programs/differ; numbers.tex key gfivefuzzpart (w13/summary.json jobs/0/theorem_programs/runs): programs compared under streamed LIF, both variants of synchronized LIF and cascaded TTFS",
   "family": "data file",
   "state": "value"
  },

@@ -22,23 +22,21 @@ FS_FLOOR = 6.0
 S.INK_CLEAR_PT = 1.0
 S.FS["title"] = 7.5
 S.setup()
+if "--preview" in sys.argv:
+    S.OUT = Path(sys.argv[sys.argv.index("--preview") + 1]).resolve()
 
-STATEMENT = ("the statement of Theorem 1 by four invariants (Section IV); condition ids as in Table II")
+STATEMENT = "sections/04_bit_exact_mapping.tex: Theorem 1 (I1 to I4) and Definition 2 (conditions and their marks)"
+
 
 INVARIANTS = [
-    {"tag": "I1", "name": ["Stored values", "and latency"], "ids": [r"H1$_{\theta}$, H1$_{L}$, H10"],
-     "ids_plain": "H1theta, H1L, H10", "check": "static and run"},
-    {"tag": "I2", "name": ["Delivery"], "ids": [r"H5$_{c}$, H5$_{s}$,", "R3 to R5"],
-     "ids_plain": "H5c, H5s (R1 and R2), R3 to R5", "check": "static and run"},
-    {"tag": "I3", "name": ["Exact integer", "sum"], "ids": ["H6, H8"],
-     "ids_plain": "H6, H8", "check": "static and run"},
-    {"tag": "I4", "name": ["Update,", "event order, host"], "ids": ["H0, H7, H9, R6, Host"],
-     "ids_plain": "H0, H7, H9, R6, Host", "check": "static and run"},
+    {"tag": "I1", "name": ["Stored values", "and start step"], "ids": [r"H1$_{\theta}$, H1$_{L}$, H10"],
+     "ids_plain": "H1theta, H1L, H10", "marks": "PN"},
+    {"tag": "I2", "name": ["Delivery"], "ids": [r"H5$_{c}$,", "R1 to R5"], "ids_plain": "H5c, R1 to R5", "marks": "PNE"},
+    {"tag": "I3", "name": ["Integer sum"], "ids": ["H6, H8"], "ids_plain": "H6, H8", "marks": "PE"},
+    {"tag": "I4", "name": ["Update", "function"], "ids": ["H0, H7, H9, R6, Host"],
+     "ids_plain": "H0, H7, H9, R6, Host", "marks": "PNET"},
 ]
-
-
-PRINTED = {"I4": ["Update", "function"]}
-KEY = {"static": "Static check", "static and run": "Static and run checks"}
+MARKS = (("P", "plan"), ("N", "source names"), ("E", "enumeration"), ("T", "trust"))
 KEY_BUFFER = "Inter-pass buffer"
 HEAD_NOTE = None
 
@@ -205,7 +203,7 @@ def output(y, program):
     text(0.5 * (x0 + X_BR - 6.5) + 6.0, y + 6.0, M_O[program], size=FS_MATH + 0.5)
 
 
-t_a = text(1.0, ROW_HEAD, "Single-pass program", size=S.FS["title"], weight="bold", ha="left")
+t_a = text(1.0, ROW_HEAD, "Single-pass deployment plan", size=S.FS["title"], weight="bold", ha="left")
 letter(t_a, r"$\iota$")
 if HEAD_NOTE:
     text(W - 1.0, ROW_HEAD, HEAD_NOTE, size=FS_NAME, color=INK2, ha="right")
@@ -283,21 +281,23 @@ ENDS = [(Y_A - 12.5, Y_B + 12.5),
         (Y_A - BOX_H / 2, Y_B + BOX_H / 2)]
 
 
-def badge(x, y, check, r=4.0):
-    filled = check == "static and run"
-    ax.add_patch(Circle((x, y), r, facecolor=BLUE if filled else "white", edgecolor=BLUE, linewidth=0.9, zorder=7))
+def badge(x, y, r=4.0):
+    ax.add_patch(Circle((x, y), r, facecolor=BLUE, edgecolor=BLUE, linewidth=0.9, zorder=7))
     for dy in (-1.15, 1.15):
-        line([x - 1.9, x + 1.9], [y + dy] * 2, color="white" if filled else BLUE, lw=0.95, z=8)
+        line([x - 1.9, x + 1.9], [y + dy] * 2, color="white", lw=0.95, z=8)
 
 
 for inv, x, (ya, yb) in zip(INVARIANTS, X_I, ENDS):
     line([x, x], [yb, ya], color=BLUE, lw=1.0, z=4)
     for y in (ya, yb):
         ax.add_patch(Circle((x, y), 1.5, facecolor=BLUE, edgecolor="none", zorder=7))
-    badge(x, Y_TAG, inv["check"])
+    badge(x, Y_TAG)
     text(x + 6.5, Y_TAG, inv["tag"], size=FS_TAG, color=BLUE, weight="bold", ha="left")
+
+    ax.text(x + 6.5 + S.text_width_pt(fig, inv["tag"], FS_TAG, "bold") + 2.6, Y_TAG - metrics("H", FS_TAG)[1] / 2, inv["marks"],
+            fontsize=FS_IDS, fontstyle="italic", color=INK2, ha="left", va="baseline", zorder=6)
     y = Y_TAG - GAP_TAG
-    name = PRINTED.get(inv["tag"], inv["name"])
+    name = inv["name"]
     lines(x + 4.0, y, name, size=FS_NAME, ha="left")
     y -= LEAD * (len(name) - 1) + GAP_IDS
     sub_lines(x + 4.0, y, inv["ids"], size=FS_IDS, color=GRAY)
@@ -305,25 +305,25 @@ for inv, x, (ya, yb) in zip(INVARIANTS, X_I, ENDS):
 
 line([X_BR - 5.0, X_BR, X_BR, X_BR - 5.0], [Y_A, Y_A, Y_B, Y_B], color=BLUE, lw=1.3, z=4, solid_joinstyle="round")
 
-text(X_BR - 4.5, Y_TAG, "Equal outputs", size=S.FS["focal"] - 0.5, weight="bold", color=BLUE, ha="right")
+for k, word in enumerate(("Equal", "outputs")):
+    text(X_BR - 4.5, Y_TAG - 1.6 - 9.6 * k, word, size=S.FS["focal"] - 0.5, weight="bold", color=BLUE, ha="right")
 
 
 xk = W - 1.0
-for check in [c for c in ("static and run", "static") if any(inv["check"] == c for inv in INVARIANTS)]:
-    xk -= S.text_width_pt(fig, KEY[check], FS_NOTE)
-    text(xk, ROW_FOOT, KEY[check], size=FS_NOTE, color=INK2, ha="left")
-    xk -= 6.0
-    badge(xk, ROW_FOOT + 0.3, check, r=3.4)
-    xk -= 10.0
-xk -= S.text_width_pt(fig, KEY_BUFFER, FS_NOTE)
-text(xk, ROW_FOOT, KEY_BUFFER, size=FS_NOTE, color=INK2, ha="left")
-buffer_cell(xk - 6.0, ROW_FOOT + 0.3, half=3.4)
+for k, (mark, words) in reversed(list(enumerate(MARKS))):
+    words += "," if k < len(MARKS) - 1 else ""
+    xk -= S.text_width_pt(fig, words, FS_NOTE)
+    text(xk, ROW_FOOT, words, size=FS_NOTE, color=INK2, ha="left")
+    xk -= 1.8 + metrics(mark, FS_NOTE)[0]
+    text(xk, ROW_FOOT, mark, size=FS_NOTE, color=INK2, ha="left", fontstyle="italic")
+    xk -= 3.2
+xk = W - 1.0 - S.text_width_pt(fig, KEY_BUFFER, FS_NOTE)
+text(xk, Y_NOTE_B, KEY_BUFFER, size=FS_NOTE, color=INK2, ha="left")
+buffer_cell(xk - 6.0, Y_NOTE_B + 0.3, half=3.4)
 
 ROWS = [
-    {"what": f"{inv['tag']} {' '.join(inv['name'])}: condition ids and check (identifiers of the theorem's "
-             "statement, not measurements)" + (f"; printed as {' '.join(PRINTED[inv['tag']])}"
-                                               if inv["tag"] in PRINTED else ""),
-     "value": {"conditions": inv["ids_plain"], "check": inv["check"]}, "source": STATEMENT}
+    {"what": f"{inv['tag']} {' '.join(inv['name'])}: condition ids and marks (identifiers of the statement, not measurements)",
+     "value": {"conditions": inv["ids_plain"], "marks": inv["marks"]}, "source": STATEMENT}
     for inv in INVARIANTS
 ] + [
     {"what": "the two lanes (producers, carry buffer, weight write, split cores): a schematic of one induction "
@@ -333,5 +333,5 @@ ROWS = [
 for t in ax.texts:
     if t.get_fontsize() < FS_FLOOR - 0.01 and abs(t.get_fontsize() - FS_SUB) > 0.01:
         print(f"FAIL {NAME}: text {t.get_text()!r} at {t.get_fontsize():.1f} pt, under the {FS_FLOOR} pt floor")
-S.save_fig(fig, NAME, rows=ROWS)
+S.save_fig(fig, NAME, rows=ROWS, mock_page=False)
 S.save_keys(NAME, ROWS)

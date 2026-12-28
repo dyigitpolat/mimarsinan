@@ -2,10 +2,10 @@
  "id": "fig_replay",
  "count": {
   "display": {
-   "key": "gfivefuzz",
-   "source": "ledger:gfivefuzz",
-   "value": "0 of 9,494",
-   "display": "0 of 9,494",
+   "key": "gfivefuzzpart",
+   "source": "ledger:gfivefuzzpart",
+   "value": "0 of 8,653",
+   "display": "0 of 8,653",
    "unit": "",
    "class": "MEASURED",
    "status": "measured",
@@ -20,14 +20,14 @@
   "differ": {
    "value": 0,
    "source": "records/frozen/exactness_block_t1_20261124T165039/exactness_block/644b4c3bc5d7_r3/w13/summary.json:jobs/0/theorem_programs/differ",
-   "key": "gfivefuzz"
+   "key": "gfivefuzzpart"
   },
   "programs": {
-   "value": 9494,
-   "source": "records/frozen/exactness_block_t1_20261124T165039/exactness_block/644b4c3bc5d7_r3/w13/summary.json:jobs/0/theorem_programs/N",
-   "key": "gfivefuzz"
+   "value": 8653,
+   "source": "numbers.tex key gfivefuzzpart (w13/summary.json jobs/0/theorem_programs/runs): programs compared under streamed LIF, both variants of synchronized LIF and cascaded TTFS",
+   "key": "gfivefuzzpart"
   },
-  "what": "random multi-pass programs of W13's base fuzz on the release version (2,000 seeds x 7 core capacities) differing from their identity programs, compared bit for bit under each semantics gfivesemantics names (the analytical TTFS run of the same programs, outside Theorem 1, is ttfsanalytic)",
+  "what": "random multi-pass programs compared under the semantics that replay or re-encode spikes (streamed LIF, both variants of synchronized LIF, cascaded TTFS), differing from their single-pass programs",
   "same_value_under": "frozenfuzz"
  },
  "example": {

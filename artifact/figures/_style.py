@@ -8,6 +8,7 @@ import logging
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
 import warnings
@@ -29,6 +30,9 @@ from matplotlib.ticker import FuncFormatter as _FuncFormatter
 
 
 logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)
+
+
+os.environ["SOURCE_DATE_EPOCH"] = "0"
 
 DATA = HERE / "data"
 OUT = HERE / "out"
@@ -2214,3 +2218,33 @@ def load(name: str):
 
 
 __all__ += ["LABELS", "printed_words", "printed"]
+
+
+INCLUDED = HERE
+
+
+def _include(name: str, pdf):
+    ""
+    pdf = Path(pdf)
+    if os.environ.get("FIG_NO_COPY") != "1" and pdf.parent == HERE / "out":
+        shutil.copyfile(pdf, INCLUDED / f"{name}.pdf")
+    return pdf
+
+
+_save_fig_before_include = save_fig
+
+
+def save_fig(fig, name: str, *, mock_page: bool = True, rows=None):
+    ""
+    return _include(name, _save_fig_before_include(fig, name, mock_page=mock_page, rows=rows))
+
+
+_save_diagram_before_include = save_diagram
+
+
+def save_diagram(diagram, name: str, *, mock_page: bool = True, rows=None):
+    ""
+    return _include(name, _save_diagram_before_include(diagram, name, mock_page=mock_page, rows=rows))
+
+
+__all__ += ["INCLUDED"]

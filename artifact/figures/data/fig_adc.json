@@ -1,0 +1,254 @@
+{
+ "name": "fig_adc",
+ "sources": {
+  "submitted": {
+   "path": "artifact/figures/data/fig_chipprops.json",
+   "sha256": "e86010398faef6febc07225d6fa24639bbecff64e7b02093d77fab79a08679fc",
+   "part": "converter"
+  }
+ },
+ "bits": [
+  8,
+  6,
+  5,
+  4,
+  3
+ ],
+ "series": [
+  {
+   "id": "resnet18_cifar100",
+   "label": "ResNet-18, CIFAR-100",
+   "network": "ResNet-18",
+   "dataset": "CIFAR-100",
+   "images": 5000,
+   "points": [
+    {
+     "bits": 8,
+     "loss_pp": 0.3,
+     "key": null,
+     "checked_against": "adclosscifar"
+    },
+    {
+     "bits": 6,
+     "loss_pp": 2.62,
+     "key": null,
+     "checked_against": "adclosscifar"
+    },
+    {
+     "bits": 5,
+     "loss_pp": 8.1,
+     "key": null,
+     "checked_against": "adclosscifar"
+    },
+    {
+     "bits": 4,
+     "loss_pp": 23.78,
+     "key": "adclosscifar"
+    }
+   ],
+   "key": "adclosscifar",
+   "source": "records/frozen/w34_adc_sweep_t1_20261120T183547/11_wave2/explore/cl6/w34/points_644b4c3bc5d7/collect_r4_t1.json#members/C1/readings/loss_pp (equal at budgets B0, B1) (sha256 dd72faaaa578a8e6)"
+  },
+  {
+   "id": "resnet20_cifar10",
+   "label": "ResNet-20, CIFAR-10",
+   "network": "ResNet-20",
+   "dataset": "CIFAR-10",
+   "images": 1250,
+   "points": [
+    {
+     "bits": 8,
+     "loss_pp": 0.10666666666667879,
+     "key": null,
+     "checked_against": "adccifarten"
+    },
+    {
+     "bits": 6,
+     "loss_pp": 0.7466666666666788,
+     "key": null,
+     "checked_against": "adccifarten"
+    },
+    {
+     "bits": 5,
+     "loss_pp": 3.8133333333333392,
+     "key": null,
+     "checked_against": "adccifarten"
+    },
+    {
+     "bits": 4,
+     "loss_pp": 33.20000000000001,
+     "key": "adccifarten"
+    },
+    {
+     "bits": 3,
+     "loss_pp": 80.72000000000001,
+     "key": null,
+     "checked_against": "adccifarten"
+    }
+   ],
+   "key": "adccifarten",
+   "source": "records/frozen/cl6_t1_20261120T183429/11_wave2/explore/cl6/cifar10/records_644b4c3bc5d7/cifar10_summary_r2.json#cells[*].mean (mean of the seeds, against adc_bits 32) (sha256 caecf6fb7ec73130)"
+  },
+  {
+   "id": "t0_43v",
+   "label": "8-layer CNN, MNIST",
+   "network": "8-layer CNN",
+   "dataset": "MNIST",
+   "images": 1500,
+   "points": [
+    {
+     "bits": 8,
+     "loss_pp": 0.0,
+     "count": 1487,
+     "key": null,
+     "checked_against": "adctzerofour"
+    },
+    {
+     "bits": 6,
+     "loss_pp": 0.06666666666666667,
+     "count": 1486,
+     "key": null,
+     "checked_against": "adctzerofour"
+    },
+    {
+     "bits": 5,
+     "loss_pp": -0.06666666666666667,
+     "count": 1488,
+     "key": null,
+     "checked_against": "adctzerofour"
+    },
+    {
+     "bits": 4,
+     "loss_pp": 1.1333333333333333,
+     "count": 1470,
+     "key": "adctzerofour"
+    },
+    {
+     "bits": 3,
+     "loss_pp": 88.4,
+     "count": 161,
+     "key": null,
+     "checked_against": "adctzerofour"
+    }
+   ],
+   "key": "adctzerofour",
+   "source": "records/frozen/cl6_t1_20261120T183429/11_wave2/explore/cl6/mnist_644b4c3bc5d7/summary.json#members/t0_43v/untrained/counts (of 1,500 images, ledger adclenetfour) (sha256 348cfcf082709948)"
+  },
+  {
+   "id": "mvm_int_readout_lenet5",
+   "label": "LeNet-5, MNIST",
+   "network": "LeNet-5",
+   "dataset": "MNIST",
+   "images": 1500,
+   "points": [
+    {
+     "bits": 8,
+     "loss_pp": 0.06666666666666667,
+     "count": 1491,
+     "key": null,
+     "checked_against": "adclenetfour"
+    },
+    {
+     "bits": 6,
+     "loss_pp": 0.06666666666666667,
+     "count": 1491,
+     "key": null,
+     "checked_against": "adclenetfour"
+    },
+    {
+     "bits": 5,
+     "loss_pp": 0.13333333333333333,
+     "count": 1490,
+     "key": null,
+     "checked_against": "adclenetfour"
+    },
+    {
+     "bits": 4,
+     "loss_pp": 1.4,
+     "count": 1471,
+     "key": "adclenetfour"
+    },
+    {
+     "bits": 3,
+     "loss_pp": 73.46666666666667,
+     "count": 390,
+     "key": "adclenetthree"
+    }
+   ],
+   "key": "adclenetfour",
+   "source": "records/frozen/cl6_t1_20261120T183429/11_wave2/explore/cl6/mnist_644b4c3bc5d7/summary.json#members/mvm_int_readout_lenet5/untrained/counts (of 1,500 images, ledger adclenetfour) (sha256 348cfcf082709948)"
+  }
+ ],
+ "ledger": {
+  "adclosscifar": {
+   "key": "adclosscifar",
+   "source": "ledger:adclosscifar",
+   "value": "23.78",
+   "display": "23.78 pp (1,189 of 5,000 images) at 4 bits",
+   "unit": "pp",
+   "class": "MEASURED",
+   "status": "measured",
+   "form": "adopted",
+   "label": "",
+   "tier": "1",
+   "preliminary": true,
+   "range": null,
+   "replaced_by": "",
+   "head": "paper"
+  },
+  "adccifarten": {
+   "key": "adccifarten",
+   "source": "ledger:adccifarten",
+   "value": "33.20",
+   "display": "33.20 pp (415.0 of 1,250 images, mean of the seeds)",
+   "unit": "pp",
+   "class": "MEASURED",
+   "status": "measured",
+   "form": "adopted",
+   "label": "",
+   "tier": "1",
+   "preliminary": false,
+   "range": null,
+   "replaced_by": "",
+   "head": "paper"
+  },
+  "adctzerofour": {
+   "key": "adctzerofour",
+   "source": "ledger:adctzerofour",
+   "value": "1.13",
+   "display": "1.13 pp (17 of 1,500 images)",
+   "unit": "pp",
+   "class": "MEASURED",
+   "status": "measured",
+   "form": "adopted",
+   "label": "",
+   "tier": "1",
+   "preliminary": false,
+   "range": null,
+   "replaced_by": "",
+   "head": "paper"
+  },
+  "adclenetfour": {
+   "key": "adclenetfour",
+   "source": "ledger:adclenetfour",
+   "value": "1.40",
+   "display": "1.40 pp (21 of 1,500 images)",
+   "unit": "pp",
+   "class": "MEASURED",
+   "status": "measured",
+   "form": "adopted",
+   "label": "",
+   "tier": "1",
+   "preliminary": false,
+   "range": null,
+   "replaced_by": "",
+   "head": "paper"
+  }
+ },
+ "gaps": [
+  {
+   "what": "ResNet-18 on CIFAR-100 at 3 converter bits: not in its run record (4, 5, 6 and 8 bits read)",
+   "key": "adclosscifar"
+  }
+ ]
+}

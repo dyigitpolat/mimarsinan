@@ -1,0 +1,60 @@
+[
+ {
+  "what": "x07 time: ratio to the most accurate single-pass design",
+  "value": 0.3124944223139621,
+  "source": "345458a4535d",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "x07 energy: ratio to the most accurate single-pass design",
+  "value": 0.7642986203539132,
+  "source": "345458a4535d",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "x1 time: ratio to the most accurate single-pass design",
+  "value": 0.38992643945054745,
+  "source": "345458a4535d",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "x1 energy: ratio to the most accurate single-pass design",
+  "value": 1.5281073631923927,
+  "source": "345458a4535d",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "x1_over_fill: mean and lower bound (pp)",
+  "value": [
+   2.362,
+   1.1737291781520824
+  ],
+  "source": "f53957ffe96f",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "x07_over_fill: mean and lower bound (pp)",
+  "value": [
+   0.426,
+   -0.2853024286905001
+  ],
+  "source": "f53957ffe96f",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "x1_over_half: mean and lower bound (pp)",
+  "value": [
+   4.394,
+   3.732247835365917
+  ],
+  "source": "f53957ffe96f",
+  "family": "data file",
+  "state": "value"
+ }
+]
