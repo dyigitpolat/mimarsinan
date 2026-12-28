@@ -264,7 +264,7 @@ def encode_segment_input(
 ) -> torch.Tensor:
     """``(T, B, in_size)`` segment input, slice by slice by its kind: a cached train verbatim, every other slice by
     the encode of its value [U1 R4], a dithered comb keyed on its channels at unbounded geometry [E1]. Retimed level stages read the COUNT re-encode by definition (cached raw rhythm
-    shifts combs at equal counts — the t0_04 s32 catch)."""
+    shifts combs at equal counts — the t0_04 s32 catch). Rounding: ``chip_simulation/recording/host_rounding.py``."""
     if getattr(stage, "is_retimed_level", False):
         state_buffer_spikes = {}
     in_size = seg_input_rates_clamped.shape[1]

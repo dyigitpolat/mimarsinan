@@ -54,7 +54,10 @@ def comb_spike_count(rates: torch.Tensor, simulation_length: int) -> torch.Tenso
     exact half-integer products round AWAY from zero. ``torch.round`` is
     half-to-even and resolved those ties (rates on the odd 1/(2T) lattice —
     edges LSQ exact-QAT trains values ONTO) OPPOSITE to the chip. One rule,
-    used by every count seam that mirrors the chip's comb."""
+    used by every count seam that mirrors the chip's comb. The training walk of
+    a synchronized LIF network that integrates before it emits still rounds its
+    segment inputs with ``torch.round`` in 32 bits (``host_rounding.py``
+    states where the two counts differ and counts such values)."""
     return comb_round(rates.to(torch.float64) * float(simulation_length)).to(torch.long)
 
 

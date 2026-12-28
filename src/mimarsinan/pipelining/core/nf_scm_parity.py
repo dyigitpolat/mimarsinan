@@ -19,6 +19,7 @@ from mimarsinan.chip_simulation.deployed_host import (
     spiking_host_arithmetic,
 )
 from mimarsinan.chip_simulation.hybrid_run.output_decode import executor_output_values
+from mimarsinan.chip_simulation.recording.host_rounding import rounding_census
 from mimarsinan.common.env import nf_scm_parity_debug_enabled
 from mimarsinan.mapping.support.host_kernel_evaluation import forward_of, twin_as_program
 from mimarsinan.models.nn.lif_kernels import measurement_plane
@@ -466,9 +467,12 @@ def _torch_vs_deployed_sim(model, flow, samples: torch.Tensor, *, min_agreement:
         flow = flow.to(device)
     program = getattr(flow, "hybrid_mapping", None)
     with torch.no_grad(), measurement_plane():
-        torch_pred = twin_as_program(program, forward_of, model, samples).argmax(dim=1)
+        with rounding_census() as rounding:
+            torch_pred = twin_as_program(program, forward_of, model, samples).argmax(dim=1)
         sim_pred = executor_output_values(flow, flow(samples)).argmax(dim=1)
     agreement = float((torch_pred == sim_pred).double().mean())
+    if rounding.values:
+        print(f"[parity] {rounding.line()}", flush=True)
     if labels is not None:
         flips = (torch_pred != sim_pred).nonzero(as_tuple=True)[0]
         y = labels.to(torch_pred.device)
