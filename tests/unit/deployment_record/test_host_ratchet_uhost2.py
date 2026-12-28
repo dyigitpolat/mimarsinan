@@ -99,6 +99,7 @@ def _is_constants_replace(call):
 #: (module, function) -> the name of the row set the site may add, in the module that declares it.
 CENSUS = {
     ("deployment_record/platform_physics/converter.py", "resolve"): ("converter", "CONVERTER_KEYS"),
+    ("deployment_record/platform_physics/hosts/store.py", "with_program_devices"): ("store_devices", "STORE_DEVICE_ROWS"),
     ("deployment_record/platform_physics/profile.py", "PlatformPhysics.at_carry_buffer"): (
         "profile", "CARRY_BUFFER_KEYS"),
     ("deployment_record/quantities/declarations/device_cycles.py", "at_declared_core"): (
@@ -117,10 +118,11 @@ class TestM5TheDerivationSitesAreACensus:
 
     @pytest.mark.parametrize("site", sorted(CENSUS))
     def test_each_site_adds_rows_of_its_own_set_and_no_host_row(self, site):
-        from mimarsinan.deployment_record.platform_physics import converter, lane_blocks, profile, resolve
+        from mimarsinan.deployment_record.platform_physics import (
+            converter, lane_blocks, profile, resolve, store_devices)
         from mimarsinan.deployment_record.quantities.declarations import device_cycles
 
         module, name = CENSUS[site]
         rows = getattr({"converter": converter, "profile": profile, "lane_blocks": lane_blocks,
-                        "resolve": resolve, "device_cycles": device_cycles}[module], name)
+                        "resolve": resolve, "device_cycles": device_cycles, "store_devices": store_devices}[module], name)
         assert rows and not [key for key in rows if spec_for(key).group == HOST], site

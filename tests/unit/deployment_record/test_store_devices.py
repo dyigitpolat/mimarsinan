@@ -11,10 +11,11 @@ import pytest
 from mimarsinan.deployment_record.cost.absolute import price_absolute
 from mimarsinan.deployment_record.cost.absolute.host_split import price_shares, shares
 from mimarsinan.deployment_record.cost.absolute.writes import WriteInputs, price_write_inputs
-from mimarsinan.deployment_record.platform_physics import PlatformPhysics
+from mimarsinan.deployment_record.platform_physics import PlatformPhysics, get_platform_physics
 from mimarsinan.deployment_record.platform_physics import store_devices as SD
 from mimarsinan.deployment_record.platform_physics.hosts import store as ST
 from mimarsinan.deployment_record.platform_physics.hosts.description import host_description_block
+from mimarsinan.deployment_record.platform_physics.registry import available_profiles
 from mimarsinan.deployment_record.platform_physics.resolve import merge_override_blocks, resolve_platform_physics
 from mimarsinan.deployment_record.quantities.write_law import WritePolicy
 
@@ -150,6 +151,48 @@ class TestThePrice:
         assert split["compute_only"].nominal + split["boundary"][1] == pytest.approx(
             terms["energy_dynamic_mj"].value, rel=1e-12)
         assert split["boundary"][1] >= 500 * _k(physics, "e_store_active_per_byte", "nominal") * 1e3
+
+
+class TestTheShippedDefault:
+    """The study chips state a DRAM of their own and no devices of it. Undeclared, a program that writes weights in a
+    period is priced with one DDR4 device, as the paper prices it, and a program whose weights stay on the chip with
+    none. The profiles are unchanged, because recorded documents hold their digests."""
+
+    VALUES = dict(BASE, **CARRY, carry_onchip_bytes=0)
+    WRITING = dict(VALUES, period_rewrite_bytes=400)
+
+    def test_it_covers_every_shipped_chip_whose_own_store_states_no_devices(self):
+        stores = {name: get_platform_physics(name).backing_store for name in available_profiles()}
+        assert set(SD.DEFAULT_DEVICES) == {name for name, store in stores.items() if store is not None
+                                           and store.store == ST.CHIP and store.devices is None}
+        assert set(SD.DEFAULT_DEVICES.values()) == {SD.StoreDevices(DDR4, 1)}
+
+    @pytest.mark.parametrize("profile", sorted(SD.DEFAULT_DEVICES))
+    @pytest.mark.parametrize("host", [False, True])
+    def test_a_writing_program_costs_what_one_declared_device_costs(self, profile, host):
+        blocks = {"host": host_description_block("jetson_orin_nano_8gb")} if host else {}
+        default = resolve_platform_physics(profile, merge_override_blocks(blocks))
+        writes, loads = _writes(), written_program((400,), (400,))
+        price = [price_absolute(_q(**self.WRITING), physics, writes=writes, loads=loads)
+                 for physics in (default, _physics(profile, count=1, host=host), _physics(profile, host=host))]
+        assert _all(price[0]) == _all(price[1]) and _all(price[0]) != _all(price[2])
+
+    @pytest.mark.parametrize("profile", sorted(SD.DEFAULT_DEVICES))
+    def test_a_program_that_holds_its_weights_or_states_no_batch_costs_no_device(self, profile):
+        default = resolve_platform_physics(profile, None)
+        for values, writes in ((dict(self.VALUES, period_rewrite_bytes=0), _writes(payload=0)), (self.VALUES, None)):
+            assert _all(price_absolute(_q(**values), default, writes=writes)) == _all(
+                price_absolute(_q(**values), _physics(profile), writes=writes))
+
+    def test_a_run_that_states_its_store_decides_and_the_default_round_trips(self):
+        default = resolve_platform_physics("study_compass", None)
+        assert default.backing_store.devices_for_writes and PlatformPhysics.from_dict(default.to_dict()) == default
+        for count in (None, 0, 8):
+            stated = _physics("study_compass", count=count).backing_store
+            assert not stated.devices_for_writes and stated.devices == (
+                None if count is None else SD.StoreDevices(DDR4, count))
+        with pytest.raises(ST.BackingStoreError, match="devices_for_writes and no devices"):
+            ST.store_from_declaration({"chip": {"note": "a"}, "devices_for_writes": True}, "test")
 
 
 class TestNoStore:

@@ -3,7 +3,8 @@
 Three stores: the chip's own DRAM (``chip``), the host's memory over the host-chip link (``host``), or none (``none``:
 the chip holds every weight and keeps every carried value in its on-chip buffer; ``hosts.store.store_refusal`` refuses
 a program that writes weights or does not fit). ``devices`` names the memory devices a chip-owned store declares
-(``store_devices``: their power and rate). ``beside_link`` states a store that applies where the physics prices the
+(``store_devices``: their power and rate), ``devices_for_writes`` that they are there only for a program that writes
+weights in a period (a description's default). ``beside_link`` states a store that applies where the physics prices the
 host-chip link: without one the chip's own channel rows are its one store place, as undeclared."""
 
 from __future__ import annotations
@@ -18,11 +19,11 @@ from mimarsinan.deployment_record.platform_physics.store_devices import DEVICES_
 STORE_FIELD = "backing_store"
 CHIP, HOST, NONE = "chip", "host", "none"
 STORES = (CHIP, HOST, NONE)
-BESIDE_LINK = "beside_link"
+BESIDE_LINK, FOR_WRITES = "beside_link", "devices_for_writes"
 #: A store's source fields; a declaration's top level holds one store, a block's note, the departure mark, the store's
 #: devices and whether it applies beside the link only.
 _SOURCE_FIELDS = frozenset({"citation", "derivation", "note"})
-_TOP_FIELDS = frozenset(STORES) | {"note", "overridden", DEVICES_FIELD, BESIDE_LINK}
+_TOP_FIELDS = frozenset(STORES) | {"note", "overridden", DEVICES_FIELD, BESIDE_LINK, FOR_WRITES}
 _MEMORY_PHY, _LINK_PHY = "memory_phy", "link_phy"
 
 
@@ -46,11 +47,14 @@ class BackingStore:
     devices: Optional[StoreDevices] = None
     #: The store applies only where the physics prices the host-chip link.
     beside_link: bool = False
+    #: The devices are there only for a program that writes weights in a period (``store_devices.DEFAULT_DEVICES``).
+    devices_for_writes: bool = False
 
     def to_dict(self) -> Dict[str, Any]:
         return {self.store: {"citation": self.citation, "derivation": self.derivation, "note": self.note},
                 **({} if self.devices is None else {DEVICES_FIELD: self.devices.to_dict()}),
                 **({BESIDE_LINK: True} if self.beside_link else {}),
+                **({FOR_WRITES: True} if self.devices_for_writes else {}),
                 **({"overridden": True} if self.overridden else {})}
 
 
@@ -80,11 +84,15 @@ def store_from_declaration(data: Any, where: str, *, overridden: bool = False) -
     if devices is not None and stated[0] != CHIP:
         raise BackingStoreError(f"{where}: {STORE_FIELD} declares memory devices on a store that is {stated[0]!r}: "
                                 "only the chip's own store has devices of its own (the host's memory is the host's)")
-    beside = data.get(BESIDE_LINK, False)
-    if not isinstance(beside, bool):
-        raise BackingStoreError(f"{where}: {STORE_FIELD} {BESIDE_LINK} is true or false, got {beside!r}")
+    beside, for_writes = (data.get(field, False) for field in (BESIDE_LINK, FOR_WRITES))
+    for field, value in ((BESIDE_LINK, beside), (FOR_WRITES, for_writes)):
+        if not isinstance(value, bool):
+            raise BackingStoreError(f"{where}: {STORE_FIELD} {field} is true or false, got {value!r}")
+    if for_writes and devices is None:
+        raise BackingStoreError(f"{where}: {STORE_FIELD} states {FOR_WRITES} and no {DEVICES_FIELD}")
     return BackingStore(store=stated[0], citation=text["citation"], derivation=text["derivation"], note=note,
-                        overridden=overridden or bool(data.get("overridden")), devices=devices, beside_link=beside)
+                        overridden=overridden or bool(data.get("overridden")), devices=devices, beside_link=beside,
+                        devices_for_writes=for_writes)
 
 
 def store_block(store: str, note: str, citation: str = "", devices: Optional[StoreDevices] = None

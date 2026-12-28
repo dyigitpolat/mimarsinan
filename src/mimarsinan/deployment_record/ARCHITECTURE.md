@@ -615,7 +615,10 @@ beside the store's place:
   devices' and ports' power above self refresh while a byte moves, on the pass carry both ways and on every written
   payload) and `t_store_per_byte` (the carry's time, serial, and the store's stage beside the chip's write port, the
   slower of the two). The declaration decides who pays: undeclared, or at 0 devices, no row is added and every price
-  is unchanged.
+  is unchanged. The study chips state a DRAM of their own and no devices of it, so a run that restates no store takes
+  `store_devices.DEFAULT_DEVICES`: one DDR4 device, priced only for a program that writes weights in a period
+  (`devices_for_writes`), because a chip that holds every weight needs no DRAM. The default stands beside the
+  profiles, whose digests are in recorded documents.
 - **No store** (`{"none": {<source>}}`): the chip holds every weight. Its carry stays in the declared on-chip buffer
   at `e_carry_buffer_per_byte` and never crosses the link. A program that writes weights in a period, or whose peak
   live carry exceeds `carry_buffer_bytes`, is refused by name. One rule sizes that carry on both planes and for the

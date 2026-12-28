@@ -24,8 +24,10 @@ changes nothing without ``batch_pipeline_slots``). The run states every chip des
 (``chips_without_new_keys``), so every fixture runs with all four keys absent; on the paper version no description
 states one, and nothing changes.
 
-A wire census of the branch also states which wires only an operand row reads (``ADDED_FACTS``), a fact that no plan
-and no price of these fixtures reads.
+A study chip's own DRAM has one device by default since then (``store_devices.DEFAULT_DEVICES``), and on the paper
+version it had none. The run prices every chip without the default (``chips_without_default_devices``), so a changed
+price is a change beside it. A wire census of the branch also states which wires only an operand row reads
+(``ADDED_FACTS``), a fact that no plan and no price of these fixtures reads.
 
 ``--paper-version`` marks the paper version's run, which takes the corrections made since then
 (``paper_version_corrections``: the first load of passes on loaded cores); the branch's run takes none.
@@ -200,6 +202,16 @@ def chips_without_new_keys() -> None:
         TB._CACHE[directory] = MappingProxyType(kept)
 
 
+def chips_without_default_devices() -> None:
+    """Every shipped chip priced as the paper version priced it: a store that states no devices has none (the paper
+    version's tree has no such module)."""
+    try:
+        from mimarsinan.deployment_record.platform_physics.store_devices import DEFAULT_DEVICES
+    except ImportError:
+        return
+    DEFAULT_DEVICES.clear()
+
+
 # --------------------------------------------------------------------------------------------- the planner's plans
 def record_the_planner() -> List[Any]:
     """Every plan the one pass planner returns from here on, in call order (both planes call it)."""
@@ -372,6 +384,7 @@ CANDIDATE_FIXTURES = ("c1_compass_k16",)
 def run(tree: Path, fixture: str, declare: str, compare: str) -> Dict[str, Any]:
     extra = DECLARATIONS[declare]
     chips_without_new_keys()
+    chips_without_default_devices()
     drop = WALL_KEYS | ADDED_FACTS | (frozenset(NEW_KEYS) | DECLARATION_DIGESTS if DECLARATIONS[compare] else frozenset())
     if fixture in CANDIDATE_FIXTURES:
         plans, programs, priced = _c1_compass_k16(extra, tree)
