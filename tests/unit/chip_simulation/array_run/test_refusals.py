@@ -7,7 +7,8 @@ import copy
 import pytest
 import torch
 
-from mimarsinan.chip_simulation.array_run import ArrayExecutor, ArrayProgramError, Converter, ConverterRanges, flatten_program
+from mimarsinan.chip_simulation.array_run import (
+    ArrayExecutor, ArrayProgramError, Converter, ConverterRanges, OffGridSumError, flatten_program)
 from mimarsinan.mapping.platform.cell_error import declared_cell_error
 
 from . import programs as P
@@ -116,6 +117,37 @@ class TestRefusals:
             ArrayExecutor(plan, device="cpu", error=LAW, draws="pass")
         with pytest.raises(ArrayProgramError, match="ideal arrays"):
             ArrayExecutor(plan, device="cpu", error=LAW).calibrate(torch.zeros(1, 3, 8, 8))
+
+
+class TestAFaultOfTheDevice:
+    """One sum of one product moved, as a fault of a card moves it."""
+
+    @staticmethod
+    def _seed(monkeypatch, amount):
+        own, calls = torch.bmm, []
+
+        def bmm(a, b):
+            out = own(a, b)
+            calls.append(len(calls))
+            if calls[-1] == 4:
+                out[0, 0, 0] += amount
+            return out
+
+        monkeypatch.setattr(torch, "bmm", bmm)
+
+    @pytest.mark.parametrize("error,amount", [(LAW, 0.003), (None, 0.25), (LAW, float("nan")), (None, float("inf"))])
+    def test_a_sum_beside_the_grid_stops_the_run_by_name(self, network, plan, monkeypatch, error, amount):
+        self._seed(monkeypatch, amount)
+        with pytest.raises(OffGridSumError, match="1 partial sums computed on cpu .*beside the grid"):
+            P.outputs(plan, P.inputs(network, 2), error=error)
+
+    def test_a_fault_of_whole_grid_steps_is_left_to_a_second_run(self, network, plan, monkeypatch):
+        x = P.inputs(network, 2)
+        want = P.outputs(plan, x, error=LAW)
+        self._seed(monkeypatch, 0.0)
+        assert torch.equal(P.outputs(plan, x, error=LAW), want)
+        self._seed(monkeypatch, 2.0)
+        P.outputs(plan, x, error=LAW)
 
 
 def test_a_law_narrower_than_a_split_sum_is_refused_and_one_whole_fan_in_is_not():
