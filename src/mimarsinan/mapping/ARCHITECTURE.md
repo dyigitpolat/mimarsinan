@@ -90,6 +90,16 @@ the lane plan leaves the add or clamp that reads it on the host, and a core that
 (`export/output_law.declare_unrounded_readouts`, `identity_indices`). `support/trained_state.py` writes the map of a
 network trained with one grid per lane from the trained grids and the lane plan: each grid where its lane ends, a pool
 lane's offset with its range, and every value unrounded that a host operation reads before training rounds it.
+A grid that training places behind an operation on the host is declared there (`host`, `support/host_grids.py`), and
+the host rounds the operation's output on it: `ComputeOpMapper.round_output` holds the grid, the model's forward applies
+it, and the IR's payload is one kernel of the operation and its grid (`GriddedHostOp`, `support/gridded_host_op.py`),
+so every executor, the per-sample evaluation and the static check's host condition cover the rounding as a part of the
+operation. Where every reader of the value is a segment entry on the same grid, the entry is the grid's place and the
+host rounds nothing. A trained grid without a place is refused by name by the writer. A map that rounds on the host or
+leaves a readout unrounded states every trained grid's sites (`trained`), and the loader refuses one that does not. The
+host-chip boundary census (`support/host_boundary.py`) counts each rounded element read and written once more in host
+memory, off the model's grids or, on a shape-only walk, off the declared map (`host_grid_names`). The rounding is a part
+of its operation's dispatch and has no MAC.
 [U-BRANGE2] The range rule's sources, search, per-call arithmetic and signed
 bounds are `support/range_rule.py`, `range_search.py`, `range_calls.py` and `range_bounds.py`; the drive site's rule
 `support/drive_rule.py`; the grid each reader reads and the unions read together `support/reader_grids.py`.

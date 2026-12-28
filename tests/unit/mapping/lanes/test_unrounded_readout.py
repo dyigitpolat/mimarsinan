@@ -1,8 +1,8 @@
 """A sum that training does not round leaves the chip exact: the declared quantizer state marks its perceptron
 ``unrounded``, the lane plan keeps the add and what follows on the host, and the perceptron's cores write their exact
 accumulators. The map of a lane-trained network (``support/trained_state.py``) declares each lane's grid where the lane
-ends at the node training rounds, a signed pool lane's offset with its range, and every value training leaves unrounded
-before a host operation."""
+ends at the node training rounds, a signed pool lane's offset with its range, every value training leaves unrounded
+before a host operation, and the grid behind a host operation at the operation (``test_host_grids.py``)."""
 
 from __future__ import annotations
 
@@ -147,8 +147,9 @@ def _declared_pyramid(tmp_path, platform=None, **mapping):
         graph = torch.fx.symbolic_trace(model).graph
         state["document"], state["report"] = trained_state_document(flow.get_mapper_repr(), graph, _trained(graph),
                                                                     platform, source="test")
-        platform["quantizer_state"] = write_state(Path(tmp_path) / "state.json", state["document"]["perceptrons"],
-                                                  state["document"]["lanes"])
+        document = state["document"]
+        platform["quantizer_state"] = write_state(Path(tmp_path) / "state.json", document["perceptrons"], document["lanes"],
+                                                  trained=document["trained"], host=document["host"])
 
     torch.manual_seed(0)
     model = CifarPyramidNet((3, 16, 16), 10, depth=8, alpha=84)
@@ -172,7 +173,8 @@ class TestTheMapOfATrainedNetwork:
         _program, _platform, state = pyramid
         perceptrons, report = state["document"]["perceptrons"], state["report"]
         assert report["unrounded"] == ["units_2_conv2"] and perceptrons["units_2_conv2"] == {"unrounded": True}
-        assert report["left_calibrated"] == ["classifier"] and report["trained_unread"] == ["final_relu"]
+        assert report["left_calibrated"] == ["classifier"] and report["host_grids"] == ["final_relu"]
+        assert state["document"]["host"] == {"final_relu": {"scale": 2.0, "codes": [0, 15]}}  # the head's pool reads it
         for name in ("units_0_conv2", "units_1_conv2"):
             assert set(perceptrons[name]) == {"readout_range", "readout_offset"}
         assert perceptrons["units_0_conv1"]["readout_range"] == 2.0
@@ -190,7 +192,9 @@ class TestTheMapOfATrainedNetwork:
 
     def test_the_program_is_exact_with_the_last_add_on_the_host(self, pyramid):
         program, _platform, _state = pyramid
-        assert _plan(program)["add"] == 2 and sorted(host_ops(program)) == sorted(ALPHA0_HOST + [ADD_OP])
+        hosted = [op.removesuffix(" + Grid") for op in host_ops(program)]
+        assert _plan(program)["add"] == 2 and sorted(hosted) == sorted(ALPHA0_HOST + [ADD_OP])
+        assert [op for op in host_ops(program) if op.endswith(" + Grid")] == ["ReLU + Grid"]  # the final ReLU's
         nf, scm, hcm = _values(program, real_inputs(program, 16), axons=1024, neurons=256)
         assert_exact(nf, scm)
         assert_exact(hcm, scm)

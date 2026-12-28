@@ -32,7 +32,7 @@ ENTRIES = (
        doc="A sha-pinned JSON map keyed by FX node name: per perceptron a readout range and, at a segment "
            "entry, its boundary grid's scale, offset, rounding (nearest or floor) and code range; the named "
            "grids replace the calibrated ones, the others stay calibrated. A perceptron marked unrounded leaves the "
-           "chip exact, for host operations only.",
+           "chip exact, for host operations only. A grid at a host operation is rounded on by the host.",
        value_schema=QUANTIZER_STATE_SCHEMA, passthrough=True,
        empty_means="every boundary scale and readout range calibrated (or the fixed range_value), byte for byte"),
     _E("weight_scale_rule", domain="value", section="platform_constraints", group="hardware",

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import operator
-from typing import Any, Sequence
+from typing import Any, Sequence, cast
 
 import torch
 import torch.nn as nn
@@ -21,13 +21,16 @@ from mimarsinan.mapping.mappers.scale_propagation import (
 )
 from mimarsinan.mapping.support.batch_free_value import deployed_payload
 from mimarsinan.mapping.support.gauge_channels import align_gauge, gauge_axis, gauge_channels, gauge_view
+from mimarsinan.mapping.support.gridded_host_op import GriddedHostOp, rounded_output
 from mimarsinan.mapping.support.compute_modules import (
     ComputeAdapter,
     ScaleNormalizingWrapper,
     checked_copy,
     unwritten_call,
 )
+from mimarsinan.mapping.support.scale_wrapper import unwrap_scale_wrapper
 from mimarsinan.mapping.support.shape_probe import probe_module_io_shapes
+from mimarsinan.models.nn.activations.value_quantizer import ValueGridQuantizer
 
 
 class ShapeMismatchError(RuntimeError):
@@ -107,6 +110,17 @@ class ComputeOpMapper(Mapper):
     @property
     def sources(self) -> list[Mapper]:
         return list(self._sources_list)
+
+    @property
+    def output_grid(self) -> "ValueGridQuantizer | None":
+        """The quantizer of the grid the host rounds this op's output on (``support/host_grids.py``), or None."""
+        return cast("ValueGridQuantizer | None", self._modules.get("_output_grid"))
+
+    def round_output(self, quantizer: "ValueGridQuantizer | None") -> None:
+        """Round the op's output on ``quantizer``'s grid, as a part of the op in every forward and in the program."""
+        self._modules.pop("_output_grid", None)
+        if quantizer is not None:
+            self._output_grid = quantizer
 
     def get_source_mappers(self):
         return [m for m in self._sources_list if m is not None]
@@ -193,8 +207,12 @@ class ComputeOpMapper(Mapper):
             )
         return FlowchartNodeEstimate()
 
+    def _forward_rounded(self, x):
+        out, grid = self._forward_with_module(self.module, x), self.output_grid
+        return out if grid is None else rounded_output(grid, out)
+
     def _forward_impl(self, x):
-        out = self._forward_with_module(self.module, x)
+        out = self._forward_rounded(x)
         if self.output_value_offset is not None:
             out = out + self.output_value_offset.to(
                 dtype=out.dtype, device=out.device,
@@ -228,7 +246,7 @@ class ComputeOpMapper(Mapper):
             # The wrapper now owns module_kwargs + output_index (it must select
             # the tuple element before scaling); do NOT re-select here.
             return module(*self._prepare_inputs(x))
-        return self._forward_with_module(module, x)
+        return self._forward_rounded(x)
 
     def _check_broadcastable(self, inputs: tuple) -> None:
         tensor_shapes = [
@@ -254,7 +272,9 @@ class ComputeOpMapper(Mapper):
         return self._emit_multi(ir_mapping, source_arrays, module)
 
     def _maybe_wrap_for_scales(self, payload: nn.Module | None = None) -> nn.Module:
-        payload = self.module if payload is None else payload
+        payload, index = self.module if payload is None else payload, self.output_index
+        if self.output_grid is not None:  # the grid selects the output it rounds
+            payload, index = GriddedHostOp(payload, self.output_grid, index), None
         if self.per_source_scales is None or self.output_scale is None:
             return payload
         if len(self.per_source_scales) != len(self._sources_list):
@@ -267,7 +287,7 @@ class ComputeOpMapper(Mapper):
             payload, self.per_source_scales, self.output_scale,
             output_offset=self.output_value_offset,
             module_kwargs=self.module_kwargs or None,
-            output_index=self.output_index,
+            output_index=index,
             channel_axis=self.wrap_channel_axis,
         )
 
@@ -419,17 +439,9 @@ class ComputeOpMapper(Mapper):
             return display
         return type(module).__name__
 
-    @staticmethod
-    def _unwrap_scale_normalizing(module: nn.Module) -> nn.Module:
-        """The wrapper transcodes the domain; emission GEOMETRY follows the
-        wrapped payload (per-instance split, in_features orientation)."""
-        if isinstance(module, ScaleNormalizingWrapper):
-            return module.module
-        return module
-
     @classmethod
     def _is_per_instance_module(cls, module: nn.Module) -> bool:
-        module = cls._unwrap_scale_normalizing(module)
+        module = unwrap_scale_wrapper(module)  # the emission geometry follows the wrapped payload
         if isinstance(module, (nn.Linear, nn.Conv1d, nn.Conv2d)):
             return True
         if isinstance(module, nn.Sequential) and len(module) > 0:
@@ -443,7 +455,7 @@ class ComputeOpMapper(Mapper):
 
     @classmethod
     def _orient_2d_for_columns(cls, src_arr, module: nn.Module):
-        module = cls._unwrap_scale_normalizing(module)
+        module = unwrap_scale_wrapper(module)  # the emission geometry follows the wrapped payload
         in_features = getattr(module, "in_features", None)
         if in_features is None:
             first_submodule = getattr(module, "0", None)

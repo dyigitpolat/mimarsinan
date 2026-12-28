@@ -56,10 +56,13 @@ def lane_platform(classes: Optional[Sequence[str]] = ALL, *, activation_bits: in
     return platform
 
 
-def write_state(path, perceptrons, lanes=None) -> dict:
-    document = {"format": QUANTIZER_STATE_FORMAT, "perceptrons": perceptrons}
+def write_state(path, perceptrons, lanes=None, **sections) -> dict:
+    """A declared map; a readout left unrounded states the trained-grid inventory, empty for a network never trained."""
+    document = {"format": QUANTIZER_STATE_FORMAT, "perceptrons": perceptrons, **sections}
     if lanes:
         document["lanes"] = lanes
+    if any("unrounded" in body for body in perceptrons.values()):
+        document.setdefault("trained", {})
     path.write_text(json.dumps(document, sort_keys=True))
     return {"file": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 

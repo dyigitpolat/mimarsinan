@@ -11,6 +11,7 @@ from mimarsinan.mapping.ir import ComputeOp, IRGraph, IRSource, NeuralCore
 from mimarsinan.mapping.pruning.certificate.errors import (
     CascadeCertificatePreconditionError,
 )
+from mimarsinan.mapping.support.gridded_host_op import GriddedHostOp
 
 # The mvm ComputeOp payloads the converter can emit that satisfy f(0) == 0,
 # enumerated from the code: linear/conv mixins pass ReLU/LeakyReLU/GELU
@@ -74,6 +75,10 @@ def is_zero_preserving_host_op(op: ComputeOp) -> bool:
             "identity relay; zero-preservation is undecidable. Register the "
             "op in ZERO_PRESERVING_HOST_OP_TYPES or NON_ZERO_PRESERVING_HOST_OP_TYPES."
         )
+    if isinstance(module, GriddedHostOp):  # the payload's 0 stays 0 only where its output grid holds 0
+        module = module.module
+        if type(module) in ZERO_PRESERVING_HOST_OP_TYPES:
+            return _numeric_zero_check(op, module)
     mod_type = type(module)
     if mod_type in NON_ZERO_PRESERVING_HOST_OP_TYPES:
         return False

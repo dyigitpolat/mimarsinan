@@ -87,7 +87,7 @@ def shape_census(network: LadderNetwork, platform: Mapping[str, Any], *, wire_ce
         logical_cells=logical,
         as_mapped_cells=sum(int(s.input_count) * int(s.output_count) for s in softcores),
         wall_s=time.time() - start, program=ProgramGraph.of_walk(layout) if wire_census else None, runs=runs,
-        host_boundary=walk_host_boundary(layout, network),
+        host_boundary=walk_host_boundary(layout, network, platform),
         physical_rows=None if layout.rows_per_input == 1 else layout.physical_rows.as_dict(),
     )
     if lanes is None:

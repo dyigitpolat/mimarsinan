@@ -7,6 +7,7 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import Any, Callable, Dict, Iterable, Mapping, Optional, Tuple
 
+from mimarsinan.mapping.mappers.compute_op_mapper import ComputeOpMapper
 from mimarsinan.mapping.mappers.operand.operand_mapper import operand_perceptrons
 from mimarsinan.mapping.support.quantizer_state_schema import (
     DECLARED_OFFSET_ATTRIBUTE,
@@ -104,8 +105,8 @@ def declare_readout_ranges(model, perceptrons: list, quantizers: list, state: Qu
 def site_owners(model_repr) -> Dict[str, Dict[str, Tuple[Any, Any]]]:
     """[U-BRANGE2 stage 1e] Every holder of a declared site, by the inventory's owner classes: {"perceptron": {FX
     node name: (its input wire, its readout quantizer)}, "bank": {operand bank name: (its input wire, its readout
-    quantizer)}, "lane": {pool lane's FX node name: (None, its lane quantizer)}} (the banks the installers and
-    Soft Core Mapping's stamp read, ``operand_perceptrons``)."""
+    quantizer)}, "lane": {pool lane's FX node name: (None, its lane quantizer)}, "host": {operation's FX node name:
+    (its output grid, None)}} (the banks the installers and Soft Core Mapping's stamp read, ``operand_perceptrons``)."""
     order, _, _ = model_repr._ensure_exec_graph()
 
     def held(owner) -> Tuple[Any, Any]:
@@ -114,7 +115,8 @@ def site_owners(model_repr) -> Dict[str, Dict[str, Tuple[Any, Any]]]:
     return {"perceptron": {name: held(p) for name, p in _named_perceptrons(model_repr)},
             "bank": {str(p.name): held(p) for p in operand_perceptrons(model_repr)},
             "lane": {str(node.name): (None, node.module.quantizer) for node in order
-                     if isinstance(getattr(node, "module", None), LanePoolModule)}}
+                     if isinstance(getattr(node, "module", None), LanePoolModule)},
+            "host": {str(node.name): (node.output_grid, None) for node in order if isinstance(node, ComputeOpMapper)}}
 
 
 def _grid_tag(wire, _quantizer) -> Optional[str]:
