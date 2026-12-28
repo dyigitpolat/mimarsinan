@@ -114,6 +114,25 @@ def leaking(arm_id: str, semantics: str, count: int = 3) -> Tuple[Deployment, ..
     return _first(dataclasses.replace(ARMS[arm_id], semantics=(semantics,)), count)
 
 
+@functools.lru_cache(maxsize=None)
+def per_event(arm_id: str, semantics: str, count: int = 3) -> Tuple[Deployment, ...]:
+    """The first ``count`` programs of a per-event arm under ``semantics`` that its executor accepts, no fault engaged."""
+    arm = dataclasses.replace(ARMS[arm_id], semantics=(semantics,), switch=None)
+    held = []
+    for seed in range(60 * count):
+        built = _accepted(seed, arm)
+        if built is None:
+            continue
+        try:
+            executor(built).flow(built.program)
+        except ToolchainRefusal:
+            continue
+        held.append(built)
+        if len(held) == count:
+            return tuple(held)
+    raise AssertionError(f"fewer than {count} programs of {arm_id} under {semantics}")
+
+
 def executor(d: Deployment, *, leak: Any = DECLARED, **overrides: Any) -> DeployedExecutor:
     """The executor the instance's semantics deploys (``leak``: another one than the declared; ``overrides``: a flow
     built otherwise)."""

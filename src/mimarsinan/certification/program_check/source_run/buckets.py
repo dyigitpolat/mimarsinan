@@ -3,7 +3,7 @@ weights, bias, threshold and charge, and under integrate then emit the trains ea
 
 from __future__ import annotations
 
-from typing import Any, Callable, List, Sequence
+from typing import Any, Callable, List, Optional, Sequence
 
 import numpy as np
 import torch
@@ -47,6 +47,8 @@ class BucketReading:
             fail("unnamed_source", g, "a row carries weight and reads a position the program names no neuron at")
         self.compared = torch.from_numpy(~unnamed)
         self.updates = 0
+        #: What the neurons of a per-event bucket left in their membranes at the last step.
+        self.left: Optional[torch.Tensor] = None
         self.checked_kernel = False
         words = -(-names.window // WORD)
         self.count = torch.zeros_like(self.values)

@@ -49,14 +49,14 @@ the batch, the result is not strict.
 | identity-ir | `unbounded/identity_ir`: the single-pass plan against the IR it is built from, core by core (fan-in, bias, threshold, grid, law, operand cells, stage, start step), its host ops, outputs and boundary maps | identity builder, neuron-keyed identity builder |
 | source-names | `source_run/`: the deployment's own executor runs the deployment and the single-pass plan once on source names, and every read is compared with the program | H0 dispatch, R6 walk, stage-input local time, producer-local carry, per-core output windows, dithered encode, operand payload |
 | value-flow | `value_flow/recorder` on a run with the executor's own kernels | value-free control flow |
-| kernels | `kernels/neuron_update` and `kernels/integer_law` at every step of each kernel's output, and under a declared leak at every bend of its map (`kernels/membrane_leak`) | H8 operand, H8-staircase kernel, kernel separability, membrane leak |
+| kernels | `kernels/neuron_update` and `kernels/integer_law` at every step of each kernel's output, and under a declared leak at every bend of its map (`kernels/membrane_leak`); on per-event cores `kernels/event_update` | H8 operand, H8-staircase kernel, kernel separability, membrane leak |
 | solved-laws, seam-currency (Proposition 2) | `network`: every stamped law solved again from what the solver was given at Soft Core Mapping (`law_rules.LawInputs`, kept in the untiled reference's cache entry); every core that reads a host op trained at the gauge the op emits, a scale-owning host op by its own module | solved laws |
 | host-per-sample, payload-width | `unit_forms/host_ops`, read off the program | host batch independence, operand payload width |
 
 `check/evidence.check_executor` fills the three executor conditions; `source_run.DeployedExecutor(flow)` is the executor
 given (`static_program_gate.deployed_executor`: the run's own). They cover the value executor, the per-cycle LIF executor
 (streamed, windowed) and the gated executor of integrate then emit, with the count or the membrane decode of the final
-read; every other semantics and a per-event fold's kernel stay `assumed` with the reason.
+read; every other semantics stays `assumed` with the reason.
 
 - **Names** (`source_run/names`): each neuron `(node, index)` has a number, carried in digits so that a name is exact in
   the narrowest format the executor casts it to (float32 at a spiking host gather and at the final read). A batch row holds
@@ -78,9 +78,20 @@ read; every other semantics and a per-event fold's kernel stay `assumed` with th
   pass count.
 - **Read-only**: the runs execute `source_run/copies.executed_copy`, whose memos and latencies never reach the artifact.
 
+- **Per-event cores**: the fold (`models/spiking/serial/fold`) is a fixed sequence of operations
+  (`serial/event_update.EventUpdate`): `visits`, one `axon` per row in rank order, `bias`, `end`. In the run on names the
+  deployment's own policy and fold run, and `source_run/event_step` stands in for the operations: the r-th one is given
+  row r's events of this step and image, its weights and its number of visits, the bias comes after the last row, the
+  step ends once, and each operation finds the membranes its neurons left (`event_sequence`). `axon` turns one value into a
+  number, its visits (`sites.REPEAT_SITES`). `kernels/event_range` bounds it by the plan; for every number up to the bound
+  `kernels/event_blocks` records the operation (`kernels/operations`): as many copies of one elementwise block, differing
+  only in the visit that the events are compared with (`event_visits`). `kernels/event_update` runs the block on both sides
+  of every step (`event_update`), and a step without an event and a visit without an own event at every membrane below the
+  threshold (`absent_event`). Past `MOST_VISITS`, or on an operation that is not known to be elementwise, the kernel stays open.
+
 A new operation on a value in an executor, or a new kernel, is declared in `value_flow/sites`; a new executor asks
 `armed_names_run()` after its gather. Seeded faults, at least one per rule: `test_source_names`, `test_value_flow`,
-`test_enumerated_kernels`, `test_identity_ir`, `test_strict_verdict` in `tests/unit/certification/program_check`.
+`test_enumerated_kernels`, `test_per_event_executor`, `test_identity_ir`, `test_strict_verdict` in `tests/unit/certification/program_check`.
 
 ## Violated and open conditions, and the rejection
 
@@ -174,6 +185,12 @@ H8); a declaration outside `declaration.LEAKING` is refused, and Proposition 2 i
 source names compares the leak its neuron update runs with the declared one and shows that each neuron takes its
 whole charge once per step of its own window; the enumerated kernel shows that the step ends with the leak, after the
 reset, from the declared start.
+
+The per-event arms (`on_event`, `on_event_leak_shift`, `on_event_leak_step`) draw streamed LIF on per-event cores, with an
+unbounded membrane or ODIN's 8-bit unsigned one (`instance.EVENT_SEMANTICS`, which no other arm draws). `stepwise` runs
+their network event by event. `arms/event_switches.py` holds nine faults (`EVENT_FAULTS`), one per kind: the rank order in the
+fold and in the plan, another neuron's, step's or image's events, a visit of the whole batch, a leak that needs an event, a
+spike that keeps its surplus, and a split fan-in.
 
 `randomized/` reads the mapping stack (mappers, IR mapping, packing through
 `pipelining.core.simulation_factory.build_hybrid_mapping_for_pipeline`), the

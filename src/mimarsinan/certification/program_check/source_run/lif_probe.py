@@ -1,4 +1,4 @@
-"""The per-cycle and the gated LIF executors on source names, and the wire transcodes around them."""
+"""The per-cycle, the per-event and the gated LIF executors on source names, and the wire transcodes around them."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import torch
 
 from mimarsinan.certification.program_check.declaration import CheckDeclaration
 from mimarsinan.certification.program_check.source_run.buckets import BucketReading
+from mimarsinan.certification.program_check.source_run.event_step import NamedEventStep
 from mimarsinan.certification.program_check.source_run.names import RAW_INPUT, SourceNameRefusal, SourceNames, source_arrays
 from mimarsinan.certification.program_check.source_run.probe import ProgramProbe
 from mimarsinan.certification.program_check.view import ProgramView
@@ -32,11 +33,18 @@ def executed_leak(policy: Any) -> Optional[MembraneLeak]:
     return getattr(policy, "leak", None) if law is None else law.leak
 
 
+def executed_register(policy: Any) -> Optional[Tuple[float, float]]:
+    """The rails a neuron update holds its membrane between, None for the unbounded accumulator."""
+    law = getattr(policy, "soma_law", None)
+    return getattr(policy, "membrane_bounds", None) if law is None else law.membrane_bounds
+
+
 class NamesPolicy:
-    """Stands in for the neuron policy: the executor's own state slices name the neurons, no membrane is computed."""
+    """Stands in for the neuron policy: the executor's own state slices name the neurons, no membrane is computed. A
+    per-event policy runs itself, and the operations its fold calls are replaced."""
 
     def __init__(self, probe: "LifProbe", policy: Any) -> None:
-        self.probe = probe
+        self.probe, self.policy = probe, policy
         self.serial = bool(getattr(policy, "serial", False))
         self.latency_gated = bool(policy.latency_gated)
         self.single_spike_io = bool(getattr(policy, "single_spike_io", False))
@@ -50,9 +58,10 @@ class NamesPolicy:
 
     def advance_events(self, state, weights, grouped, threshold, *, hw_bias=None, thresholding_mode=None,
                        output_dtype=None):
-        charge = torch.einsum("gna,bga->bgn", weights, grouped)
-        charge = charge if hw_bias is None else charge + hw_bias
-        return self.probe.advance(PER_EVENT, state, charge.reshape(charge.shape[0], -1), threshold, output_dtype)
+        """The deployment's own policy and fold run, the operations of their update replaced (``event_update``)."""
+        return self.probe.advance_events(state, grouped, threshold, lambda memb: self.policy.advance_events(
+            {"memb": memb}, weights, grouped, threshold, hw_bias=hw_bias, thresholding_mode=thresholding_mode,
+            output_dtype=output_dtype))
 
     def integrate(self, state, contribution) -> None:
         self.probe.integrate(state, contribution)
@@ -82,6 +91,8 @@ class LifProbe(ProgramProbe):
         self._pending: Tuple[Optional[BucketReading], Optional[torch.Tensor]] = (None, None)
         self._entry: List[Tuple[int, int, int]] = []
         self._weights = torch.zeros(0)
+        #: The step of a per-event core whose fold runs now.
+        self._step: Optional[NamedEventStep] = None
 
     # -- wire transcodes -----------------------------------------------------------------------------------------------
     def _transcoded(self, node: int, index: np.ndarray, values: torch.Tensor, *, normalized: bool) -> torch.Tensor:
@@ -167,7 +178,7 @@ class LifProbe(ProgramProbe):
         self.settings.add(tuple(sorted({
             "policy": type(policy).__name__, "reset": str(getattr(policy, "firing_mode", "")),
             "lattice": bool(getattr(policy, "integer_lattice", False)),
-            "register": str(getattr(policy, "membrane_bounds", None)), "compare": str(flow.thresholding_mode),
+            "register": str(executed_register(policy)), "compare": str(flow.thresholding_mode),
             "leak": leak_tag(executed_leak(policy)),
             "window": int(flow.simulation_length), "start": float(flow.lif_membrane_init),
             "carry": str(flow.pass_transfer), "dithered": bool(flow._boundary_config.phase_dither),
@@ -203,13 +214,19 @@ class LifProbe(ProgramProbe):
         if not held.checked_kernel:
             held.check_kernel(self._weights, state["memb"].to(torch.float64), float(self.declaration.membrane_init))
 
-    def _spikes(self, held: BucketReading, state: Dict[str, torch.Tensor], dtype: Optional[torch.dtype]) -> torch.Tensor:
-        step = held.updates
-        held.updates += 1
+    def _fires(self, held: BucketReading) -> torch.Tensor:
+        """The names of the outputs of the bucket's next step ``(rows, neurons)``."""
         named = held.columns.reshape(held.columns.shape[0], -1)
+        return named + self.names.step(held.updates) * (named != 0)
+
+    def _close_step(self, held: BucketReading, state: Dict[str, torch.Tensor]) -> None:
+        held.updates += 1
         if held.updates == self.names.window:  # what a membrane decode reads: the neuron's name in threshold units
-            state["memb"].copy_(named * held.threshold.reshape(-1))
-        out = named + self.names.step(step) * (named != 0)
+            state["memb"].copy_(held.columns.reshape(held.columns.shape[0], -1) * held.threshold.reshape(-1))
+
+    def _spikes(self, held: BucketReading, state: Dict[str, torch.Tensor], dtype: Optional[torch.dtype]) -> torch.Tensor:
+        out = self._fires(held)
+        self._close_step(held, state)
         return out if dtype is None else out.to(dtype)
 
     def advance(self, discipline: str, state, contribution, threshold, dtype) -> torch.Tensor:
@@ -223,6 +240,33 @@ class LifProbe(ProgramProbe):
             held.check_charge(reads, contribution, every_cycle=True)
         held.check_threshold(threshold)
         return self._spikes(held, state, dtype)
+
+    def advance_events(self, state, reads, threshold, fold: Callable[[torch.Tensor], torch.Tensor]) -> torch.Tensor:
+        """One step of a per-event bucket: ``fold`` runs on the bucket's membranes, which hold a name of the step that
+        left them, and calls the operations of ``NamedEventStep``."""
+        self.disciplines.add(PER_EVENT)
+        held, (seen, gathered) = self._bucket(state), self._pending
+        self._start(held, state)
+        if seen is not held or gathered is None or not torch.equal(gathered, reads):
+            self.fail("delivered_name", self.where(), "a neuron update does not follow its own bucket's gather")
+        elif held.updates < self.names.window:
+            held.check_step(reads)
+        held.check_threshold(threshold)
+        memb, fires = state["memb"], self._fires(held)
+        held.left = memb.clone() if held.left is None else held.left
+        self._step = step = NamedEventStep(held, reads, memb, fires)
+        out = fold(memb)
+        self._step = None
+        step.close()
+        memb.copy_(fires + 1.0)
+        self._close_step(held, state)
+        held.left = memb.clone()
+        return out
+
+    def event_update(self, update: Any) -> NamedEventStep:
+        if self._step is None:
+            raise SourceNameRefusal(f"{self.where()}: a fold runs outside a neuron update of the executor")
+        return self._step.standing_in_for(update)
 
     def integrate(self, state, contribution) -> None:
         self.disciplines.add(GATED)

@@ -12,6 +12,8 @@ from mimarsinan.certification.program_check.declaration import PER_EVENT, CheckD
 from mimarsinan.certification.program_check.report import (
     ASSUMED_CONDITION, ESTABLISHED, ConditionResult, Violation,
 )
+from mimarsinan.certification.program_check.kernels.event_range import most_events
+from mimarsinan.certification.program_check.kernels.event_update import check_event_update
 from mimarsinan.certification.program_check.kernels.neuron_update import check_neuron_update, check_reencode
 from mimarsinan.certification.program_check.kernels.integer_law import check_grids, check_laws
 from mimarsinan.certification.program_check.source_run.lif_probe import Channels, LifProbe
@@ -60,24 +62,26 @@ def check_value_flow(runs: Mapping[str, Tuple[ValueRecorder, Optional[str]]], re
     counts.update(value_moves=moves, value_kernel_operations=kernels, value_number_sites=sorted(sites))
     if result.clean:
         result.note = (f"{moves} copies and {kernels} kernel operations on values, no value in the control flow but at "
-                       f"{len(sites)} site(s) that refuse or print")
+                       f"{len(sites)} site(s) that refuse, print or count the visits of an axon row")
 
 
-def check_kernels(program: Tuple[Any, ProgramView, Dict[int, Any]], probe: ProgramProbe, declaration: CheckDeclaration,
-                  result: ConditionResult, counts: Dict[str, Any]) -> None:
-    """The kernels the reference program's run was given, enumerated at the program's own constants."""
-    view, bound = program[1], int(counts.get("h8_charge_bound", 0)) + 1
+def check_kernels(programs: Programs, probe: ProgramProbe, declaration: CheckDeclaration, result: ConditionResult,
+                  counts: Dict[str, Any]) -> None:
+    """The kernels the reference program's run was given, enumerated at the program's own constants. On per-event cores
+    the most events that an axon of either program delivers in a step bound the visits that are run."""
+    view, bound = programs[REFERENCE][1], int(counts.get("h8_charge_bound", 0)) + 1
     try:
         if isinstance(probe, LifProbe):
-            if declaration.firing_granularity == PER_EVENT:
-                result.status = ASSUMED_CONDITION
-                result.note = ("not enumerated: the fold of a per-event core reads the events of a whole step, and that "
-                               "events of other neurons and images change nothing is a separate condition")
-                return
             policy, compare = probe.policy
-            if policy is not None:
+            most: Optional[int] = 1
+            if declaration.firing_granularity == PER_EVENT:
+                most = most_events([(v, d) for _, v, d in programs.values()], declaration.spikes_per_step)
+                counts["events_per_step"] = most
+                if policy is not None:
+                    check_event_update(policy, compare, view, declaration, bound, most, result)
+            elif policy is not None:
                 check_neuron_update(policy, compare, view, declaration, bound, result)
-            check_reencode(declaration, result)
+            check_reencode(declaration, result, most or declaration.spikes_per_step)
         else:
             counts["kernel_law_columns"] = check_laws(view, bound, result)
             widest = max(probe.names.base.values()) + max(probe.names.widths.values()) + 1
@@ -108,4 +112,4 @@ def check_executor(programs: Programs, declaration: CheckDeclaration, executor: 
     for name in (FLOW, KERNELS):
         results[name].status = ESTABLISHED
     check_value_flow(flows, results[FLOW], counts)
-    check_kernels(programs[REFERENCE], probes[REFERENCE], declaration, results[KERNELS], counts)
+    check_kernels(programs, probes[REFERENCE], declaration, results[KERNELS], counts)

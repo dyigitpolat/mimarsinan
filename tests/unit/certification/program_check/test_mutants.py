@@ -117,6 +117,13 @@ MUTANTS = {
     ("H7", "event_order"): ("test_a_fragment_folding_its_events_in_another_order",
                             "test_an_axon_dropped_from_one_fragment", "test_overlapping_neuron_slices"),
     ("H7", "level_unit"): ("test_level_units_on_a_per_event_core",),
+    # [per-event] the executor of a per-event core (``test_per_event_executor``)
+    ("source-names", "event_sequence"): ("test_a_fault_in_the_fold_is_named", "test_a_seeded_fault_rejects_the_deployment"),
+    ("kernels", "event_update"): ("test_a_fault_in_the_fold_is_named", "test_a_seeded_fault_rejects_the_deployment"),
+    ("kernels", "absent_event"): ("test_a_fault_in_the_fold_is_named", "test_a_threshold_that_an_absent_event_reaches"),
+    ("kernels", "event_visits"): ("test_a_fault_in_the_fold_is_named",),
+    ("kernels", "visit_range"): ("test_more_events_than_the_check_runs_leave_the_kernel_open",),
+    ("kernels", "unread_operation"): ("test_an_operation_that_the_check_does_not_know_leaves_the_kernel_open",),
     ("R6", "unwalked_core"): ("test_a_read_core_that_is_never_walked",),
     ("R6", "core_cycle"): ("test_cores_that_read_each_other",),
     ("N-identity", "dropped_live_row"): ("test_compaction_that_drops_a_live_row",),

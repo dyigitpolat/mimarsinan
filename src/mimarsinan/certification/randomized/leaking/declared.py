@@ -1,10 +1,11 @@
-"""The leak a randomized instance declares on both of its programs."""
+"""The leak and the per-event cores a randomized instance declares on both of its programs."""
 
 from __future__ import annotations
 
 import random
 from typing import Any, Dict, Mapping, Optional, Tuple
 
+from mimarsinan.certification.randomized.instance import ODIN_LIF
 from mimarsinan.chip_simulation.membrane_leak import (
     MEMBRANE_LEAK_AMOUNT_KEY, MEMBRANE_LEAK_KEY, NO_LEAK, MembraneLeak,
 )
@@ -24,3 +25,10 @@ def leaking_config(config: Mapping[str, Any], leak: Optional[MembraneLeak]) -> D
     """``config`` with the declared leak's keys."""
     held = {} if leak is None else {MEMBRANE_LEAK_KEY: leak.form, MEMBRANE_LEAK_AMOUNT_KEY: leak.amount}
     return {**config, **held}
+
+
+def per_event_config(semantics: str) -> Dict[str, Any]:
+    """Streamed LIF on per-event cores: a zero reset, and an unbounded membrane or ODIN's 8-bit unsigned one."""
+    register = {"membrane_arithmetic": "saturating_unsigned", "membrane_bits": 8} if semantics == ODIN_LIF else {}
+    return {"spiking_family": "lif", "spiking_variant": "streamed", "spiking_mode": "lif",
+            "firing_granularity": "per_event", "firing_mode": "Novena", **register}

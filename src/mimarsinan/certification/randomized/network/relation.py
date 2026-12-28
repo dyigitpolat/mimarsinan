@@ -11,7 +11,7 @@ import torch
 import mimarsinan.certification.randomized.executors as ex
 import mimarsinan.certification.randomized.network as network
 import mimarsinan.certification.randomized.program as program
-from mimarsinan.certification.randomized.instance import Instance
+from mimarsinan.certification.randomized.instance import EVENT_SEMANTICS, Instance
 from mimarsinan.certification.randomized.leaking import stepwise
 from mimarsinan.chip_simulation.membrane_leak import MembraneLeak
 
@@ -32,12 +32,14 @@ def network_relation(instance: Instance, ref: Reference, leak: Optional[Membrane
 
     Measured where Proposition 2 speaks: judged where it claims N, reported but never judged where its
     claim is conditional on the data-dependent H2-H4. Outside it (cascaded TTFS's greedy schedule, analytical
-    TTFS's real-valued activations) nothing is compared. Under a leak N is run step by step, and judged."""
-    status = network.STEPWISE if leak is not None else network.claim(instance.semantics)
+    TTFS's real-valued activations) nothing is compared. Under a leak and on per-event cores N is run step by step, and
+    judged."""
+    stepped = leak is not None or instance.semantics in EVENT_SEMANTICS
+    status = network.STEPWISE if stepped else network.claim(instance.semantics)
     if status == network.NOT_CLAIMED:
         return status, 0, 0, None
     law = ex.RUNS[instance.semantics].law
-    want = (network.evaluate(instance, levels=None if law is None else program.law_levels(law)) if leak is None
+    want = (network.evaluate(instance, levels=None if law is None else program.law_levels(law)) if not stepped
             else stepwise.evaluate(instance, leak, stepwise.segments(ref.mapping, ref.ir, ref.perceptron_of)))
     got = ex.per_neuron(ref.ir, ref.nodes)
     windows, mismatches, first = 0, 0, None

@@ -66,7 +66,7 @@ scale / (2^b - 1)`, the step a lane's readout range of the same value writes).
 
 The membrane leak (`spiking/membrane_leak.py`): `apply_membrane_leak` ends a neuron's step, after the reset, in the
 per-cycle kernel (`lif_core_step.lif_core_advance`) and after the last event of the event-serial fold
-(`serial/fold.py`). A core steps only in its own window and every stage run makes a fresh state, so the leak acts once
+(`serial/fold.py`, whose step is the fixed sequence of operations of `serial/event_update.py`). A core steps only in its own window and every stage run makes a fresh state, so the leak acts once
 per step of the window from the declared reset state. `require_leak_deployment_admissible` refuses by name a program
 off the integer lattice or one that thresholds partial sums; the gated window, the count executor, cascaded TTFS, the
 membrane readout and the training walk refuse a leak (`serial/refusals.refuse_membrane_leak`).

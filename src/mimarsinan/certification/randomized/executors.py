@@ -10,16 +10,10 @@ import numpy as np
 import torch
 
 from mimarsinan.certification.randomized.instance import (
-    ANALYTICAL_TTFS,
-    CASCADED_TTFS,
-    STREAMED_LIF,
-    SYNCHRONIZED_LIF,
-    SYNCHRONIZED_TTFS,
-    VALUE,
-    WINDOWED_LIF,
-    Instance,
+    ANALYTICAL_TTFS, CASCADED_TTFS, EVENT_SEMANTICS, STREAMED_LIF, SYNCHRONIZED_LIF, SYNCHRONIZED_TTFS, VALUE,
+    WINDOWED_LIF, Instance,
 )
-from mimarsinan.certification.randomized.leaking.declared import leaking_config
+from mimarsinan.certification.randomized.leaking.declared import leaking_config, per_event_config
 from mimarsinan.certification.randomized.program import VALUE_LAW
 from mimarsinan.chip_simulation.deployed_host import DEPLOYED_HOST_DEVICE
 from mimarsinan.chip_simulation.execution_bounds import resolve_simulation_step_timeout_s
@@ -71,6 +65,8 @@ RUNS: Dict[str, SemanticsRun] = {
     STREAMED_LIF: SemanticsRun(STREAMED_LIF, dict(spiking_family="lif", spiking_variant="streamed",
                                                   spiking_mode="lif"),
                                dict(spiking_mode="lif", cycle_accurate_lif_forward=True)),
+    **{name: SemanticsRun(name, per_event_config(name), dict(
+        spiking_mode="lif", cycle_accurate_lif_forward=True, firing_mode="Novena")) for name in EVENT_SEMANTICS},
     # [U-LIF2 W14] each synchronized LIF semantics declares the window firing its flow executes (the flow follows the
     # point: ``run_flow_point``)
     WINDOWED_LIF: SemanticsRun(WINDOWED_LIF, dict(spiking_family="lif", spiking_variant="synchronized",
