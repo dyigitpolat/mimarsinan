@@ -52,7 +52,9 @@ ENTRIES = (
        doc="Mapping decision: true holds one copy of every shared weight bank (a conv's kernel, a token-wise "
            "layer's weights) and serves its output positions in turn over passes on that copy, so the chip "
            "commits each weight once per run at the cost of passes, latency and carry; false or absent "
-           "gives every position its own copy wherever the chip holds them. Outputs are unchanged.",
+           "gives every position its own copy wherever the chip holds them. Outputs are unchanged. Only false is legal "
+           "with pruning and with depth-balancing relays (every LIF run whose recipe arms them): the plan that prices a "
+           "deployment before it is built counts neither the compacted copies nor the relay cores.",
        passthrough=True, relevant=R.when_true("allow_scheduling"),
        legal_values=lambda cfg: _multiplexing_legal(cfg),
        empty_means="every position its own copy, the planner byte for byte"),

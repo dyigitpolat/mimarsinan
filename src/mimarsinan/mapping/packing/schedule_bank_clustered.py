@@ -4,6 +4,7 @@ planner's streamed composition (the composition itself lives in
 
 from __future__ import annotations
 
+from mimarsinan.mapping.latency.depth_balancing import RELAY_MARKER
 from mimarsinan.mapping.packing.softcore import eliminated_core_extent
 from mimarsinan.mapping.platform.mapping_structure import PositionMultiplexingError
 from mimarsinan.mapping.support.position_multiplexing import layer_shares
@@ -142,11 +143,18 @@ def mark_multiplexed_residency(pass_stages: list, run_heads) -> None:
 def multiplexing_shares(cores: list, ir_graph, label: str, position_multiplexing, multiplexed_layers=None) -> list:
     """[W02] Per IR core whether it shares its bank's one copy (a bank instance IR elimination left whole, of a layer
     ``multiplexed_layers`` lists when declared), for the
-    pass planner; under ``position_multiplexing`` an IR without the layout walk's record, or a compacted bank instance,
-    refuses by name (moved from ``hybrid_build_scheduled``). [U-L] A core the lane fusion inserted carries a record of
+    pass planner; under ``position_multiplexing`` an IR without the layout walk's record (a relay core has none), or a
+    compacted bank instance, refuses by name (moved from ``hybrid_build_scheduled``). [U-L] A core the lane fusion inserted carries a record of
     its own (its level in the fused program), so a pool lane's cores pass; a core inserted without one does not."""
-    if position_multiplexing and not (getattr(ir_graph, "layout_softcores", None) and all(
-            getattr(c, "layout_softcore_index", None) is not None for c in cores)):
+    unrecorded = [c for c in cores if getattr(c, "layout_softcore_index", None) is None]
+    if position_multiplexing and (unrecorded or not getattr(ir_graph, "layout_softcores", None)):
+        relays = [c.name for c in unrecorded if getattr(c, RELAY_MARKER, False)]
+        if relays:
+            raise PositionMultiplexingError(
+                f"position_multiplexing: {label!r} holds {len(relays)} depth-balancing relay cores (the first is "
+                f"{relays[0]!r}). They are inserted after the layout walk, so the shape-only plan that prices a "
+                f"deployment counts none of them, and its passes and cores would be those of another program than the "
+                f"one built; declare position_multiplexing false for this network")
         raise PositionMultiplexingError(
             f"position_multiplexing orders {label!r}'s passes by the layout walk's dependency "
             f"levels, and this IR carries no layout record for its cores")
