@@ -21,6 +21,7 @@ import numpy as np
 from mimarsinan.mapping.support.wavefront_stages import SCHEDULE_DARK_CORES, SCHEDULE_IDLE_COLUMNS, column_sets
 from mimarsinan.certification.program_check.unit_forms.operands import core_blocks, program_bindings, static_part
 from mimarsinan.chip_simulation.hybrid_run.hybrid_stage_runner import enumerate_execution_stages
+from mimarsinan.mapping.packing.carried_slices import CarriedNodes
 from mimarsinan.mapping.packing.executed_reads import executed_weights
 from mimarsinan.mapping.support.spike_source_columns import SpikeSourceColumns
 
@@ -106,6 +107,8 @@ class ProgramView:
     hosts: List[Tuple[int, int, Any]]
     placements: Dict[int, List[Placed]]
     unplaced: List[Tuple[int, int, int]]
+    #: The carried slices of every program stage.
+    carried: CarriedNodes
     #: [N2] The program's binding table (``dynamic_bank_bindings``), empty without operand banks.
     bindings: Any = None
 
@@ -218,7 +221,7 @@ def build_view(program: Any, *, foreign: int) -> ProgramView:
         for cv in view.cores:
             _rows(view, cv, foreign, tables)
         units.append(view)
-    return ProgramView(units, hosts, placements, unplaced, bindings)
+    return ProgramView(units, hosts, placements, unplaced, CarriedNodes(program.stages), bindings)
 
 
 @dataclass

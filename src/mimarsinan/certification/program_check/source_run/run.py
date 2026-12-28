@@ -149,9 +149,11 @@ def run_on_names(label: str, program: Any, view: ProgramView, deliveries: Dict[i
 
 def check_source_names(programs: Mapping[str, Tuple[Any, ProgramView, Dict[int, Any]]], declaration: CheckDeclaration,
                        executor: Optional[DeployedExecutor], result: ConditionResult, counts: Dict[str, Any],
-                       channels: Optional[Channels] = None) -> Dict[str, ProgramProbe]:
+                       channels: Optional[Channels] = None,
+                       after: Callable[[str, ProgramProbe], None] = lambda label, probe: None) -> Dict[str, ProgramProbe]:
     """Every program of ``programs`` (label: program, view, slice deliveries) on source names, each against its own
-    static reading, and one set of kernel settings over all of them; returns the probes, none where nothing ran."""
+    static reading, and one set of kernel settings over all of them; returns the probes, none where nothing ran.
+    ``after`` hears each program's probe before the next program runs, so one executor is held at a time."""
     why = not_covered(declaration, executor)
     if why:
         result.status, result.note = ASSUMED_CONDITION, f"not run: {why}"
@@ -165,6 +167,7 @@ def check_source_names(programs: Mapping[str, Tuple[Any, ProgramView, Dict[int, 
             result.status, result.note = ASSUMED_CONDITION, f"not run: {exc}"
             return {}
         counts.update({f"names_{key}_{label.replace(' ', '_')}": int(n) for key, n in ran[label].counts.items()})
+        after(label, ran[label])
     if len({frozenset(getattr(probe, "settings", ())) for probe in ran.values()}) > 1:
         result.add(Violation(CONDITION, "kernel_settings", " and ".join(ran), "the programs run under different kernel "
                              "settings"))

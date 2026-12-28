@@ -124,11 +124,11 @@ def check_program(program: Any, *, ir_graph: Any, declaration: CheckDeclaration,
     RD.check_memos(program, results)
     deliveries, iota_deliveries = RD.unit_deliveries(program, delta, decl), RD.unit_deliveries(identity, iota, decl)
     ident = TM.identity_timing(iota, facts, latencies=decl.timed)
-    TM.check_timing(program, delta, facts, ident, results, deliveries, timed=decl.timed)
+    TM.check_timing(delta, facts, ident, results, deliveries, timed=decl.timed)
     TM.check_slices(program, delta, iota, ident, deliveries, iota_deliveries, decl, results["R4"], ir_graph)
     E.check_order(program, delta, facts, results["H9"], results["R6"])
     E.check_semantics(program, ir_graph, delta, iota, ident, decl, results, facts)
-    E.check_transfer(program, delta, facts, deliveries, decl, results["H5-collapse"])
+    E.check_transfer(delta, facts, deliveries, decl, results["H5-collapse"])
     if decl.firing_granularity == "per_event":
         check_per_event(delta, iota, decl, results["H7"])
     else:

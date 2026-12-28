@@ -355,7 +355,15 @@ bank's instances takes the capacity split, as undeclared (an operand bank's payl
 no run of passes serves one copy of it), and every other segment shares its kernels. For the same reason a batch
 pipeline is refused beside operand cores (`plan_declarations.refuse_slots_beside_operands`), and resident layer copies
 where the operand cores are a pool of their own (`refuse_resident_copies_on_role_pools`).
-`ChipCapabilities.position_multiplexing` is declared-only.
+On a chip that packs per axon (one weight sign per input row) every position places signed rows of its own, so no kernel
+is shared: a declared `position_multiplexing` is refused by name there
+(`plan_declarations.refuse_kernel_sharing_on_signed_rows`, called by both doors, the capability and the builder), never
+planned with one copy per position. `ChipCapabilities.position_multiplexing` is declared-only.
+
+**Work per pass.** A program with one stored copy of each kernel holds tens of thousands of passes, so what is asked pass
+by pass reads that pass only. `noc/stages.execution_stage_depths` given the program's wiring hands the pass projection
+the wires between the pass's own soft cores, and `packing/carried_slices.CarriedNodes` answers `carried_nodes` for every
+stage from one sweep over the stages.
 
 **The partition as data, and layers that stay.** `support/wavefront_groups.level_plan` decides where the wavefront
 groups of a segment end: by the closing rule (one copy of the group's banks no longer packs, moved from

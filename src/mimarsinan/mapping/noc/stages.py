@@ -3,7 +3,7 @@ runner maps, a spec's segment its builder segment (the walk's runs) where stated
 
 from __future__ import annotations
 
-from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple
+from typing import Collection, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from mimarsinan.mapping.layout.layout_types import LayoutSoftCoreSpec
 from mimarsinan.mapping.noc.wire_census import LayoutWireCensus
@@ -83,8 +83,12 @@ def execution_stage_depths(
     wiring = program_stage_wiring(softcores, census, runs) if program is None else program
     segment_of, readers = wiring.segment_of, wiring.readers
     flat = tuple(transparent) if transparent is not None else (False,) * len(pass_placements)
+    wires: Collection[Tuple[int, int]] = census.pair_wires
+    if program is not None:  # asked pass by pass: the projection reads only the wires between the given soft cores
+        held = {int(i) for p in pass_placements for i, _ in p}
+        wires = [(p, c) for c in held for p in readers.get(c, ()) if p in held]
     pinned = (project_planned_passes(wiring.output_counts, [[i for i, _ in p] for p in pass_placements],
-                                     census.pair_wires, segment_of).pinned_spans
+                                     wires, segment_of).pinned_spans
               if not retimed and not all(flat) else (None,) * len(pass_placements))
     depths: List[int] = []
     for placements, span, own in zip(pass_placements, pinned, flat):

@@ -44,7 +44,8 @@ from mimarsinan.config_schema.registry.declaration_places import (
 )
 from mimarsinan.config_schema.registry.domain_rules import mvm_document_errors
 from mimarsinan.config_schema.registry.core_type_doors import (
-    platform_array_errors, platform_lane_errors, platform_operand_plan_errors, platform_residency_errors, platform_weight_cell_errors,
+    platform_array_errors, platform_lane_errors, platform_operand_plan_errors, platform_residency_errors,
+    platform_sharing_errors, platform_weight_cell_errors,
 )
 from mimarsinan.config_schema.registry.entries_write import platform_bias_errors, platform_sign_errors
 from mimarsinan.config_schema.registry.types import Category
@@ -93,7 +94,8 @@ def _layout_errors(config: Mapping[str, Any], run_domain: Optional[str]) -> List
     """``declaration_errors``, then the cross-key rules of a layout's declarations: the platform bias rule (which
     judges each bias declaration by its schema itself), and the floorplan pairing, the per-axon sign rule
     (``platform_sign_errors``), the lane rule (``platform_lane_errors``), the plans refused beside operand cores
-    (``platform_operand_plan_errors``), the residency rule (``platform_residency_errors``) and [U-C4] the weight-cell rule (``platform_weight_cell_errors``) over the
+    (``platform_operand_plan_errors``), the residency rule (``platform_residency_errors``), the kernel sharing rule
+    (``platform_sharing_errors``) and [U-C4] the weight-cell rule (``platform_weight_cell_errors``) over the
     declarations their schemas admit (a value outside its schema is the schema's to name, once). [F2, F3] A residency
     plan is composed beside executed lanes and operand core types; [G2] on a chip that packs per axon it is refused
     until the plan and record planes agree."""
@@ -102,6 +104,7 @@ def _layout_errors(config: Mapping[str, Any], run_domain: Optional[str]) -> List
     return _once(*declaration_errors(config, run_domain), *platform_bias_errors(config, REGISTRY["has_bias"]),
                  *floorplan_config_errors(admitted), *platform_sign_errors(admitted), *platform_lane_errors(admitted),
                  *platform_operand_plan_errors(admitted), *platform_residency_errors(admitted),
+                 *platform_sharing_errors(admitted),
                  *platform_weight_cell_errors(admitted), *platform_array_errors(admitted))
 
 

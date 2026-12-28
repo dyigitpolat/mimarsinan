@@ -34,6 +34,7 @@ from mimarsinan.mapping.platform.mapping_structure import (
     MappingStrategy,
 )
 from mimarsinan.mapping.platform.platform_constraints import pool_sign_granularity
+from mimarsinan.mapping.support.plan_declarations import refuse_kernel_sharing_on_signed_rows
 from mimarsinan.mapping.layout.segmentation import (
     NeuralSegment,
     partition_ir_graph,
@@ -62,6 +63,7 @@ def build_hybrid_hard_core_mapping(
 
     if strategy is None:
         strategy = MappingStrategy.resolve(ChipCapabilities())
+    refuse_kernel_sharing_on_signed_rows(strategy.capabilities.position_multiplexing, cores_config)
 
     consumed_by = build_ir_consumed_by(ir_graph)
 

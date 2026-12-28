@@ -14,11 +14,10 @@ import torch
 from mimarsinan.certification.program_check.declaration import SYNCHRONIZED_LIF, CheckDeclaration
 from mimarsinan.certification.program_check.report import ConditionResult, Violation
 from mimarsinan.certification.program_check.unit_forms.operands import static_part
-from mimarsinan.certification.program_check.view import ProgramView, UnitView
+from mimarsinan.certification.program_check.view import ProgramView
 from mimarsinan.mapping.packing.executed_reads import (
     SliceDelivery, bank_block, bank_read, slice_deliveries, stale_memos,
 )
-from mimarsinan.mapping.packing.pass_timing import carried_nodes
 from mimarsinan.mapping.support.core_geometry import used_axons, used_neurons
 from mimarsinan.mapping.support.schedule.pass_cut import VERBATIM
 from mimarsinan.spiking.compute_boundary import publishes_boundary_train
@@ -48,17 +47,12 @@ def unit_deliveries(program: Any, view: ProgramView, decl: CheckDeclaration) -> 
     cached = cached_nodes(program, decl)
     out: Dict[int, List[SliceDelivery]] = {}
     for unit in view.units:
-        store = carried_nodes(program.stages, unit.program_stage) if publishes else set()
+        store = set(view.carried.of(unit.program_stage)) if publishes else set()
         deliveries = slice_deliveries(unit.stage, store, count_executor=decl.semantics == SYNCHRONIZED_LIF,
                                       cached=cached)
         out[unit.index] = deliveries if decl.replays else [SliceDelivery(d.index, d.node, d.kind, 0)
                                                            for d in deliveries]
     return out
-
-
-def segment_carried(program: Any, unit: UnitView) -> Set[int]:
-    """The nodes an earlier pass of ``unit``'s segment produces among its inputs (its carried wires)."""
-    return carried_nodes(program.stages, unit.program_stage)
 
 
 def _units(program: Any):

@@ -9,8 +9,8 @@ from mimarsinan.mapping.platform.platform_constraints import resolve_platform_ma
 from mimarsinan.mapping.support.plan_declarations import (  # noqa: F401  (re-exported: the plan keys' refusals)
     BatchPipelineError as BatchPipelineError, PoolAdmissionError as PoolAdmissionError, PositionMultiplexingError,
     ResidencyPlanError, layer_copies_declaration, multiplexed_layers_declaration, refuse_batch_slots,
-    refuse_layers_with_copies, refuse_slots_beside_operands as refuse_slots_beside_operands, refuse_wide_layer_split,
-    residency_declaration, wavefront_group_ends_declaration)
+    refuse_kernel_sharing_on_signed_rows, refuse_layers_with_copies, refuse_wide_layer_split, residency_declaration,
+    refuse_slots_beside_operands as refuse_slots_beside_operands, wavefront_group_ends_declaration)
 from mimarsinan.mapping.support.tiling_mode import (
     compute_core_input_count as compute_core_input_count,
     TilingMode as TilingMode,
@@ -132,6 +132,7 @@ class ChipCapabilities:
         """
         cores = constraints.get("cores") or constraints.get("core_types") or ()
         allow_coalescing = bool(constraints.get("allow_coalescing", False))
+        refuse_kernel_sharing_on_signed_rows(constraints.get("position_multiplexing"), cores)
         geometry = (
             resolve_platform_mapping_params(
                 list(cores), allow_coalescing=allow_coalescing
