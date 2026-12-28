@@ -47,6 +47,9 @@ from paper_version_corrections import correct_the_paper_version
 #: never part of a plan, an IR, a program or a price.
 WALL_KEYS = frozenset({"wall_s", "created_at", "build_token", "source_ir_build_token",
                        "_type_key_cache"})
+#: A field the branch adds to an object of the paper version, left out by name where the object is compared: which wires
+#: only an operand row reads, a fact that no plan and no price of these fixtures reads.
+ADDED_FACTS = frozenset({"untimed_pairs"})
 #: The physics a vehicle's sealed record is priced with (a shipped profile of every tree) and the batch it declares.
 PHYSICS_PROFILE = "generic_estimated_22nm"
 BATCH_K = 16
@@ -264,7 +267,7 @@ FIXTURES: Dict[str, Callable] = {
 
 
 def run(fixture: str) -> Dict[str, Any]:
-    drop = WALL_KEYS
+    drop = WALL_KEYS | ADDED_FACTS
     plans = record_the_planner()
     shape_only, ir, hybrid, priced = FIXTURES[fixture]()
     return {"plan": digest({"planner": plans, **shape_only}, drop), "ir": digest(ir, drop),

@@ -17,7 +17,7 @@ fusion's own name (``LaneFusionError``, ``PoolLaneError``). [U-L2] A pool lane's
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Any, Dict, List, Mapping, Optional, Set, Tuple
+from typing import Any, Dict, FrozenSet, List, Mapping, Optional, Set, Tuple
 
 import numpy as np
 
@@ -55,6 +55,8 @@ class LaneWalk:
         self.removed: Set[int] = set()
         #: Per kept core, its emission ordinal: its index in the lane-free walk (the builder's layout record).
         self.record_of: Dict[int, int] = {}
+        #: Per accumulator core, the cores it reads on operand rows only (``LayoutWireCensus.untimed_pairs``).
+        self.untimed: Dict[int, FrozenSet[int]] = {}
         self._holders = {id(lane.holder) for lane in plan.perceptron_lanes if lane.add or lane.reduce}
         self._keep: Optional[Set[int]] = None
         self._inputs: Dict[int, Any] = {}
@@ -286,3 +288,5 @@ class LaneWalk:
             own = np.asarray(self._inputs[node], dtype=object).ravel()
             record_emission_census(mapping._node_wire_census, node, np.concatenate([own, np.array(lane, dtype=object)]),
                                    int(spec.input_count) // int(mapping.rows_per_input) + rows)
+            self.untimed[node] = frozenset(int(s.node_id) for s in lane if int(s.node_id) >= 0) - {
+                int(s.node_id) for s in own}

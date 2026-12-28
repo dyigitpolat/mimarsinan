@@ -24,6 +24,9 @@ changes nothing without ``batch_pipeline_slots``). The run states every chip des
 (``chips_without_new_keys``), so every fixture runs with all four keys absent; on the paper version no description
 states one, and nothing changes.
 
+A wire census of the branch also states which wires only an operand row reads (``ADDED_FACTS``), a fact that no plan
+and no price of these fixtures reads.
+
 ``--paper-version`` marks the paper version's run, which takes the corrections made since then
 (``paper_version_corrections``: the first load of passes on loaded cores); the branch's run takes none.
 
@@ -58,6 +61,8 @@ DECLARATIONS = {"absent": {}, "false": {"layer_replication": False}}
 #: fills later or never.
 WALL_KEYS = frozenset({"wall_s", "created_at", "build_token", "source_ir_build_token",
                        "_type_key_cache"})
+#: A field the branch adds to an object of the paper version, left out by name where the object is compared.
+ADDED_FACTS = frozenset({"untimed_pairs"})
 #: The digest of a declared platform the sealed record carries (it hashes the declarations, the new keys included).
 DECLARATION_DIGESTS = frozenset({"config_digest"})
 #: The environment variable that names the folder of W48's pipelined driver (``w48_pipelined.py``, read only, outside
@@ -367,7 +372,7 @@ CANDIDATE_FIXTURES = ("c1_compass_k16",)
 def run(tree: Path, fixture: str, declare: str, compare: str) -> Dict[str, Any]:
     extra = DECLARATIONS[declare]
     chips_without_new_keys()
-    drop = WALL_KEYS | (frozenset(NEW_KEYS) | DECLARATION_DIGESTS if DECLARATIONS[compare] else frozenset())
+    drop = WALL_KEYS | ADDED_FACTS | (frozenset(NEW_KEYS) | DECLARATION_DIGESTS if DECLARATIONS[compare] else frozenset())
     if fixture in CANDIDATE_FIXTURES:
         plans, programs, priced = _c1_compass_k16(extra, tree)
         facts = {arm: {k: (v.get("passes") if isinstance(v, dict) else v) for k, v in out["candidate"].items()}
