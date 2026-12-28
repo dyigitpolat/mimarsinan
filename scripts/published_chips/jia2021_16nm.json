@@ -9,7 +9,7 @@
  },
  "readings_written": "2026-12-28T02:59:55+08:00",
  "estimate_run_before": false,
- "known_before": "A hand estimate from the same constants was known when these readings were written (/home/yigit/scratch/tcad_rework_20261227/costval/published/hand_estimate.json). It gives, as estimate over measurement: ResNet-50 time 1.01 and energy 0.92 (0.58 if the array energy scales with the used rows), CNN time 1.21 and energy 1.32 (1.20).",
+ "known_before": "A hand estimate from the same constants was known when these readings were written (records/revision/costval/published/hand_estimate.json). It gives, as estimate over measurement: ResNet-50 time 1.01 and energy 0.92 (0.58 if the array energy scales with the used rows), CNN time 1.21 and energy 1.32 (1.20).",
  "platform": {
   "cores": [
    {

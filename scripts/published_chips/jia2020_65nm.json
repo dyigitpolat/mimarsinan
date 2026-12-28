@@ -10,7 +10,7 @@
  },
  "readings_written": "2026-12-28T02:59:55+08:00",
  "estimate_run_before": false,
- "known_before": "A hand estimate from the same constants was known when these readings were written (/home/yigit/scratch/tcad_rework_20261227/costval/published/hand_estimate.json). It gives, as estimate over measurement: 4-bit CNN energy 0.78, 1-bit CNN energy 0.93 to 1.60. The time is ambiguous: 0.39 to 1.91 (4-bit) and 0.30 to 2.10 (1-bit) over the readings of the cycle count and of the weight loads.",
+ "known_before": "A hand estimate from the same constants was known when these readings were written (records/revision/costval/published/hand_estimate.json). It gives, as estimate over measurement: 4-bit CNN energy 0.78, 1-bit CNN energy 0.93 to 1.60. The time is ambiguous: 0.39 to 1.91 (4-bit) and 0.30 to 2.10 (1-bit) over the readings of the cycle count and of the weight loads.",
  "variants": {
   "cnn_4b": {
    "platform": {
