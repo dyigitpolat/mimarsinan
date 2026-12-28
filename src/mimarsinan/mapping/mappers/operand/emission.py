@@ -20,17 +20,6 @@ def _first_node_id(sources) -> int:
     return int(np.asarray(sources, dtype=object).reshape(-1)[0].node_id)
 
 
-def _hoist(ir_mapping, write_id: int, producers: set) -> None:
-    """Schedule the payload write right after the last node it reads, so the products of one block share a
-    neural segment wherever no host op sits between them (the ReLU-attention block)."""
-    nodes = getattr(ir_mapping, "nodes", None)
-    if nodes is None or not nodes or int(nodes[-1].id) != write_id:
-        return
-    write = nodes.pop()
-    last = max((i for i, node in enumerate(nodes) if int(node.id) in producers), default=len(nodes) - 1)
-    nodes.insert(last + 1, write)
-
-
 def bindings_of(ir_mapping) -> Dict[int, DynamicBankBinding]:
     """The dynamic bank bindings a mapping walk has emitted so far (created on first use)."""
     return ir_mapping.__dict__.setdefault("dynamic_bank_bindings", {})
@@ -49,7 +38,9 @@ def emit_operand_product(mapper: Any, ir_mapping: Any, stream: np.ndarray, paylo
     )
     write_id = _first_node_id(write)
     producers = {int(s.node_id) for s in write_sources if int(s.node_id) >= 0}
-    _hoist(ir_mapping, write_id, producers)
+    # Right after the last node it reads, so the products of one block share a segment wherever no host op sits
+    # between them (the ReLU-attention block).
+    ir_mapping.run_after(write_id, producers)
     ordering = getattr(ir_mapping, "_node_input_node_ids", None)
     nodes = getattr(ir_mapping, "nodes", None)
     theta = 1.0 / mapper.scale

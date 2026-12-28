@@ -57,6 +57,8 @@ class IRMappingCore(LayoutIRMapping):
         output_sources = super().map(model_representation)
         # Downstream consumers require a real numpy object array of IRSource, not the shape-only LayoutSourceView, so materialise here.
         output_sources = np.asarray(output_sources, dtype=object)
+        position = {node_id: k for k, node_id in enumerate(self.program_order())}
+        self.nodes.sort(key=lambda node: position[int(node.id)])
         for node in self.nodes:
             if isinstance(node, NeuralCore):
                 sc_idx = self._node_id_to_softcore_idx.get(node.id)

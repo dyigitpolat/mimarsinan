@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, FrozenSet, List, Optional, Set, Tuple
 
 import numpy as np
 
@@ -91,6 +91,21 @@ class LayoutIRMapping(_LayoutIRMappingFinalize, _LayoutIRMappingFC, _LayoutIRMap
         node_id = self._next_node_id
         self._next_node_id += 1
         return node_id
+
+    def run_after(self, node_id: int, producers: Set[int]) -> None:
+        """Run ``node_id`` right after the last of ``producers`` in program order (without one, where it was emitted).
+        Recorded only for a moved node: a program that holds its walk is unchanged where nothing moves."""
+        self.__dict__.setdefault("_runs_after", {})[int(node_id)] = frozenset(int(p) for p in producers)
+
+    def program_order(self) -> List[int]:
+        """The walk's node ids in the order the program runs them, which the builder's segments are cut from: the order
+        they were emitted in, but for the nodes ``run_after`` moved. ``IRMapping`` hands its IR's nodes over in it."""
+        moved: Dict[int, FrozenSet[int]] = self.__dict__.get("_runs_after", {})
+        order: List[int] = []
+        for node_id in sorted(self._node_is_neural):
+            after = [k + 1 for k, other in enumerate(order) if other in moved[node_id]] if node_id in moved else []
+            order.insert(after[-1] if after else len(order), node_id)
+        return order
 
     def _extract_input_node_ids(self, input_sources) -> Set[int]:
         """Set of producer node ids feeding ``input_sources``."""
