@@ -82,6 +82,36 @@ A new operation on a value in an executor, or a new kernel, is declared in `valu
 `armed_names_run()` after its gather. Seeded faults, at least one per rule: `test_source_names`, `test_value_flow`,
 `test_enumerated_kernels`, `test_identity_ir`, `test_strict_verdict` in `tests/unit/certification/program_check`.
 
+## Violated and open conditions, and the rejection
+
+A finding of the static check is of one of two kinds, kept apart in the report, in its JSON and in the certificate
+records.
+
+- **Violated** (`ConditionResult.violations`, status `failed`): the program, the single-pass plan or an executor departs
+  from what the condition demands at a named place. `report/rejection.theorem1_refusal` turns a violated condition of
+  Theorem 1 into a `ViolatedConditionError`, and Hard Core Mapping raises it before any simulation
+  (`static_program_gate.reject_violated_plan`), whether or not the sampled run would agree.
+- **Open**: nothing is known of the condition, so the deployment stays with the sampled run and the reason is recorded
+  (`open_reasons`). The status is `assumed`, `not_static`, or `undecided` for the findings of `report/undecided.py`: a
+  value without an equality, an input without a declared range, a neuron without an identity, a reference that is no
+  untiled IR, a run or an enumeration that stopped. A program form the check cannot read and a check that did not run
+  leave the verdict open too. `LEFT_OPEN` names the rules whose findings rest on such an element.
+
+What rejects and what does not:
+
+| Case | Result |
+| --- | --- |
+| A condition of Theorem 1 (plan, executor or reference) violated | rejected, also beside open conditions |
+| Only conditions of Proposition 2 fail | not rejected: every deployment still equals the single-pass plan |
+| Real-valued weights (`weight_quantization` false), analytical or quantized TTFS, a float value program | not rejected: outside the theorem (`CheckDeclaration.scope_note`) |
+| H8: the largest possible sum leaves the exact range of a golden-model executor | rejected: H8 holds a bound, as `window_sum` does |
+| H8: that of another enabled backend | open (`backend_bound`): the theorem speaks of the golden model |
+
+No configuration key turns the rejection off. The randomized harness breaks conditions on purpose: every arm that
+switches a field off runs under `randomized/arms/arm.violated_plans_recorded`, which replaces
+`static_program_gate.violated_plan_refusal`, so a pipeline run inside `Arm.engaged()` records the violation and goes on.
+An arm's paired control runs under the rejection. Tests: `test_violated_and_undecided`.
+
 ## Conditions switched off one at a time (rework, package A)
 
 `arms.SINGLE_CONDITION_ARMS` (`only/<condition>`) switch one condition of the exactness theorem off with every other as
@@ -128,7 +158,7 @@ certificate's NF edge reads the NF twin as the program evaluates its host kernel
 
 ## Dependencies
 
-`program_check/` reads the mapping stack (the identity builder, placements, `pass_timing`'s executed latencies, carried nodes and delays, `phase_channels`' channel tables, `executed_reads`' slice deliveries, bank reads and memo derivations, the residency tiles and pool), the stage loop's `enumerate_execution_stages`, `spiking/compute_boundary.publishes_boundary_train`, the spike-source spans and the integer law's bounds; the Hard Core Mapping step calls it through `pipelining/core/gates/static_program_gate.py`, never as a refusal.
+`program_check/` reads the mapping stack (the identity builder, placements, `pass_timing`'s executed latencies, carried nodes and delays, `phase_channels`' channel tables, `executed_reads`' slice deliveries, bank reads and memo derivations, the residency tiles and pool), the stage loop's `enumerate_execution_stages`, `spiking/compute_boundary.publishes_boundary_train`, the spike-source spans and the integer law's bounds; the Hard Core Mapping step calls it through `pipelining/core/gates/static_program_gate.py`, which refuses a plan that violates Theorem 1.
 
 torch + `spiking.segment_forward` (the NF reference walk). Consumers: the SCM
 parity gate and the simulator steps (PR44/45) feed executor-specific count

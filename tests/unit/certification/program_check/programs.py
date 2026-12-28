@@ -11,6 +11,7 @@ import numpy as np
 import torch
 
 from mimarsinan.certification.program_check import CheckDeclaration, check_deployment
+from mimarsinan.certification.program_check.report import UNDECIDED
 from mimarsinan.mapping.export.chip_quantize import quantize_ir_graph
 from mimarsinan.mapping.ir import IRGraph, IRSource, NeuralCore, WeightBank
 from mimarsinan.mapping.ir_mapping_class import IRMapping
@@ -58,6 +59,17 @@ def decl(semantics: str, count: int = 4, **kwargs) -> CheckDeclaration:
 
 def run(program, ir, declaration: CheckDeclaration, **kwargs):
     return check_deployment(program, ir_graph=ir, declaration=declaration, **kwargs)
+
+
+def undecided(report, condition: str, rule: str) -> None:
+    """``rule`` leaves ``condition`` open: no violation is found, the finding is kept apart, and the verdict says why."""
+    result = report.results[condition]
+    assert result.status == UNDECIDED and not result.violations and not result.violation_count, (
+        condition, result.status, [v.text() for v in result.violations])
+    assert rule in {v.rule for v in result.undecided}, [v.text() for v in result.undecided]
+    assert condition not in report.violated("theorem1") and report.undecided_by_condition()[condition]
+    assert any(reason.startswith(f"{condition} undecided ({rule}: ") or f"; {rule}: " in reason
+               for reason in report.open_reasons("theorem1")), report.open_reasons("theorem1")
 
 
 def streamed_multipass(seed: int = 0, count: int = 3, *, relays: bool = False):

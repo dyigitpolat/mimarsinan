@@ -3,6 +3,8 @@ kernels, and one seeded fault per rule is caught at the step where it departs.""
 
 from __future__ import annotations
 
+import copy
+
 import numpy as np
 import pytest
 import torch
@@ -13,6 +15,7 @@ from mimarsinan.certification.program_check.report import ESTABLISHED, Condition
 from mimarsinan.certification.program_check.kernels import integer_law as law_kernels
 from mimarsinan.certification.program_check.kernels import membrane_leak as leak_kernels
 from mimarsinan.certification.program_check.kernels import neuron_update as kernels
+from mimarsinan.certification.program_check.view import build_view
 from mimarsinan.certification.randomized.arms import ON_LEAK_SHIFT, ON_LEAK_STEP
 from mimarsinan.certification.randomized.instance import STREAMED_LIF, SYNCHRONIZED_LIF, VALUE
 from mimarsinan.chip_simulation.membrane_leak import SHIFT_LEAK, STEP_LEAK, MembraneLeak
@@ -195,7 +198,19 @@ def test_a_kernel_that_raises_is_named():
     def refused(*args, **kwargs):
         raise ValueError("no law")
 
-    assert "kernel_error" in _rules(_kernels(VALUE, (law_kernels, "apply_law", refused)))
+    result = _kernels(VALUE, (law_kernels, "apply_law", refused))
+    assert {v.rule for v in result.undecided} == {"kernel_error"} and not result.violations
+
+
+def test_a_threshold_off_the_half_integers_leaves_the_kernel_open():
+    """The integer rule names no spikes there, so nothing is compared."""
+    deployment = S.deployments(STREAMED_LIF)[1]
+    result = ConditionResult("kernels", ESTABLISHED)
+    view = build_view(copy.deepcopy(deployment.identity), foreign=-7)
+    for core in (cv.core for unit in view.units for cv in unit.cores):
+        core.threshold = 2.25
+    kernels.check_neuron_update(None, "<=", view, deployment.declaration, 100, result)
+    assert {v.rule for v in result.undecided} == {"update_lattice"} and not result.checked
 
 
 def test_the_fold_of_a_per_event_core_stays_assumed_by_name():

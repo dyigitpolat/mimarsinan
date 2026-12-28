@@ -72,7 +72,7 @@ def test_an_ir_bank_attribute_a_unit_adds_fails_by_name():
     bad = copy.deepcopy(ir)
     setattr(next(iter(bad.weight_banks.values())), "zz_unit_bank_field", 3)
     verdict = P.run(program, bad, P.decl("synchronized_lif", core_types=UV.CHAIN_CORES)).theorem1
-    assert verdict.startswith("failed: unknown program form") and "ir_bank.zz_unit_bank_field" in verdict, verdict
+    assert verdict.startswith("undecided: unknown program form") and "ir_bank.zz_unit_bank_field" in verdict, verdict
 
 
 def test_an_element_without_an_instance_dict_is_scanned_by_its_slots_and_class():

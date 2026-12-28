@@ -2,11 +2,11 @@
 may hold and every attribute (record key) by name, each with the conditions whose predicates read it or a marker that
 no reference executor reads it (``forms.base``).
 
-The check reads a program only through these forms. An element of an unregistered class, kind or attribute fails the
-check by name (``failed: unknown program form ...``), never a silent pass. A unit that adds a form registers it with
+The check reads a program only through these forms. An element of an unregistered class, kind or attribute leaves the
+verdict open by name (``undecided: unknown program form ...``), never a silent pass. A unit that adds a form registers it with
 ``register_program_form`` and either a predicate (it reads the form and returns violations under its condition) or an
 ``unread_reason`` (no executor reads it, a claim ``test_forms_registry``'s ratchet tests); a form registered with
-neither fails by name too (``failed: unread program form ...``)."""
+neither leaves it open by name too (``undecided: unread program form ...``)."""
 
 from __future__ import annotations
 

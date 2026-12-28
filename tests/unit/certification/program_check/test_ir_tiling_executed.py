@@ -20,6 +20,7 @@ from mimarsinan.certification.program_check.report import ESTABLISHED, FAILED
 from mimarsinan.mapping.ir import ComputeOp, IRGraph, IRSource, NeuralCore, WeightBank
 from mimarsinan.mapping.packing import phase_channels as PCH
 
+from unit.certification.program_check import programs as P
 from unit.certification.program_check import tiling_vehicles as V
 
 TIMED = ("streamed_lif", "cascaded_ttfs")
@@ -81,7 +82,7 @@ def test_an_identity_builder_whose_timing_departs_from_the_core_graph(monkeypatc
 
     assert V.case(V.two_depth("streamed_lif"), max_neurons=2).report.results["ir-tiling"].status == ESTABLISHED
     monkeypatch.setattr(ChipLatency, "_align_shiftable_cores", lambda self, current: current)
-    _failed(V.case(V.two_depth("streamed_lif"), max_neurons=2), "timing_derivation")
+    P.undecided(V.case(V.two_depth("streamed_lif"), max_neurons=2).report, "ir-tiling", "timing_derivation")
 
 
 # ── the compaction the identity builder applies (soundness MJ1) ─────────────────────────────────────────────────
@@ -120,14 +121,15 @@ def test_the_ir_at_unbounded_geometry_is_a_reference():
 
 def test_the_deployments_own_tiled_ir_given_as_the_reference():
     vehicle, n = _split()
-    _failed(V.case(vehicle, max_neurons=n, reference=lambda ir, u: ir), "reference_geometry")
+    P.undecided(V.case(vehicle, max_neurons=n, reference=lambda ir, u: ir).report, "ir-tiling", "reference_geometry")
 
 
 def test_an_ir_at_another_declared_geometry_given_as_the_reference():
     vehicle, n = _split()
     instance, mapped = vehicle
     other = V.integer_ir(mapped(), instance.semantics, 2)
-    _failed(V.case(vehicle, max_neurons=n, reference=lambda ir, u: other), "reference_geometry")
+    P.undecided(V.case(vehicle, max_neurons=n, reference=lambda ir, u: other).report, "ir-tiling",
+                "reference_geometry")
 
 
 def _host_reference(edit):
@@ -144,19 +146,19 @@ def test_a_reference_holding_one_host_op_name_twice():
         twin = copy.copy(op)
         twin.id = max(int(n.id) for n in u.nodes) + 1
         u.nodes.append(twin)
-    _failed(_host_reference(edit), "reference_geometry")
+    P.undecided(_host_reference(edit).report, "ir-tiling", "reference_geometry")
 
 
 def test_a_reference_holding_an_unkeyed_neural_node():
     def edit(u):
         next(n for n in u.get_neural_cores() if n.perceptron_index is not None).perceptron_index = None
-    _failed(_host_reference(edit), "reference_geometry")
+    P.undecided(_host_reference(edit).report, "ir-tiling", "reference_geometry")
 
 
 def test_a_reference_holding_a_coalescing_group():
     def edit(u):
         u.get_neural_cores()[-1].coalescing_group_id = 0
-    _failed(_host_reference(edit), "reference_geometry")
+    P.undecided(_host_reference(edit).report, "ir-tiling", "reference_geometry")
 
 
 # ── channel tables on the reindexed branch (fidelity major 2) ───────────────────────────────────────────────────
@@ -249,7 +251,7 @@ def test_facts_without_executed_latencies_under_a_timed_declaration_fail_by_name
     assert _tiling_alone(case, "streamed_lif", facts).violation_count
     stripped = IdentityFacts(latency=None, stage=facts.stage, channels=facts.channels)
     result = _tiling_alone(case, "streamed_lif", stripped)
-    assert "timing_derivation" in {v.rule for v in result.violations}, result.note
+    assert "timing_derivation" in {v.rule for v in result.undecided}, result.note
 
 
 @pytest.mark.parametrize("semantics", TIMING_FREE)

@@ -12,6 +12,7 @@ from mimarsinan.certification.randomized.instance import (
 from mimarsinan.chip_simulation.membrane_leak import NO_LEAK
 from mimarsinan.mapping.ir.deployment_dtype import VALUE_ARITHMETIC, dtype_name
 from mimarsinan.models.spiking.hybrid import lif_step
+from mimarsinan.pipelining.core.gates import static_program_gate
 
 
 @dataclass(frozen=True)
@@ -67,8 +68,11 @@ class Arm:
 
     @contextlib.contextmanager
     def engaged(self) -> Iterator[None]:
-        """The arm's setting (kept by its control) and, inside it, its switch (the one field off)."""
+        """The arm's setting (kept by its control) and, inside it, its switch (the one field off). An arm that changes
+        a field runs with violated plans recorded (``violated_plans_recorded``), its control under the rejection."""
         with contextlib.ExitStack() as stack:
+            if self.changes_a_field:
+                stack.enter_context(violated_plans_recorded())
             for factory in (self.setting, self.switch):
                 if factory is not None:
                     stack.enter_context(factory())
@@ -94,6 +98,13 @@ def _patched(owner: Any, name: str, value: Any) -> Iterator[None]:
         yield
     finally:
         setattr(owner, name, saved)
+
+
+def violated_plans_recorded() -> contextlib.AbstractContextManager:
+    """Hard Core Mapping's rejection of a plan that violates Theorem 1 off (``static_program_gate``): the harness breaks
+    a condition on purpose and measures what follows, so a pipeline run inside it keeps the violation in its report
+    and goes on. A replaced function of the test harness, never a declaration a deployment can make."""
+    return _patched(static_program_gate, "violated_plan_refusal", lambda _report: None)
 
 
 def scaled(instance: Instance, arm: Arm) -> Instance:

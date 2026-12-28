@@ -25,7 +25,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
 from mimarsinan.certification.program_check.report import ASSUMED_CONDITION, ConditionResult, Violation
-from mimarsinan.certification.program_check.tiles import _same_value, _values_equal
+from mimarsinan.certification.program_check.same_value import _same_value, _values_equal, compare_params
 from mimarsinan.certification.program_check.unbounded.keys import (
     WHOLE_FAN_IN_ROLES, KeyedIR, KeySpace, kept, keyed, node_width,
 )
@@ -229,13 +229,14 @@ class _Compare:
                 self.fail("host_op", where, "held by one IR only")
                 continue
             src_t, src_u = t.source_codes(t.node_sources(mine)), u.source_codes(u.node_sources(theirs))
-            params = set(mine.params) == set(theirs.params) and all(_same_value(mine.params[k], theirs.params[k])
-                                                                    for k in mine.params)
+            params, unread = compare_params(mine.params, theirs.params)
             shapes = (mine.input_shape, mine.output_shape) == (theirs.input_shape, theirs.output_shape)
             shift = _same(getattr(mine, "_negative_shift", None), getattr(theirs, "_negative_shift", None))
             if not (np.array_equal(src_t, src_u) and params and shapes and shift and mine.op_type == theirs.op_type):
                 self.fail("host_op", where, "its input neurons, module, parameters, shapes or boundary shift differ "
                           "from the unbounded IR's host op")
+            elif unread:
+                self.fail("host_op_unread", where, f"its parameter(s) {unread} have no equality of values")
 
     def outputs(self) -> None:
         self.result.checked += 1
@@ -291,7 +292,7 @@ def check_ir_tiling(ir_graph: Any, unbounded_ir: Optional[Any], *, declaration: 
     compare.outputs()
     if declaration.dithered_encode:
         compare.phases(identity_facts)
-    if not result.violation_count:
+    if result.clean:
         kinds = ", ".join(["neuron"] + ["timing"] * bool(declaration.timed) + ["host-op"])
         held = ", ".join(["fan-in", "function"] + ["executed latency"] * bool(declaration.timed)
                          + ["channel"] * bool(declaration.dithered_encode))

@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Set
 import numpy as np
 
 from mimarsinan.certification.program_check.declaration import (
-    EXACT_INTEGER_REACH, REQUIRED_TRANSFER, SYNCHRONIZED_TTFS, VALUE_INTEGER, WINDOWED_LIF,
+    EXACT_INTEGER_REACH, GOLDEN_EXECUTORS, REQUIRED_TRANSFER, SYNCHRONIZED_TTFS, VALUE_INTEGER, WINDOWED_LIF,
     CheckDeclaration,
 )
 from mimarsinan.certification.program_check.report import ConditionResult, Violation
@@ -191,10 +191,18 @@ def check_transfer(delta: ProgramView, facts: SweepFacts, deliveries: Dict[int, 
 def check_accumulation(delta: ProgramView, facts: SweepFacts, decl: CheckDeclaration, h8: ConditionResult,
                        laws: ConditionResult, counts: Dict[str, Any]) -> None:
     """H8: every weight and bias integral (the charge unit); every weight and input code exact in each executor's
-    upload dtype; and the largest charge any core forms below each declared executor's exact integer reach (spiking:
-    ``T (sum |w| + |b|) + theta (1 + |V0|)``, under synchronized TTFS the lattice numerator ``2S (sum |w| + |b|)``;
-    the value domain: ``sum |w| L_in``, and the law's ``|M0 acc + B|`` on the stamped law). An integer value program's
-    core without a law runs the float path: ``law_free_core`` (laws)."""
+    upload dtype; and the largest charge any core forms below each declared executor's exact integer reach. An integer
+    value program's core without a law runs the float path: ``law_free_core`` (laws).
+
+    The charge is bounded for every input at once, never sampled. Spiking: ``T k (sum |w| + |b|) + theta (1 + |V0|)``,
+    an axon delivering at most ``k`` spikes a step (``spikes_per_step``). This bounds the membrane and every partial sum
+    in any order of the rows, since a fire and a leak only lower the membrane's magnitude. Synchronized TTFS: the lattice
+    numerator ``2S (sum |w| + |b|)``. The value domain: ``sum |w| L_in``, with the largest code of each input by its
+    producer's law or its grid, and the law's ``|M0 acc + B|`` on the stamped law.
+
+    Theorem 1 speaks of the golden model: past the reach of its executors H8 is violated (``accumulation_bound``), past
+    that of another enabled backend it stays open (``backend_bound``). A register that integrate then emit could
+    saturate is refused before this check (``unit_forms.window_sum``)."""
     worst, worst_where = 0.0, ""
     upload = {executor: EXACT_INTEGER_REACH[dtype] for executor, dtype in decl.upload.items()}
     every = [("deployment", key, f) for key, f in facts.cores.items()]
@@ -224,7 +232,8 @@ def check_accumulation(delta: ProgramView, facts: SweepFacts, decl: CheckDeclara
         elif decl.semantics == SYNCHRONIZED_TTFS:
             bound = 2.0 * decl.window * core_facts.magnitude
         else:
-            bound = decl.window * core_facts.magnitude + abs(core_facts.theta) * (1.0 + abs(decl.membrane_init))
+            bound = (decl.window * decl.spikes_per_step * core_facts.magnitude
+                     + abs(core_facts.theta) * (1.0 + abs(decl.membrane_init)))
         if bound > worst:
             worst, worst_where = bound, where
         if decl.value and core_facts.law is not None:
@@ -236,6 +245,7 @@ def check_accumulation(delta: ProgramView, facts: SweepFacts, decl: CheckDeclara
         reach = EXACT_INTEGER_REACH[dtype]
         counts[f"h8_margin_bits_{executor}"] = int(math.floor(math.log2(reach / max(worst, 1.0))))
         if worst >= reach:
-            h8.add(Violation("H8", "accumulation_bound", worst_where, f"a charge of up to {worst:.6g} reaches the "
+            rule = "accumulation_bound" if executor in GOLDEN_EXECUTORS else "backend_bound"
+            h8.add(Violation("H8", rule, worst_where, f"a charge of up to {worst:.6g} reaches the "
                              f"{executor} executor's exact {dtype} range 2^{int(math.log2(reach))}"))
     counts["h8_charge_bound"] = int(min(worst, 2 ** 62))

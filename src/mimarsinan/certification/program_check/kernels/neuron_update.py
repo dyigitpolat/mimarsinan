@@ -73,7 +73,7 @@ def check_neuron_update(policy: Any, compare: str, view: ProgramView, declaratio
     held, charge, twice = _edges(theta, start, steps, bound)
     where = f"{len(theta)} thresholds"
     if not (np.array_equal(held, np.round(held)) and np.array_equal(twice, np.round(twice))):
-        result.add(Violation(CONDITION, "neuron_update", where, "a threshold or a starting membrane is off the half "
+        result.add(Violation(CONDITION, "update_lattice", where, "a threshold or a starting membrane is off the half "
                              "integer lattice, so the integer rule does not name its spikes"))
         return
     for held, charge in itertools.chain([(held, charge)], leak_blocks(theta, start, declaration.leak, bound)):

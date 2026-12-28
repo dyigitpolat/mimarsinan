@@ -51,7 +51,7 @@ def test_a_pinned_core_no_declared_core_type_holds_is_named():
     read on the declared pool; the check names it and finishes (the planner raises ``ResidencyPlanError`` there)."""
     program, ir, _decl = UV.fit_chain()
     report = P.run(program, ir, P.decl("synchronized_lif"))
-    _failed(report, "H10", "undeclared_core")
+    P.undecided(report, "H10", "undeclared_core")
 
 
 def test_a_resident_pass_pinning_beside_its_head_counts_once():

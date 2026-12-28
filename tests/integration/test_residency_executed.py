@@ -79,10 +79,10 @@ def gate_verdicts(text: str) -> list:
 STATIC_BACKEND = "static"
 STATIC_RECORDS = {"static_program_check_theorem1", "static_program_check_proposition2"}
 #: A static verdict's class by the prefix the check writes (``program_check.report``, ``check.py``); every class but
-#: ``failed`` is one a certified run may record, each but ``verified`` with what it names.
+#: ``failed`` and ``undecided`` is one a certified run may record, each but ``verified`` with what it names.
 _STATIC_PREFIXES = ((VERIFIED, "verified"), (ESTABLISHED_ON_PROGRAM, "sample_checked"),
                     ("outside_scope: ", "outside_scope"), ("conditional: ", "conditional"),
-                    ("not claimed: ", "not_claimed"), ("failed", "failed"))
+                    ("not claimed: ", "not_claimed"), ("undecided: ", "undecided"), ("failed", "failed"))
 NAMED_STATIC = ("sample_checked", "outside_scope", "conditional", "not_claimed")
 _OPEN = " stay with the sampled run"
 
@@ -279,7 +279,8 @@ def test_the_static_verdicts_a_certified_run_may_record_are_named_and_never_fail
     passed_conditional = [dict(r, passed=True) for r in conditional]
     for records, bad in ((failed, 1), (unknown, 2), (unnamed, 2), (errored, 2), (passed_conditional, 2)):
         assert len(uncertified(_record(sampled, *records))) == bad, (records, uncertified(_record(sampled, *records)))
-    assert static_verdict(CertificateRecord.from_dict(errored[0]))[0] == "failed"
+    assert static_verdict(CertificateRecord.from_dict(errored[0]))[0] == "undecided"
+    assert static_verdict(CertificateRecord.from_dict(unknown[0])) == ("undecided", "unknown program form a_form")
     assert uncertified(_record(dict(sampled, passed=False), *established)) == [
         "spike_count_streaming_twin [hcm] did not pass"]
 

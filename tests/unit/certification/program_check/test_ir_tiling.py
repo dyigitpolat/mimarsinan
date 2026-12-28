@@ -25,6 +25,8 @@ from mimarsinan.mapping.ir import ComputeOp, NeuralCore
 from mimarsinan.mapping.packing.hybrid_build_pool import build_identity_hybrid_mapping
 from mimarsinan.pipelining.core.simulation_factory import build_hybrid_mapping_for_pipeline
 
+from unit.certification.program_check import programs as P
+
 #: X3a R4 seeds whose deployment tiles a perceptron at the declared geometry (seed 7: perceptrons 3 to 5) and seeds
 #: whose deployment holds a host op (the X3a host motifs), each relabelled.
 TILED_SEEDS = (7, 25, 28)
@@ -257,13 +259,17 @@ def test_two_tiles_holding_one_neuron():
 def test_a_tile_holding_a_share_of_a_fan_in():
     def mutate(ir):
         _tile(ir).psum_role = "partial_pos"
-    _failed(_check(7, mutate), "partial_sum_group")
+    P.undecided(_check(7, mutate), "ir-tiling", "partial_sum_group")
 
 
 def test_a_neural_node_with_no_perceptron_identity():
+    """Its neurons count as missing and its readers read an unnamed source. Both rest on the node that names none, so
+    the condition stays open."""
     def mutate(ir):
         _tile(ir).perceptron_index = None
-    _failed(_check(7, mutate), "unkeyed_neuron")
+    report = _check(7, mutate)
+    P.undecided(report, "ir-tiling", "unkeyed_neuron")
+    assert "missing_neuron" in {v.rule for v in report.results["ir-tiling"].undecided}
 
 
 def test_the_network_reading_other_neurons():

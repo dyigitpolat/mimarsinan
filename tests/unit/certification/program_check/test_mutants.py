@@ -191,6 +191,11 @@ MUTANTS = {
     ("kernels", "converter"): ("test_a_converter_that_truncates_is_caught",),
     ("kernels", "grid_read"): ("test_a_grid_read_off_by_one_code_is_caught",),
     ("kernels", "kernel_error"): ("test_a_kernel_that_raises_is_named",),
+    ("kernels", "update_lattice"): ("test_a_threshold_off_the_half_integers_leaves_the_kernel_open",),
+    # test_violated_and_undecided: what the check cannot read or compare.
+    **{(condition, "host_op_unread"): ("test_a_host_parameter_without_an_equality_of_values_is_open",)
+       for condition in ("tiles", "ir-tiling", "identity-ir")},
+    ("H8", "backend_bound"): ("test_the_reach_of_another_backend_leaves_h8_open",),
 }
 
 
@@ -622,7 +627,8 @@ def test_an_unknown_program_form_fails_by_name(element, attribute):
     else:
         stage.hard_core_mapping.soft_core_placements_per_hard_core[0][0][attribute] = 3
     report = P.run(bad, ir, P.decl("streamed_lif"))
-    assert report.theorem1.startswith("failed: unknown program form"), report.theorem1
+    assert report.theorem1.startswith("undecided: unknown program form"), report.theorem1
+    assert report.violated("theorem1") == [] and report.undecided_by_condition()["unknown_form"] == 1
     assert f"{element}.{attribute}" in report.theorem1
     register_program_form(ProgramForm(f"test_{attribute}", element, frozenset({attribute}), condition="tiles",
                                       predicate=lambda program, delta, iota, declaration: []))

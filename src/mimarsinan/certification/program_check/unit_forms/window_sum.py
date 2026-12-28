@@ -11,8 +11,8 @@ over the weights the executor reads (``build_segment_tensors``: a bank's or the 
 lowers the membrane from the window's sum towards [0, theta). A register that asserts its rails holds the bound strictly
 inside them; one that clamps, inside them. A program whose bound leaves its declared register refuses integrate then
 emit by name at generation (Hard Core Mapping, before any simulation), and the gated executor's rail assertion stays the
-guard at execution. Firing while integrating and an unbounded membrane are not judged here. Unlike the static check's
-conditions (read-only reports), this rule refuses: a program it refuses is never simulated."""
+guard at execution. Firing while integrating and an unbounded membrane are not judged here. The rule refuses before the
+static check runs: a program it refuses is never simulated."""
 
 from __future__ import annotations
 

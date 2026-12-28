@@ -120,7 +120,13 @@ verdict establishes `ir-tiling` against the IR at unbounded geometry instead of 
 stays assumed with the note in its own note. [W49] Hard Core Mapping runs its sampled certificates (spike-count twin,
 value twin, operand program) under `certification.host_condition.host_kernel_replay`; `gates/host_condition_gate.py`
 prints Theorem 1's host condition (`[HostCondition] Theorem 1 host condition: ...`) and appends its `host_condition`
-record after the static check's two in `deployment_record_hcm`. Neither refuses a run.
+record after the static check's two in `deployment_record_hcm`; the host condition never refuses a run.
+
+`gates/static_program_gate.reject_violated_plan` refuses by name, before any simulation, a deployment whose static
+check found a condition of Theorem 1 violated (`program_check.ViolatedConditionError`: the condition, the rule, the
+place), whatever the sampled run would say; `static_program_check.json` is written first. An open condition, a program
+form the check cannot read and a check that did not run reject nothing, and no configuration key turns the rejection
+off (`certification/ARCHITECTURE.md`, violated and open conditions).
 
 ## The NF twin as the program evaluates its host kernels (Wave 2 final unit ups, U-PS)
 

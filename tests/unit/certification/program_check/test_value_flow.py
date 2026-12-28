@@ -87,7 +87,7 @@ def test_a_value_that_steers_an_executor_is_named(name, semantics):
     deployment = S.deployments(semantics)[0]
     with FAULTS[name]():
         result = S.executor_results(deployment)["value-flow"]
-    assert "undeclared_operation" in {v.rule for v in result.violations}, result.note
+    assert "undeclared_operation" in {v.rule for v in result.undecided} and not result.violations, result.note
 
 
 SUMMING = "models/nn/activations/integer_law.py:integral_accumulator"
@@ -117,7 +117,7 @@ def test_a_sum_outside_the_declared_function_is_named(monkeypatch):
     monkeypatch.setattr(value_law, "integral_accumulator", elsewhere)
     deployment = S.deployments(VALUE)[0]
     result = S.executor_results(deployment)["value-flow"]
-    assert "undeclared_operation" in {v.rule for v in result.violations}, result.note
+    assert "undeclared_operation" in {v.rule for v in result.undecided} and not result.violations, result.note
 
 
 def test_an_executor_that_stops_on_its_own_kernels_is_named():
@@ -125,7 +125,7 @@ def test_an_executor_that_stops_on_its_own_kernels_is_named():
     with S.valued("read = run_core_law(signal, law, weight) if names is None",
                   "read = run_core_law(signal + 0.5, law, weight) if names is None"):
         result = S.executor_results(deployment)["value-flow"]
-    assert "run_error" in {v.rule for v in result.violations}, result.note
+    assert "run_error" in {v.rule for v in result.undecided} and not result.violations, result.note
 
 
 # -- the declared sites ------------------------------------------------------------------------------------------------

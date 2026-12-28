@@ -13,7 +13,7 @@ from mimarsinan.certification.program_check import executor as E
 from mimarsinan.certification.program_check import network as N
 from mimarsinan.certification.program_check import reads as RD
 from mimarsinan.certification.program_check import timing as TM
-from mimarsinan.certification.program_check.declaration import OUTSIDE_SCOPE, CheckDeclaration
+from mimarsinan.certification.program_check.declaration import CheckDeclaration
 from mimarsinan.certification.program_check.forms import run_form_predicates, scan_forms
 from mimarsinan.certification.program_check.unit_forms.host_ops import check_host_evaluation, check_payload_width
 from mimarsinan.certification.program_check.unbounded.identity_ir import check_identity_ir
@@ -168,7 +168,7 @@ def check_program(program: Any, *, ir_graph: Any, declaration: CheckDeclaration,
                   cores=sum(len(u.cores) for u in delta.units), placements=sum(len(p) for p in delta.placements.values()),
                   identity_units=len(iota.units), identity_build_ms=int(1000 * t_ident))
     report = StaticCheckReport(semantics=decl.semantics, in_scope=decl.in_scope,
-                               scope_note=OUTSIDE_SCOPE.get(decl.semantics, ""), results=results, specs=CONDITION_MAP,
+                               scope_note=decl.scope_note, results=results, specs=CONDITION_MAP,
                                unknown_forms=[v for v in forms if v.condition == "forms"],
                                unread_forms=[v for v in forms if v.condition == "forms_unread"],
                                compile_wall_s=compile_wall_s if compile_source == "built" else None, counts=counts,

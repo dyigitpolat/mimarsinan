@@ -58,7 +58,7 @@ def check_value_flow(runs: Mapping[str, Tuple[ValueRecorder, Optional[str]]], re
                                  f"value {n} time(s): neither a copy nor a declared kernel's"))
         sites |= {f"{module}:{function}" for module, function, _ in recorder.numbers}
     counts.update(value_moves=moves, value_kernel_operations=kernels, value_number_sites=sorted(sites))
-    if not result.violation_count:
+    if result.clean:
         result.note = (f"{moves} copies and {kernels} kernel operations on values, no value in the control flow but at "
                        f"{len(sites)} site(s) that refuse or print")
 
@@ -84,7 +84,7 @@ def check_kernels(program: Tuple[Any, ProgramView, Dict[int, Any]], probe: Progr
             counts["kernel_wires"] = check_grids(view, probe.read, widest, bound, result)
     except RUN_ERRORS as exc:
         result.add(Violation(KERNELS, "kernel_error", REFERENCE, f"{type(exc).__name__}: {str(exc)[:300]}"))
-    if not result.violation_count:
+    if result.clean:
         result.note = f"{result.checked} kernel points equal the integer rule"
 
 

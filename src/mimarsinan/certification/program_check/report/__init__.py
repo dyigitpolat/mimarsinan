@@ -14,18 +14,25 @@ Under a phase-dithered encode the verdict also assumes the ``dithered encode`` e
 The strict result reads ``verified for every input against the IR at unbounded geometry; trusted: ...``: every condition
 holds, the executor's own run on source names, the record of its operations on values and the enumeration of its kernels
 discharge every executor clause, the single-pass plan equals the IR core by core, and every host op runs one sample at
-a time. Only that result is a certificate record's ``passed``; ``open`` names what keeps a deployment from it."""
+a time. Only that result is a certificate record's ``passed``; ``open`` names what keeps a deployment from it.
+
+A finding is of one of two kinds, kept apart in every field. ``violations`` name a place where the condition does not hold
+(status ``failed``): a violated condition of Theorem 1 rejects the deployment (``rejection``). ``undecided`` names an
+element the check could not read or compare (status ``undecided``, the rules of ``report.undecided``): nothing is known
+of the condition there, so the deployment stays with the sampled run, as with a condition assumed or not static."""
 
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass, field
+from collections import Counter
+from dataclasses import asdict, dataclass, field, replace
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from mimarsinan.certification.program_check.report.assumptions import (
     ALWAYS, ASSUMED as ASSUMED, DITHERED_LISTED, LAWS_LISTED, LEAK_LISTED, OPERAND_LISTED, P2, T1, TRUSTED,
     UNBOUNDED_LISTED, Assumption as Assumption,
 )
+from mimarsinan.certification.program_check.report.undecided import UNDECIDED_RULES as UNDECIDED_RULES, left_open
 from mimarsinan.deployment_record.schema import CertificateRecord
 
 #: A condition's status. ``not_required``: the semantics does not need it (Lemma 5 binds timing only under timed
@@ -35,6 +42,8 @@ ESTABLISHED, FAILED, NOT_REQUIRED, VACUOUS, NOT_STATIC = "established", "failed"
 #: A reference condition the check was given no element to read for (``ir-tiling`` without the IR at unbounded
 #: geometry): the verdict keeps the assumption it would discharge.
 ASSUMED_CONDITION = "assumed"
+#: A predicate met an element it could not read or compare, and found no violation: the condition is open.
+UNDECIDED = "undecided"
 #: The statuses ``exact_match_fraction`` counts as held. An assumed condition passes the verdict, whose text names its
 #: assumption, but is never counted as held; the records list it apart (``assumed_conditions``).
 HELD = (ESTABLISHED, NOT_REQUIRED, VACUOUS)
@@ -48,7 +57,8 @@ KEPT_VIOLATIONS = 8
 
 @dataclass(frozen=True)
 class Violation:
-    """One failed predicate instance: the condition, the named rule, where in the program, and what differs."""
+    """One finding of a predicate: the condition, the named rule, where in the program, and what differs. A finding by a
+    rule of ``UNDECIDED_RULES`` states that the check could not read or compare there, not that the condition is violated."""
 
     condition: str
     rule: str
@@ -62,7 +72,8 @@ class Violation:
 @dataclass
 class ConditionResult:
     """One condition's outcome over a program: its status, a note (why not required, vacuous or not static, or what
-    was established), the elements checked, and its violations (kept up to ``KEPT_VIOLATIONS``, and the first of every rule)."""
+    was established), the elements checked, its violations and, apart, its undecided findings (each kept up to
+    ``KEPT_VIOLATIONS``, and the first of every rule)."""
 
     condition: str
     status: str
@@ -70,15 +81,58 @@ class ConditionResult:
     checked: int = 0
     violations: List[Violation] = field(default_factory=list)
     violation_count: int = 0
+    undecided: List[Violation] = field(default_factory=list)
+    undecided_count: int = 0
+    #: Findings per named rule, exact as the two counts are.
+    found: Dict[str, int] = field(default_factory=dict)
 
     def add(self, violation: Violation) -> None:
-        self.violation_count += 1
-        if len(self.violations) < KEPT_VIOLATIONS or all(v.rule != violation.rule for v in self.violations):
-            self.violations.append(violation)
+        """One finding, under its kind."""
+        open_ = (violation.condition, violation.rule) in UNDECIDED_RULES
+        self._count(violation.rule, 1, open_)
+        kept = self.undecided if open_ else self.violations
+        if len(kept) < KEPT_VIOLATIONS or all(v.rule != violation.rule for v in kept):
+            kept.append(violation)
+
+    def _count(self, rule: str, count: int, open_: bool) -> None:
+        self.found[rule] = self.found.get(rule, 0) + count
+        if open_:
+            self.undecided_count += count
+        else:
+            self.violation_count += count
+
+    def absorb(self, part: "ConditionResult", label: str = "") -> None:
+        """The elements checked and the findings of ``part``, each named with ``label``."""
+        self.checked += part.checked
+        for finding in part.violations + part.undecided:
+            self.add(replace(finding, where=label + finding.where))
+        kept = Counter(v.rule for v in part.violations + part.undecided)
+        for rule, count in part.found.items():
+            self._count(rule, count - kept[rule], (part.condition, rule) in UNDECIDED_RULES)
+
+    @property
+    def clean(self) -> bool:
+        """No finding of either kind."""
+        return not self.violation_count and not self.undecided_count
+
+    def settle(self) -> None:
+        """Move the violations that rest on an undecided finding (``left_open``) to the undecided ones."""
+        rules = tuple(sorted({v.rule for v in self.undecided}))
+        resting = [v for v in self.violations if left_open(self.condition, rules, v.rule)]
+        self.violations = [v for v in self.violations if v not in resting]
+        self.undecided += resting
+        moved = sum(self.found[rule] for rule in {v.rule for v in resting})
+        self.violation_count, self.undecided_count = self.violation_count - moved, self.undecided_count + moved
+
+    def undecided_text(self) -> str:
+        """The undecided rules with their reasons."""
+        rules = sorted({v.rule for v in self.undecided if (self.condition, v.rule) in UNDECIDED_RULES})
+        return "; ".join(f"{rule}: {UNDECIDED_RULES[(self.condition, rule)]}" for rule in rules)
 
     def to_dict(self) -> Dict[str, Any]:
         out = asdict(self)
-        out["violations"] = [asdict(v) for v in self.violations]
+        for kind in ("violations", "undecided"):
+            out[kind] = [asdict(v) for v in getattr(self, kind)]
         return out
 
 
@@ -142,8 +196,9 @@ class StaticCheckReport:
         if theorem == P2 and self.proposition2_note:
             return [self.proposition2_note]
         forms = [v.rule for v in self.unknown_forms + self.unread_forms]
-        held = [f"{c} {self.results[c].status}" for c in self.conditions_of(theorem)
-                if self.results[c].status not in HELD]
+        held = [f"{c} {self.results[c].status}" + (f" ({self.results[c].undecided_text()})" if
+                                                   self.results[c].status == UNDECIDED else "")
+                for c in self.conditions_of(theorem) if self.results[c].status not in HELD]
         return forms + held + [f"{a.name} assumed" for a in self.assumed(theorem)]
 
     def verified_for_every_input(self, theorem: str) -> bool:
@@ -159,14 +214,17 @@ class StaticCheckReport:
     def _verdict(self, theorem: str) -> str:
         if not self.in_scope:
             return f"outside_scope: {self.scope_note}"
-        if self.unknown_forms:
-            return "failed: unknown program form " + ", ".join(sorted({v.rule for v in self.unknown_forms}))
-        if self.unread_forms:
-            return "failed: unread program form " + ", ".join(sorted({v.rule for v in self.unread_forms}))
         mine = self.conditions_of(theorem)
         failed = [c for c in mine if self.results[c].status == FAILED]
         if failed:
             return "failed: " + ", ".join(failed)
+        if self.unknown_forms:
+            return "undecided: unknown program form " + ", ".join(sorted({v.rule for v in self.unknown_forms}))
+        if self.unread_forms:
+            return "undecided: unread program form " + ", ".join(sorted({v.rule for v in self.unread_forms}))
+        undecided = [f"{c} ({self.results[c].undecided_text()})" for c in mine if self.results[c].status == UNDECIDED]
+        if undecided:
+            return "undecided: " + ", ".join(undecided)
         if self.verified_for_every_input(theorem):
             return f"{VERIFIED} against {self.reference}; trusted: " + ", ".join(t.name for t in TRUSTED)
         clauses = [a.name for a in self.assumed(theorem)]
@@ -192,8 +250,18 @@ class StaticCheckReport:
         verdict = self.theorem1 if theorem == T1 else self.proposition2
         return verdict.startswith((ESTABLISHED_ON_PROGRAM, VERIFIED))
 
+    def violated(self, theorem: str) -> List[str]:
+        """The conditions of ``theorem`` that the check found violated, those it needs of the executor and the reference
+        included; empty outside the theorem's scope, where no condition is claimed."""
+        return [c for c in self.conditions_of(theorem) if self.in_scope and self.results[c].status == FAILED]
+
     def failures_by_condition(self) -> Dict[str, int]:
-        out = {c: r.violation_count for c, r in self.results.items() if r.status == FAILED}
+        """The violations found, per failed condition."""
+        return {c: r.violation_count for c, r in self.results.items() if r.status == FAILED}
+
+    def undecided_by_condition(self) -> Dict[str, int]:
+        """The findings that leave a condition open, per condition, and the program forms the check cannot read."""
+        out = {c: r.undecided_count for c, r in self.results.items() if r.undecided_count and r.status != NOT_REQUIRED}
         if self.unknown_forms:
             out["unknown_form"] = len(self.unknown_forms)
         if self.unread_forms:
@@ -213,6 +281,8 @@ class StaticCheckReport:
             "semantics": self.semantics, "in_scope": self.in_scope, "scope_note": self.scope_note,
             "theorem1": self.theorem1, "proposition2": self.proposition2, "reference": self.reference,
             "failures_by_condition": self.failures_by_condition(),
+            "undecided_by_condition": self.undecided_by_condition(),
+            "violated": {t: self.violated(t) for t in (T1, P2)},
             "conditions": {c: r.to_dict() for c, r in self.results.items()},
             "condition_map": [asdict(s) for s in self.specs],
             "assumed": [dict(asdict(a), theorems=list(a.theorems)) for a in ASSUMED
@@ -241,8 +311,9 @@ class StaticCheckReport:
                 "trusted": [t.name for t in TRUSTED],
                 "assumed_conditions": [c for c in mine if self.results[c].status == ASSUMED_CONDITION],
                 "conditions": {c: self.results[c].status for c in mine},
-                "failures": {c: n for c, n in self.failures_by_condition().items()
-                             if c in mine or c in ("unknown_form", "unread_form")},
+                "failures": {c: n for c, n in self.failures_by_condition().items() if c in mine},
+                "undecided": {c: n for c, n in self.undecided_by_condition().items()
+                              if c in mine or c in ("unknown_form", "unread_form")},
             }, sort_keys=True)
             out.append(CertificateRecord(
                 name=f"static_program_check_{theorem}", backend="static",

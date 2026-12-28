@@ -157,7 +157,7 @@ def test_a_pin_of_a_core_the_pass_does_not_hold():
 
 def test_pinned_cores_without_a_declared_pool():
     program, ir = P.residency_planned()
-    _failed(P.run(program, ir, P.decl("streamed_lif", core_types=())), "H10", "undeclared_pool")
+    P.undecided(P.run(program, ir, P.decl("streamed_lif", core_types=())), "H10", "undeclared_pool")
 
 
 def test_a_core_holding_neurons_of_two_identity_segments():
@@ -182,7 +182,7 @@ def test_a_multi_level_windowed_pass_run_streamed_is_a_multi_home_unit():
             continue
         multi[0].retimed_level_stages = None
         report = P.run(bad, ir, P.decl("windowed_lif"), identity=P.identity_of(ir, retimed=True))
-        _failed(report, "R4", "multi_home_unit")
+        P.undecided(report, "R4", "multi_home_unit")
         return
     raise AssertionError("no windowed pass ran two level units")
 
@@ -269,7 +269,7 @@ def test_a_code_whose_range_no_law_or_grid_declares():
                                                                for s in n.input_sources.flatten()))
         reader.boundary_grid = None     # it reads a host op's output: no producer law declares the code range
     program, ir = _value_with(undeclare)
-    _failed(P.run(program, ir, P.decl("value_integer", **VALUE)), "H8", "input_range")
+    P.undecided(P.run(program, ir, P.decl("value_integer", **VALUE)), "H8", "input_range")
 
 
 def test_a_law_whose_magnitude_leaves_float64():
