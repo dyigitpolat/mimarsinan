@@ -31008,7 +31008,7 @@
    "value_text": "0.28 to 3.98 and 0.43 to 2.58",
    "what": "least and greatest ratio of estimate to measurement, the range of the drawn factors",
    "class": "measured",
-   "text": "rounded outward to 0.28 to 3.98 for time and 0.43 to 2.58 for energy",
+   "text": "which we take as 0.28 to 3.98 for time and 0.43 to 2.58 for energy",
    "printed_as": "{floor(100*a)/100:.2f} to {ceil(100*(1+x))/100:.2f} and {c:.2f} to {d:.2f}",
    "sources": [
     {
