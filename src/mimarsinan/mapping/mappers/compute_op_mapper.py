@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import operator
-from typing import Any, Sequence
+from typing import Any, Sequence, cast
 
 import torch
 import torch.nn as nn
@@ -30,6 +30,7 @@ from mimarsinan.mapping.support.compute_modules import (
 )
 from mimarsinan.mapping.support.scale_wrapper import unwrap_scale_wrapper
 from mimarsinan.mapping.support.shape_probe import probe_module_io_shapes
+from mimarsinan.models.nn.activations.value_quantizer import ValueGridQuantizer
 
 
 class ShapeMismatchError(RuntimeError):
@@ -111,11 +112,11 @@ class ComputeOpMapper(Mapper):
         return list(self._sources_list)
 
     @property
-    def output_grid(self):
+    def output_grid(self) -> "ValueGridQuantizer | None":
         """The quantizer of the grid the host rounds this op's output on (``support/host_grids.py``), or None."""
-        return self._modules.get("_output_grid")
+        return cast("ValueGridQuantizer | None", self._modules.get("_output_grid"))
 
-    def round_output(self, quantizer: "nn.Module | None") -> None:
+    def round_output(self, quantizer: "ValueGridQuantizer | None") -> None:
         """Round the op's output on ``quantizer``'s grid, as a part of the op in every forward and in the program."""
         self._modules.pop("_output_grid", None)
         if quantizer is not None:

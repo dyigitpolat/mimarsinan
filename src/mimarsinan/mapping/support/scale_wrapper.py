@@ -6,6 +6,8 @@ that report the measurement.
 
 from __future__ import annotations
 
+from typing import Any
+
 _WRAPPERS = ("ScaleNormalizingWrapper", "GriddedHostOp")
 
 
@@ -14,7 +16,7 @@ def is_scale_wrapper(module) -> bool:
     return type(module).__name__ in _WRAPPERS and hasattr(module, "module")
 
 
-def unwrap_scale_wrapper(module):
+def unwrap_scale_wrapper(module: Any) -> Any:
     """Peel every wrapper to reach the op module it wraps."""
     while is_scale_wrapper(module):
         module = module.module
