@@ -9,7 +9,7 @@ The released toolchain is revision 961ea346 with later fixes that do not change 
 
 | Item | Commit |
 |---|---|
-| Head of the released toolchain | `PLACEHOLDER-HEAD-OF-RW-FINAL-AFTER-ITS-MERGE` |
+| Head of the released toolchain | `b729db36df5f39e1fa86340a254e6036eee6b5c5` |
 
 ## Revisions by Result
 
