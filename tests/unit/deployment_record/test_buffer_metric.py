@@ -9,14 +9,17 @@ from __future__ import annotations
 
 import pytest
 
-from mimarsinan.deployment_record.build.pass_carry import (
-    carry_record_from_mapping,
-    enforce_declared_buffer_capacity,
-)
+from mimarsinan.deployment_record.build.pass_buffer import enforce_declared_buffer_capacity
+from mimarsinan.deployment_record.build.pass_carry import carry_record_from_mapping
 from mimarsinan.deployment_record.objectives import OBJECTIVES
-from mimarsinan.mapping.support.schedule.pass_cut import VERBATIM
+from mimarsinan.deployment_record.quantities.value_domain import value_bytes
+from mimarsinan.mapping.support.carry_bytes import carried_wire_bytes
+from mimarsinan.mapping.support.schedule.pass_cut import COLLAPSE, VERBATIM
 
 from unit.models.test_hybrid_pass_carry import _deep_lif_ir, _fused, _scheduled
+
+#: A resolved platform that names no value domain: a spiking run's.
+SPIKING = {"simulation_steps": 32}
 
 
 class TestTheDeclaredCapacityGate:
@@ -29,7 +32,7 @@ class TestTheDeclaredCapacityGate:
         assert census is not None
         with pytest.raises(ValueError) as excinfo:
             enforce_declared_buffer_capacity(
-                mapping, 32, VERBATIM, census.peak_live_bytes - 1,
+                mapping, 32, VERBATIM, census.peak_live_bytes - 1, SPIKING,
             )
         message = str(excinfo.value)
         assert str(census.peak_live_bytes) in message
@@ -41,17 +44,33 @@ class TestTheDeclaredCapacityGate:
         census = carry_record_from_mapping(mapping, 32, VERBATIM)
         assert census is not None
         enforce_declared_buffer_capacity(
-            mapping, 32, VERBATIM, census.peak_live_bytes,
+            mapping, 32, VERBATIM, census.peak_live_bytes, SPIKING,
         )
 
     def test_zero_means_undeclared_and_gates_nothing(self):
-        enforce_declared_buffer_capacity(self._carrying(), 32, VERBATIM, 0)
-        enforce_declared_buffer_capacity(self._carrying(), 32, VERBATIM, None)
+        enforce_declared_buffer_capacity(self._carrying(), 32, VERBATIM, 0, SPIKING)
+        enforce_declared_buffer_capacity(self._carrying(), 32, VERBATIM, None, SPIKING)
 
     def test_a_carry_free_program_never_gates(self):
         """No pass boundary, no buffer requirement — a declared ceiling on a
         fused program is simply idle."""
-        enforce_declared_buffer_capacity(_fused(_deep_lif_ir()), 32, VERBATIM, 1)
+        enforce_declared_buffer_capacity(_fused(_deep_lif_ir()), 32, VERBATIM, 1, SPIKING)
+
+    @pytest.mark.parametrize("transfer", [COLLAPSE, VERBATIM])
+    def test_a_value_domain_program_needs_its_live_values_at_the_grid(self, transfer):
+        mapping, platform = self._carrying(), {"core_semantics": "mvm", "activation_bits": 4}
+        census = carry_record_from_mapping(mapping, 32, transfer)
+        assert census is not None
+        values = census.peak_live_bytes // carried_wire_bytes(1, 32, transfer)
+        need = value_bytes(values, 4)
+        assert need < census.peak_live_bytes
+        enforce_declared_buffer_capacity(mapping, 32, transfer, need, platform)
+        with pytest.raises(ValueError, match=f"needs {need} B .*activation_bits 4.*pass_buffer_capacity_bytes="):
+            enforce_declared_buffer_capacity(mapping, 32, transfer, need - 1, platform)
+
+    def test_a_value_domain_program_without_the_grid_refuses_by_name(self):
+        with pytest.raises(ValueError, match="activation_bits undeclared"):
+            enforce_declared_buffer_capacity(self._carrying(), 32, COLLAPSE, 1 << 20, {"core_semantics": "mvm"})
 
 
 class TestTheBufferAxes:

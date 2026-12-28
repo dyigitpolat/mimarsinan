@@ -12,7 +12,7 @@ from mimarsinan.mapping.crossbar_utilization import (
     summarize_utilization,
     write_utilization_record,
 )
-from mimarsinan.deployment_record.build.pass_carry import (
+from mimarsinan.deployment_record.build.pass_buffer import (
     enforce_declared_buffer_capacity,
 )
 from mimarsinan.mapping.weight_programming import weight_programming_report
@@ -130,7 +130,7 @@ class HardCoreMappingStep(PipelineStep):
         enforce_declared_buffer_capacity(
             hybrid_mapping, sim_len,
             run_pass_transfer(self.pipeline.config, hybrid_mapping=hybrid_mapping),
-            self.pipeline.config.get("pass_buffer_capacity_bytes", 0),
+            self.pipeline.config.get("pass_buffer_capacity_bytes", 0), platform_constraints,
         )
         # [U-LIF2 W15] integrate then emit holds each window's whole charge: a declared register too narrow for the
         # program's window sums is refused here, at generation, before any simulation.
