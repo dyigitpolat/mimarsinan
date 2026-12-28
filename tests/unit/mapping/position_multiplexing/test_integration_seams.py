@@ -5,7 +5,8 @@ the closure's per-axon weight sign, on the integrated tree.
    segment that holds one takes the capacity split, and every other segment of the program shares its kernels
    (``test_dynamic_weight_cores.py``).
 2. Under per-axon weight sign no instance is its bank's region on either plane (the closure's split owns its rows),
-   so position multiplexing composes nothing there: both planes plan the replicated program (pinned, no change).
+   so no kernel is shared there: a declared ``position_multiplexing`` is refused by name at every door, by the
+   capability and by the builder, never planned with one copy per position.
 3. A fused core of k per-axon physical cores carries one sign register per member: each tile signs the used rows it
    holds (``tile_rows``), on the candidate, build-time record and sealed record planes (pinned, no change).
 """
@@ -45,6 +46,7 @@ from unit.mapping.packing.test_operand_sign_granularity import OPERAND, STATIC, 
 from . import vehicles as V
 
 AXON = {"weight_sign_granularity": "per_axon"}
+UNSHARED = "every position places signed rows of its own"
 
 
 class _Semantics:
@@ -81,14 +83,35 @@ class TestPositionMultiplexingOnAPerAxonPool:
         specs, _, _ = segment_specs_for(self.CORES)(cores, ir_graph=ir, hardware_bias=True)
         assert all(s.bank_id is None for s in specs) and not shares_a_bank(specs)
 
-    def test_both_declarations_build_the_same_replicated_program(self):
+    def test_the_builder_refuses_the_declaration_by_name(self):
         ir = V.integer_resnet().ir
-        plain = V.neural(V.build(copy.deepcopy(ir), copy.deepcopy(self.CORES), False))
-        declared = V.neural(V.build(copy.deepcopy(ir), copy.deepcopy(self.CORES), True))
-        assert len(plain) == len(declared)
-        assert [bool(s.schedule_weights_resident) for s in plain] == [bool(s.schedule_weights_resident)
-                                                                       for s in declared]
-        assert [len(s.hard_core_mapping.cores) for s in plain] == [len(s.hard_core_mapping.cores) for s in declared]
+        assert V.neural(V.build(copy.deepcopy(ir), copy.deepcopy(self.CORES), False))
+        with pytest.raises(PositionMultiplexingError, match=UNSHARED):
+            V.build(copy.deepcopy(ir), copy.deepcopy(self.CORES), True)
+
+    def test_the_capability_refuses_it_and_keeps_every_other_declaration(self):
+        chip = {"cores": self.CORES, "allow_scheduling": True}
+        with pytest.raises(PositionMultiplexingError, match=UNSHARED):
+            ChipCapabilities.from_platform_constraints({**chip, "position_multiplexing": True})
+        for declared in ({}, {"position_multiplexing": False}):
+            assert not ChipCapabilities.from_platform_constraints({**chip, **declared}).position_multiplexing
+        signed = [{**core, "weight_sign_granularity": "per_synapse"} for core in self.CORES]
+        assert ChipCapabilities.from_platform_constraints(
+            {**chip, "cores": signed, "position_multiplexing": True}).position_multiplexing
+
+    @pytest.mark.parametrize("cores", ([{**STATIC, **AXON}], [{**STATIC, **SYNAPSE}, {**STATIC, **AXON, "max_axons": 128}]),
+                             ids=("one_type", "beside_a_per_synapse_type"))
+    def test_every_door_refuses_it_by_name(self, tmp_path, cores):
+        doc = _document(cores)
+        doc[PC] = {**doc[PC], "allow_scheduling": True}
+        assert _verdicts(doc, tmp_path) == ([], [], None)
+        doc[PC]["position_multiplexing"] = True
+        _refused_by_name(doc, tmp_path, UNSHARED)
+
+    def test_its_only_legal_value_there_is_false(self):
+        legal = REGISTRY["position_multiplexing"].legal_values
+        assert legal({"core_semantics": "mvm", "cores": self.CORES}) == (False,)
+        assert legal({"core_semantics": "mvm", "cores": [{"max_axons": 320, "max_neurons": 32, "count": 64}]}) == (False, True)
 
 
 class TestTheSignRegisterOfAFusedCorePerTile:

@@ -5,9 +5,11 @@ where a plan is selected; re-exported by ``mapping.platform.mapping_structure``.
 
 from __future__ import annotations
 
-from typing import Any, Mapping, Optional, Tuple
+from typing import Any, Mapping, Optional, Sequence, Tuple
 
 from mimarsinan.common.refusal import ToolchainRefusal
+from mimarsinan.mapping.platform.platform_constraints import (
+    PER_AXON, PER_SYNAPSE, SIGN_GRANULARITY_FIELD, pool_sign_granularity)
 from mimarsinan.mapping.support.period_census import RESIDENCY_STEP_RULES, STEP_INDEX
 
 
@@ -50,6 +52,21 @@ def refuse_wide_layer_split(value: Any, allow_scheduling: Any, layer_core_types:
     if value and layer_core_types is not None:
         raise WideLayerSplitError(f"{SPLIT_WIDE_LAYERS_KEY} cuts a layer by the cores of the whole chip, and "
                                   f"{CORE_TYPE_RULE_KEY} binds layers to some of its core types: refused together")
+
+
+def refuse_kernel_sharing_on_signed_rows(position_multiplexing: Any, cores: Sequence[Any]) -> None:
+    """One stored copy of a kernel serves its output positions in turn, and a chip that packs per axon (one weight sign
+    per input row, ``pool_sign_granularity``'s fold) places the signed rows of every position for itself, so no position
+    reads a shared copy there: a declared ``position_multiplexing`` is refused by name (both doors, the capability, the
+    builder), never planned with one copy per position."""
+    typed = [c for c in cores or () if isinstance(c, Mapping)]
+    if not position_multiplexing or pool_sign_granularity(typed) != PER_AXON:
+        return
+    axon = [i for i, c in enumerate(cores) if isinstance(c, Mapping) and c.get(SIGN_GRANULARITY_FIELD) == PER_AXON]
+    raise PositionMultiplexingError(
+        f"position_multiplexing shares one stored copy of a kernel between its output positions, and cores {axon} declare "
+        f"{SIGN_GRANULARITY_FIELD} '{PER_AXON}': there every position places signed rows of its own, so no kernel can be "
+        f"shared; refused (declare '{PER_SYNAPSE}' on every core type, or no position_multiplexing)")
 
 
 def _whole(value: Any) -> bool:

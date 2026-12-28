@@ -14,7 +14,8 @@ from mimarsinan.mapping.platform.platform_constraints import (
 from mimarsinan.mapping.platform.weight_cells import weight_cell_errors
 from mimarsinan.mapping.support.conversion_groups import conversion_row_errors
 from mimarsinan.mapping.support.plan_declarations import (
-    PositionMultiplexingError, refuse_resident_copies_on_role_pools, refuse_slots_beside_operands,
+    PositionMultiplexingError, refuse_kernel_sharing_on_signed_rows, refuse_resident_copies_on_role_pools,
+    refuse_slots_beside_operands,
 )
 
 
@@ -80,6 +81,19 @@ def platform_residency_errors(config: Mapping[str, Any]) -> List[str]:
             "which the residency planner's plan plane does not read: the plan's period census (resident cores, "
             "backing-store cells) and the built program's record disagree, refused until the two planes agree "
             f"(declare '{PER_SYNAPSE}' on every core type, or no residency_plan)"]
+
+
+def platform_sharing_errors(config: Mapping[str, Any]) -> List[str]:
+    """Why a declared ``position_multiplexing`` refuses on the chip's core types, else [] (both doors): no kernel is
+    shared on a chip that packs per axon (``refuse_kernel_sharing_on_signed_rows``)."""
+    if not config.get("allow_scheduling"):
+        return []
+    cores = declared if isinstance(declared := config.get("cores"), (list, tuple)) else ()
+    try:
+        refuse_kernel_sharing_on_signed_rows(config.get("position_multiplexing"), cores)
+    except (PositionMultiplexingError, SignGranularityError) as refusal:
+        return [str(refusal)]
+    return []
 
 
 def platform_weight_cell_errors(config: Mapping[str, Any]) -> List[str]:

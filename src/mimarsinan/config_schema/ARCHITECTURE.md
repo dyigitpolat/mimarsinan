@@ -201,7 +201,8 @@ W02); the cost-only set has 35 paths on the integrated tree, U-E's `cores.comput
 (`_multiplexing_legal`) admits only false where the run changes the executed cores the shape-only plane plans:
 `pruning` or `lif_depth_balancing_relays` as the run reads them
 (`_run_value`: the declared value, else the conversion recipe's for the run's mode, which arms the relays on LIF), so
-both planes refuse a declared true there by name (`legal_value_set`). An operand core type is admitted: the planner
+both planes refuse a declared true there by name (`legal_value_set`), and on a chip that packs per axon, where no kernel
+can be shared (`platform_sharing_errors`). An operand core type is admitted: the planner
 decides per segment. The same module holds the partition's two keys, both cost-only and without a default:
 `wavefront_group_ends` (INT_LIST, relevant under `pipelined_multiplexing`: the program levels after which a wavefront
 group ends) and `layer_copies` (JSON, relevant under `layer_replication`: `allocation`, the `copies` per layer and the
@@ -211,7 +212,7 @@ platform bias rule: `platform_sign_errors` (per-axon weight sign under float wei
 moved from `entries_write`, which re-exports it), `platform_lane_errors` (executed lanes beside an operand core type,
 `mapping/lanes/declaration.lane_operand_conflict`), `platform_operand_plan_errors` (a batch pipeline beside operand
 cores, and resident layer copies where the operand cores are a pool of their own), `platform_residency_errors` (a
-residency plan on a chip that packs per axon), `platform_array_errors` (a `cell_error` no shipped description states or
+residency plan on a chip that packs per axon), `platform_sharing_errors` (`position_multiplexing` on such a chip), `platform_array_errors` (a `cell_error` no shipped description states or
 on spiking cores, and a `readout_law.conversion_rows` that is not the rows of every core type);
 `declaration_judge._layout_errors` calls them all. [exactness review F2 and F3] A declared `residency_plan`
 is admitted beside executed lanes of every class and beside an operand core type (the planner orders its units by the

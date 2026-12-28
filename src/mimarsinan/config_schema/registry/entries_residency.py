@@ -8,6 +8,7 @@ from typing import Any
 from mimarsinan.chip_simulation.activation_semantics import resolve_activation_semantics
 from mimarsinan.chip_simulation.spiking_point import resolve_spiking_point
 from mimarsinan.chip_simulation.core_semantics import is_mvm_core_semantics, resolve_core_semantics
+from mimarsinan.config_schema.registry.core_type_doors import platform_sharing_errors
 from mimarsinan.config_schema.registry.decision_classes import COST_ONLY
 from mimarsinan.config_schema.registry.relevance import Relevance as R
 from mimarsinan.config_schema.registry.types import (
@@ -222,9 +223,11 @@ def _multiplexing_legal(cfg):
     and a segment holding a dynamic operand bank takes the capacity split. [U-L] Executed pool lanes (WI-5e, class P)
     are admitted: every core the lane fusion inserts carries a layout record of its own
     (``lanes/ir/layout_records.py``), which the multiplexing planner orders by its level in the fused program, and the
-    shape-only plane walks the same fused program."""
+    shape-only plane walks the same fused program. On a chip that packs per axon only false: no kernel is shared there
+    (``platform_sharing_errors``)."""
     unseen = any(_run_value(cfg, key) for key in _UNSEEN_BY_THE_SHAPE_ONLY_PLANE)
-    return (False,) if unseen else (False, True)
+    signed = platform_sharing_errors({**cfg, "position_multiplexing": True, "allow_scheduling": True})
+    return (False,) if unseen or signed else (False, True)
 
 
 def _pipelined_legal(cfg):
