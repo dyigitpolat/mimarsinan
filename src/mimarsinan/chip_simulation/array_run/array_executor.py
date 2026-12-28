@@ -1,17 +1,10 @@
 """A batched executor of deployed integer programs on arrays whose cells hold their weights with a write error.
 
-Each physical core converts the sum of its own rows before the partial sums are added: to the nearest integer, or by a
-declared converter. The stamped integer law then runs unchanged in fp64. The errors lie on a dyadic grid, so every
-partial sum is exact in the chosen float type and no output depends on the order of a sum. With no error the outputs
-equal those of the value executor bit for bit.
-
-A row whose input grid has an offset drives a signed input (the code minus the grid's zero code) or the code itself, as
-the chip's error description declares. The digital side adds the zero code's share of each sum from the stored codes,
-which hold no error, so on ideal arrays both drives give the same sums.
-
-Every sum is tested to lie on the grid of the weights. A sum beside it is a fault of the device, and the run stops with
-``OffGridSumError`` before it returns an output. A fault of whole grid steps passes this test: a sample computed again
-on the CPU, bit for bit, finds it.
+Each core converts the sum of its own rows, to the nearest integer or by a declared converter, before the partial sums
+are added. The errors lie on a dyadic grid, so every partial sum is exact and no output depends on the order of a sum.
+A row whose input grid has an offset drives a signed input or the code itself, as the chip's error description declares.
+With no error the outputs equal those of the value executor bit for bit. A sum beside the grid is a fault of the device:
+the run stops with ``OffGridSumError``. A fault of whole grid steps passes, so compute a sample again on the CPU.
 """
 
 from __future__ import annotations
