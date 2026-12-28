@@ -36,6 +36,7 @@ from mimarsinan.deployment_record.cost.absolute.walls.static_power import NO_STA
 from mimarsinan.deployment_record.platform_physics import get_platform_physics
 from mimarsinan.deployment_record.quantities.write_law import WritePolicy
 from mimarsinan.mapping.platform.platform_constraints import resolve_platform_mapping_params
+from mimarsinan.mapping.support.host_kernel_evaluation import PER_SAMPLE
 from mimarsinan.models.spiking.hybrid.carry import run_pass_transfer
 from mimarsinan.pipelining.cache.load_store_strategies import PickleLoadStoreStrategy, TorchModelLoadStoreStrategy
 from mimarsinan.pipelining.core.simulation_factory import (
@@ -144,6 +145,7 @@ def _pipeline(tmp_path, variant, plan, readout_law):
     cfg = variant_config(variant, plan, tmp_path / f"{variant}_{plan['step']}")
     if readout_law:
         cfg["platform_constraints"]["readout_law"] = dict(READOUT_LAW)
+        cfg["deployment_parameters"]["host_kernel_evaluation"] = PER_SAMPLE  # the strict result's one host clause
     cfg["device"] = "cpu"
     cfg["deployment_parameters"]["num_workers"] = 0
     record = _run(cfg)
@@ -194,8 +196,9 @@ def test_the_pipeline_run_seals_and_certifies_the_executed_step(variant, readout
     assert set(static) == STATIC_RECORDS
     assert uncertified(record) == [], uncertified(record)
     if readout_law:
-        # [fix round M1] under the integer readout law the static check establishes both theorems on the executed step
-        assert all(v == ("established", "") for v in static.values()), static
+        # under the integer readout law, host kernels one sample at a time, the static check verifies both theorems for
+        # every input on the executed step
+        assert all(v == ("verified", "") for v in static.values()), static
         shape = tuple(TV.resolve(variant[:-1])["input_shape"])
         nf = CF.deployed_value_model(model, ir, weight_bits=int(platform["weight_bits"]))
         certificate = CF.integer_certificate(nf, ir, hybrid, integer_inputs(type("P", (), {"input_shape": shape})(), 64))
