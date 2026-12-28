@@ -175,7 +175,14 @@ snaps its rows on its entry grid per core, which a core-fed operand row does not
 the host (`plan_lanes`, `reads_on_chip`; the other input may hold the add) and the fusion refuses such an
 accumulator by name (`_Fuser._refuse_host_fed`). The operand must not come from a later stage either (`in_one_stage`):
 a host op between the accumulator's perceptron and the operand in execution order ends the perceptron's stage, so the
-add joins the other input's perceptron or stays on the host. A neuron-split fragment keeps every parent axon but turns the
+add joins the other input's perceptron or stays on the host. Inside one stage the accumulator may precede its operand
+(`proj(x) + f(x)`), and the pass planner must then run it after the operand: the walk's layout records predate the
+fusion and do not order that read, so a segment whose records run an operand no earlier than its core
+(`support/stage_order.records_order_operands`) takes its order facts from the fused program, as a segment with inserted
+cores does, on both planes (`packing/segment_specs`, `scaling_ladder_lanes.builder_specs`); `IRLatency` counts the operand
+reads. A program that would read a value no earlier stage produced is refused by name (`StageOrderError`,
+`support/stage_order.py`) when it is planned (`compute_mapping_stats`, with the wire census), when it is built
+(`build_hybrid_hard_core_mapping`) and when it runs. A neuron-split fragment keeps every parent axon but turns the
 sibling columns' operand rows off (`packing/softcore/fragments.sibling_operand_rows`; their weights are 0), so no
 executor decodes a sibling's operand on the fragment's grids. An offset fold re-solves the integers that read the
 bias from the folded one per channel, not per core (`export/entry_offsets.refit_folded_laws`, verification
@@ -426,8 +433,8 @@ for a core inserted after the layout walk (a lane fusion's pool cores, a depth-b
 rows a lane fusion adds, so a fused add's accumulator is planned at the axons the builder places (its record's extent
 plus its operand rows) and states those rows (`LayoutSoftCoreSpec.operand_axons`), which `packing/residency_tiles`
 counts as no programmed cell, as `CoreOccupancy` counts a built core (W08: the lane's port); the order facts the
-capacity split reads (segment id, latency tag) have one source per segment, the records' where every core has one,
-else every core's reconstruction. The greedy engine's core-state index (`greedy/used_index.UsedBuckets`) holds its states per (group, class), the group
+capacity split reads (segment id, latency tag) have one source per segment, the records' where every core has one
+and they order every fused add's operand, else every core's reconstruction. The greedy engine's core-state index (`greedy/used_index.UsedBuckets`) holds its states per (group, class), the group
 being every core or one weight bank among the cores hosting it (`greedy/pack._best_used_core`). The bank-clustered
 composition is adopted only when its later passes place regions inside pass 0's
 (`support/schedule/bank_clustered_law.placement_regions_hold`), so the planner declines on both planes the

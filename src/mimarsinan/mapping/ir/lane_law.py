@@ -23,6 +23,19 @@ _LANE_FLOATS = frozenset({"input_offset", "output_offset", "operand_step", "oper
 OPERAND_AXONS = "lane_operand_axons"
 
 
+#: The attribute a core carries once a fused add gave its columns operand rows: the row per column (``-1``: none).
+OPERAND_ROWS = "lane_operand_rows"
+
+
+def operand_producers(core) -> FrozenSet[int]:
+    """The nodes the operand rows of ``core`` read (empty without a fused add; an off source has none)."""
+    rows = getattr(core, OPERAND_ROWS, None)
+    if rows is None:
+        return frozenset()
+    sources = np.asarray(core.input_sources, dtype=object).ravel()[[int(r) for r in rows if r >= 0]]
+    return frozenset(int(s.node_id) for s in sources if int(s.node_id) >= 0)
+
+
 def operand_axons(core) -> int:
     """The axon rows ``core`` gives to fused-add operands (0 without a fused add)."""
     return int(getattr(core, OPERAND_AXONS, 0) or 0)

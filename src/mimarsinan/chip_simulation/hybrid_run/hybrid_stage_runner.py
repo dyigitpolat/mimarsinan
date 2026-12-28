@@ -6,37 +6,13 @@ import inspect
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, Optional
 
-from mimarsinan.common.refusal import ToolchainRefusal
 from mimarsinan.mapping.platform.mapping_structure import BatchPipelineError
+from mimarsinan.mapping.support.stage_order import (
+    StageOrderError as StageOrderError,
+    execution_neural_stages as execution_neural_stages,
+    require_inputs_produced as require_inputs_produced,
+)
 from mimarsinan.mapping.support.wavefront_stages import program_slots, serves_slot
-
-
-class StageOrderError(ToolchainRefusal, AssertionError):
-    """A stage reads a node no earlier stage produced: the program does not run in dependency order (H9)."""
-
-
-def require_inputs_produced(stage, state_buffer: Dict[int, Any], input_slot: Optional[int] = None) -> None:
-    """[theorem box H9] every node a stage reads is the raw input or an earlier stage's stored output. [thru:w2] In a
-    run of one input slot's rows (``input_slot``) the buffer holds only that slot's rows, so a read of a row no earlier
-    stage of its input wrote is refused by name."""
-    if stage.kind == "neural":
-        reads = {int(s.node_id) for s in getattr(stage, "input_map", None) or ()}
-    elif stage.kind == "compute" and getattr(getattr(stage, "compute_op", None), "input_sources", None) is not None:
-        sources = stage.compute_op.input_sources
-        flat = sources.flatten() if hasattr(sources, "flatten") else sources
-        reads = {int(src.node_id) for src in flat if getattr(src, "node_id", None) is not None}
-    else:
-        return
-    missing = sorted(n for n in reads if n >= 0 and n not in state_buffer)
-    if missing and input_slot is not None:
-        raise StageOrderError(
-            f"stage {getattr(stage, 'name', '?')!r} of input slot {int(input_slot)} reads the rows of node(s) "
-            f"{missing[:8]} that no earlier stage of its input wrote; a stage of the batch pipeline reads only its "
-            f"input slot's rows, written by an earlier pass")
-    if missing:
-        raise StageOrderError(
-            f"stage {getattr(stage, 'name', '?')!r} reads node(s) {missing[:8]} that no earlier stage produced; a program "
-            f"runs its stages in dependency order (a pass after every pass it reads)")
 
 
 @dataclass
@@ -49,18 +25,6 @@ class HybridStageContext:
     remaining: Optional[Dict[int, int]] = None
     state_buffer_spikes: Optional[Dict[int, Any]] = None
     recorder: Any = None
-
-
-def execution_neural_stages(stage) -> list:
-    """The neural stages a backend EXECUTES for one program stage.
-
-    [C3 fused] a re-timed fused stage carries per-depth-level stages — each is
-    run through the backend's ordinary per-stage path (assemble → boundary
-    chain → encode → run → decode → store, real node-id I/O) — otherwise the
-    stage itself executes directly.
-    """
-    levels = getattr(stage, "retimed_level_stages", None)
-    return list(levels) if levels else [stage]
 
 
 def enumerate_execution_stages(stages):
