@@ -89,6 +89,8 @@ OUTSIDE = {
 #: closure loads, each read: every one writes the program the predicate reads (its weights, its wiring, its masks), and
 #: none hands a schedule a decision on which axons count.
 HANDOVER = {
+    "mimarsinan.certification.randomized.arms.event_switches:_rows_placed_backwards":
+        "a seeded fault of the randomized harness: reverses every placed axon row of a core, sources and weights together",
     "mimarsinan.certification.randomized.program:_rekey_residency_classes":
         "re-keys the layout specs' residency classes from each node's residency key (its bank); writes "
         "layout_softcores, no wiring",
