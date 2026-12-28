@@ -16,7 +16,11 @@ from typing import Any, List, Optional, Tuple
 import torch
 
 from mimarsinan.common.refusal import ToolchainRefusal
-from mimarsinan.mapping.mappers.scale_propagation import first_source_scale, perceptron_source_out_scale
+from mimarsinan.mapping.mappers.scale_propagation import (
+    assign_per_input_scales,
+    first_source_scale,
+    perceptron_source_out_scale,
+)
 from mimarsinan.mapping.platform.mapping_structure import compute_core_input_count
 from mimarsinan.transformations.perceptron.position_fold import holds_positions
 
@@ -109,6 +113,5 @@ def grouped_source_scale(mapper: Any, deps: Any, out_scales: Any) -> torch.Tenso
         if not bool(torch.all(flat == flat[0])):
             raise GroupedConvolutionError(f"{mapper.name}: a grouped convolution on cores reads one gauge over its input, "
                                           "and its source emits one per channel")
-        perceptron.per_input_scales = torch.full((int(perceptron.input_features),), float(flat[0]), dtype=torch.float32,
-                                                 device=perceptron.layer.weight.device)
+        assign_per_input_scales(perceptron, flat[:1].expand(int(perceptron.input_features)))
     return perceptron_source_out_scale(perceptron)

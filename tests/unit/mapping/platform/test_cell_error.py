@@ -62,6 +62,8 @@ FAULTS = {
     "an empty conductance range": (lambda d: d["encoding"].update(g_min=40.0), "g_min < g_max"),
     "iterations without a std": (lambda d: d["programming"].update(iterations=30), "std_by_iterations"),
     "another chip's name": (lambda d: d.update(name="other"), "states the name"),
+    "another version": (lambda d: d.update(format_version=2), "format_version 2 is not 1"),
+    "a version that only equals one": (lambda d: d.update(format_version=1.0), "format_version 1.0 is not 1"),
 }
 
 

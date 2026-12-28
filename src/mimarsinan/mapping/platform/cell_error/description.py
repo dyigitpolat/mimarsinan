@@ -17,6 +17,7 @@ from typing import Any, Mapping, Optional, Tuple
 import numpy as np
 
 from mimarsinan.common.refusal import ToolchainRefusal
+from mimarsinan.common.refusal.format_version import is_version
 
 #: How a weight is stored: two cells whose conductances differ by it, or one unit whose error is stated on the weight.
 CONDUCTANCE_PAIR, WEIGHT = "conductance_pair", "weight"
@@ -114,8 +115,8 @@ def description_from(data: Any, *, name: str) -> CellErrorDescription:
     _require(isinstance(data, Mapping), name, "a description is a JSON object")
     unknown, missing = sorted(set(data) - _FIELDS), sorted(_REQUIRED - set(data))
     _require(not unknown and not missing, name, f"unknown fields {unknown}, missing fields {missing}")
-    _require(data["format_version"] == FORMAT_VERSION, name, f"format_version {data['format_version']!r} is not "
-                                                             f"{FORMAT_VERSION}")
+    _require(is_version(data["format_version"], FORMAT_VERSION), name,
+             f"format_version {data['format_version']!r} is not {FORMAT_VERSION}")
     _require(data["name"] == name, name, f"the file states the name {data['name']!r}")
     encoding = data["encoding"]
     _require(isinstance(encoding, Mapping) and encoding.get("kind") in ENCODING_KINDS, name,
