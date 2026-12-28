@@ -10,7 +10,6 @@ cannot silently revert the contract.
 
 from __future__ import annotations
 
-from pathlib import Path
 from types import SimpleNamespace
 
 from fake_cores import FakeCore
@@ -19,26 +18,11 @@ import numpy as np
 import pytest
 import torch
 
-
-def _have_sanafe() -> bool:
-    try:
-        import sanafe  # noqa: F401
-        return True
-    except Exception:
-        return False
-
-
-def _cycle_plugin_built() -> bool:
-    return Path(
-        "build/mimarsinan_sanafe_plugins/libmimarsinan_ttfs_cycle_soma.so"
-    ).is_file()
+from sanafe_plugins import needs_sanafe
 
 
 pytestmark = [
-    pytest.mark.skipif(not _have_sanafe(),
-                       reason="SANA-FE not installed (scripts/bootstrap_sanafe.sh)"),
-    pytest.mark.skipif(not _cycle_plugin_built(),
-                       reason="mimarsinan_ttfs_cycle_soma plugin not built"),
+    needs_sanafe(),
     pytest.mark.slow,
     pytest.mark.integration,
 ]

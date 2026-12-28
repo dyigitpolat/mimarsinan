@@ -3,23 +3,16 @@
 from __future__ import annotations
 
 import tempfile
-from pathlib import Path
 
 import numpy as np
 import pytest
 
+from nevresim_tools import NEVRESIM_ROOT, needs_nevresim
 from spiking_points import point_of_mode
 from mimarsinan.chip_simulation.nevresim.nevresim_driver import NevresimDriver
 from mimarsinan.chip_simulation.nevresim.profiling.synthetic_mapping import build_synthetic_mapping
-from mimarsinan.common.build_utils import find_cpp20_compiler
 from mimarsinan.mapping.latency.chip import ChipLatency
 
-
-NEVRESIM_ROOT = Path(__file__).resolve().parents[2] / "nevresim"
-
-
-def _have_nevresim() -> bool:
-    return NEVRESIM_ROOT.is_dir() and find_cpp20_compiler()[0] is not None
 
 
 def _run_parity_for_mode(
@@ -64,7 +57,7 @@ def _run_parity_for_mode(
     return outputs
 
 
-@pytest.mark.skipif(not _have_nevresim(), reason="nevresim or C++20 compiler unavailable")
+@needs_nevresim()
 def test_static_vs_runtime_output_parity_lif() -> None:
     outputs = _run_parity_for_mode(
         spiking_mode="lif",
@@ -75,7 +68,7 @@ def test_static_vs_runtime_output_parity_lif() -> None:
     np.testing.assert_array_equal(outputs["compile_time"], outputs["runtime"])
 
 
-@pytest.mark.skipif(not _have_nevresim(), reason="nevresim or C++20 compiler unavailable")
+@needs_nevresim()
 def test_static_vs_runtime_output_parity_ttfs() -> None:
     outputs = _run_parity_for_mode(
         spiking_mode="ttfs",
@@ -86,7 +79,7 @@ def test_static_vs_runtime_output_parity_ttfs() -> None:
     np.testing.assert_allclose(outputs["compile_time"], outputs["runtime"], rtol=0, atol=1e-9)
 
 
-@pytest.mark.skipif(not _have_nevresim(), reason="nevresim or C++20 compiler unavailable")
+@needs_nevresim()
 def test_static_vs_runtime_output_parity_ttfs_quantized() -> None:
     outputs = _run_parity_for_mode(
         spiking_mode="ttfs_quantized",

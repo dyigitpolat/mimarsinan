@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
+import nevresim_tools
 import sanafe_plugins
 from integration import parity_harness
 
@@ -107,8 +108,35 @@ class TestTheSessionsOneBuild:
             sanafe_plugins.build_before_the_workers(_session())
 
 
-def test_a_backend_test_refuses_a_stale_set_by_name_and_never_builds(plugin_tree, monkeypatch):
-    monkeypatch.setattr(parity_harness, "have_sanafe", lambda: True)
-    monkeypatch.setattr(subprocess, "run", lambda *a, **k: pytest.fail("a test started a build"))
-    with pytest.raises(pytest.fail.Exception, match="older than their sources; run python scripts/build_sanafe_plugins"):
-        parity_harness.ensure_sanafe()
+@pytest.fixture
+def no_process(monkeypatch):
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: pytest.fail("a test started a build or an installation"))
+
+
+class TestABackendTest:
+    def test_it_refuses_a_stale_set_by_name_and_never_builds(self, plugin_tree, monkeypatch, no_process):
+        monkeypatch.setattr(sanafe_plugins.importlib.util, "find_spec", lambda name: object())
+        _write_libraries(when=1.0)
+        with pytest.raises(pytest.fail.Exception, match="older than their sources; run python scripts/build_sanafe"):
+            parity_harness.ensure_sanafe()
+
+    @pytest.mark.parametrize("package,missing", [
+        (object(), r"plugins \['liba.so', 'libb.so'\] are not built.*build_sanafe_plugins.py"),
+        (None, "sanafe package is not installed: run make install SANAFE=1")])
+    def test_it_skips_by_name_what_is_absent_and_installs_nothing(self, plugin_tree, monkeypatch, no_process, package,
+                                                                 missing):
+        monkeypatch.setattr(sanafe_plugins.importlib.util, "find_spec", lambda name: package)
+        with pytest.raises(pytest.skip.Exception, match=missing):
+            parity_harness.ensure_sanafe()
+
+    def test_nevresim_skips_by_name_without_its_sources_or_a_compiler(self, tmp_path, monkeypatch):
+        """A checkout without its submodule holds an empty nevresim folder."""
+        (tmp_path / "nevresim").mkdir()
+        monkeypatch.setattr(nevresim_tools, "missing_compiler", lambda: "")
+        monkeypatch.setattr(nevresim_tools, "NEVRESIM_ROOT", tmp_path / "nevresim")
+        with pytest.raises(pytest.skip.Exception, match="git submodule update --init nevresim"):
+            parity_harness.ensure_nevresim_ready()
+        (tmp_path / "nevresim" / "include" / "simulator").mkdir(parents=True)
+        monkeypatch.setattr(nevresim_tools, "missing_compiler", lambda: "no C++20 compiler runs here")
+        with pytest.raises(pytest.skip.Exception, match="no C..20 compiler"):
+            parity_harness.ensure_nevresim_ready()

@@ -15,17 +15,11 @@ import tracemalloc
 import numpy as np
 import pytest
 
-
-def _have_sanafe() -> bool:
-    try:
-        import sanafe  # noqa: F401
-        return True
-    except Exception:
-        return False
+from sanafe_plugins import needs_sanafe
 
 
 pytestmark = [
-    pytest.mark.skipif(not _have_sanafe(), reason="SANA-FE not installed (scripts/bootstrap_sanafe.sh)"),
+    needs_sanafe(),
     pytest.mark.slow,
     pytest.mark.integration,
 ]

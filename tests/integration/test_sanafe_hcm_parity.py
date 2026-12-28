@@ -39,7 +39,7 @@ Loads the LIF-mode MNIST artifact under
 Skipped when:
   * the LIF artifact is missing (run the pipeline first), or
   * SANA-FE cannot be imported (opt-in install via
-    ``scripts/bootstrap_sanafe.sh``).
+    ``make install SANAFE=1``) or its plugins are not built.
 """
 
 from __future__ import annotations
@@ -52,6 +52,9 @@ import numpy as np
 import pytest
 import torch
 import torch.nn as nn
+
+from sanafe_plugins import needs_sanafe
+
 
 def _resolve_work_dir() -> Path | None:
     """Find the LIF MNIST artifact directory, accepting timestamped variants.
@@ -82,18 +85,11 @@ def _have_artifacts() -> bool:
     )
 
 
-def _have_sanafe() -> bool:
-    try:
-        import sanafe  # noqa: F401
-        return True
-    except Exception:
-        return False
-
-
 pytestmark = [
-    pytest.mark.skipif(not _have_artifacts(), reason=f"missing {WORK_DIR}"),
-    pytest.mark.skipif(not _have_sanafe(),
-                       reason="SANA-FE not installed (scripts/bootstrap_sanafe.sh)"),
+    pytest.mark.skipif(not _have_artifacts(), reason=(
+        f"the run {WORK_DIR} lacks its mapped program, platform or config" if WORK_DIR else
+        "no run generated/mnist_hard_all_lif_phased_deployment_run* in the working folder: run that deployment first")),
+    needs_sanafe(),
     pytest.mark.slow,
     pytest.mark.integration,
 ]

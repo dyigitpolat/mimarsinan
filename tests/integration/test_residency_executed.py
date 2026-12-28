@@ -305,6 +305,7 @@ def test_t0_53rs_u1_twin_and_its_residency_steps_are_admitted_on_nevresim(monkey
     from mimarsinan.pipelining.core.platform_constraints_resolver import build_platform_constraints_resolved
     from mimarsinan.pipelining.core.simulation_factory import build_hybrid_mapping_for_pipeline
 
+    ensure_nevresim_path()
     vehicle = TV.template_vehicle("t0_53")
     assert vehicle.config.get("enable_nevresim_simulation")
     resolved = build_platform_constraints_resolved(vehicle.config)

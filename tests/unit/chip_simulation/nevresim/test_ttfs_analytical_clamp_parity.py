@@ -8,11 +8,10 @@ was the fifth conservation-class sighting (82/10000 decision flips on t0_06).
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import numpy as np
 import pytest
 
+from nevresim_tools import NEVRESIM_ROOT, missing_nevresim, needs_nevresim
 from spiking_points import point_of_mode
 from mimarsinan.chip_simulation.nevresim.nevresim_driver import NevresimDriver
 from mimarsinan.chip_simulation.nevresim.segment_execute import run_binary_raw
@@ -21,16 +20,9 @@ from mimarsinan.chip_simulation.ttfs.ttfs_segment import (
     segment_ttfs_arrays_from_mapping,
 )
 from mimarsinan.code_generation.cpp_chip_model import SpikeSource
-from mimarsinan.common.build_utils import find_cpp20_compiler
 from mimarsinan.mapping.latency.chip import ChipLatency
 from mimarsinan.mapping.packing.softcore.hard_core import HardCore
 from mimarsinan.mapping.packing.softcore.hard_core_mapping import HardCoreMapping
-
-NEVRESIM_ROOT = Path(__file__).resolve().parents[4] / "nevresim"
-
-
-def _have_nevresim() -> bool:
-    return NEVRESIM_ROOT.is_dir() and find_cpp20_compiler()[0] is not None
 
 
 def _make_core(weights: np.ndarray, sources: list[SpikeSource]) -> HardCore:
@@ -74,8 +66,8 @@ def _saturating_two_core_chain() -> tuple[HardCoreMapping, int]:
 
 @pytest.fixture(scope="module")
 def outputs(tmp_path_factory):
-    if not _have_nevresim():
-        pytest.skip("nevresim or C++20 compiler unavailable")
+    if missing := missing_nevresim():
+        pytest.skip(missing)
     base = tmp_path_factory.mktemp("nevresim_ttfs_clamp")
     hcm, input_size = _saturating_two_core_chain()
     latency = ChipLatency(hcm).calculate()
@@ -119,7 +111,7 @@ def outputs(tmp_path_factory):
     return nevresim_out, scm_out
 
 
-@pytest.mark.skipif(not _have_nevresim(), reason="nevresim or C++20 compiler unavailable")
+@needs_nevresim()
 class TestAnalyticalTtfsUpperClampParity:
     def test_nevresim_matches_the_scm_continuous_branch(self, outputs):
         nevresim_out, scm_out = outputs
