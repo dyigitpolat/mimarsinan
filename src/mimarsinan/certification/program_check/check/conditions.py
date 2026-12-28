@@ -77,7 +77,8 @@ CONDITION_MAP: Tuple[ConditionSpec, ...] = (
                   "a folded half-step's single fold and bias-lattice representation are the conversion's, not the "
                   "program's (P3, P4)"),
     ConditionSpec("ir-tiling", T1, "reference", "the reference is an IR at unbounded geometry, and the IR at the "
-                  "declared geometry holds each of its neurons once, read through the identity builder's compaction, "
+                  "declared geometry holds each of its neurons once, read through the identity builder's compaction "
+                  "(a neuron that nothing reads in either IR may stand in one of them only, and the report names it), "
                   "with its fan-in (reassembled across tiles and coalescing groups), bias, threshold, scales, boundary "
                   "maps, grid, law and activation; under timed semantics both identity programs run it at one latency "
                   "in one stage; every host op the same function of the same neurons; the same program outputs; under "

@@ -4,18 +4,18 @@
 The reference must be an IR at unbounded geometry (``reference_geometry``, ``reference``). Both IRs are keyed in one
 key space and read through the compaction the identity builder applies (``keys``). The predicate holds when every
 neuron of the IR at unbounded geometry is held once by the tiled IR (``missing_neuron``, ``extra_neuron``,
-``duplicate_neuron``), each with its whole fan-in in one node (``partial_sum_group``), equal to the unbounded neuron's
-summed per source identity (``fan_in``); when each neuron keeps the unbounded neuron's hardware bias, threshold,
-scales, the boundary maps the encode and decode read, boundary grid, readout law (as the function it declares,
-``laws``, a fused operand by the neuron its row reads) and activation kinds (``bias``, ``threshold``,
-``neuron_scale``, ``boundary_grid``, ``law``, ``activation``);
-under timed semantics, when each IR's identity program runs it at the same latency in the same stage
+``duplicate_neuron``; one that neither IR reads may stand in one of them only and is named, ``unread``), each with its
+whole fan-in in one node (``partial_sum_group``), equal to the unbounded neuron's summed per source identity
+(``fan_in``); when each neuron keeps the unbounded neuron's hardware bias, threshold, scales, the boundary maps the
+encode and decode read, boundary grid, readout law (as the function it declares, ``laws``, a fused operand by the
+neuron its row reads) and activation kinds (``bias``, ``threshold``, ``neuron_scale``, ``boundary_grid``, ``law``,
+``activation``); under timed semantics, when each IR's identity program runs it at the same latency in the same stage
 (``executed_latency``, from each IR's core graph, ``latency``; the derivation held to the check's identity program,
-``timing_derivation``); when every host op is the same function of the same neurons (``host_op``) and the network
-reads the same neurons (``program_outputs``); and, under a phase-dithered encode, when the channel table each IR's
-identity program carries keys every neuron on its channel at unbounded geometry (``phase_channel``). A neural node of
-the tiled IR with no perceptron identity fails by name (``unkeyed_neuron``). The step from two IRs equal in all of this
-to two identity programs computing the same outputs is the ``neuron-keyed identity builder`` clause the verdict names."""
+``timing_derivation``); when every host op is the same function of the same neurons (``host_op``) and the network reads
+the same neurons (``program_outputs``); and, under a phase-dithered encode, when the channel table each IR's identity
+program carries keys every neuron on its channel at unbounded geometry (``phase_channel``). A neural node of the tiled
+IR with no perceptron identity fails by name (``unkeyed_neuron``). The step from two IRs equal in all of this to two
+identity programs computing the same outputs is the ``neuron-keyed identity builder`` clause the verdict names."""
 
 from __future__ import annotations
 
@@ -34,6 +34,7 @@ from mimarsinan.certification.program_check.unbounded.node_values import NeuronP
 from mimarsinan.mapping.support.value_layouts import neuron_entries
 from mimarsinan.certification.program_check.unbounded.laws import column_bounds, output_levels, same_function
 from mimarsinan.certification.program_check.unbounded.reference import check_reference
+from mimarsinan.certification.program_check.unbounded.unread import compare_held, unread_text
 from mimarsinan.certification.program_check.unit_forms.lanes import laws_equal, operands_by_source, same_operands
 from mimarsinan.certification.program_check.view import Canonical, first_difference, same
 from mimarsinan.mapping.ir import NeuralCore
@@ -88,6 +89,7 @@ class _Compare:
         self.maps = {name: (fn(t.graph), fn(u.graph)) for name, fn in NODE_MAPS}
         self.levels: Optional[Tuple[Dict[int, float], Dict[int, float]]] = None
         self.paired: Dict[int, List[Tuple[int, np.ndarray, np.ndarray]]] = {}
+        self.unread: Dict[str, Dict[str, Any]] = {}
 
     def fail(self, rule: str, where: str, detail: str) -> None:
         self.result.add(Violation("ir-tiling", rule, where, detail))
@@ -105,11 +107,7 @@ class _Compare:
             if isinstance(node, NeuralCore) and (role[0] not in WHOLE_FAN_IN_ROLES or role[1] not in (None,)):
                 self.fail("partial_sum_group", f"node {nid}", f"roles {role}: a share of a neuron's fan-in the "
                           "predicate does not reassemble (no builder of this tree emits one)")
-        missing, extra = sorted(set(u.neurons) - set(t.neurons)), sorted(set(t.neurons) - set(u.neurons))
-        for rule, codes in (("missing_neuron", missing), ("extra_neuron", extra)):
-            if codes:
-                self.fail(rule, "IR", f"{len(codes)} neuron(s) one IR holds and the other does not (or compacts "
-                          f"away), first {t.space.text(codes[0])}")
+        self.unread = compare_held(t, u, self.fail)
 
     def pairs(self) -> Dict[int, List[Tuple[int, np.ndarray, np.ndarray]]]:
         """Per unbounded node, the tiled nodes holding its kept neurons with their columns in each (before
@@ -272,13 +270,14 @@ class _Compare:
 
 
 def check_ir_tiling(ir_graph: Any, unbounded_ir: Optional[Any], *, declaration: Any, result: ConditionResult,
-                    identity_facts: Optional[IdentityFacts] = None) -> None:
+                    identity_facts: Optional[IdentityFacts] = None) -> Dict[str, Dict[str, Any]]:
     """Fill ``result`` (``ir-tiling``): ``assumed`` without an IR at unbounded geometry, else every rule above.
-    ``identity_facts``: what the check's identity program of ``ir_graph`` executes (built here when not given)."""
+    ``identity_facts``: what the check's identity program of ``ir_graph`` executes (built here when not given).
+    Returns the neurons without a reader that one IR alone holds (``unread.compare_held``)."""
     if unbounded_ir is None:
         result.status = ASSUMED_CONDITION
         result.note = "no IR at unbounded geometry given: the IR tiling stays a reference assumption"
-        return
+        return {}
     if identity_facts is None:
         identity = build_identity_hybrid_mapping(ir_graph=ir_graph, retimed_level_stages=declaration.windowed)
         identity_facts = facts_of(identity, timed=declaration.timed)
@@ -297,4 +296,5 @@ def check_ir_tiling(ir_graph: Any, unbounded_ir: Optional[Any], *, declaration: 
         held = ", ".join(["fan-in", "function"] + ["executed latency"] * bool(declaration.timed)
                          + ["channel"] * bool(declaration.dithered_encode))
         result.note = (f"{result.checked} {kinds} checks: the tiled IR holds every neuron of the IR at unbounded "
-                       f"geometry once, with its {held}")
+                       f"geometry once, with its {held}{unread_text(compare.unread)}")
+    return compare.unread

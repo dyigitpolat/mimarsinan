@@ -80,7 +80,7 @@ def _step():
     return step, DeploymentPlan.resolve(cfg), cfg
 
 
-def _program(seed, dead, max_neurons, prune=False):
+def _program(seed, dead, max_neurons, prune=False, max_axons=2048):
     model = Form(seed, dead).eval()
     with contextlib.redirect_stdout(io.StringIO()):
         flow = convert_torch_model(model, (4,), 5, device="cpu", encoding_layer_placement="subsume").eval()
@@ -96,7 +96,8 @@ def _program(seed, dead, max_neurons, prune=False):
     propagate_boundary_input_scales(flow, input_data_scale=1.0)
     repr_.assign_perceptron_indices()
     step, plan, cfg = _step()
-    ir = IRMapping(q_max=127.0, firing_mode="Default", max_axons=2048, max_neurons=max_neurons).map(repr_)
+    ir = IRMapping(q_max=127.0, firing_mode="Default", max_axons=max_axons, max_neurons=max_neurons,
+                   allow_coalescing=max_axons < 2048).map(repr_)
     with contextlib.redirect_stdout(io.StringIO()):
         enabled, record = step._apply_depth_balancing_relays(ir, plan)
     quantize_ir_graph(ir, 8, weight_quantization=False)
@@ -128,6 +129,32 @@ def test_both_geometries_hold_the_same_neurons_and_read_equal(variant, seed, pru
         dflow = hg.deployed_flow(program, "windowed_lif")
         with torch.no_grad():
             outs.append(executor_output_values(dflow, dflow(x)).double())
+    assert torch.equal(outs[0], outs[1])
+
+
+@pytest.mark.parametrize("prune", [False, True], ids=["unpruned", "ir_pruning"])
+@pytest.mark.parametrize("seed", range(3))
+@pytest.mark.parametrize("variant", sorted(VARIANTS))
+def test_a_coalesced_layer_keeps_the_neurons_without_a_reader_and_the_check_names_them(variant, seed, prune):
+    """[t0_61] A layer whose fan-in exceeds the declared core coalesces, and its group keeps its columns, so the
+    declared geometry holds the unread neurons that the unbounded geometry compacts away (IR pruning takes them out of
+    both)."""
+    tiled, record_t, program_t, cfg = _program(seed, VARIANTS[variant], 2048, prune, max_axons=4)
+    unbounded, _record_u, program_u, _cfg = _program(seed, VARIANTS[variant], 2048, prune)
+    dead = len(VARIANTS[variant])
+    a = [n for n in tiled.nodes if isinstance(n, NeuralCore) and n.get_output_count() == (8 - dead if prune else 8)]
+    assert len(a) == 1 and a[0].coalescing_group_id is not None and record_t["dead_reads_off"] > 0
+    result = ConditionResult(condition="ir-tiling", status="checked")
+    declaration = SimpleNamespace(windowed=bool(cfg.get("lif_per_hop_retiming")), timed=True, dithered_encode=False)
+    named = check_ir_tiling(tiled, unbounded, declaration=declaration, result=result)
+    assert result.violation_count == 0, [str(v)[:300] for v in result.violations[:3]]
+    first = f"perceptron {a[0].perceptron_index} column 0 channel {VARIANTS[variant][0]}"
+    assert named == ({} if prune else {"deployed": {"neurons": dead, "first": first}})
+    torch.manual_seed(9_100 + seed)
+    x = 2.0 * torch.rand(8, 4)
+    with torch.no_grad():
+        outs = [executor_output_values(flow, flow(x)).double()
+                for flow in (hg.deployed_flow(p, "windowed_lif") for p in (program_t, program_u))]
     assert torch.equal(outs[0], outs[1])
 
 

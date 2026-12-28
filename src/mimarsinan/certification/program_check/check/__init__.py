@@ -161,7 +161,10 @@ def check_program(program: Any, *, ir_graph: Any, declaration: CheckDeclaration,
     facts = IdentityFacts(latency=dict(ident.latency) if decl.timed else None, stage=dict(ident.segment),
                           channels=dict(getattr(identity, "node_phase_channels", None) or {}))
     t_tiling = time.perf_counter()
-    check_ir_tiling(ir_graph, unbounded_ir, declaration=decl, result=results["ir-tiling"], identity_facts=facts)
+    unread = check_ir_tiling(ir_graph, unbounded_ir, declaration=decl, result=results["ir-tiling"],
+                             identity_facts=facts)
+    if unread:
+        counts["unread_neurons_of_one_ir"] = unread
     counts["ir_tiling_s"] = round(time.perf_counter() - t_tiling, 6)
     _finalize(decl, results)
     counts.update(units=len(delta.units), host_stages=len(delta.hosts),

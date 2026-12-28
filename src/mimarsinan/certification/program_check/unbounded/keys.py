@@ -126,6 +126,8 @@ class KeyedIR:
     graph: IRGraph
     space: KeySpace
     codes: Dict[int, np.ndarray] = field(default_factory=dict)
+    #: The codes with a dropped column's kept: what a source names, whether or not its producer holds it.
+    named: Dict[int, np.ndarray] = field(default_factory=dict)
     channels: Dict[int, np.ndarray] = field(default_factory=dict)
     rows: Dict[int, np.ndarray] = field(default_factory=dict)
     cols: Dict[int, np.ndarray] = field(default_factory=dict)
@@ -137,10 +139,11 @@ class KeyedIR:
     #: [E6] Neural nodes keyed by their unit's key (``unit_keys``: a lane core, a relay), by kind.
     unit_keyed: Dict[int, str] = field(default_factory=dict)
 
-    def source_codes(self, sources) -> np.ndarray:
+    def source_codes(self, sources, *, dropped: bool = False) -> np.ndarray:
         """One code per IR source: the producer neuron's identity, the raw input's, the always-on axon's, ``OFF`` for
-        an off axon or a column its producer's compaction drops, and a code only this IR produces for an unkeyed
-        producer."""
+        an off axon or a column its producer's compaction drops (``dropped``: that column's own identity), and a code
+        only this IR produces for an unkeyed producer."""
+        tables = self.named if dropped else self.codes
         nodes, index = source_pairs(sources)
         out = np.full(len(nodes), OFF, dtype=np.int64)
         out[nodes == -3] = self.space.owner(ON_OWNER)
@@ -152,7 +155,7 @@ class KeyedIR:
         for start, end in zip(starts.tolist(), np.r_[starts[1:], len(order)].tolist()):
             sel = order[start:end]
             producer, idx = int(nodes[sel[0]]), index[sel]
-            table = self.codes.get(producer)
+            table = tables.get(producer)
             unkeyed = self.space.owner(("unkeyed", self.label, producer)) | idx
             if table is None:
                 out[sel] = unkeyed
@@ -209,6 +212,7 @@ def keyed(graph: IRGraph, space: KeySpace, label: str) -> KeyedIR:
             out.hosts[name] = node
             channels = np.arange(node_width(node, graph), dtype=np.int64)
             out.codes[nid], out.channels[nid] = space.codes(("host", name), channels), channels
+            out.named[nid] = out.codes[nid]
             continue
         if not isinstance(node, NeuralCore):
             continue
@@ -219,6 +223,7 @@ def keyed(graph: IRGraph, space: KeySpace, label: str) -> KeyedIR:
             del out.rows[nid], out.cols[nid]
             continue
         codes, channels = found
+        out.named[nid] = codes.copy()
         dropped = np.ones(len(codes), dtype=bool)
         dropped[out.cols[nid]] = False
         codes[dropped] = OFF
