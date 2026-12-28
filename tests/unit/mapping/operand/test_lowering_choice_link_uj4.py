@@ -36,7 +36,7 @@ WRITE = {"t_write_per_unit": {"nominal": 10.0, "unit": "ns", "evidence_kind": "e
 LINK_ENERGY = ("e_link_per_byte", "e_host_mem_per_byte")
 SOURCES = ("host", "on_chip")
 #: The shipped profiles that declare no e_dma_per_byte (pinned by ``test_the_profiles_without_a_dma_row``).
-WITHOUT_DMA = ("hermes_64", "loihi", "neurram", "odin", "sram_cim_macro", "truenorth")
+WITHOUT_DMA = ("hermes_64", "loihi", "neurram", "odin", "odin_fpga", "sram_cim_macro", "truenorth")
 UNPRICED = "; unpriced: "
 
 

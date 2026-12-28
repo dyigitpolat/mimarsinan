@@ -66,6 +66,16 @@ def test_deployments_differ_and_a_deployment_repeats_whatever_the_chunk(network,
     assert not torch.equal(first, P.outputs(plan, x))
 
 
+def test_one_key_gives_one_error_on_every_device(plans, monkeypatch):
+    """The draw is made on the CPU and then moved: a device's own generator would give other errors for the same key."""
+    program, own, drawn = flatten_program(plans["one copy, pipelined"]), torch.randn, []
+    monkeypatch.setattr(torch, "randn", lambda *a, **k: drawn.append(own(*a, **k)) or drawn[-1])
+    for device in (CPU, torch.device("meta")):  # a device without a generator of its own
+        moved = WriteErrors(program, LAW, device=device)._normal((40, 9), "write", 1, 0, (0, 0, 0, 0))
+        assert moved.device.type == device.type
+    assert drawn[1].device == CPU and torch.equal(drawn[0], drawn[1])
+
+
 def test_the_drawn_errors_have_the_stated_std_on_the_dyadic_grid(plans):
     program = flatten_program(plans["one copy, pipelined"])
     index = int(np.argmax([program.blocks[t.block].size for t in program.tiles]))

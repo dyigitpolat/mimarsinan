@@ -3,26 +3,19 @@
 from __future__ import annotations
 
 import tempfile
-from pathlib import Path
 
 import numpy as np
 import pytest
 import torch.nn as nn
 
+from nevresim_tools import NEVRESIM_ROOT, needs_nevresim
 from spiking_points import point_of_mode
 from integration.parity_harness import build_toy_hybrid_mapping
 from mimarsinan.chip_simulation.simulation_runner.hybrid import SimulationHybridMixin
-from mimarsinan.common.build_utils import find_cpp20_compiler
 from mimarsinan.mapping.ir import ComputeOp, IRSource
 from mimarsinan.mapping.packing.hybrid_hardcore_mapping import HybridHardCoreMapping, HybridStage
 from mimarsinan.chip_simulation.nevresim.nevresim_driver import NevresimDriver
 
-
-NEVRESIM_ROOT = Path(__file__).resolve().parents[2] / "nevresim"
-
-
-def _have_nevresim() -> bool:
-    return NEVRESIM_ROOT.is_dir() and find_cpp20_compiler()[0] is not None
 
 
 def _build_neural_plus_compute_hybrid() -> HybridHardCoreMapping:
@@ -74,7 +67,7 @@ class _HybridSmokeRunner(SimulationHybridMixin):
         self.simulation_step_timeout_s = 900.0
 
 
-@pytest.mark.skipif(not _have_nevresim(), reason="nevresim or C++20 compiler unavailable")
+@needs_nevresim()
 def test_hybrid_precompiled_runtime_multisample() -> None:
     num_samples = 20
     hybrid = _build_neural_plus_compute_hybrid()

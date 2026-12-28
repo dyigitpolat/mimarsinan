@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import shutil
-import subprocess
-import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -15,7 +12,8 @@ import pytest
 import torch
 import torch.nn as nn
 
-from sanafe_plugins import REMEDY, sanafe_plugins_stale
+from nevresim_tools import missing_compiler, missing_nevresim, missing_sources
+from sanafe_plugins import REMEDY, missing_sanafe, sanafe_plugins_stale
 from sanafe_plugins import have_sanafe_plugins as have_sanafe_plugins  # re-exported
 from spiking_points import point_of_mode
 from mimarsinan.chip_simulation.behavior_config import NeuralBehaviorConfig
@@ -82,11 +80,10 @@ def nevresim_connectivity_mode() -> NevresimConnectivityMode:
 
 
 def ensure_nevresim_path() -> Path:
-    """Configure ``NevresimDriver.nevresim_path``; skip when the tree is absent."""
-    root = mimarsinan_root()
-    path = root / "nevresim"
-    if not path.is_dir():
-        pytest.skip(f"nevresim tree missing at {path}")
+    """Configure ``NevresimDriver.nevresim_path``; skip by name when the sources are absent."""
+    path = mimarsinan_root() / "nevresim"
+    if missing := missing_sources():
+        pytest.skip(missing)
     from mimarsinan.chip_simulation.nevresim.nevresim_driver import NevresimDriver
 
     NevresimDriver.nevresim_path = str(path)
@@ -113,36 +110,24 @@ def have_sanafe() -> bool:
 
 
 def have_cxx_compiler() -> bool:
-    if shutil.which("g++"):
-        return True
-    for versioned in ("g++-13", "g++-12", "g++-11"):
-        if shutil.which(versioned):
-            return True
-    return False
+    """Whether a C++20 compiler runs here, as the toolchain's own probe finds it."""
+    return not missing_compiler()
 
 
 def ensure_sanafe() -> None:
-    """Install SANA-FE when missing and refuse, by name, an absent or stale plugin set: the session's first process
-    builds it before the workers start (``sanafe_plugins``), and a test never does."""
-    if not have_sanafe():
-        subprocess.run(
-            [sys.executable, "-m", "pip", "install", "sanafe"],
-            check=True,
-        )
-    if not have_sanafe():
-        pytest.fail("SANA-FE install failed; run make install SANAFE=1")
+    """Skip by name where the package or the plugins are absent, and refuse a stale plugin set: the session's first
+    process builds it before the workers start (``sanafe_plugins``), and a test never installs or builds anything."""
+    if missing := missing_sanafe():
+        pytest.skip(missing)
     if sanafe_plugins_stale():
-        pytest.fail(f"the SANA-FE plugins are absent or older than their sources; {REMEDY}")
+        pytest.fail(f"the SANA-FE plugins are older than their sources; {REMEDY}")
 
 
 def ensure_nevresim_ready() -> Path:
-    """Configure nevresim path and verify the C++ toolchain is available."""
-    path = ensure_nevresim_path()
-    if not have_cxx_compiler():
-        pytest.fail(
-            "C++ compiler (g++) required for nevresim parity compile step"
-        )
-    return path
+    """Configure nevresim's path; skip by name where its sources or a C++20 compiler are absent."""
+    if missing := missing_nevresim():
+        pytest.skip(missing)
+    return ensure_nevresim_path()
 
 
 def ensure_backend_ready(backend: BackendName) -> None:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from functools import lru_cache
-from typing import Dict, Iterable, Mapping, Optional, Tuple
+from typing import AbstractSet, Any, Dict, Iterable, Mapping, Optional, Tuple
 
 import numpy as np
 
@@ -32,12 +32,22 @@ class LayoutWireCensus:
     builder segment of softcore ``c`` (``residency_rules.spec_runs``: the host
     ops before its node in the walk's program order), so a plane holding the
     census plans the builder's segments; None where the walk did not state it.
+    ``untimed_pairs`` holds the pairs whose consumer reads the producer on a
+    fused add's operand rows only: the wire crosses a pass boundary as every
+    other, and it sets no delivery delay (an operand row holds no weight).
     """
 
     pair_wires: Mapping[Tuple[int, int], int]
     input_wires: Tuple[int, ...]
     on_wires: Tuple[int, ...]
     spec_runs: Optional[Tuple[int, ...]] = None
+    untimed_pairs: AbstractSet[Tuple[int, int]] = frozenset()
+
+
+def timed_wires(census: Any) -> Mapping[Tuple[int, int], int]:
+    """The wires that set a delivery delay: ``pair_wires`` less ``untimed_pairs`` (a census that states none has none)."""
+    untimed = getattr(census, "untimed_pairs", None)
+    return {pair: n for pair, n in census.pair_wires.items() if pair not in untimed} if untimed else census.pair_wires
 
 
 def source_cell_census(input_sources) -> NodeCellCensus:
@@ -109,7 +119,10 @@ def census_of_walk(mapping) -> "LayoutWireCensus":
     census = build_wire_census(
         mapping._node_wire_census, mapping._node_is_neural,
         mapping._node_id_to_softcore_idx, len(mapping.layout_softcores))
-    return replace(census, spec_runs=spec_runs(mapping))
+    at, lanes = mapping._node_id_to_softcore_idx, getattr(mapping, "lane_walk", None)
+    untimed = {} if lanes is None else lanes.untimed
+    return replace(census, spec_runs=spec_runs(mapping), untimed_pairs=frozenset(
+        (at[producer], at[node]) for node, producers in untimed.items() for producer in producers if producer in at))
 
 
 def record_emission_census(

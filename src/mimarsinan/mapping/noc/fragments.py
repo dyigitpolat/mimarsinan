@@ -9,7 +9,7 @@ from mimarsinan.mapping.layout.layout_packer import pack_layout
 from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
 from mimarsinan.mapping.noc.pass_program import PassProgram, packed_pass_program
 from mimarsinan.mapping.noc.wavefront_fragments import pinned_layers, wavefront_passes
-from mimarsinan.mapping.noc.wire_census import LayoutWireCensus
+from mimarsinan.mapping.noc.wire_census import LayoutWireCensus, timed_wires
 from mimarsinan.mapping.packing.infeasibility_proofs import CoreCapacityRefusal
 from mimarsinan.mapping.packing.pass_timing import project_planned_passes
 from mimarsinan.mapping.noc.stages import spec_segments as spec_segments  # the stage rules, re-exported
@@ -286,7 +286,7 @@ def delayed_carry_wires(softcores: Sequence[LayoutSoftCoreSpec], frag: LayoutNoc
         for slot in sorted({b for ps in slots for b in ps})]
     out = []
     for passes in members:
-        projection = project_planned_passes(widths, passes, frag.census.pair_wires, segments)
+        projection = project_planned_passes(widths, passes, timed_wires(frag.census), segments)
         out += [(p, w, q) for q, extra in enumerate(projection.extra_slices) for p, w in extra]
     return tuple(out)
 

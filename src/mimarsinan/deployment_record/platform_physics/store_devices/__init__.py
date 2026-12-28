@@ -9,6 +9,9 @@ the chip lacks (``store_device_rows``), each stating the arithmetic and the sour
 
 So the store draws self refresh over the whole time and active power while its bytes move. The declaration decides who
 pays: a store without devices, or of 0 devices, adds no row and prices nothing.
+
+A shipped description whose own store is DRAM and that states no devices takes ``DEFAULT_DEVICES`` where the run restates
+no store (``resolve.resolve_platform_physics``).
 """
 
 from __future__ import annotations
@@ -58,6 +61,15 @@ class StoreDevice:
         data = self.rows[row]
         low, nominal, high = (float(data.get(end, data["nominal"])) for end in _ENDS)
         return low, nominal, high
+
+
+#: The devices of a shipped chip's own DRAM where neither its description nor the run states any: one DDR4 device, as the
+#: paper prices the chips of its co-design study. They stand here and not in the profiles, because recorded documents hold
+#: the digests of the profiles. A chip that holds every weight needs no DRAM, so they are priced only for a program that
+#: writes weights in a period (``BackingStore.devices_for_writes``). A run that states its store decides itself, also
+#: with 0 devices.
+DEFAULT_DEVICES: Dict[str, StoreDevices] = {
+    name: StoreDevices("ddr4_2400_x16", 1) for name in ("study_compass", "study_isaac_like", "study_vr_like")}
 
 
 def store_device_names() -> Tuple[str, ...]:

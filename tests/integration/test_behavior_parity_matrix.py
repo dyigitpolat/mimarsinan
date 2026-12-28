@@ -9,7 +9,7 @@ backend on the same single-core toy hybrid mapping:
     (on the plugin set the session built before its workers started, ``sanafe_plugins``)
 
 Every backend is checked by :func:`parity_harness.ensure_backend_ready`: a missing
-tool or a stale plugin set skips or fails by name. Nevresim uses
+tool skips and a stale plugin set fails, each by name. Nevresim uses
 deployment default ``nevresim_connectivity_mode=runtime``. Lava remains
 opt-in (skipped when not installed).
 

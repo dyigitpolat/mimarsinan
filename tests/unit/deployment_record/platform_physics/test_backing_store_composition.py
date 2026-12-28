@@ -44,7 +44,8 @@ _HOST = {key: row for key, row in host_description_block(host_descriptions()[0])
          if key in ("p_host", "host_macs_per_s")}
 #: The shipped chips that state no commit energy (``e_write_per_cell`` or ``e_program_per_byte``).
 #: [U-C3, B3] NeuRRAM declares its derived write energy per pulse; HERMES-64's is not determinable from its primaries.
-_NO_COMMIT_ENERGY = {"hermes_64"}
+#: The description of ODIN on the FPGA card states time only.
+_NO_COMMIT_ENERGY = {"hermes_64", "odin_fpga"}
 
 
 def _ends(band):
@@ -184,7 +185,7 @@ class TestEveryChipComposesWithEveryStore:
             assert "e_dma_per_byte x period_rewrite_bytes / K" in energy.band.basis
             assert "unpriced: e_dma_per_byte" not in energy.band.basis
 
-    def test_the_chips_without_a_commit_energy_are_exactly_hermes(self):
+    def test_the_chips_without_a_commit_energy_are_exactly_these(self):
         missing = {name for name in available_profiles()
                    if not {"e_write_per_cell", "e_program_per_byte"} & set(get_platform_physics(name).constants)}
         assert missing == _NO_COMMIT_ENERGY

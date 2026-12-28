@@ -18,8 +18,11 @@ from mimarsinan.deployment_record.platform_physics import PlatformPhysics, get_p
 from mimarsinan.deployment_record.platform_physics.pass_time import (
     GENERATED, PUBLISHED, PassTimeDeclaration, PassTimeError, pass_time_block)
 from mimarsinan.deployment_record.platform_physics.resolve import merge_override_blocks, resolve_platform_physics
-from mimarsinan.deployment_record.quantities.declarations.device_cycles import core_pass_cycles, modeled_device_cycles
+from mimarsinan.deployment_record.quantities.declarations.device_cycles import (
+    core_pass_cycles, law_of, modeled_device_cycles)
 from mimarsinan.deployment_record.quantities.from_candidate import from_candidate
+from mimarsinan.mapping.platform.target_expansion import expand_target
+from unit.chip_simulation.test_odin_pass_time_law import MEASURED
 
 CLOCK = 100e6
 SOURCE = "card sessions of 2026-12-10"
@@ -146,6 +149,37 @@ class TestTheEstimate:
         assert walls is None and "pass by pass" in why
         reading = layer_pipelined([1.0, 2.0, 3.0], 34, multiplexed=False, passes=2, compute_law=PASS_LAW)
         assert reading == {"layer_pipelined_bound_s": [1.0, 2.0, 3.0], "layer_pipelined_label": PIPELINED_PASS_BY_PASS}
+
+
+class TestTheShippedDescriptionOfTheCard:
+    """``odin_fpga``: the published core on the FPGA card, by its measured law and its clock."""
+
+    @pytest.mark.parametrize("events,spikes,clear_words,steps,barrier,streams,measured", [
+        row[1:] for row in MEASURED if row[0] == "odin_stock_256x256"])
+    def test_it_gives_the_measured_time_of_every_recorded_pass(self, events, spikes, clear_words, steps, barrier,
+                                                               streams, measured):
+        physics = get_platform_physics("odin_fpga")
+        law = law_of(physics.pass_time_law, *STOCK)
+        cycles = law.cycles(input_events=events, output_spikes=spikes, clear_writes=clear_words // law.clear_write_words,
+                            barrier_cycles=barrier, time_steps=steps, streams_program=streams)
+        assert cycles == measured
+        assert cycles * physics.band("t_device_cycle").nominal == pytest.approx(measured / CLOCK, rel=1e-12)
+
+    def test_the_estimate_prices_the_time_and_refuses_the_energy_and_the_area_of_the_silicon(self):
+        """A run on ODIN names the description, and its time is the time of the declared block."""
+        note = {"value": "odin_fpga", "note": "the core on the FPGA card"}
+        named = expand_target({}, {"target": "odin", "target_overrides": {"platform_physics_profile": note}},
+                              write_derived=True)[1]["platform_physics_profile"]
+        shipped = resolve_platform_physics(named, None)
+        assert compute_law(shipped) == PASS_LAW
+        _context, view = _view(TestTheEstimate.ROWS, _platform(physics=shipped))
+        pricing, declared = price_absolute(view, shipped), price_absolute(view, _physics())
+        time, block = ({t.name: t.value for t in p.terms}["e2e_latency_s"] for p in (pricing, declared))
+        assert time == pytest.approx(block, rel=1e-12)
+        assert {"energy_per_inference_mj", "chip_area_mm2"} <= {r.name for r in pricing.refusals}
+
+    def test_the_description_of_the_silicon_states_no_law(self):
+        assert get_platform_physics("odin").pass_time_law is None
 
 
 class TestTheDeclaration:

@@ -132,6 +132,16 @@ def test_a_declared_residency_plan_composes_one_step_function_on_both_planes(pla
     assert [row[:4] + (order[row[4]],) + row[5:] for row in candidate["specs"]] == expected
 
 
+@pytest.mark.parametrize("step", ["floor", "stateless"])
+def test_a_value_an_operand_row_reads_later_in_the_same_pass_is_carried_once_on_both_planes(step):
+    """A pass here runs the first convolution of a block and the accumulator of its add. Both read the shortcut value, the
+    accumulator on an operand row, which holds no weight and sets no cycle: the built pass takes the value in once."""
+    candidate, builder = _planes("residual", ("L", "E"), {"step": step}, axons=1024, neurons=64, count=40, passes=4096)
+    for key in ("segments", "host_ops", "passes", "tiles", "cells", "written", "carry"):
+        assert candidate[key] == builder[key], f"{key}: shape-only plane {candidate[key]} != builder {builder[key]}"
+    assert builder["carry"]["boundary_in_bytes"] == builder["carry"]["boundary_out_bytes"] > 0
+
+
 def test_an_index_beyond_the_step_function_is_refused_by_one_name_on_both_planes():
     from mimarsinan.mapping.platform.mapping_structure import ResidencyPlanError
 

@@ -40,6 +40,8 @@ SITES = {
         "the pass projection: fused and own latencies, pins and delivery delays",
     "mimarsinan.mapping.packing.pass_timing:_reads_of": "the pass projection's delivery delays on a placed view",
     "mimarsinan.mapping.packing.pass_timing:late_stage_input_readers": "the stage-input timing rule (W33)",
+    "mimarsinan.mapping.packing.schedule_residency_plan:_untimed_sources":
+        "the residency plan's delayed reads: the sources of a core that set no delay",
     "mimarsinan.certification.program_check.unbounded.latency:identity_timing":
         "the static check's model of the schedule",
     "mimarsinan.certification.program_check.tiles:_facts": "the program check's live rows (H1-latency, R6)",

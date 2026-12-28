@@ -26,19 +26,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from sanafe_plugins import needs_sanafe
 from integration.test_sanafe_placed_region import _reproducible
 
 
-def _have_sanafe() -> bool:
-    try:
-        import sanafe  # noqa: F401
-        return True
-    except Exception:
-        return False
-
-
 pytestmark = [
-    pytest.mark.skipif(not _have_sanafe(), reason="SANA-FE not installed (scripts/bootstrap_sanafe.sh)"),
+    needs_sanafe(),
     pytest.mark.slow,
     pytest.mark.integration,
 ]

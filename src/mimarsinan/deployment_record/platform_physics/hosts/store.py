@@ -40,6 +40,7 @@ no byte can be priced twice or on neither, and without a declaration it prices a
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any, Optional, Sequence, Tuple
 
 from mimarsinan.deployment_record.platform_physics.hosts.store_declaration import (
@@ -47,6 +48,7 @@ from mimarsinan.deployment_record.platform_physics.hosts.store_declaration impor
     BackingStore as BackingStore, BackingStoreError as BackingStoreError, judged_store as judged_store,
     restated_store as restated_store, store_block as store_block, store_from_declaration as store_from_declaration)
 from mimarsinan.deployment_record.platform_physics.hosts.transfer import chip_buffer
+from mimarsinan.deployment_record.platform_physics.store_devices import STORE_DEVICE_ROWS
 from mimarsinan.deployment_record.schema.provenance import Band
 
 #: The edge host's link and host-memory rows (the vocabulary's HOST group): a host-owned store's rows too.
@@ -65,6 +67,8 @@ STORE_ACTIVE, STORE_TIME = "e_store_active_per_byte", "t_store_per_byte"
 BUFFER_ACCESS, BUFFER_CAPACITY, PEAK_LIVE = ("e_carry_buffer_per_byte", "carry_buffer_capacity_bytes",
                                              "carry_peak_live_bytes")
 PEAK_LIVE_VALUES = "carry_peak_live_value_bytes"
+#: The weights a program writes in one period: 0 where the chip holds them all, absent without a declared batch.
+PERIOD_WRITES = "period_rewrite_bytes"
 #: The write law's note for a host-owned store's write transfer (``PlatformPhysics.store_transfer_note``).
 TRANSFER_NOTE = ("the write transfer streams from the host-owned store over the host-chip link: priced there "
                  "(energy_host_link_mj, energy_host_mem_mj), refused by name without the link")
@@ -99,6 +103,19 @@ def owner(physics: Any) -> Optional[str]:
     if store is None or (store.beside_link and not prices_host_link(physics)):
         return None
     return store.store
+
+
+def with_program_devices(physics: Any, quantities: Any) -> Any:
+    """``physics`` as a program is priced on it: devices declared for writing programs only (``devices_for_writes``) stay
+    where the program writes weights in a period, and leave with their rows where the chip holds every weight, or where
+    the view states no period."""
+    store = getattr(physics, STORE_FIELD, None)
+    if store is None or not store.devices_for_writes:
+        return physics
+    if quantities.has(PERIOD_WRITES) and quantities.get(PERIOD_WRITES).value > 0:
+        return replace(physics, backing_store=replace(store, devices_for_writes=False))
+    kept = {key: row for key, row in physics.constants.items() if key not in STORE_DEVICE_ROWS or row.overridden}
+    return replace(physics, constants=kept, backing_store=replace(store, devices=None, devices_for_writes=False))
 
 
 def host_owned(physics: Any) -> bool:

@@ -15,6 +15,7 @@ reads, so the three planes apply one crossing rule with one replay term at every
 
 from __future__ import annotations
 
+import dataclasses
 import random
 
 import pytest
@@ -174,6 +175,16 @@ class TestThePlanPlaneStatesTheReplays:
         # one pass per spec: each pass reads spec 0 at one delay, no replay
         assert phase_crossings(units.spans, ((0, 1), (1, 2), (2, 3)), units.delayed_reads) == ((8, 0), (8, 16))
         assert _projected(units, ((0, 1), (1, 3)), specs, nodes) == ((8, 16),)
+
+    def test_a_producer_read_late_by_an_operand_row_only_is_not_replayed(self):
+        """A fused add reads its operand behind the converter, on a row without weights: the pass reads spec 0 at the
+        delay of its crossbar readers alone, and the value crosses the boundary once."""
+        specs, nodes = _skip3()
+        nodes[2] = dataclasses.replace(nodes[2], untimed=(0,))
+        units = residency_units(specs, nodes, CORE, segments=[0, 0, 0])
+        assert units.delayed_reads == ()
+        assert phase_crossings(units.spans, ((0, 1), (1, 3)), units.delayed_reads) == ((8, 8),)
+        assert units.spans == residency_units(specs, _skip3()[1], CORE, segments=[0, 0, 0]).spans
 
     def test_a_program_whose_readers_read_each_producer_at_one_delay_states_no_delayed_reads(self):
         specs, nodes = _fan([1, 3, 1])

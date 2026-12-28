@@ -37,6 +37,8 @@ import tempfile
 
 import pytest
 
+from sanafe_plugins import needs_sanafe
+
 
 PROJ_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SO_DEND = os.path.join(
@@ -47,24 +49,8 @@ SO_SOMA = os.path.join(
 )
 
 
-def _have_sanafe() -> bool:
-    try:
-        import sanafe  # noqa: F401
-        return True
-    except Exception:
-        return False
-
-
-def _have_plugins() -> bool:
-    return os.path.isfile(SO_DEND) and os.path.isfile(SO_SOMA)
-
-
 pytestmark = [
-    pytest.mark.skipif(not _have_sanafe(),
-                       reason="SANA-FE not installed (scripts/bootstrap_sanafe.sh)"),
-    pytest.mark.skipif(not _have_plugins(),
-                       reason="mimarsinan plugins not built "
-                              "(scripts/bootstrap_sanafe.sh)"),
+    needs_sanafe(),
     pytest.mark.slow,
     pytest.mark.integration,
 ]

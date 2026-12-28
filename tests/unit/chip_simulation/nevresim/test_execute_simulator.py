@@ -7,21 +7,15 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from nevresim_tools import NEVRESIM_ROOT, needs_nevresim
 from spiking_points import point_of_mode
 from mimarsinan.chip_simulation.nevresim.execute_nevresim import execute_simulator
 from mimarsinan.chip_simulation.nevresim.nevresim_driver import NevresimDriver
 from mimarsinan.chip_simulation.nevresim.profiling.synthetic_mapping import build_synthetic_mapping
 from mimarsinan.chip_simulation.nevresim.segment_execute import run_binary_raw
-from mimarsinan.common.build_utils import find_cpp20_compiler
 from mimarsinan.common.file_utils import input_to_file
 from mimarsinan.mapping.latency.chip import ChipLatency
 
-
-NEVRESIM_ROOT = Path(__file__).resolve().parents[4] / "nevresim"
-
-
-def _have_nevresim() -> bool:
-    return NEVRESIM_ROOT.is_dir() and find_cpp20_compiler()[0] is not None
 
 
 @pytest.fixture(scope="module")
@@ -56,7 +50,7 @@ def compiled_segment(tmp_path_factory):
     }
 
 
-@pytest.mark.skipif(not _have_nevresim(), reason="nevresim or C++20 compiler unavailable")
+@needs_nevresim()
 def test_execute_simulator_multiprocess_stress(compiled_segment) -> None:
     num_samples = 100
     num_proc = 8
@@ -81,7 +75,7 @@ def test_execute_simulator_multiprocess_stress(compiled_segment) -> None:
     assert arr.shape == (num_samples, output_size)
 
 
-@pytest.mark.skipif(not _have_nevresim(), reason="nevresim or C++20 compiler unavailable")
+@needs_nevresim()
 def test_run_binary_raw_hybrid_precompiled_path(compiled_segment) -> None:
     num_samples = 50
     num_proc = 4

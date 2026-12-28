@@ -10,6 +10,8 @@ import sys
 import warnings
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BUILD_SCRIPT = REPO_ROOT / "scripts" / "build_sanafe_plugins.py"
 BUILD_DIR = REPO_ROOT / "build" / "mimarsinan_sanafe_plugins"
@@ -27,6 +29,19 @@ def plugin_libraries() -> list[Path]:
 
 def have_sanafe_plugins() -> bool:
     return all(library.is_file() for library in plugin_libraries())
+
+
+def missing_sanafe() -> str:
+    """What this environment lacks to simulate on SANA-FE, by name (the package or the built plugins), or ""."""
+    if importlib.util.find_spec("sanafe") is None:
+        return "the sanafe package is not installed: run make install SANAFE=1"
+    absent = [library.name for library in plugin_libraries() if not library.is_file()]
+    return f"the SANA-FE plugins {absent} are not built in {BUILD_DIR}: {REMEDY}" if absent else ""
+
+
+def needs_sanafe() -> pytest.MarkDecorator:
+    """The mark that skips a test where SANA-FE cannot run, naming what is missing."""
+    return pytest.mark.skipif(bool(missing_sanafe()), reason=missing_sanafe() or "SANA-FE runs here")
 
 
 def sanafe_plugins_stale() -> bool:

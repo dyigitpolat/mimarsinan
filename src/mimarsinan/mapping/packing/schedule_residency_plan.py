@@ -11,6 +11,7 @@ from mimarsinan.mapping.crossbar_utilization import CoreOccupancy
 from mimarsinan.mapping.ir import IRSource, NeuralCore
 from mimarsinan.mapping.ir.dynamic_bank import dynamic_bank_ids, operand_cells_by_core, payload_sources
 from mimarsinan.mapping.layout.layout_types import core_types_from_declaration
+from mimarsinan.mapping.latency.upstream import ir_reads
 from mimarsinan.mapping.layout.segmentation import HostSegment, NeuralSegment, Segment, compute_segment_ids
 from mimarsinan.mapping.platform.mapping_structure import ResidencyPlanError
 from mimarsinan.mapping.support.period_census import SCHEDULE_RESIDENT_CORES, ResidencySegmentPlan
@@ -126,6 +127,13 @@ def depth_partition(ir_graph: Any) -> List[Segment]:
     return out
 
 
+def _untimed_sources(core: Any, sources: Sequence[int], ir_graph: Any) -> Tuple[int, ...]:
+    """The ``sources`` no live axon of ``core`` reads (a fused add's operand rows hold no weight): they set no delay."""
+    ids, live = ir_reads(core, ir_graph)
+    timed = set(ids[live].tolist())
+    return tuple(int(s) for s in sources if int(s) not in timed)
+
+
 def compose_builder_program(
     neural_segments: Sequence[Any], *, ir_graph: Any, cores_config: Sequence[dict],
     residency_plan: Mapping[str, Any],
@@ -150,9 +158,10 @@ def compose_builder_program(
     index_of = {int(core.id): i for i, core in enumerate(cores)}
     nodes = []
     for ordinal, segment in enumerate(neural_segments):
-        for node in cut_nodes_from_cores(segment.nodes, [int(c.id) for c in segment.nodes]):
+        for core, node in zip(segment.nodes, cut_nodes_from_cores(segment.nodes, [int(c.id) for c in segment.nodes])):
             nodes.append(type(node)(core_id=index_of[node.core_id], latency=node.latency,
-                                    sources=tuple(index_of[s] for s in node.sources), out_width=node.out_width))
+                                    sources=tuple(index_of[s] for s in node.sources), out_width=node.out_width,
+                                    untimed=tuple(index_of[s] for s in _untimed_sources(core, node.sources, ir_graph))))
     nodes = with_widths(sorted(nodes, key=lambda n: n.core_id), specs)
     composition = compose_residency_program(
         specs, nodes, core_types_from_declaration(cores_config), segments=segments, residency_plan=residency_plan,

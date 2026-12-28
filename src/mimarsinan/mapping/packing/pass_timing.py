@@ -238,11 +238,12 @@ def delayed_reads(specs: Sequence[Any], nodes: Sequence[Any], unit_members: Sequ
     by a spec of another unit of its segment (``nodes``' sources, spec indices), ``(producer width, producing unit,
     reading unit, producer, delay)`` at the fused latencies over the specs' wires, for each producer read at more than
     one delay (the only producers a pass replays: a pass reading one at k delays replays it k - 1 more times,
-    ``period_census.phase_replays``)."""
+    ``period_census.phase_replays``). A node's ``untimed`` sources have no delay, as the builder's projection reads
+    live axons only."""
     unit_of = {int(i): u for u, members in enumerate(unit_members) for i in members}
     reads: Dict[int, Set[int]] = {i: set() for i in unit_of}
     for node in nodes:
-        reads[int(node.core_id)].update(int(s) for s in node.sources
+        reads[int(node.core_id)].update(int(s) for s in set(node.sources) - set(node.untimed)
                                         if int(s) in unit_of and segment_of[int(s)] == segment_of[int(node.core_id)])
     fused = fused_latencies(reads)
     rows = [(int(specs[p].output_count), unit_of[p], unit_of[c], p, fused[c] - 1 - fused[p])

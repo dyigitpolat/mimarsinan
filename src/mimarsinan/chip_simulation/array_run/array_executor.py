@@ -8,6 +8,10 @@ equal those of the value executor bit for bit.
 A row whose input grid has an offset drives a signed input (the code minus the grid's zero code) or the code itself, as
 the chip's error description declares. The digital side adds the zero code's share of each sum from the stored codes,
 which hold no error, so on ideal arrays both drives give the same sums.
+
+Every sum is tested to lie on the grid of the weights. A sum beside it is a fault of the device, and the run stops with
+``OffGridSumError`` before it returns an output. A fault of whole grid steps passes this test: a sample computed again
+on the CPU, bit for bit, finds it.
 """
 
 from __future__ import annotations
@@ -25,7 +29,7 @@ from mimarsinan.chip_simulation.array_run.draws import WRITE, WriteErrors
 from mimarsinan.chip_simulation.array_run.program import ArrayProgram, flatten_program
 from mimarsinan.chip_simulation.array_run.program.array_program import RAW_INPUT, HostStep
 from mimarsinan.chip_simulation.array_run.program.columns import EntryRead
-from mimarsinan.chip_simulation.array_run.refusals import ArrayProgramError
+from mimarsinan.chip_simulation.array_run.refusals import ArrayProgramError, OffGridSumError
 from mimarsinan.chip_simulation.hybrid_run.hybrid_execution import input_slot_runs, scatter_rows
 from mimarsinan.chip_simulation.value_run.host_ops import execute_host_op
 from mimarsinan.mapping.ir.deployment_dtype import DEPLOYED_HOST_DEVICE, VALUE_ARITHMETIC
@@ -67,6 +71,8 @@ class _SlotRun:
         self.errors = None if owner.error is None else WriteErrors(
             program, owner.error, device=device, keyed_by=owner.draws, fraction_bits=owner.fraction_bits,
             exact_layers=owner.exact_layers)
+        #: The steps of the weights' grid in one weight code: 1 without a write error.
+        self.steps_per_code = 1 if self.errors is None else 1 << owner.fraction_bits
         self.reads: Dict[int, List[int]] = {}
         for i, bucket in enumerate(self.buckets):
             self.reads.setdefault(bucket.level, []).append(i)
@@ -108,6 +114,7 @@ class _SlotRun:
         """Outputs (fp64) of ``x`` (batch, features)."""
         codes = torch.zeros((self.program.columns.count, len(x)), dtype=VALUE_ARITHMETIC.core_dtype, device=self.owner.device)
         host: Dict[int, torch.Tensor] = {RAW_INPUT: x}
+        self.off_grid = torch.zeros((), dtype=torch.int64, device=self.owner.device)
         for level in sorted({*self.reads, *self.hosts, *self.entries}):
             for i in self.reads.get(level, ()):
                 self._read(self.buckets[i], self.converters[i], codes, deployment, batch, recorder)
@@ -115,6 +122,11 @@ class _SlotRun:
                 self._host(op, codes, host, x)
             for entry in self.entries.get(level, ()):  # after the host values of its level
                 self._encode(entry, codes, host)
+        if faults := int(self.off_grid):  # read once per piece of a batch: a read waits for the device
+            raise OffGridSumError(f"{faults} partial sums computed on {self.owner.device} (deployment {deployment}, batch "
+                                  f"{batch}) lie beside the grid of the weights (1/{self.steps_per_code} of a weight "
+                                  "code): a fault of the device, so no output of this run is valid; run it again on "
+                                  "another device")
         return self._outputs(codes, host, x)
 
     def _encode(self, entry: EntryRead, codes: torch.Tensor, host: Dict[int, torch.Tensor]) -> None:
@@ -174,8 +186,7 @@ class _SlotRun:
         if key in self._held:
             return self._held[key]
         weights = self._stored(bucket, tiles, deployment, batch)
-        fraction = 0 if self.errors is None else self.owner.fraction_bits
-        reach = float(weights.abs().sum(dim=2).max()) * bucket.largest_input * (1 << fraction)
+        reach = float(weights.abs().sum(dim=2).max()) * bucket.largest_input * self.steps_per_code
         if not reach < FP64_EXACT_BOUND:
             raise ArrayProgramError(f"a partial sum reaches {reach:.3g} grid steps, beyond the exact range of fp64")
         weights = weights.to(torch.float32 if reach < _FP32_EXACT_BOUND else torch.float64)
@@ -210,6 +221,7 @@ class _SlotRun:
         signal = signal.permute(0, 2, 1, 4, 3).reshape(tiles * groups, positions * batch, width)
         partial = torch.bmm(signal, weights.reshape(tiles * groups, width, columns)).view(
             tiles, groups, positions * batch, columns)
+        self.off_grid += torch.count_nonzero(torch.frac(partial * self.steps_per_code))
         if recorder is not None:
             for k, largest in enumerate(partial.abs().amax(dim=2).double().cpu().numpy()):
                 tile = self.program.tiles[bucket.tiles[t.start + k]]

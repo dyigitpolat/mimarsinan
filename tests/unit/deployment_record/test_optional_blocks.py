@@ -105,7 +105,8 @@ class TestThePhysicsBlocks:
 
     @pytest.mark.parametrize("name", available_profiles())
     def test_r5s_blocks_keep_r5s_key_order(self, name):
-        """A guard: R5's head, R5's optional blocks in R5's order, the area rule's block, then R5's tail."""
+        """A guard: R5's head, R5's optional blocks in R5's order, the area rule's block and the pass-time law's, then
+        R5's tail."""
         keys = list(get_platform_physics(name).to_dict())
-        order = HEAD + R5_BLOCKS + ("area_rule",) + TAIL
+        order = HEAD + R5_BLOCKS + ("area_rule", "pass_time_law") + TAIL
         assert keys == [k for k in order if k in keys] and set(keys) <= set(order)

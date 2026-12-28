@@ -171,13 +171,13 @@ class TestSpikeTrainParse:
         """The C++ side is compiled only in the integration tier, so the unit
         tier pins the contract textually: its own define, its own record line,
         and the producer-local time convention."""
-        from pathlib import Path
+        from nevresim_tools import NEVRESIM_ROOT, missing_sources
 
-        header = Path("nevresim/include/simulator/recording/"
-                      "spike_train_recorder.hpp").read_text()
+        if missing := missing_sources():
+            pytest.skip(missing)
+        header = (NEVRESIM_ROOT / "include/simulator/recording/spike_train_recorder.hpp").read_text()
         assert "NEVRESIM_RECORD_SPIKE_TRAINS" in header
         assert '"SPKTRN "' in header and '"SPKTRN_END' in header
         assert "cycle - lat" in header, "producer-local time is the convention"
-        execution = Path("nevresim/include/simulator/execution/"
-                         "spiking_execution.hpp").read_text()
+        execution = (NEVRESIM_ROOT / "include/simulator/execution/spiking_execution.hpp").read_text()
         assert execution.count("NEVRESIM_RECORD_SPIKE_TRAINS") >= 4
