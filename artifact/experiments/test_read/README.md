@@ -16,7 +16,7 @@ The records call an evaluation a read.
 - **Toolchain.** The first evaluation ran on revision e5f6bb37. The second evaluation ran on revision 4525d405, whose label in the records, 644b4c3bc5d7, names the folder of the second evaluation's records. `artifact/VERSIONS.md` gives the commits.
 - **Rows.** Each result lists its deployment rows (`deployment_rows`, the B0 rows of `artifact/experiments/trained_network_deployment` with their converted and LIF rows) and its checkpoint rows (`checkpoint_rows`, the training code's own evaluation of each checkpoint). The certificates run on the first 512 test images of each row (`K6.samples` and `certificates.K4.samples` of each deployment row).
 - **Seed pairs.** The pairs of selected networks were fixed on seed 0 and read at seeds s1 to s5 (`n_seeds` and `printed.selection` of the selections' `pairs_result_record.json`). The ViT-Lite-7/4 pairs read the network with attention on dynamic-weight cores against the same network with attention on the host, with the margin of `margin_images` test images (the ViT-Lite-7/4 `pairs_result_record.json`). The development-split pairs of ViT-Lite-7/4 are documented in `artifact/experiments/attention_block_seed_pairs`.
-- **Third evaluation.** 32 trained networks read by their training code and 22 deployments. The registration states the primary test, the descriptive comparisons, everything that was known before, and the rules. The deciding reading is the training code on a GPU, as in the training records. The registration planned to print the gains over half-width ResNet-18 from the first evaluation in the table and the new ones in the supplement. The paper prints the new ones in Table V and those of the first evaluation in Table S18.
+- **Third evaluation.** 32 trained networks read by their training code and 22 deployments. The registration states the primary test, the descriptive comparisons, everything that was known before, and the rules. The deciding reading is the training code on a GPU, as in the training records. The registration had planned to keep the gains over half-width ResNet-18 from the first evaluation in Table V. The paper prints the new gains there and those of the first evaluation in Supplement Section S22 and Table S18. Section S22 states this change and the differences: the new gain is 0.3 pp smaller for full width and 0.2 pp larger for width 1/sqrt2.
 
 ## How It Was Run
 
@@ -36,7 +36,7 @@ Paths are places in the records zip. Each `records/frozen/gate_and_test_read_<ti
 |---|---|---|
 | `records/frozen/gate_and_test_read_t1_20261109T230030/e2e/test_lock.json` | lock of the first evaluation, published in part | `trharnrone`, `trharnrtwo`, `trharnrthree`, `trharnrfour`, `trharnrfive`, `trharnrtenone`, `trharnrtenhalf`, `trharndensenet` and 3 more |
 | `records/frozen/gate_and_test_read_t1_20261109T230030/e2e/test_read_out/test_read_result.json` | result of the first evaluation | `trharnrone`, `trharnrtwo`, `trharnrthree`, `trharnrfour`, `trharnrfive`, `trharnrtenone`, `trharnrtenhalf`, `trharndensenet` and 16 more |
-| `records/frozen/gate_and_test_read_t1_20261109T230030/06_build/headline_v46_pairs/pairs_result_record.json` | readings of the selection pairs | `trkpairmean`, `trhpairmean`, `trkpairp`, `trhpairp` |
+| `records/frozen/gate_and_test_read_t1_20261109T230030/06_build/headline_v46_pairs/pairs_result_record.json` | readings of the selection pairs | `trkpairmean`, `trhpairmean`, `text_gains_new_and_old`, `trkpairp`, `trhpairp` |
 | `records/frozen/gate_and_test_read_t1_20261109T230030/06_build/vit_gate_pairs/pairs_result_record.json` | reading of the ViT-Lite-7/4 pairs | `trvitmean` |
 | `records/frozen/gate_and_test_read_t1_20261109T230030/e2e/test_read_done.json` | completion record of the first evaluation | none |
 | `records/frozen/gate_and_test_read_t1_20261124T231409/e2e/test_read_644b4c3bc5d7/test_lock.json` | lock of the second evaluation, published in part | `trrbcountrone`, `trrbcountrtwo`, `trrbcountrthree`, `trrbcountrfour`, `trrbcountrfive`, `trrbcountrtenone`, `trrbcountrtenhalf`, `trrbcountvitlite` and 1 more |
@@ -46,7 +46,7 @@ Paths are places in the records zip. Each `records/frozen/gate_and_test_read_<ti
 | `records/excerpts/headline_pairs_result.md` | word for word lines of the selections' result note with the seeds | `boundlevel`, `seedsword`, `seeds` |
 | `records/revision/third_evaluation/REGISTRATION.md` | the registration of the third evaluation, sealed before it ran | none |
 | `records/revision/third_evaluation/PROGRAMS.json` | the networks and programs of the third evaluation with their digests | none |
-| `records/revision/third_evaluation/out/test/ANALYSIS.json` | its result: every count, the primary test and the descriptive comparisons | `fillgain`, `trrbcountdensenet`, `trrbagreedensenet`, `trrbcountpyramid`, `trrbagreepyramid`, `filloverhalf`, `repeattwo`, `repeatfull` and 12 more |
+| `records/revision/third_evaluation/out/test/ANALYSIS.json` | its result: every count, the primary test and the descriptive comparisons | `fillgain`, `trrbcountdensenet`, `trrbagreedensenet`, `trrbcountpyramid`, `trrbagreepyramid`, `filloverhalf`, `repeattwo`, `repeatfull` and 13 more |
 | `records/revision/figure_data/gains_test.json` | the per-seed counts that Fig. 11(c) draws | none |
 
 ## How to Read the Records

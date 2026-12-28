@@ -39,7 +39,7 @@ Paths are places in the records zip. Each `records/frozen/<name>_<time>` folder 
 | `records/frozen/n2_cl7_t1_20261107T093743/11_wave2/n2_attention/r5_rerun_22nm_store/acceptance5/price.json` | write prices on the generic 22 nm point's store | none |
 | `records/frozen/n2_cl7_t1_20261107T093743/11_wave2/n2_attention/r5_rerun_22nm_store/acceptance5/price_resident.softmax.O8.json` | the same for the resident softmax program | none |
 | `records/frozen/n2d_keys_t1_20261120T183656/11_wave2/n2_attention/record_644b4c3bc5d7/fig1_vit_block.json` | the deployed pairs on the development split | `softmaxdelta` |
-| `records/frozen/n2d_keys_t1_20261120T183656/11_wave2/n2_attention/record_644b4c3bc5d7/acceptance3/aggregate.json` | correct counts per form and their pairs | none |
+| `records/frozen/n2d_keys_t1_20261120T183656/11_wave2/n2_attention/record_644b4c3bc5d7/acceptance3/aggregate.json` | correct counts per form and their pairs | `softmaxdelta` |
 | `records/frozen/n2d_keys_t1_20261120T183656/11_wave2/n2_attention/record_644b4c3bc5d7/run.json` | the count runs, their exits, the toolchain and the data split | none |
 | `records/06_build/screen_v42/val_split_e01.json` | indices of the development split | none |
 
@@ -48,6 +48,8 @@ Paths are places in the records zip. Each `records/frozen/<name>_<time>` folder 
 - `on_chip_mac_share`: `before_n2` and `after_n2` are the shares of `total_macs` on cores, and `lowered_product_macs` counts the attention products moved onto cores.
 - `energy_terms/per_bundle/<bundle>.<channel>`: `product_mac_mJ`, `operand_write_mJ` and `static_write_mJ` per inference. The bundle `generic_estimated_22nm#profile.host` gives the generic 22 nm point with the host channel.
 - `deployed_top1_e01/pairs/softmax.8`: `delta_pp` is the difference in percentage points, `paired_se_pp` its paired standard error, `a_only` and `b_only` the images only one form gets right, and `operand` and `twin` the correct counts with attention on dynamic-weight cores and on the host.
+
+The paper prints a paired standard error of 0.23. Its unrounded value is sqrt(a + b - (a - b)^2/n)/n = 0.23494 pp with a = 66 (`a_only`), b = 72 (`b_only`) and n = 5,000 images. The record rounds it to 0.235.
 
 ## Not Included
 

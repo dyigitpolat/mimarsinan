@@ -12,7 +12,8 @@ The DRAM interface and the pass barrier have a folder of their own (`artifact/ex
 ## Setup
 
 - **Toolchain.** Revision 0ed6a390 for the prices and the deployments, with one difference: the search for the filling networks ran on an earlier revision, and revision 0ed6a390 priced its plans again.
-- **Chip.** The COMPASS-geometry study: 242 digital in-memory cores of 256 inputs by 64 neurons with 4-bit weights, a buffer of 40 KB and a write port of 0.34 ns per byte. `records/revision/cost_analyses/out/item3/chips_table.json` gives its constants with their sources. Its buffer entry still names 32 KB, the size before the pipelined schedule was chosen.
+- **Chip.** The COMPASS-geometry study: 242 digital in-memory cores of 256 inputs by 64 neurons with 4-bit weights, a buffer of 40 KB and a write port of 0.34 ns per byte. `records/revision/cost_analyses/out/item3/chips_table.json` gives its constants with their sources, except for the buffer: its entry names 32 KB, 2.5 pJ per byte and 0.137 mm2 per core, the values before the pipelined schedule was chosen.
+- **Buffer.** All prices of the comparison use 40 KB, 2.77 pJ per byte and 0.138 mm2 per core. The energy per byte is interpolated log-log over the capacity between two published 45 nm SRAMs, 2.5 pJ at 32 KB and 12.5 pJ at 1 MB (Jouppi et al., ISCA 2021, Table 2): 2.5 x 5^(ln(40/32)/ln(32)) = 2.77 pJ. `scripts/pipelined_baseline/price40.py` prices with this rule, which `scripts/pipelined_baseline/klib.py` holds (function `buf_e45`).
 - **Single-load side.** Thirteen networks whose weights the 242 cores hold at once: the networks of the pool that fit and eight that we shaped to fill the cores. `PROTOCOL.md` of the filling networks states the rule, which we wrote before the first training run.
 - **Multi-pass side.** The 48 networks of the pool (`artifact/experiments/equal_budget_scenarios`).
 - **Training.** The recipe of the pool, five seeds, with a teacher and as a control without it. Both sides come from runs in one software environment.
@@ -32,11 +33,12 @@ The DRAM interface and the pass barrier have a folder of their own (`artifact/ex
 
 | Path in the zip | What it holds | Printed keys |
 |---|---|---|
+| `records/revision/equal_area/out/price/k137.json` | the pricing record of full-width ResNet-18 in Table V at batch 64, with its buffer and its area | `text_gain_buffer`, `text_ea_chip`, `text_samechip_8`, `text_samechip_10` |
 | `records/revision/equal_area/out/table6.json` | the designs of Table V at batches 64, 16 and 1 with all cost terms, their ratios, the larger chip and the limit of the write port | `samecores`, `samefullpassesonly`, `samefullwrites`, `text_abstract_area`, `gaintime`, `gainenergy`, `text_study_write`, `samearea` and 62 more |
 | `records/revision/equal_area/out/FRONTS.json` | the fronts of both sides for each batch, count of DRAM devices and schedule rule, and on generic 22 nm | `text_ea_fastest`, `text_ea_generic_best` |
 | `records/revision/equal_area/out/intervals.json` | the cost intervals in which each side is more accurate | `matchedone`, `text_matched_interval`, `matchedfull`, `matchedsmall`, `matchedtime`, `text_ea_pipeline_multi`, `text_ea_nearest_energy` |
 | `records/revision/equal_area/out/draws.json` | time and energy ratios under random errors of the constants | `drawstime`, `drawsenergy`, `drawsfaster`, `text_ea_draws`, `text_ea_draws_count`, `text_ea_draws_apart`, `text_ea_draws_16` |
-| `records/revision/equal_area/out/pipebase.json` | the eight deployments of the pipelined and the single-load designs with their verdicts | `text_ea_chip`, `text_ea_outputs`, `text_samechip_8` |
+| `records/revision/equal_area/out/pipebase.json` | the eight deployments of the pipelined and the single-load designs with their verdicts | `text_ea_outputs` |
 | `records/revision/equal_area/out/fig_samearea.json` | the data of Fig. 11 before the gains of the third evaluation were added | none |
 | `records/revision/equal_area/PROTOCOL.md` | the protocol of the pipelined deployments, written before their runs | none |
 | `records/revision/equal_area_deployments/out/b3.json` | the twenty deployments of four networks at five seeds with their verdicts, outputs and counts | `text_ea_outputs` |

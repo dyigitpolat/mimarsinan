@@ -10465,6 +10465,29 @@
    ]
   },
   {
+   "key": "text_gain_buffer",
+   "section": "Section VI. Design-Space Exploration",
+   "value": "40 KB",
+   "number": "40",
+   "value_text": "40 KB",
+   "what": "buffer of the chip of Table V",
+   "class": "declared",
+   "text": "Cores have 256 inputs by 64 neurons, with a buffer of 40 KB",
+   "printed_as": "{a/1024:.0f} KB",
+   "sources": [
+    {
+     "record": "records/revision/equal_area/out/price/k137.json",
+     "fields": [
+      {
+       "name": "a",
+       "json_path": "keys/carry_buffer_bytes",
+       "value": 40960
+      }
+     ]
+    }
+   ]
+  },
+  {
    "key": "text_batch_returns",
    "section": "Section VI. Design-Space Exploration",
    "value": "12 ms and 14 ms",
@@ -25435,6 +25458,49 @@
    ]
   },
   {
+   "key": "text_gains_new_and_old",
+   "section": "Supplement, Section S22. Evaluations on the Test Images",
+   "value": "0.3 and 0.2",
+   "number": "0.3, 0.2",
+   "value_text": "0.3 and 0.2",
+   "what": "gains over half-width ResNet-18 of the third evaluation against those of the first, full width and width 1/sqrt2, pp",
+   "class": "measured",
+   "text": "The new gains are 0.3 pp smaller for full width and 0.2 pp larger",
+   "printed_as": "{a-b:.1f} and {d-c:.1f}",
+   "sources": [
+    {
+     "record": "records/frozen/gate_and_test_read_t1_20261109T230030/06_build/headline_v46_pairs/pairs_result_record.json",
+     "fields": [
+      {
+       "name": "a",
+       "json_path": "cells/K64/mean_pp",
+       "value": 4.694
+      },
+      {
+       "name": "c",
+       "json_path": "cells/H10.1/mean_pp",
+       "value": 2.292
+      }
+     ]
+    },
+    {
+     "record": "records/revision/third_evaluation/out/test/ANALYSIS.json",
+     "fields": [
+      {
+       "name": "b",
+       "json_path": "descriptive/ResNet-18 x1 over ResNet-18 x1~12 (runs of 28 December)/mean_pp",
+       "value": 4.394
+      },
+      {
+       "name": "d",
+       "json_path": "descriptive/ResNet-18 x1~1sqrt2 over ResNet-18 x1~12 (runs of 28 December)/mean_pp",
+       "value": 2.458
+      }
+     ]
+    }
+   ]
+  },
+  {
    "key": "hypsimrange",
    "section": "Supplement, Section S23. Further Tests of Exactness and Area",
    "value": "4 to 64 of 100",
@@ -25877,16 +25943,23 @@
   {
    "key": "text_pyramid_24_bits",
    "section": "Supplement, Section S24. Agreement of the Deployments With the Training Code",
-   "value": "4,637",
-   "number": "4,637",
-   "value_text": "4,637",
-   "what": "development-split images on which PyramidNet-110 with 24-bit multipliers gives the class of its training code with its own weight codes",
+   "value": "4,639",
+   "number": "4,639",
+   "value_text": "4,639",
+   "what": "development-split images on which PyramidNet-110 with 24-bit multipliers gives the class of its training code in double precision",
    "class": "measured",
-   "text": "gives the class of the training code on 4,637 of the",
+   "text": "both give the same class on 4,639 of the",
+   "printed_as": "{a:.0f}",
    "sources": [
     {
-     "record": null,
-     "stand_in": "No record: the count stands in our run notes only. The record of the 24-bit row compares with the training code in double precision throughout and gives 4,639."
+     "record": "records/revision/multiplier_width_24_bits/rows/S4.T-INT.b.B0.256x256/compare.json",
+     "fields": [
+      {
+       "name": "a",
+       "json_path": "class_as_training_fp64",
+       "value": 4639
+      }
+     ]
     }
    ]
   },
@@ -25919,6 +25992,66 @@
    ]
   },
   {
+   "key": "text_pyramid_double_codes",
+   "section": "Supplement, Section S24. Agreement of the Deployments With the Training Code",
+   "value": "4,995",
+   "number": "4,995",
+   "value_text": "4,995",
+   "what": "the same count with 32-bit multipliers",
+   "class": "measured",
+   "text": "With 32-bit multipliers, they give the same class on 4,995 images",
+   "printed_as": "{a:.0f}",
+   "sources": [
+    {
+     "record": "records/revision/multiplier_width/rows/S4.T-INT.b.B0.256x256/compare.json",
+     "fields": [
+      {
+       "name": "a",
+       "json_path": "class_as_training_fp64",
+       "value": 4995
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "text_pyramid_other_five",
+   "section": "Supplement, Section S24. Agreement of the Deployments With the Training Code",
+   "value": "five and ten",
+   "number": "five and ten",
+   "value_text": "five and ten",
+   "what": "images on which the classes differ, and weights of the last layer whose codes differ in double precision",
+   "class": "measured",
+   "text": "The other five come from ten weights of the last layer",
+   "printed_as": "{w(a-b)} and ten",
+   "sources": [
+    {
+     "record": "records/revision/multiplier_width/rows/S4.T-INT.b.B0.256x256/compare.json",
+     "fields": [
+      {
+       "name": "a",
+       "json_path": "against_training_with_its_own_weight_codes/class_equal",
+       "value": 5000
+      },
+      {
+       "name": "b",
+       "json_path": "class_as_training_fp64",
+       "value": 4995
+      }
+     ]
+    },
+    {
+     "record": "records/revision/multiplier_width_24_bits/PROTOCOL.md",
+     "fields": [
+      {
+       "line": 32,
+       "quote": "10 of 10,000 classifier weights to the other side"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "key": "text_pyramid_32_error",
    "section": "Supplement, Section S24. Agreement of the Deployments With the Training Code",
    "value": "3 × 10^-12",
@@ -25939,30 +26072,8 @@
       }
      ]
     }
-   ]
-  },
-  {
-   "key": "text_pyramid_double_codes",
-   "section": "Supplement, Section S24. Agreement of the Deployments With the Training Code",
-   "value": "4,995",
-   "number": "4,995",
-   "value_text": "4,995",
-   "what": "images on which the classes agree if the weight codes are also computed in double precision",
-   "class": "measured",
-   "text": "and the classes agree on 4,995 images",
-   "printed_as": "{a:.0f}",
-   "sources": [
-    {
-     "record": "records/revision/multiplier_width/rows/S4.T-INT.b.B0.256x256/compare.json",
-     "fields": [
-      {
-       "name": "a",
-       "json_path": "class_as_training_fp64",
-       "value": 4995
-      }
-     ]
-    }
-   ]
+   ],
+   "note": "With the weight codes of the single-precision training, the classes agree on all 5,000 images (field against_training_with_its_own_weight_codes/class_equal)."
   },
   {
    "key": "text_multiplier_64_images",
@@ -29744,11 +29855,11 @@
      ]
     },
     {
-     "record": "records/revision/equal_area/out/pipebase.json",
+     "record": "records/revision/equal_area/out/price/k137.json",
      "fields": [
       {
        "name": "b",
-       "json_path": "deployments/0/buffer_declared_B",
+       "json_path": "keys/carry_buffer_bytes",
        "value": 40960
       }
      ]
@@ -30895,9 +31006,10 @@
    "value": "0.28 to 3.98 and 0.43 to 2.58",
    "number": "0.28, 3.98, 0.43, 2.58",
    "value_text": "0.28 to 3.98 and 0.43 to 2.58",
-   "what": "least and greatest ratio of estimate to measurement",
+   "what": "least and greatest ratio of estimate to measurement, the range of the drawn factors",
    "class": "measured",
-   "text": "which is 0.28 to 3.98 for time and 0.43 to 2.58 for energy",
+   "text": "rounded outward to 0.28 to 3.98 for time and 0.43 to 2.58 for energy",
+   "printed_as": "{floor(100*a)/100:.2f} to {ceil(100*(1+x))/100:.2f} and {c:.2f} to {d:.2f}",
    "sources": [
     {
      "record": "records/revision/priced_results/out_rc3/loihi.json",
@@ -30935,7 +31047,7 @@
      ]
     }
    ],
-   "note": "The draws use a factor of 3.98 for time. The record of the FPGA passes gives 2.9703, a factor of 3.97."
+   "note": "The field x is an overestimate, so the ratio is 1 + x. The draws use the bounds 0.284, 3.98, 0.429 and 2.581 (draws40.py)."
   },
   {
    "key": "text_ea_draws",
@@ -31781,19 +31893,24 @@
    "value_text": "40 KB on chip, 2.77 pJ per byte",
    "what": "constant of the chip of the equal-area comparison: buffer",
    "class": "declared",
-   "printed_as": "{a/1024:.0f} KB on chip, 2.77 pJ per byte",
+   "printed_as": "{a/1024:.0f} KB on chip, {2.5*(12.5/2.5)**(log10(a/32768)/log10(1048576/32768)):.2f} pJ per byte",
    "sources": [
     {
-     "record": "records/revision/equal_area/out/pipebase.json",
+     "record": "records/revision/equal_area/out/price/k137.json",
      "fields": [
       {
        "name": "a",
-       "json_path": "deployments/0/buffer_declared_B",
+       "json_path": "keys/carry_buffer_bytes",
        "value": 40960
       }
      ]
+    },
+    {
+     "record": null,
+     "stand_in": "A published value: Jouppi et al. (2021), \"Ten Lessons From Three Generations Shaped Google's TPUv4i: Industrial Product\", p. 3 (Table 2): a 64-bit access takes 20 pJ in an SRAM of 32 KB and 100 pJ in one of 1 MB at 45 nm, which is 2.5 pJ and 12.5 pJ per byte."
     }
-   ]
+   ],
+   "note": "The energy per byte is interpolated log-log over the capacity between the two published rows: 2.5 pJ x (12.5/2.5)^(ln(40,960/32,768)/ln(1,048,576/32,768)). price40.py prices with this rule, which klib.py holds (buf_e45)."
   },
   {
    "key": "text_samechip_9",
@@ -31843,6 +31960,21 @@
      ]
     },
     {
+     "record": "records/revision/equal_area/out/price/k137.json",
+     "fields": [
+      {
+       "name": "x",
+       "json_path": "k/study|one|64/area_mm2/1",
+       "value": 59.0199994
+      },
+      {
+       "name": "y",
+       "json_path": "k/study|one|64/fixed_mm2/1",
+       "value": 25.715357100000002
+      }
+     ]
+    },
+    {
      "record": "records/revision/cost_analyses/out/item3/chips_table.json",
      "fields": [
       {
@@ -31862,7 +31994,8 @@
       }
      ]
     }
-   ]
+   ],
+   "note": "table6.json takes the area from the pricing record: the area of the chip less its fixed part (x - y), over 242 cores."
   },
   {
    "key": "text_geometry_count",
@@ -36463,23 +36596,37 @@
    "value": "$-$0.12\\,pp, standard error 0.23\\,pp",
    "number": "$-$0.12",
    "value_text": "−0.12 pp, standard error 0.23 pp",
-   "what": "deployed softmax pair: difference and paired standard error",
+   "what": "deployed softmax pair on the development split: difference and paired standard error",
    "class": "measured",
+   "printed_as": "{100*(a-b)/n:.2f} pp, standard error {100*sqrt(a+b-(a-b)**2/n)/n:.2f} pp",
    "sources": [
     {
      "record": "records/frozen/n2d_keys_t1_20261120T183656/11_wave2/n2_attention/record_644b4c3bc5d7/fig1_vit_block.json",
      "fields": [
       {
-       "json_path": "deployed_top1_e01/pairs/softmax.8/delta_pp",
-       "value": -0.12
+       "name": "a",
+       "json_path": "deployed_top1_e01/pairs/softmax.8/a_only",
+       "value": 66
       },
       {
-       "json_path": "deployed_top1_e01/pairs/softmax.8/paired_se_pp",
-       "value": 0.235
+       "name": "b",
+       "json_path": "deployed_top1_e01/pairs/softmax.8/b_only",
+       "value": 72
+      }
+     ]
+    },
+    {
+     "record": "records/frozen/n2d_keys_t1_20261120T183656/11_wave2/n2_attention/record_644b4c3bc5d7/acceptance3/aggregate.json",
+     "fields": [
+      {
+       "name": "n",
+       "json_path": "n_images",
+       "value": 5000
       }
      ]
     }
-   ]
+   ],
+   "note": "Paired standard error sqrt(a + b - (a - b)^2/n)/n with a = 66 and b = 72 images that only one of the two deployments classifies correctly, and n = 5,000 images: 0.23494 pp. The record also holds it rounded to 0.235."
   },
   {
    "key": "vitdegraded",
