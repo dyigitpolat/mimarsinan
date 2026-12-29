@@ -22,6 +22,7 @@ from mimarsinan.chip_simulation.hybrid_run.hybrid_execution import (
 from mimarsinan.chip_simulation.value_run.batch_chip import BatchRunError, Buffer, Cells, Key, layout_tiles
 from mimarsinan.chip_simulation.value_run.host_ops import execute_host_op
 from mimarsinan.chip_simulation.value_run.value_execution import ValueSegmentScope, run_neural_segment_values
+from mimarsinan.mapping.ir.deployment_dtype import VALUE_ARITHMETIC
 from mimarsinan.mapping.support.barrier_intervals import barrier_interval
 from mimarsinan.mapping.support.batch_order import batch_load, batch_turns
 from mimarsinan.mapping.support.overlap import OverlapSchedule, Write, stated_overlap
@@ -30,6 +31,7 @@ from mimarsinan.mapping.support.wavefront_stages import (
     SCHEDULE_CORE_ORDINALS, core_ordinals, dark_cores, input_slot, program_slots)
 
 At = Tuple[int, int, int]
+DTYPE = VALUE_ARITHMETIC.core_dtype  # the record's arithmetic of the value domain
 
 
 @dataclass
@@ -103,7 +105,7 @@ def run_batch(program: Any, inputs: torch.Tensor) -> Tuple[torch.Tensor, BatchRu
     """The outputs of a batch of ``inputs`` (rows first) and what the chip used for it (module docstring)."""
     stages = program.stages
     slots = program_slots(stages) or 1
-    flat = inputs.reshape(len(inputs), -1).to(torch.float64)
+    flat = inputs.reshape(len(inputs), -1).to(DTYPE)
     stated = stated_overlap(program)
     if any(s.kind == "neural" and (batch_load(s) is None or getattr(s, "retimed_level_stages", None)) for s in stages):
         raise BatchRunError("run_batch executes a value program whose loads each serve the whole batch, and a stage states "
@@ -124,14 +126,14 @@ def run_batch(program: Any, inputs: torch.Tensor) -> Tuple[torch.Tensor, BatchRu
             for states in outside:
                 for state in states:
                     state[int(stage.compute_op.id)] = execute_host_op(stage.compute_op, state[-2], state,
-                                                                      dtype=torch.float64, twins=chip.twins)
+                                                                      dtype=DTYPE, twins=chip.twins)
         width = len(program.output_sources.flatten())
-        result = torch.zeros((len(flat), width), dtype=torch.float64)
+        result = torch.zeros((len(flat), width), dtype=DTYPE)
         for r, states in enumerate(outside):
             for b, state in enumerate(states):
                 row = slice(r * slots + b, r * slots + b + 1)
                 result[row] = gather_final_output_torch(program.output_sources, state, flat[row], 1, flat.device,
-                                                        torch.float64)
+                                                        DTYPE)
     buffer = chip.buffer
     out.peak_values, out.values_in, out.values_out = buffer.peak, buffer.into, buffer.out
     if buffer.ready:
@@ -266,7 +268,7 @@ class _Chip:
             if self.values.inside((b, node), stage):
                 view[node] = self.buffer.read((run, b, node), where)
         out = run_neural_segment_values(
-            mapping, assemble_segment_input_torch(stage.input_map, view, 1, torch.device("cpu"), torch.float64),
+            mapping, assemble_segment_input_torch(stage.input_map, view, 1, torch.device("cpu"), DTYPE),
             resident_head=self.scope.head_hcm, scope=self.scope, ordinals=getattr(stage, SCHEDULE_CORE_ORDINALS, None))
         got: Dict[int, Any] = {}
         store_segment_output_torch(stage.output_map, got, out)

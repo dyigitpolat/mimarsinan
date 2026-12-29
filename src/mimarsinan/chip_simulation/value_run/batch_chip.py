@@ -30,7 +30,7 @@ def layout_tiles(cores: Any) -> Tuple[List[np.ndarray], List[int]]:
         extents = expand_to_tiles([(used.cells_used, (used.axons_used, used.neurons_used), kinds)], ())[2]
         matrix, row = np.asarray(core.get_core_matrix()), 0
         for rows, (height, width) in zip(members, extents or ()):
-            tiles.append(np.array(matrix[row:row + height, :width], dtype=np.float64))
+            tiles.append(np.array(matrix[row:row + height, :width]))
             row += rows
         first.append(len(tiles))
     return tiles, first
@@ -72,8 +72,9 @@ class Cells:
         self._pending.clear()
 
     def compute(self, core: int, tile: Tuple[int, int], weights: np.ndarray, where: str) -> None:
-        """A product on ``core`` with the weights of ``tile``: the cells hold exactly these."""
-        if self._read.get(core) == tile:
+        """A product on ``core`` with the weights of ``tile``: the cells hold exactly these. A tile of operand rows alone
+        (a pool lane's, whose law reads them) has no weights."""
+        if self._read.get(core) == tile or not weights.size:
             return
         held = self._held.get(core)
         if held is None or held.size < weights.size or not np.array_equal(held[:weights.size], weights.reshape(-1)):

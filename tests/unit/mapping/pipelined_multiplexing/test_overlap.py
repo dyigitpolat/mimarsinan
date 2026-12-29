@@ -13,11 +13,12 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 import torch
 
 import mimarsinan.certification.randomized.cost_draws as cd
-from mimarsinan.chip_simulation.value_run.batch_chip import BatchRunError
+from mimarsinan.chip_simulation.value_run.batch_chip import BatchRunError, Cells
 from mimarsinan.chip_simulation.value_run.batch_execution import run_batch
 from mimarsinan.config_schema.registry import REGISTRY
 from mimarsinan.config_schema.registry.decision_classes import COST_ONLY
@@ -291,6 +292,23 @@ class TestTheBatch:
         if stated is not None:
             assert_exact(run_batch(program, x)[0], V.value(block.identity().hybrid_mapping, x))
         assert torch.equal(V.value(program, x), V.value(block.identity().hybrid_mapping, x))
+
+
+def test_the_cells_of_a_core():
+    """A product finds a whole tile, never a part of one, and a cell that is being written holds no weight."""
+    cells, old, new = Cells(), np.ones((4, 2)), np.full((4, 2), 2.0)
+    cells.write(0, (0, 0), old, 4, 4, False)
+    cells.compute(0, (0, 0), old, "a pass")
+    cells.write(0, (1, 0), new, 2, 4, True)
+    for weights, tile in ((old, (0, 0)), (new, (1, 0))):
+        with pytest.raises(BatchRunError, match="a pass computes on core 0"):
+            cells.compute(0, tile, weights, "a pass")
+    cells.write(0, (1, 0), new, 2, 4, True)
+    with pytest.raises(BatchRunError):                       # the write lasts until its interval ends
+        cells.compute(0, (1, 0), new, "a pass")
+    cells.settle()
+    cells.compute(0, (1, 0), new, "a pass")
+    cells.compute(3, (1, 1), np.empty((0, 2)), "a pass")     # a pool lane's core holds operand rows and no weight
 
 
 def test_the_wear_of_a_core_is_read_off_the_cores_that_the_schedule_names():
