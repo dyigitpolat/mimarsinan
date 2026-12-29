@@ -148,8 +148,10 @@ def test_a_coalesced_layer_keeps_the_neurons_without_a_reader_and_the_check_name
     declaration = SimpleNamespace(windowed=bool(cfg.get("lif_per_hop_retiming")), timed=True, dithered_encode=False)
     named = check_ir_tiling(tiled, unbounded, declaration=declaration, result=result)
     assert result.violation_count == 0, [str(v)[:300] for v in result.violations[:3]]
-    first = f"perceptron {a[0].perceptron_index} column 0 channel {VARIANTS[variant][0]}"
-    assert named == ({} if prune else {"deployed": {"neurons": dead, "first": first}})
+    column, channels = f"perceptron {a[0].perceptron_index} column 0", VARIANTS[variant]
+    assert named == ({} if prune else {"deployed": {
+        "neurons": dead, "first": f"{column} channel {channels[0]}",
+        "held": [f"{column} channels {', '.join(map(str, channels))}"]}})
     torch.manual_seed(9_100 + seed)
     x = 2.0 * torch.rand(8, 4)
     with torch.no_grad():
