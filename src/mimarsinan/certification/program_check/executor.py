@@ -131,7 +131,9 @@ def check_semantics(program: Any, ir_graph: Any, delta: ProgramView, iota: Progr
                     decl: CheckDeclaration, results: Dict[str, ConditionResult], facts: SweepFacts) -> None:
     """H0 and R5: the program's form matches the declared semantics. Under windowed LIF every unit holds one identity
     level unit's neurons and is a level unit exactly where the identity's is, and no identity stage that streams an
-    in-segment edge is left unlevelled; under any other semantics no unit is a level unit."""
+    in-segment edge is left unlevelled. Integrate then emit runs a pass whole or in level units: either way each core
+    integrates the whole count of every wire before it emits (``source-names`` holds the executor to that window). Under
+    any other semantics no unit is a level unit: its inputs would be counts where spikes, levels or integers are due."""
     h0, r5 = results["H0"], results["R5"]
     if decl.windowed:
         for u, unit in enumerate(iota.units):
@@ -155,7 +157,7 @@ def check_semantics(program: Any, ir_graph: Any, delta: ProgramView, iota: Progr
                                              f"its inputs as {'counts' if flag else 'rasters, trains and delays'}"))
         if not decl.windowed:
             h0.checked += 1
-            if unit.level:
+            if unit.level and not decl.passes_counts:
                 h0.add(Violation("H0", "level_unit", where, f"a re-timed level unit under {decl.semantics}: its "
                                  "inputs are count re-encodes"))
             continue

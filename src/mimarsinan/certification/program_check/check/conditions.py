@@ -45,8 +45,8 @@ CONDITION_MAP: Tuple[ConditionSpec, ...] = (
                   "flag"),
     ConditionSpec("laws", T1, "program", "every core of an integer value program carries a law, its stamped columns "
                   "the IR node's solved law, each fused operand by the source its operand row reads"),
-    ConditionSpec("H0", T1, "executor", "the program's form is the declared semantics' (level units exactly under "
-                  "windowed LIF, every multi-depth windowed stage levelled, every level flag its unit's)"),
+    ConditionSpec("H0", T1, "executor", "the program's form is the declared semantics' (level units only where "
+                  "layers hand on whole counts, every multi-depth windowed stage levelled, every level flag its unit's)"),
     ConditionSpec("H7", T1, "executor", "on a per-event core: no co-residency, fan-in fragment, fused fan-in or level "
                   "unit, and every placed neuron folds its identity neuron's own events (source and weight) in its "
                   "slot order, so an output tile of a neuron split passes and a share of a fan-in does not (that the "
@@ -178,7 +178,7 @@ REQUIRED: Dict[str, Tuple[Callable[[CheckDeclaration], bool], str]] = {
     "H5-skew": (lambda d: d.timed, "timing-free semantics"),
     "R3": (lambda d: d.timed, "a count or value carried across a cut equals its re-encode"),
     "R4": (_SPIKING, "the value domain has no spike encoder"),
-    "R5": (lambda d: d.windowed, "only per-hop re-timed windowed LIF runs level units"),
+    "R5": (lambda d: d.windowed, "only windowed LIF needs one unit per level"),
     "laws": (lambda d: d.value, "spiking cores carry no readout law"),
     "solved-laws": (lambda d: d.value, "spiking cores carry no readout law"),
     "H2": (lambda d: d.semantics == STREAMED_LIF, "holds inside a re-timed hop and under count or value executors"),

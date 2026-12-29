@@ -50,7 +50,7 @@ def _region(core, axons: int, neurons: int, blocks=()) -> Optional[Tuple[np.ndar
             threshold_key(placement_value(core, "threshold", 0, neurons), neurons))  # each used neuron's register
 
 
-def _resident_units(delta: ProgramView, h10: ConditionResult) -> int:
+def check_resident_units(delta: ProgramView, h10: ConditionResult) -> int:
     """H10's resident content: a pass executes as one unit, or (per-hop retiming) as its retimed level units, so a
     programming pass heads its segment by its units in their order, and each unit of a resident pass is compared with
     the head's unit of the same ordinal [fix round F1: before, level units registered no head]."""
@@ -254,7 +254,7 @@ def check_residency(program: Any, delta: ProgramView, decl: CheckDeclaration, h1
     (``undeclared_pool``), never a vacuous pass. The fit asks whether every pass fits beside the other passes' pinned
     cores (a dominance matching exists); it does not read which slot the allocator writes."""
     groups, shared = _wavefront_groups(program, h10), _barrier_intervals(program, h10)
-    resident = _resident_units(delta, h10)
+    resident = check_resident_units(delta, h10)
     pinned = _pinned_fit(program, decl, h10) if decl.core_types else 0
     if not decl.core_types:
         pins = [s.name for s in program.stages if s.kind == "neural" and getattr(s, SCHEDULE_RESIDENT_CORES, None)]
