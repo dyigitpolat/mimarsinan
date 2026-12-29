@@ -15,6 +15,7 @@ from mimarsinan.deployment_record.build.write_census import (  # the core counts
     ProgramPasses, WriteCensus, WriteCensusError, core_capacity_of, period_census,
     programmed_basis as programmed_basis, programmed_cores as programmed_cores, spans_match_carry, written_cores,
 )
+from mimarsinan.deployment_record.quantities.batch_rounds import serves_batch
 from mimarsinan.deployment_record.quantities.spec import QuantityValue
 from mimarsinan.deployment_record.quantities import write_technology as wt
 from mimarsinan.deployment_record.quantities.value_domain import domain_bytes_of, names_value_domain, value_window
@@ -213,7 +214,13 @@ def plane_writes(passes: Optional[ProgramPasses], platform: Mapping[str, Any], *
 
 
 def record_write_census(record: Any) -> Optional[PlaneWrites]:
-    """The sealed record's write-law inputs, or None without a declared batch."""
+    """The sealed record's write-law inputs, or None without a declared batch. A platform whose loads each serve the
+    whole batch is read so only where the program states its loads (``batch_load``)."""
+    schedule = record.schedule
+    if serves_batch(record.identity.platform or {}) and schedule.pass_count and any(
+            s.batch_load is None for s in schedule.segments()):
+        raise WriteLawError("group_serves_batch is declared, and the sealed program states no load for a pass: nothing "
+                            "says that a load serves the batch")
     return plane_writes(record_program_passes(record), record.identity.platform,
                         weight_bits=record.utilization.crossbar.weight_bits,
                         timesteps=int(record.timing.s_global), label="record")

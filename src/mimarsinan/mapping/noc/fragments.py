@@ -12,11 +12,14 @@ from mimarsinan.mapping.noc.wavefront_fragments import pinned_layers, wavefront_
 from mimarsinan.mapping.noc.wire_census import LayoutWireCensus, timed_wires
 from mimarsinan.mapping.packing.infeasibility_proofs import CoreCapacityRefusal
 from mimarsinan.mapping.packing.pass_timing import project_planned_passes
-from mimarsinan.mapping.noc.stages import spec_segments as spec_segments  # the stage rules, re-exported
-from mimarsinan.mapping.noc.stages import execution_stage_latencies as execution_stage_latencies
-from mimarsinan.mapping.noc.stages import execution_stage_placements as execution_stage_placements
+from mimarsinan.mapping.noc.stages import (  # the stage rules, re-exported
+    execution_stage_latencies as execution_stage_latencies, execution_stage_placements as execution_stage_placements,
+    spec_segments as spec_segments)
 from mimarsinan.mapping.platform.mapping_structure import ResidencyPlanError
+from mimarsinan.mapping.support.carried_softcore_spans import softcore_group_reads
+from mimarsinan.mapping.support.group_carry import group_reloads
 from mimarsinan.mapping.support.pipelined_multiplexing import census_producers
+from mimarsinan.mapping.support.wavefront_stages import program_groups
 from mimarsinan.mapping.support.plan_declarations import stationary_layers
 from mimarsinan.mapping.support.residency_rules import (
     ProgramGraph, fit_rule_applies, unscheduled_pack_holds)
@@ -24,21 +27,17 @@ from mimarsinan.mapping.support.schedule.pass_planner import plan_program_passes
 from mimarsinan.mapping.support.schedule.residency_composition import ResidencyComposition, ShapeOnlyResidency
 from mimarsinan.mapping.packing.residency_tiles import CoreTiles
 from mimarsinan.mapping.noc.resident_programs import (
-    _resident_programs as _resident_programs,
-    _pinned_programs as _pinned_programs,
-)
+    _pinned_programs as _pinned_programs, _resident_programs as _resident_programs)
 
 
 @dataclass(frozen=True)
 class LayoutNocFragments:
     """Shape-only pass structure of one candidate.
 
-    ``pass_placements``: per pass, ``(global softcore index, hardcore index)``
-    for every placed unit (fragments repeat their origin). ``census``: the
-    distinct-wire counts of the walked graph. ``pass_programs``: per pass, the
-    occupied-core payload census and its residency. Together with the
-    candidate's resolved floorplan and declared activity these are everything
-    the NoC, latency and programming models need.
+    ``pass_placements``: per pass, ``(global softcore index, hardcore index)`` for every placed unit (fragments repeat
+    their origin). ``census``: the distinct-wire counts of the walked graph. ``pass_programs``: per pass, the
+    occupied-core payload census and its residency. Together with the candidate's resolved floorplan and declared
+    activity these are everything the NoC, latency and programming models need.
     """
 
     pass_placements: Tuple[Tuple[Tuple[int, int], ...], ...]
@@ -87,6 +86,7 @@ def collect_noc_fragments(
     layer_copies: Optional[Mapping[str, Any]] = None,
     wavefront_group_ends: Optional[Sequence[int]] = None,
     products_per_barrier: Optional[int] = None,
+    unshared_layers_share_passes: Optional[bool] = None,
 ) -> LayoutNocFragments:
     """Place every pass of the candidate program and seal the placements.
 
@@ -124,9 +124,7 @@ def collect_noc_fragments(
 
     if allow_scheduling:
         plan = plan_program_passes(
-            softcores, core_types,
-            allow_coalescing=allow_coalescing,
-            allow_splitting=allow_neuron_splitting,
+            softcores, core_types, allow_coalescing=allow_coalescing, allow_splitting=allow_neuron_splitting,
             max_schedule_passes=max_schedule_passes,
             residency=None if residency_plan is None else ShapeOnlyResidency(residency_plan, census, program),
             runs=runs,
@@ -138,14 +136,12 @@ def collect_noc_fragments(
             batch_pipeline_slots=batch_pipeline_slots, carry_input_slots=carry_input_slots,
             layer_copies=layer_copies, wavefront_group_ends=wavefront_group_ends,
             products_per_barrier=products_per_barrier,
+            unshared_layers_share_passes=unshared_layers_share_passes,
         )
         residency = plan.residency
         if not plan.feasible:  # [W04] the capacity refusal both planes name
-            raise CoreCapacityRefusal(
-                f"NoC fragments need a schedulable candidate; segment(s) "
-                f"{list(plan.infeasible_segments())} hold a softcore no "
-                f"pass can pack"
-            )
+            raise CoreCapacityRefusal(f"NoC fragments need a schedulable candidate; segment(s) "
+                                      f"{list(plan.infeasible_segments())} hold a softcore no pass can pack")
         pass_lists = [list(chunk) for chunk in plan.pass_lists]
         schedule_census = (int(plan.total_pass_count), int(plan.sync_count))
         input_slots, intervals = _input_slots(plan), plan.pass_intervals
@@ -278,7 +274,8 @@ def delayed_carry_wires(softcores: Sequence[LayoutSoftCoreSpec], frag: LayoutNoc
     """[U1 W10] ``(producer, width, consuming pass)`` per delayed carried slice the builder adds beyond one per
     producer and pass: each crosses the chip boundary once more (the boundary-in term). ``runs``: the fragments'
     own when not given. [thru:w3] Under the batch pipeline each input slot's passes are projected apart (a slot's
-    instances read only its slot's values)."""
+    instances read only its slot's values). Where passes share barriers, a value that several wavefront groups read is
+    loaded once per group (``group_reloads``)."""
     if frag.census is None:
         return ()
     segments = spec_segments(softcores, getattr(frag, "runs", None) if runs is None else runs)
@@ -291,6 +288,9 @@ def delayed_carry_wires(softcores: Sequence[LayoutSoftCoreSpec], frag: LayoutNoc
     for passes in members:
         projection = project_planned_passes(widths, passes, timed_wires(frag.census), segments)
         out += [(p, w, q) for q, extra in enumerate(projection.extra_slices) for p, w in extra]
+    if getattr(frag, "pass_intervals", None) is not None:
+        out += group_reloads(softcore_group_reads(softcores, frag.pass_placements, frag.census.pair_wires, segments, slots,
+                                                  program_groups(frag.pass_programs)))
     return tuple(out)
 
 

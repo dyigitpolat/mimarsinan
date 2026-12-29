@@ -171,6 +171,7 @@ def build_layout_plan(
     layer_copies: Optional[Any] = None,
     wavefront_group_ends: Optional[Sequence[int]] = None,
     products_per_barrier: Optional[int] = None,
+    unshared_layers_share_passes: Optional[bool] = None,
 ) -> LayoutPlan:
     """Build a ``LayoutPlan`` from a shape-only ``MappingVerificationResult``.
 
@@ -198,6 +199,7 @@ def build_layout_plan(
         layer_copies=layer_copies,
         wavefront_group_ends=wavefront_group_ends,
         products_per_barrier=products_per_barrier,
+        unshared_layers_share_passes=unshared_layers_share_passes,
     )
 
     stats_dict = dict(hw.get("stats") or {})

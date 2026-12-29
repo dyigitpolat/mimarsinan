@@ -195,7 +195,8 @@ def expose(walls: Sequence[Band], producer: Band, census: Any, physics: Platform
     if computes is None:
         return None, no_compute
     if policy.batch_slots is not None:  # a pass of a run computes for the inferences the run serves
-        computes = [scale_band(c, 1.0 / k, c.basis) for c in computes]
+        share = policy.runs_per_inference if policy.load_serves_batch else 1.0 / k
+        computes = [scale_band(c, share, c.basis) for c in computes]
     q = len(walls)
     terms = [exposed_beyond(walls[(i + 1) % q], k, computes[i]) for i in range(q)] + [producer]
     return add_bands(terms, "overlapped: sum_q max(0, t_w(q+1) / K - t_c(q)) + producer writes" + tail), ""

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Dict, Optional, Sequence, Tuple
 
+from mimarsinan.mapping.support.group_carry import GroupReads, Reads, add_read, group_reads
+
 
 def carried_softcore_spans(
     softcores: Sequence,
@@ -32,11 +34,7 @@ def carried_softcore_spans(
     """
     segment_of = ([int(s) for s in segment_of] if segment_of is not None
                   else [_softcore_segment(softcore) for softcore in softcores])
-    membership: Dict[Tuple[Optional[int], int], int] = {}
-    for pass_index, placements in enumerate(pass_placements):
-        slots = None if pass_slots is None else pass_slots[pass_index]
-        for k, (softcore_index, _hardcore) in enumerate(placements):
-            membership.setdefault((None if slots is None else int(slots[k]), int(softcore_index)), pass_index)
+    membership = _membership(pass_placements, pass_slots)
     last_read: Dict[Tuple[Optional[int], int], int] = {}
     for slot in sorted({b for b, _i in membership}, key=lambda b: -1 if b is None else b):
         for (producer, consumer) in pair_wires:
@@ -56,6 +54,33 @@ def carried_softcore_spans(
         for (slot, producer), last in sorted(last_read.items(), key=lambda kv: (-1 if kv[0][0] is None else kv[0][0],
                                                                                 kv[0][1]))
     )
+
+
+def _membership(pass_placements, pass_slots) -> Dict[Tuple[Optional[int], int], int]:
+    """Per (input slot, spec) of the planned placements, its pass."""
+    membership: Dict[Tuple[Optional[int], int], int] = {}
+    for pass_index, placements in enumerate(pass_placements):
+        slots = None if pass_slots is None else pass_slots[pass_index]
+        for k, (softcore_index, _hardcore) in enumerate(placements):
+            membership.setdefault((None if slots is None else int(slots[k]), int(softcore_index)), pass_index)
+    return membership
+
+
+def softcore_group_reads(softcores: Sequence, pass_placements: Sequence[Sequence[Tuple[int, int]]], pair_wires,
+                         segment_of: Sequence[int], pass_slots: Optional[Sequence[Sequence[int]]],
+                         groups: Sequence[Optional[int]]) -> GroupReads:
+    """The values of a planned program that another wavefront group than their own reads (``groups``: per pass, its
+    group or None): the candidate twin of ``pass_carry.stage_group_reads``, by the reader rule of
+    :func:`carried_softcore_spans`."""
+    membership = _membership(pass_placements, pass_slots)
+    out: Reads = {}
+    wires = sorted({(int(p), int(c)) for p, c in pair_wires if segment_of[int(p)] == segment_of[int(c)]})
+    for slot in sorted({b for b, _i in membership}, key=lambda b: -1 if b is None else b):
+        for producer, consumer in wires:
+            made, read = membership.get((slot, producer)), membership.get((slot, consumer))
+            if made is not None and read is not None and read > made:
+                add_read(out, (slot, producer), producer, int(softcores[producer].output_count), made, read, groups)
+    return group_reads(out)
 
 
 def _softcore_segment(softcore) -> int:

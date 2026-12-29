@@ -18,7 +18,7 @@ from typing import Any, Collection, Dict, List, Mapping, Optional, Sequence, Tup
 from mimarsinan.mapping.packing.canonical import OPERAND_ROLE
 from mimarsinan.mapping.platform.mapping_structure import (
     PositionMultiplexingError, products_between_barriers, refuse_batch_slots, refuse_layers_with_copies,
-    refuse_slots_beside_operands)
+    refuse_slots_beside_operands, unshared_layers_join)
 from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
 from mimarsinan.mapping.support.barrier_intervals import plan_intervals, program_intervals, slot_turn_plan
 from mimarsinan.mapping.support.pipelined_multiplexing import (
@@ -95,6 +95,7 @@ def plan_segment_passes(
     wavefront_group_ends: Optional[Sequence[int]] = None,
     stationary: Optional[StationaryCores] = None,
     products_per_barrier: Optional[int] = None,
+    unshared_layers_share_passes: Optional[bool] = None,
 ) -> SegmentPassPlan:
     """One segment's passes: the residency composition whenever the law
     composes one and every chunk packs, else the validated capacity split.
@@ -111,6 +112,7 @@ def plan_segment_passes(
     [partition] ``wavefront_group_ends``: this segment's declared group ends, ``stationary``: its share of the
     program's stationary layers, whose cores every other group leaves alone (``segment_keys``). ``products_per_barrier``:
     the passes state the intervals between whose passes no barrier stands (``barrier_intervals``).
+    ``unshared_layers_share_passes``: a layer whose weights serve one instance joins the wavefront groups.
 
     A composition that cannot pack is not the program deployment runs;
     it is declined rather than reported as an infeasible layout.
@@ -123,6 +125,7 @@ def plan_segment_passes(
     refuse_layer_copies(layer_replication, wavefront_group_cores, pipelined_multiplexing, layer_copies, wavefront_group_ends)
     refuse_batch_slots(batch_pipeline_slots, carry_input_slots, pipelined_multiplexing)
     products = products_between_barriers(products_per_barrier, pipelined_multiplexing)
+    join = unshared_layers_join(unshared_layers_share_passes, pipelined_multiplexing)
     if coalescing_group_ids is None and any(getattr(s, "coalescing_group_id", None) is not None for s in softcores):
         coalescing_group_ids = [getattr(s, "coalescing_group_id", None) for s in softcores]
     # N2: an operand bank's payload is rewritten every pass (design §2.7), so neither the residency composition nor
@@ -141,7 +144,7 @@ def plan_segment_passes(
             coalescing_group_ids=coalescing_group_ids, layer_replication=layer_replication,
             wavefront_group_cores=wavefront_group_cores, batch_pipeline_slots=batch_pipeline_slots,
             carry_input_slots=carry_input_slots, layer_copies=layer_copies,
-            wavefront_group_ends=wavefront_group_ends, stationary=stationary, products=products)
+            wavefront_group_ends=wavefront_group_ends, stationary=stationary, products=products, unshared=join)
         return SegmentPassPlan(wave.pass_lists, wave.feasible, False, run_heads=wave.run_heads, wavefront=wave,
                                slots=wave.slots, input_slots=wave.entry_slots, intervals=wave.intervals)
     refuse_ends_outside_a_wavefront(wavefront_group_ends, softcores)
@@ -207,9 +210,7 @@ class ProgramPassPlan:
 
     @property
     def per_segment_passes(self) -> Dict[int, int]:
-        return {
-            sid: max(plan.pass_count, 1) for sid, plan in self.segments
-        }
+        return {sid: max(plan.pass_count, 1) for sid, plan in self.segments}
 
     @property
     def total_pass_count(self) -> int:
@@ -246,6 +247,7 @@ def plan_program_passes(
     layer_copies: Optional[Mapping[str, Any]] = None,
     wavefront_group_ends: Optional[Sequence[int]] = None,
     products_per_barrier: Optional[int] = None,
+    unshared_layers_share_passes: Optional[bool] = None,
 ) -> ProgramPassPlan:
     """Group by the specs' own ``segment_id`` and plan each segment. [U1 W9] ``runs`` (aligned with *softcores*: the
     walk's IR-run segment of each spec, ``residency_rules.spec_runs``) groups them by the builder's segments
@@ -287,7 +289,7 @@ def plan_program_passes(
                 producers=segment_producers(producers, seg_members[sid]), shares=shares[sid],
                 layer_replication=layer_replication, wavefront_group_cores=wavefront_group_cores,
                 batch_pipeline_slots=batch_pipeline_slots, carry_input_slots=carry_input_slots,
-                products_per_barrier=products_per_barrier, **own)
+                products_per_barrier=products_per_barrier, unshared_layers_share_passes=unshared_layers_share_passes, **own)
             for sid, own in zip(order, keys)
         ]
 

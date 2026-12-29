@@ -427,6 +427,24 @@ rejects a read of the own interval (H9 `read_inside_interval`), a write inside a
 and an interval that is no run of passes (H10 `barrier_order`). Undeclared, or 1, every plan is the planner's byte for
 byte. The partition planners of `search/problems/partition` time one barrier per pass.
 
+Where passes share barriers, the buffer also holds the values that cross wavefront groups (`support/group_carry.py`): in the
+interval that makes one, until it has left the chip, and in every group that reads it, from its first to its last reading
+interval. Such a value is loaded once for each group that reads it (`group_reloads`, one more boundary-in crossing beyond
+the first).
+
+**The order of a batch.** A run of the batch pipeline serves B inputs, and each run loads all weights again. With
+`group_serves_batch` declared (`support/batch_order.py`), the runs of a batch take turns per load: every run executes the
+stages of one load of weights, then the next load starts, so a load serves the whole batch whatever B a run overlaps. The
+passes of a run do not change. The builder states on each stage the load it runs on (`schedule_batch_load`), `batch_order`
+gives the order of a batch, and the write law spreads a load over the batch (`batch_rounds.inferences_per_period`). The
+static check (`certification/program_check/check/batch_turns.py`) rejects a write inside a load (H10 `write_inside_load`), loads
+out of order (H10 `load_order`) and a read of a value that the own group keeps in the buffer over the end of a load (H9
+`read_across_runs`).
+
+**Layers of one instance.** A layer whose weights serve one instance, as a classifier's, runs in passes of its own after
+the group. With `unshared_layers_share_passes` declared, it is a copy key of its own (`pipelined_multiplexing.own_keys`) and
+joins the wavefront groups by the same rules, so under a batch pipeline it runs as soon as its input is ready.
+
 **Plane parity (W04).** `layout/`: `pack_layout` is the hard-core packer on shapes: it runs the one greedy engine with
 fusion wired only under declared coalescing (`run_placement(allow_coalescing=)`, as `HardCoreMapping.map` does) and
 keeps a wide spec whole, so a fused core is one used core of k x A axons on both planes. A spec carries what the engine

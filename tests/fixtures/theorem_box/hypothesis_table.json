@@ -64,6 +64,7 @@
   "cores.write_units_in_parallel",
   "cores_per_tile",
   "event_census_samples",
+  "group_serves_batch",
   "inference_batch_K",
   "layer_copies",
   "layer_replication",
@@ -85,6 +86,7 @@
   "split_wide_layers",
   "tile_grid_cols",
   "tile_grid_rows",
+  "unshared_layers_share_passes",
   "wavefront_group_cores",
   "wavefront_group_ends",
   "write_overlap",
@@ -261,6 +263,32 @@
    "H8"
   ],
   "products_per_barrier": [
+   "H5-collapse",
+   "H5-skew",
+   "R3",
+   "H9",
+   "H10",
+   "R6",
+   "R1",
+   "R2",
+   "R4",
+   "R5",
+   "H8"
+  ],
+  "unshared_layers_share_passes": [
+   "H5-collapse",
+   "H5-skew",
+   "R3",
+   "H9",
+   "H10",
+   "R6",
+   "R1",
+   "R2",
+   "R4",
+   "R5",
+   "H8"
+  ],
+  "group_serves_batch": [
    "H5-collapse",
    "H5-skew",
    "R3",

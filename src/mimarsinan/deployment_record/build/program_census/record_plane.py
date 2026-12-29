@@ -27,6 +27,7 @@ from mimarsinan.mapping.support.period_census import (
     SCHEDULE_RESIDENCY_PLAN, SCHEDULE_RESIDENT_CORES, resident_core_indices,
 )
 from mimarsinan.mapping.support.barrier_intervals import barrier_interval
+from mimarsinan.mapping.support.batch_order import batch_load
 from mimarsinan.mapping.support.wavefront_stages import (
     SCHEDULE_CORE_ORDINALS, dark_cores, input_slot)
 from mimarsinan.mapping.weight_programming import weight_programming_report
@@ -108,7 +109,7 @@ def segment_record(stage_index: int, segment_index: int, pass_index: int, stage:
         dependency_depth=pass_dependency_depth(segment),
         window_arrivals=executed_window_arrivals(stage) or None,  # [U-LIF2 r6, m-2] sealed where a core takes one
         input_slot=None if (served := input_slot(stage)) is None else int(served.slot),  # [thru:w3]
-        barrier_interval=barrier_interval(stage),
+        barrier_interval=barrier_interval(stage), batch_load=batch_load(stage),
     )
 
 

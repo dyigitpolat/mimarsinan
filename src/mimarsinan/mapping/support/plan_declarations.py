@@ -1,6 +1,6 @@
 """The declaration rules of the pass plan's keys (``residency_plan``, ``multiplexed_layers``, [thru:w2] the batch
-pipeline's, [resident] ``layer_copies``, [partition] ``wavefront_group_ends``, ``products_per_barrier``), of the walk's
-``split_wide_layers``, and the refusals of the plans they declare: read where a key enters (``ChipCapabilities``) and
+pipeline's, [resident] ``layer_copies``, [partition] ``wavefront_group_ends``, ``products_per_barrier``,
+``unshared_layers_share_passes``), of the batch's order (``group_serves_batch``), of the walk's ``split_wide_layers``, and the refusals of the plans they declare: read where a key enters (``ChipCapabilities``) and
 where a plan is selected; re-exported by ``mapping.platform.mapping_structure``."""
 
 from __future__ import annotations
@@ -15,6 +15,10 @@ from mimarsinan.mapping.support.period_census import RESIDENCY_STEP_RULES, STEP_
 
 #: The products a core may compute between two barriers (``support/barrier_intervals.py``).
 PRODUCTS_PER_BARRIER = "products_per_barrier"
+#: A layer whose weights serve one instance joins the wavefront groups (``support/wavefront_groups.py``).
+UNSHARED_LAYERS = "unshared_layers_share_passes"
+#: Each load of weights serves the whole batch before the next load (``support/batch_order.py``).
+GROUP_SERVES_BATCH = "group_serves_batch"
 
 
 class ResidencyPlanError(ToolchainRefusal, ValueError):
@@ -113,6 +117,30 @@ def products_between_barriers(declared: Any, pipelined_multiplexing: Any) -> Opt
     return int(declared) if declared > 1 else None
 
 
+def unshared_layers_join(declared: Any, pipelined_multiplexing: Any) -> bool:
+    """The one rule of a declared ``unshared_layers_share_passes``: a yes or no, on the wavefront groups it extends."""
+    if declared is not None and not isinstance(declared, bool):
+        raise PositionMultiplexingError(f"{UNSHARED_LAYERS} must be a bool, got {declared!r}")
+    if declared and not pipelined_multiplexing:
+        raise PositionMultiplexingError(f"{UNSHARED_LAYERS} lets a layer whose weights serve one instance join the "
+                                        "wavefront groups of pipelined_multiplexing: it needs pipelined_multiplexing")
+    return bool(declared)
+
+
+def one_load_serves_the_batch(declared: Any, pipelined_multiplexing: Any, layer_copies: Any = None) -> bool:
+    """The one rule of a declared ``group_serves_batch``: a yes or no, on a plan of wavefront groups whose loads take
+    turns on the chip. Under ``layer_copies`` allocation ``resident`` every load stays, so no load ends a turn."""
+    if declared is not None and not isinstance(declared, bool):
+        raise PositionMultiplexingError(f"{GROUP_SERVES_BATCH} must be a bool, got {declared!r}")
+    if declared and not pipelined_multiplexing:
+        raise PositionMultiplexingError(f"{GROUP_SERVES_BATCH} runs the whole batch on each wavefront group's load of "
+                                        "pipelined_multiplexing: it needs pipelined_multiplexing")
+    if declared and layer_copies is not None and layer_copies_declaration(layer_copies)["allocation"] == COPIES_RESIDENT:
+        raise PositionMultiplexingError(f"{GROUP_SERVES_BATCH} orders the loads of a batch, and under layer_copies "
+                                        "allocation 'resident' every layer stays on the chip: refused")
+    return bool(declared)
+
+
 def refuse_slots_beside_operands(batch_pipeline_slots: Any) -> None:
     """A batch pipeline runs every input of a run on one load, and a dynamic operand bank's payload is another matrix
     for every input: a program with operand cores refuses ``batch_pipeline_slots`` by name (both doors, the planner)."""
@@ -120,6 +148,14 @@ def refuse_slots_beside_operands(batch_pipeline_slots: Any) -> None:
         raise BatchPipelineError(f"batch_pipeline_slots {batch_pipeline_slots}: the inputs of a run share one load of "
                                  "each pass, and a dynamic operand bank's payload is written anew for every input: "
                                  "refused beside operand cores")
+
+
+def refuse_batch_loads_beside_operands(group_serves_batch: Any) -> None:
+    """Under ``group_serves_batch`` a load serves every input of a batch, and a dynamic operand bank's payload is
+    another matrix for every input: a program with operand cores refuses the declaration by name."""
+    if group_serves_batch:
+        raise BatchPipelineError(f"{GROUP_SERVES_BATCH}: a load serves the whole batch, and a dynamic operand bank's "
+                                 "payload is written anew for every input: refused beside operand cores")
 
 
 def refuse_resident_copies_on_role_pools(allocation: Any, separate_pools: bool) -> None:

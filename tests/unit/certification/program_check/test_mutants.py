@@ -81,6 +81,11 @@ MUTANTS = {
                                        "test_a_resident_pass_of_an_interval_marked_as_a_load"),
     ("H10", "barrier_order"): ("test_a_pass_whose_interval_is_no_run_of_passes",
                                "test_two_stages_of_one_pass_that_state_different_intervals"),
+    # the loads that each serve the whole batch (``test_batch_turn_forms``)
+    ("H9", "read_across_runs"): ("test_a_stage_that_reads_the_buffer_after_the_other_runs",),
+    ("H10", "write_inside_load"): ("test_a_load_that_starts_before_the_last_run_has_used_the_one_before_it",
+                                   "test_a_resident_stage_of_a_load_that_writes"),
+    ("H10", "load_order"): ("test_a_load_that_starts_without_a_write", "test_a_stage_outside_the_order_of_the_loads"),
     ("H9", "stale_memo"): ("test_a_stale_consumer_count_memo",),
     ("H10", "pinned_slot_overwritten"): ("test_a_pinned_slot_overwritten",
                                          "test_a_fit_on_a_pool_too_small_for_its_loading_passes"),

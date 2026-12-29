@@ -98,6 +98,7 @@ class SegmentRecord:
     #: [thru:w3] Under the batch pipeline, the input slot whose rows the stage serves (``schedule_input_slot``).
     input_slot: Optional[int] = declared_only()
     barrier_interval: Optional[int] = declared_only()  # the pass's barrier interval, where passes share barriers
+    batch_load: Optional[int] = declared_only()  # the load it runs on, where each load serves the whole batch
 
     def __post_init__(self) -> None:
         require_choice("SegmentRecord", "pass_reason", self.pass_reason, PASS_REASONS)
@@ -114,10 +115,8 @@ class SegmentRecord:
                                  f"{len(self.cores)} cores, one per core required")
             object.__setattr__(self, "operand_core_cells", cells)
         if self.pass_index > 0 and self.pass_reason != "capacity_overflow":
-            raise ValueError(
-                f"SegmentRecord pass_index {self.pass_index} > 0 requires "
-                f"pass_reason 'capacity_overflow', got {self.pass_reason!r}"
-            )
+            raise ValueError(f"SegmentRecord pass_index {self.pass_index} > 0 requires "
+                             f"pass_reason 'capacity_overflow', got {self.pass_reason!r}")
 
     def to_dict(self) -> Dict[str, Any]:
         data = without_unset_declared(self, asdict(self))

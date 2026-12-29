@@ -144,6 +144,25 @@ ENTRIES = (
            "pass. Outputs are unchanged.",
        passthrough=True, relevant=R.when_true("pipelined_multiplexing"), bounds=(1, None),
        empty_means="a barrier ends every pass, the planner byte for byte"),
+    _E("unshared_layers_share_passes", section="platform_constraints", group="mapping_strategy",
+       owner="mapping/support/pipelined_multiplexing", type=T.BOOL,
+       category=Category.ADVANCED, exposure="user", label="Unshared Layers Share Passes",
+       effect="A layer whose weights serve one instance joins the wavefront groups",
+       doc="Mapping decision under pipelined multiplexing: a layer that computes one product per input, as a classifier "
+           "does, joins a wavefront group and shares its passes and barriers. Absent or false, it runs in passes of its "
+           "own after the group. Outputs are unchanged.",
+       passthrough=True, relevant=R.when_true("pipelined_multiplexing"),
+       empty_means="such a layer runs in passes of its own, the planner byte for byte"),
+    _E("group_serves_batch", section="platform_constraints", group="mapping_strategy",
+       owner="mapping/support/batch_order", type=T.BOOL,
+       category=Category.ADVANCED, exposure="user", label="Group Serves Batch",
+       effect="Each load of weights serves the whole batch before the next load",
+       doc="Mapping decision under pipelined multiplexing: every run of a batch executes the passes of one load of "
+           "weights, then the next load starts, so a load serves all inputs of the batch whatever number a run "
+           "overlaps. The values that a later load reads wait outside the chip for the whole batch. Absent or false, "
+           "each run of the batch pipeline loads all weights again. Outputs are unchanged.",
+       passthrough=True, relevant=R.when_true("pipelined_multiplexing"),
+       empty_means="each run of the batch pipeline loads the weights again, the order of the runs byte for byte"),
     _E("carry_input_slots", section="platform_constraints", group="hardware",
        owner="mapping/support/pipelined_multiplexing", type=T.INT,
        category=Category.ADVANCED, exposure="user", label="Carried Input Slots",

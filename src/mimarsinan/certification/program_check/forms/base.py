@@ -50,6 +50,8 @@ STAGE: Dict[str, Readers] = {
     "schedule_input_slot": ("H9", "R3"),
     # The barrier interval of a pass: no read of its own interval (H9), no write but in its first pass (H10).
     "schedule_barrier_interval": ("H9", "H10"),
+    # The load whose turn of the batch a stage runs in: its first stage alone writes (H10), no buffered read ends it (H9).
+    "schedule_batch_load": ("H9", "H10"),
 }
 IO_SLICE: Dict[str, Readers] = _same(("tiles", "H9"), "node_id", "offset", "size")
 CORE_MAPPING: Dict[str, Readers] = {

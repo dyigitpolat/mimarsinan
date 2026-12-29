@@ -209,7 +209,9 @@ decides per segment. The same module holds the partition's two keys, both cost-o
 group ends) and `layer_copies` (JSON, relevant under `layer_replication`: `allocation`, the `copies` per layer and the
 `stationary` layers that stay on the chip). `mapping/support/plan_declarations.py` judges both values. Beside them
 `products_per_barrier` (INT >= 1, cost-only, relevant under `pipelined_multiplexing`, without a default): the products of a
-core between two barriers, judged by `plan_declarations.products_between_barriers`.
+core between two barriers, judged by `plan_declarations.products_between_barriers`; `unshared_layers_share_passes` (BOOL,
+cost-only): layers of one instance join the wavefront groups; and `group_serves_batch` (BOOL, cost-only): each load of
+weights serves the whole batch before the next load (`plan_declarations.one_load_serves_the_batch`).
 `registry/core_type_doors.py` holds the core-type door rules both doors call over the layout they judge, beside the
 platform bias rule: `platform_sign_errors` (per-axon weight sign under float weights or beside an operand core type;
 moved from `entries_write`, which re-exports it), `platform_lane_errors` (executed lanes beside an operand core type,

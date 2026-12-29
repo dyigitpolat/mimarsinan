@@ -8,8 +8,10 @@ from typing import Any, Mapping, Optional, Tuple
 from mimarsinan.mapping.platform.platform_constraints import resolve_platform_mapping_params
 from mimarsinan.mapping.support.plan_declarations import (  # noqa: F401  (re-exported: the plan keys' refusals)
     BatchPipelineError as BatchPipelineError, PoolAdmissionError as PoolAdmissionError, PositionMultiplexingError,
-    ResidencyPlanError, layer_copies_declaration, multiplexed_layers_declaration, products_between_barriers, refuse_batch_slots,
-    refuse_kernel_sharing_on_signed_rows, refuse_layers_with_copies, refuse_wide_layer_split, residency_declaration,
+    ResidencyPlanError, layer_copies_declaration, multiplexed_layers_declaration, one_load_serves_the_batch,
+    products_between_barriers, refuse_batch_slots, refuse_kernel_sharing_on_signed_rows, refuse_layers_with_copies,
+    refuse_wide_layer_split, residency_declaration, unshared_layers_join,
+    refuse_batch_loads_beside_operands as refuse_batch_loads_beside_operands,
     refuse_slots_beside_operands as refuse_slots_beside_operands, wavefront_group_ends_declaration)
 from mimarsinan.mapping.support.tiling_mode import (
     compute_core_input_count as compute_core_input_count,
@@ -22,6 +24,8 @@ from mimarsinan.mapping.support.tiling_mode import (
 DECLARED_ONLY = {"declared_only": True}
 #: A declared-only capability the mapping walk reads: the pass planner takes the walk's cores and never the key.
 WALK_ONLY = {**DECLARED_ONLY, "walk_only": True}
+#: A declared-only capability that orders the batch over a planned program: the builder states it, no planner takes it.
+ORDER_ONLY = {**DECLARED_ONLY, "order_only": True}
 
 
 @dataclass(frozen=True)
@@ -65,6 +69,8 @@ class ChipCapabilities:
     # (a group ends where one copy of its banks no longer packs).
     wavefront_group_ends: Optional[Tuple[int, ...]] = field(default=None, metadata=DECLARED_ONLY)
     products_per_barrier: Optional[int] = field(default=None, metadata=DECLARED_ONLY)  # a core's, between barriers
+    unshared_layers_share_passes: Optional[bool] = field(default=None, metadata=DECLARED_ONLY)  # they join the groups
+    group_serves_batch: Optional[bool] = field(default=None, metadata=ORDER_ONLY)  # one load, then the next
     # A kernel no pass holds is cut along its outputs (``support/wide_layers.py``); None = undeclared (it is refused).
     split_wide_layers: Optional[bool] = field(default=None, metadata=WALK_ONLY)
 
@@ -116,6 +122,8 @@ class ChipCapabilities:
                                                 "groups end: it needs pipelined_multiplexing, without the bound "
                                                 "wavefront_group_cores")
         products_between_barriers(self.products_per_barrier, self.pipelined_multiplexing)
+        unshared_layers_join(self.unshared_layers_share_passes, self.pipelined_multiplexing)
+        one_load_serves_the_batch(self.group_serves_batch, self.pipelined_multiplexing, self.layer_copies)
         refuse_wide_layer_split(self.split_wide_layers, self.allow_scheduling)
 
     @classmethod
@@ -164,6 +172,8 @@ class ChipCapabilities:
             layer_copies=constraints.get("layer_copies"),
             wavefront_group_ends=constraints.get("wavefront_group_ends"),
             products_per_barrier=constraints.get("products_per_barrier"),
+            unshared_layers_share_passes=constraints.get("unshared_layers_share_passes"),
+            group_serves_batch=constraints.get("group_serves_batch"),
             split_wide_layers=constraints.get("split_wide_layers"),
         )
 
@@ -202,16 +212,16 @@ class ChipCapabilities:
     def layout_kwargs(self) -> dict[str, Any]:
         """Everything the layout/verify entry points need to answer as deployment would.
 
-        The permission bits PLUS the pass budget — the pass structure is not a
-        property of the permission bits alone, and a layout answer computed
-        without the budget describes a program the chip will never run.
+        The permission bits PLUS the pass budget — the pass structure is not a property of the permission bits alone,
+        and a layout answer computed without the budget describes a program the chip will never run.
         """
         declared = self.declared_fields()
         return {
             **self.permission_kwargs(),
             "max_schedule_passes": self.max_schedule_passes,
             **{f.name: declared[f.name] for f in fields(self)
-               if f.metadata.get("declared_only") and f.name in declared and not f.metadata.get("walk_only")},
+               if f.metadata.get("declared_only") and f.name in declared and not (
+                   f.metadata.get("walk_only") or f.metadata.get("order_only"))},
         }
 
 
@@ -235,13 +245,9 @@ class MappingStrategy:
         allow_scheduling: bool = False,
     ) -> "MappingStrategy":
         """Resolve a strategy from the three raw permission bits."""
-        return cls.resolve(
-            ChipCapabilities(
-                allow_coalescing=bool(allow_coalescing),
-                allow_neuron_splitting=bool(allow_neuron_splitting),
-                allow_scheduling=bool(allow_scheduling),
-            )
-        )
+        return cls.resolve(ChipCapabilities(allow_coalescing=bool(allow_coalescing),
+                                            allow_neuron_splitting=bool(allow_neuron_splitting),
+                                            allow_scheduling=bool(allow_scheduling)))
 
     @property
     def allow_coalescing(self) -> bool:
@@ -282,16 +288,8 @@ class MappingStrategy:
     ) -> TilingMode:
         """Derive the FC tiling mode for one layer from shape × capabilities; raises WideFanInUnsupportedError when a wide fan-in cannot be mapped."""
         caps = self.capabilities
-        return compute_fc_tiling_mode(
-            in_features,
-            out_features,
-            caps.max_axons,
-            caps.max_neurons,
-            has_bias,
-            caps.hardware_bias,
-            caps.allow_coalescing,
-            bias_rows,
-        )
+        return compute_fc_tiling_mode(in_features, out_features, caps.max_axons, caps.max_neurons, has_bias,
+                                      caps.hardware_bias, caps.allow_coalescing, bias_rows)
 
 
 def _declared_residency_plan(value: Any) -> dict:

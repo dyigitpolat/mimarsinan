@@ -30,7 +30,7 @@ from mimarsinan.deployment_record.quantities.value_domain import (
 from mimarsinan.deployment_record.platform_physics.converter import declared_adc_bits
 from mimarsinan.deployment_record.platform_physics.pass_time import PASS_TIME_FIELD, PassTimeDeclaration
 from mimarsinan.deployment_record.quantities.batch_rounds import (
-    declared_slots, evaluated_tiles, input_span, rounds_per_inference)
+    declared_slots, evaluated_tiles, input_span, rounds_per_inference, serves_batch)
 from mimarsinan.deployment_record.quantities.compute_technology import compute_split
 from mimarsinan.deployment_record.quantities.declarations.device_cycles import modeled_device_cycles
 from mimarsinan.deployment_record.quantities.planes.live_carry import buffered_live_values
@@ -130,7 +130,8 @@ def _batch_pipeline_context(context: CandidateQuantityContext, pcfg: Mapping[str
             return None if row.stage_latencies is None else value_window(row.stage_latencies)
         return row.compute_steps
 
-    span, withheld = ({}, {}) if passes is None else input_span(passes.rows, steps_of, evaluated_tiles)
+    span, withheld = ({}, {}) if passes is None else input_span(passes.rows, steps_of, evaluated_tiles,
+                                                                serves_batch(pcfg))
     return replace(context, batch_rounds=rounds, batch_slots=declared_slots(pcfg), input_span=tuple(sorted(span.items())),
                    input_span_withheld=tuple(sorted(withheld.items())))
 

@@ -34,6 +34,9 @@ by name (``refuse_batch_slots``). Undeclared, one input per run, byte for byte.
 [partition] Where the groups end is the closing rule's (``wavefront_groups.level_plan``) or a declaration's
 (``wavefront_group_ends``, resolved per segment). Declared stationary layers (``stationary_cores``) keep their cores
 over every group, and each group plans on the cores the others' leave it. Undeclared, byte for byte.
+
+Declared ``unshared_layers_share_passes``, an instance that shares its weights with no other one (a classifier) is a
+copy key of its own (``own_keys``), so its level joins the groups by the same rules: one copy, one instance per input.
 """
 
 from __future__ import annotations
@@ -114,6 +117,12 @@ class WavefrontPlan:
         return tuple(g for g, group in enumerate(self.groups) for _ in range(group.first_pass, group.end_pass))
 
 
+def own_keys(keys: Sequence[Optional[CopyKey]], specs: Sequence[LayoutSoftCoreSpec]) -> List[Optional[CopyKey]]:
+    """``keys`` with a key of its own (a negative bank number) for each spec that has none."""
+    return [key if key is not None else (-1 - i, int(spec.input_count), int(spec.output_count))
+            for i, (key, spec) in enumerate(zip(keys, specs))]
+
+
 def _wavefront(members: Sequence[int], keys, producers, start: int, coalescing, label: str,
                copies: Optional[Dict[CopyKey, int]] = None, inputs: int = 1
                ) -> Tuple[Dict[Entry, int], Dict[Entry, int]]:
@@ -175,6 +184,7 @@ def pipelined_segment_passes(
     wavefront_group_ends: Optional[Sequence[int]] = None,
     stationary: Optional[StationaryCores] = None,
     products: Optional[int] = None,
+    unshared: bool = False,
 ) -> WavefrontPlan:
     """The segment's groups in level order, each a wavefront (or W02's runs), the passes numbered across groups.
     [thru:w1] Under ``layer_replication`` each wavefront group's free cores hold copies of its keys
@@ -184,11 +194,12 @@ def pipelined_segment_passes(
     index, the copies of each of its banks), which replaces the fill rule (``allotted_copies``). [partition]
     ``wavefront_group_ends``: the segment's own declared ends (positions in its levels); ``stationary``: its share of
     the program's stationary layers. ``products`` (at least 2, None: one): the products of a core between two barriers
-    (``barrier_intervals``), each group's first pass starting an interval."""
+    (``barrier_intervals``), each group's first pass starting an interval. ``unshared``: an instance that shares its
+    weights with no other one is a key of its own (``own_keys``)."""
     refuse_layer_copies(layer_replication, wavefront_group_cores, True, layer_copies, wavefront_group_ends)
     refuse_batch_slots(batch_pipeline_slots, carry_input_slots, True)
     inputs = 1 if batch_pipeline_slots is None else int(batch_pipeline_slots)
-    keys = copy_keys(specs, shares)
+    keys = own_keys(copy_keys(specs, shares), specs) if unshared else copy_keys(specs, shares)
     level_of = [int(s.latency_tag or 0) for s in specs]
     levels = sorted(set(level_of))
     by_level = {lv: [i for i in range(len(specs)) if level_of[i] == lv] for lv in levels}

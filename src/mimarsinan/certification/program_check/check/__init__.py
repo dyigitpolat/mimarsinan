@@ -20,6 +20,7 @@ from mimarsinan.certification.program_check.unbounded.identity_ir import check_i
 from mimarsinan.certification.program_check.report import (
     ESTABLISHED, VACUOUS, ConditionResult, StaticCheckReport,
 )
+from mimarsinan.certification.program_check.check.batch_turns import check_batch_turns
 from mimarsinan.certification.program_check.residency import check_residency
 from mimarsinan.certification.program_check.slots import check_slotted
 from mimarsinan.certification.program_check.source_run import DeployedExecutor
@@ -138,6 +139,7 @@ def check_program(program: Any, *, ir_graph: Any, declaration: CheckDeclaration,
     check_conversions(delta, levels, results["H6"])
     check_leak_lattice({"deployment": delta, "identity": iota}, decl, results["H8"])
     if residency:
+        check_batch_turns(program, results["H9"], results["H10"])
         check_residency(program, delta, decl, results["H10"])
     N.check_staircase(facts, results["H8-staircase"])
     N.check_coverage(ident, results["H2"])

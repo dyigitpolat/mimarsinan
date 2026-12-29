@@ -14,6 +14,7 @@ from mimarsinan.mapping.support.schedule.pass_carry import (
     carry_census_from_spans,
     pass_carry_census,
 )
+from mimarsinan.mapping.support.carried_softcore_spans import softcore_group_reads
 from mimarsinan.deployment_record.schema import PassCarryRecord
 from mimarsinan.mapping.support.wavefront_stages import program_groups, stage_groups
 
@@ -51,6 +52,7 @@ def candidate_carry_census(softcores: Sequence[Any], noc: Any, *, timesteps: Any
     if noc is None or noc.census is None or pass_transfer is None or timesteps is None:
         return None
     segments, groups = spec_segments(softcores, getattr(noc, "runs", None)), program_groups(noc.pass_programs)
+    intervals = getattr(noc, "pass_intervals", None)
 
     def spans(own_group: Optional[Sequence[Optional[int]]] = None):
         return carried_softcore_spans(softcores, noc.pass_placements, noc.census.pair_wires, segments,
@@ -60,7 +62,8 @@ def candidate_carry_census(softcores: Sequence[Any], noc: Any, *, timesteps: Any
         spans(), boundary_count=len(noc.pass_placements), timesteps=int(timesteps), transfer=str(pass_transfer),
         extra_in=delayed_carry_wires(softcores, noc), groups=groups,
         own_reads=spans(groups) if any(g is not None for g in groups) else None,
-        intervals=getattr(noc, "pass_intervals", None),
+        intervals=intervals, crossing_reads=() if intervals is None else softcore_group_reads(
+            softcores, noc.pass_placements, noc.census.pair_wires, segments, getattr(noc, "pass_slots", None), groups),
     )
 
 
