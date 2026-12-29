@@ -6,6 +6,7 @@ from dataclasses import dataclass, field, fields
 from typing import Any, Mapping, Optional, Tuple
 
 from mimarsinan.mapping.platform.platform_constraints import resolve_platform_mapping_params
+from mimarsinan.mapping.support.overlap import refuse_overlap
 from mimarsinan.mapping.support.plan_declarations import (  # noqa: F401  (re-exported: the plan keys' refusals)
     BatchPipelineError as BatchPipelineError, PoolAdmissionError as PoolAdmissionError, PositionMultiplexingError,
     ResidencyPlanError, layer_copies_declaration, multiplexed_layers_declaration, one_load_serves_the_batch,
@@ -71,6 +72,8 @@ class ChipCapabilities:
     products_per_barrier: Optional[int] = field(default=None, metadata=DECLARED_ONLY)  # a core's, between barriers
     unshared_layers_share_passes: Optional[bool] = field(default=None, metadata=DECLARED_ONLY)  # they join the groups
     group_serves_batch: Optional[bool] = field(default=None, metadata=ORDER_ONLY)  # one load, then the next
+    write_bytes_beside_pass: Optional[int] = field(default=None, metadata=ORDER_ONLY)  # weights, beside computation
+    transfer_bytes_beside_pass: Optional[int] = field(default=None, metadata=ORDER_ONLY)  # carried values, likewise
     # A kernel no pass holds is cut along its outputs (``support/wide_layers.py``); None = undeclared (it is refused).
     split_wide_layers: Optional[bool] = field(default=None, metadata=WALK_ONLY)
 
@@ -124,6 +127,9 @@ class ChipCapabilities:
         products_between_barriers(self.products_per_barrier, self.pipelined_multiplexing)
         unshared_layers_join(self.unshared_layers_share_passes, self.pipelined_multiplexing)
         one_load_serves_the_batch(self.group_serves_batch, self.pipelined_multiplexing, self.layer_copies)
+        refuse_overlap(self.write_bytes_beside_pass, self.transfer_bytes_beside_pass,
+                       products_per_barrier=self.products_per_barrier, group_serves_batch=self.group_serves_batch,
+                       layer_copies=self.layer_copies)
         refuse_wide_layer_split(self.split_wide_layers, self.allow_scheduling)
 
     @classmethod
@@ -142,13 +148,7 @@ class ChipCapabilities:
         cores = constraints.get("cores") or constraints.get("core_types") or ()
         allow_coalescing = bool(constraints.get("allow_coalescing", False))
         refuse_kernel_sharing_on_signed_rows(constraints.get("position_multiplexing"), cores)
-        geometry = (
-            resolve_platform_mapping_params(
-                list(cores), allow_coalescing=allow_coalescing
-            )
-            if cores
-            else None
-        )
+        geometry = resolve_platform_mapping_params(list(cores), allow_coalescing=allow_coalescing) if cores else None
         return cls(
             max_axons=None if geometry is None else geometry.effective_max_axons,
             max_neurons=None if geometry is None else geometry.effective_max_neurons,
@@ -174,6 +174,8 @@ class ChipCapabilities:
             products_per_barrier=constraints.get("products_per_barrier"),
             unshared_layers_share_passes=constraints.get("unshared_layers_share_passes"),
             group_serves_batch=constraints.get("group_serves_batch"),
+            write_bytes_beside_pass=constraints.get("write_bytes_beside_pass"),
+            transfer_bytes_beside_pass=constraints.get("transfer_bytes_beside_pass"),
             split_wide_layers=constraints.get("split_wide_layers"),
         )
 

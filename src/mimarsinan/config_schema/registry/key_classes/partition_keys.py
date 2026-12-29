@@ -36,6 +36,10 @@ KEY_CLASSES: Mapping[str, Tuple[str, str]] = {
                                          "so the pass partition, latency, carry and programmed cells only"),
     "group_serves_batch": (CO, "whether a load of weights serves the whole batch or one run: the order of a batch's "
                                "runs, so the loads per inference only"),
+    "write_bytes_beside_pass": (CO, "the weights written beside a pass into cores that compute nothing in its interval: "
+                                    "when each core is written, so the exposed write time only"),
+    "transfer_bytes_beside_pass": (CO, "the carried values moved beside a pass: when each value enters and leaves the "
+                                       "buffer, so its room and the exposed transfer time only"),
     "carry_input_slots": (AB, "the inputs whose carried values the chip holds at once: a larger batch pipeline is "
                               "refused"),
     "reduction_core_banks": (CO, "a pool lane's window groups of one matrix share one bank copy: the pass "

@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from itertools import accumulate
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 from mimarsinan.chip_simulation.stage_timesteps import semantics_program_steps
 from mimarsinan.deployment_record.build.pass_carry import (  # the candidate's carry census: re-exported
-    candidate_carry_census as candidate_carry_census,
+    candidate_carry_census as candidate_carry_census, candidate_transfers,
 )
 from mimarsinan.deployment_record.build.payload_sizes import (  # the candidate's one programming census and its type
     CandidateProgramming as CandidateProgramming, candidate_programming_census as candidate_programming_census,
@@ -55,6 +56,7 @@ def candidate_program_passes(softcores: Sequence[Any], noc: Any, *, semantics: A
     wiring = None if noc.census is None else program_stage_wiring(softcores, noc.census, runs)  # once, not per pass
     pass_slots, intervals = getattr(noc, "pass_slots", None), getattr(noc, "pass_intervals", None)
     rows: List[PassRow] = []
+    held: List[int] = []  # per core of the last load, its first tile
     position: Dict[Tuple[int, int], int] = {}
     for index, (placements, program) in enumerate(zip(noc.pass_placements, noc.pass_programs)):
         kept = resident_core_indices(program, program.cores)
@@ -79,7 +81,9 @@ def candidate_program_passes(softcores: Sequence[Any], noc: Any, *, semantics: A
                                             transparent=wave, program=wiring)  # [U-LIF2 W11] depth from the wiring
             position[(index, segment)] = len(rows)
             tiles = [split[h] if split else (program.core_cells[h],) for h in cores]
-            first = [sum(len(t) for t in tiles[:i]) for i in range(len(cores))]
+            first = list(accumulate((len(t) for t in tiles), initial=0))[:-1]
+            on = getattr(program, "core_ordinals", None)
+            held = held if program.resident else first
             operand = operand_cells_per_tile(
                 candidate_operand_cells(softcores, placements, cores, dynamic_banks or ()), tiles)
             rows.append(PassRow(
@@ -99,6 +103,7 @@ def candidate_program_passes(softcores: Sequence[Any], noc: Any, *, semantics: A
                 slots=None if inputs is None else frozenset(
                     int(b) for (spec, _core), b in zip(placements, inputs) if segment_of[spec] == segment),
                 interval=None if intervals is None else int(intervals[index]),
+                ordinals=None if on is None else tuple(held[on[h]] + j for h, t in zip(cores, tiles) for j in range(len(t))),
             ))
     widths: Tuple[BoundaryWidths, ...] = ()
     onchip: Tuple[BoundaryWidths, ...] = ()
@@ -109,4 +114,5 @@ def candidate_program_passes(softcores: Sequence[Any], noc: Any, *, semantics: A
             delayed_carry_wires(softcores, noc), program_groups(noc.pass_programs),
             lambda node, made: position[(made, segment_of[node])])
     return ProgramPasses(rows=tuple(rows), boundary_widths=widths, onchip_boundary_widths=onchip,
+                         transfers=candidate_transfers(softcores, noc),
                          operands_unstated=None if dynamic_banks is not None else CANDIDATE_OPERANDS_UNSTATED)

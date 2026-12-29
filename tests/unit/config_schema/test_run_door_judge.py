@@ -814,6 +814,7 @@ AUDITED_LEGAL_SETS = {
     "carry_input_slots": "INT >= 1",
     # audited against its one consumer, the pass planner's rule (plan_declarations.products_between_barriers).
     "products_per_barrier": "INT >= 1",
+    "write_bytes_beside_pass": "INT >= 1", "transfer_bytes_beside_pass": "INT >= 1",
     "conversion_draws": "INT >= 1",
     "core_semantics": "ENUM spiking | mvm",
     "cores_per_tile": "INT >= 0",

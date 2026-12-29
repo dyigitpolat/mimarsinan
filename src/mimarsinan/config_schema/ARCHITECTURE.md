@@ -212,6 +212,9 @@ group ends) and `layer_copies` (JSON, relevant under `layer_replication`: `alloc
 core between two barriers, judged by `plan_declarations.products_between_barriers`; `unshared_layers_share_passes` (BOOL,
 cost-only): layers of one instance join the wavefront groups; and `group_serves_batch` (BOOL, cost-only): each load of
 weights serves the whole batch before the next load (`plan_declarations.one_load_serves_the_batch`).
+`registry/entries_overlap.py` adds `write_bytes_beside_pass` and `transfer_bytes_beside_pass` (INT >= 1, cost-only, relevant
+under `group_serves_batch`, without a default): the bytes of weights and of carried values that a plan moves beside one pass,
+judged by `mapping/support/overlap/declaration.refuse_overlap`.
 `registry/core_type_doors.py` holds the core-type door rules both doors call over the layout they judge, beside the
 platform bias rule: `platform_sign_errors` (per-axon weight sign under float weights or beside an operand core type;
 moved from `entries_write`, which re-exports it), `platform_lane_errors` (executed lanes beside an operand core type,

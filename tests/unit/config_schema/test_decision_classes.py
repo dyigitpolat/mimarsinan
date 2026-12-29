@@ -158,6 +158,7 @@ FROZEN_COST_ONLY = frozenset({
     "products_per_barrier",  # the products of a core between two barriers
     "unshared_layers_share_passes",  # layers of one instance in the wavefront groups
     "group_serves_batch",  # a load of weights for the whole batch
+    "write_bytes_beside_pass", "transfer_bytes_beside_pass",  # writes and transfers beside the computation
     "tile_grid_cols", "tile_grid_rows",
     "write_overlap", "write_overlap.mode", "write_overlap.shadow_capacity_fraction", "write_ports",
 })
@@ -231,8 +232,9 @@ class TestPlanClasses:
         # two layer-copy keys (thru:k) + its batch pipeline's slots (thru:w2) + the layer copies' allocation
         # (resident) + the declared partition (wavefront_group_ends) + the cut of a kernel no pass holds
         # (split_wide_layers) + the products of a core between two barriers (products_per_barrier) + layers of one
-        # instance in the groups and the order of a batch (unshared_layers_share_passes, group_serves_batch)
-        assert len(FROZEN_COST_ONLY) == 48
+        # instance in the groups and the order of a batch (unshared_layers_share_passes, group_serves_batch) + writes
+        # and transfers beside the computation (write_bytes_beside_pass, transfer_bytes_beside_pass)
+        assert len(FROZEN_COST_ONLY) == 50
         assert cost_only == FROZEN_COST_ONLY, (
             sorted(cost_only - FROZEN_COST_ONLY), sorted(FROZEN_COST_ONLY - cost_only))
 

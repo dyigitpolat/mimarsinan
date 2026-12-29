@@ -34,7 +34,8 @@ DRAWN_BY_FIELDS: Tuple[str, ...] = ("residency_plan",)
 DEFERRED: Tuple[str, ...] = ("position_multiplexing", "pipelined_multiplexing", "reduction_core_banks",
                              "multiplexed_layers", "layer_replication", "wavefront_group_cores",
                              "batch_pipeline_slots", "layer_copies", "wavefront_group_ends", "split_wide_layers",
-                             "products_per_barrier", "unshared_layers_share_passes", "group_serves_batch")
+                             "products_per_barrier", "unshared_layers_share_passes", "group_serves_batch",
+                             "write_bytes_beside_pass", "transfer_bytes_beside_pass")
 #: Why each deferred key (by its root) is not drawn.
 DEFERRED_REASONS: Mapping[str, str] = {
     "position_multiplexing": "W02's decision, added after the declared draw space; not drawn on this tree (a later "
@@ -68,6 +69,10 @@ DEFERRED_REASONS: Mapping[str, str] = {
                                     "draw space; not drawn on this tree (certified at atol 0 by its own suite)",
     "group_serves_batch": "the order of a batch's runs over the loads, added after the declared draw space; not drawn on "
                           "this tree (certified at atol 0 by its own suite)",
+    "write_bytes_beside_pass": "the weights written beside a pass, added after the declared draw space; not drawn on this "
+                               "tree (certified at atol 0 by its own suite)",
+    "transfer_bytes_beside_pass": "the carried values moved beside a pass, added after the declared draw space; not drawn "
+                                  "on this tree (certified at atol 0 by its own suite)",
 }
 #: Cost-only paths no program reads: pricing constants, the priced floorplan, the write law, the lane block
 #: (W08: its constants and lane count price the lane rows only) and the event census's sample count (U-S: a

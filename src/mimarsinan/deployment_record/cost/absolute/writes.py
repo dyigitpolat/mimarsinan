@@ -17,6 +17,7 @@ from typing import Any, List, Optional, Sequence, Tuple
 from mimarsinan.deployment_record.cost.absolute.context import external_refusals
 from mimarsinan.deployment_record.cost.absolute.formulas import (
     add_bands, mul_bands, programming_byte_energies, scale_band)
+from mimarsinan.deployment_record.cost.absolute.walls.overlap_walls import overlap_exposure
 from mimarsinan.deployment_record.cost.absolute.walls.write_walls import (
     PassWalls, entries_named, entry_bytes, expose, exposed_write, iterations, pass_write_times,
     serial_period, zero)
@@ -63,6 +64,7 @@ class WriteInputs:
     pass_sops: Optional[Tuple[float, ...]] = None  #: [targeted M2] per census pass, its busiest core's events
     #: [U-ENERGY] Why the plane states no connectivity entries per core, where it gives a reason of its own.
     entries_absent: str = ""
+    overlap: Optional[Any] = None  #: The batch's overlap schedule (``PlaneWrites.overlap``).
 
     @classmethod
     def of(cls, writes: Any) -> "WriteInputs":
@@ -75,7 +77,7 @@ class WriteInputs:
                    pass_core_types=None if census is None else census.pass_core_types,
                    producer_slots=None if census is None else census.producer_slots,
                    by_technology=getattr(writes, "by_technology", None),
-                   pass_sops=getattr(writes, "pass_sops", None))
+                   pass_sops=getattr(writes, "pass_sops", None), overlap=getattr(writes, "overlap", None))
 
 
 def chip_byte_rows(physics: PlatformPhysics) -> Tuple[Tuple[str, str], ...]:
@@ -176,7 +178,7 @@ def price_write_inputs(writes: WriteInputs, physics: PlatformPhysics, *, lifetim
                              written_extents=writes.written_extents, compute_sealed=writes.compute_sealed,
                              most_written=writes.most_written, pass_core_types=writes.pass_core_types,
                              producer_slots=writes.producer_slots, pass_sops=writes.pass_sops, lifetime=lifetime,
-                             walls=walls, entries_absent=writes.entries_absent)
+                             walls=walls, entries_absent=writes.entries_absent, overlap=writes.overlap)
 
 
 def _price_technologies(writes: WriteInputs, split: TechnologySplit, chip: PlatformPhysics, *,
@@ -233,8 +235,8 @@ def price_write_terms(census: Any, physics: PlatformPhysics, policy: WritePolicy
                       written_extents: Optional[Sequence[Sequence[Tuple[int, int]]]] = None,
                       compute_sealed: bool = True, most_written: Optional[int] = None, pass_core_types: Any = None,
                       producer_slots: Optional[Sequence[Tuple[int, int]]] = None, pass_sops: Any = None,
-                      lifetime: bool = True, walls: Optional[PassWalls] = None, entries_absent: str = ""
-                      ) -> WritePricing:
+                      lifetime: bool = True, walls: Optional[PassWalls] = None, entries_absent: str = "",
+                      overlap: Any = None) -> WritePricing:
     """Write energy, exposed write time and lifetime of one period census at the declared K.
 
     ``most_written`` is the period writes of the most-written physical core (``WriteCensus.most_written_core``). A
@@ -242,7 +244,8 @@ def price_write_terms(census: Any, physics: PlatformPhysics, policy: WritePolicy
     upper bound that can only prove inadmissibility. ``pass_core_types`` (``WriteCensus.pass_core_types``) gives the
     overlapped mode its per-type room; ``producer_slots`` (``WriteCensus.producer_slots``) the operand regions'
     placement by the same slot rule. A policy of several write technologies refuses by name (``price_write_inputs``
-    prices their shares). [fix_c] A profile whose external component the run has not declared (an SRAM-CIM macro
+    prices their shares). ``overlap`` (a batch's overlap schedule) exposes only what the writes and transfers take
+    beyond the computation they run beside (``walls/overlap_walls.py``). [fix_c] A profile whose external component the run has not declared (an SRAM-CIM macro
     without its backing store) prices no write term and refuses each by name (``external_refusals``, the gate
     ``price_absolute`` reads), so the executed and the exploration plane read one rule."""
     if gate := external_refusals(physics):
@@ -258,6 +261,11 @@ def price_write_terms(census: Any, physics: PlatformPhysics, policy: WritePolicy
     named = entries_named(census, physics, ("t_program_per_byte",), entries_absent)
     exposed, reason, out.period_wall = exposed_write(census, physics, policy, written_extents, compute_sealed,
                                                      pass_core_types, pass_sops, walls, named)
+    if overlap is not None and exposed is not None:
+        beside = overlap_exposure(overlap, census, physics, policy, written_extents, compute_sealed, pass_sops, walls)
+        exposed, reason, out.transfers = (None, beside.refusal, None) if beside.refusal else (
+            beside.writes or exposed, reason, beside.transfers)
+        out.period_wall = out.period_wall if beside.writes is None else None
     if exposed is None:
         out.refuse(LATENCY_WRITE, reason)
     else:

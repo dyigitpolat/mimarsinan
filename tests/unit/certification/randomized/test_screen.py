@@ -202,7 +202,8 @@ def test_the_coverage_reports_every_declared_variable():
                                            "multiplexed_layers", "layer_replication", "wavefront_group_cores",
                                            "batch_pipeline_slots", "layer_copies", "wavefront_group_ends",
                                            "split_wide_layers", "products_per_barrier",
-                                           "unshared_layers_share_passes", "group_serves_batch"}
+                                           "unshared_layers_share_passes", "group_serves_batch",
+                                           "write_bytes_beside_pass", "transfer_bytes_beside_pass"}
     assert cov["declared"]["residency_plan"] == {'{"step": "floor"}': 1}
     declared = cov["declared"]
     assert declared["max_axons"] == {"17-32": 1} and declared["count"] == {"1-8": 1}

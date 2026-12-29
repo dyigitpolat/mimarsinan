@@ -34,6 +34,8 @@ PROGRAM: Dict[str, Readers] = {
     "schedule_residency_plan": (UNREAD,), "source_ir_build_token": (UNREAD,),
     # [N2] the binding table the value executor writes each bound bank's payload by (``unit_forms.operands``).
     "dynamic_bank_bindings": ("tiles", "H9", "H8"),
+    # The writes and transfers beside the computation: which core takes which weights when (H10), and each value (H9).
+    "schedule_overlap": ("H9", "H10"),
 }
 STAGE: Dict[str, Readers] = {
     "kind": ("tiles", "H9"), "name": (LABEL,), "hard_core_mapping": _TILES, "compute_op": ("tiles", "H9"),

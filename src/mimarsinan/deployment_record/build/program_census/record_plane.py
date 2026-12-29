@@ -166,7 +166,8 @@ def record_program_passes(record: Any) -> ProgramPasses:
                                for e in (int(c.connectivity_entries),) + (0,) * (len(t) - 1)),
             slots=slots, interval=segment.barrier_interval,
         ))
-    return ProgramPasses(rows=tuple(rows), operands_unstated=None if stated else RECORD_OPERANDS_UNSTATED)
+    return ProgramPasses(rows=tuple(rows), operands_unstated=None if stated else RECORD_OPERANDS_UNSTATED,
+                         overlap=getattr(record.schedule, "overlap", None))
 
 
 def declared_core_geometries(platform: Any) -> Tuple[Tuple[int, int], ...]:

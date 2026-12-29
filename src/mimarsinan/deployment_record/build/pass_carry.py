@@ -7,8 +7,10 @@ from typing import Any, Dict, Iterable, Optional, Sequence, Tuple
 
 from mimarsinan.deployment_record.build.write_census import BoundaryWidths
 from mimarsinan.mapping.noc.fragments import delayed_carry_wires, spec_segments
+from mimarsinan.mapping.support.group_carry import interval_transfers
 from mimarsinan.mapping.support.period_census import boundary_crossings
 from mimarsinan.mapping.support.schedule.pass_carry import (
+    PEAK_BESIDE,
     carried_softcore_spans,
     carried_wire_spans,
     carry_census_from_spans,
@@ -67,9 +69,21 @@ def candidate_carry_census(softcores: Sequence[Any], noc: Any, *, timesteps: Any
     )
 
 
-def wavefront_carry(stages: Any, timesteps: Any, transfer: Any) -> Dict[int, Dict[str, int]]:
+def candidate_transfers(softcores: Sequence[Any], noc: Any) -> Optional[Tuple[Tuple[int, int], ...]]:
+    """The candidate twin of ``pass_carry.program_transfers``: per barrier interval, the carried values it first reads
+    and makes for other groups; None without the wire census too."""
+    intervals, groups = getattr(noc, "pass_intervals", None), program_groups(noc.pass_programs)
+    if noc.census is None or intervals is None:
+        return None
+    return interval_transfers(softcore_group_reads(
+        softcores, noc.pass_placements, noc.census.pair_wires, spec_segments(softcores, getattr(noc, "runs", None)),
+        getattr(noc, "pass_slots", None), groups), groups, intervals)
+
+
+def wavefront_carry(stages: Any, timesteps: Any, transfer: Any, beside: bool = False) -> Dict[int, Dict[str, int]]:
     """[U-F4] Per wavefront group (by its first pass's stage index), the census of the wires it produces and reads
-    (``onchip_*``); empty for a program without one, or a build stating no window or discipline."""
+    (``onchip_*``); empty for a program without one, or a build stating no window or discipline. ``beside``: with the
+    buffer's peak where the values that cross groups move beside the computation (``PEAK_BESIDE``)."""
     groups = stage_groups(stages)
     if timesteps is None or transfer is None or not any(g is not None for g in groups):
         return {}
@@ -77,8 +91,8 @@ def wavefront_carry(stages: Any, timesteps: Any, transfer: Any) -> Dict[int, Dic
     for head in sorted({g for g in groups if g is not None}):
         own = tuple(g if g == head else None for g in groups)
         census = pass_carry_census(stages, int(timesteps), str(transfer), groups=own)
-        out[head] = {k: int(census.get(k, 0)) for k in ("onchip_out_bytes", "onchip_in_bytes",
-                                                        "onchip_peak_live_bytes", "onchip_peak_live_elements")}
+        out[head] = {k: int(census.get(k, 0)) for k in ("onchip_out_bytes", "onchip_in_bytes", "onchip_peak_live_bytes",
+                                                        "onchip_peak_live_elements") + ((PEAK_BESIDE,) if beside else ())}
     return out
 
 

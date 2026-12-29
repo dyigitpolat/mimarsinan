@@ -441,6 +441,22 @@ static check (`certification/program_check/check/batch_turns.py`) rejects a writ
 out of order (H10 `load_order`) and a read of a value that the own group keeps in the buffer over the end of a load (H9
 `read_across_runs`).
 
+**Writes and transfers beside the computation.** With `write_bytes_beside_pass` W declared (`support/overlap`), a core may
+take weights while other cores compute: up to W bytes beside each pass, into cores that compute nothing in the pass's
+barrier interval. These are the cores that the present load leaves free or has used for the last time in the last run of the
+batch, which take the next load, and the cores whose own first product comes in a later interval, which take the present
+one. With `transfer_bytes_beside_pass` T declared, a value that crosses loads enters the buffer in the interval before the
+first one that reads it and leaves it in the interval after the one that makes it, and it takes room in both
+(`group_carry.spans_beside`, the census key `onchip_peak_beside_elements`). One write port and one store serve everything, so
+w written and m moved bytes fit beside q passes where w / W + m / T <= q (`OverlapBudget.room`). `plan_overlap` plans the
+batch by one rule on both planes: it fills the intervals in the order of the tiles' first products, and what is missing when
+a tile's first interval comes is written before that interval, alone. A plan needs `group_serves_batch`, a
+`products_per_barrier` of at least 2 and `inference_batch_K`, since the schedule states each run of the batch. The built
+program states it (`schedule_overlap`: the budget, the intervals, the core of each tile, the writes, the transfers;
+`deployment_record/build/program_census/overlap_schedule.state_overlap`), the record seals it, and the batch executor runs it
+(`chip_simulation/value_run/batch_execution.run_batch`). The static check reads every rule off the program
+(`certification/program_check/check/overlap.py`, `overlap_values.py`). Undeclared, every program and price is unchanged.
+
 **Layers of one instance.** A layer whose weights serve one instance, as a classifier's, runs in passes of its own after
 the group. With `unshared_layers_share_passes` declared, it is a copy key of its own (`pipelined_multiplexing.own_keys`) and
 joins the wavefront groups by the same rules, so under a batch pipeline it runs as soon as its input is ready.

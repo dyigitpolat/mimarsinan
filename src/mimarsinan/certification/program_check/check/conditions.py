@@ -35,7 +35,9 @@ CONDITION_MAP: Tuple[ConditionSpec, ...] = (
                   "beside every pass on the declared pool, a wholly resident pass on its programming pass's cores, "
                   "every core of a declared type; only the first pass of a barrier interval writes, and an "
                   "interval is a run of passes; where a load serves the whole batch, a load is a run of passes and only "
-                  "its first stage writes"),
+                  "its first stage writes; a stated overlap schedule writes each tile whole on a core of its own, "
+                  "after the core's last product with its earlier weights and before the interval of the first with the "
+                  "new ones, beside no more bytes than an interval has room for"),
     ConditionSpec("R3", T1, "program", "a slice is carried exactly when the identity reads it inside its segment; no "
                   "identity segment boundary runs in-unit"),
     ConditionSpec("R4", T1, "program", "every slice a unit reads is of the kind the identity's unit reads it as, and "
@@ -61,7 +63,9 @@ CONDITION_MAP: Tuple[ConditionSpec, ...] = (
                   "group is cut, the refcount memos are fresh; under the "
                   "batch pipeline per input slot and node, a stage reads only its own slot's values and its slot lies "
                   "below the slots a run serves; where a load serves the whole batch, no stage reads a value of its own "
-                  "group over the end of a load"),
+                  "group over the end of a load; under a stated overlap schedule a value that crosses loads leaves the "
+                  "buffer after the interval that makes it and enters it before the first that reads it, and the buffer "
+                  "holds what is in it"),
     ConditionSpec("R6", T1, "executor", "every unit's core graph is acyclic and every core read is walked"),
     ConditionSpec("H2", P2, "network", "window coverage", "a latency gap above one leaves coverage to the data"),
     ConditionSpec("H3", P2, "network", "no terminal overshoot", "a signed fan-in leaves overshoot to the data"),
@@ -124,7 +128,9 @@ RULES: Dict[str, Tuple[str, ...]] = {
     "H6": ("partial_sums", "split_conversion"),
     "H10": ("resident_content", "no_programming_pass", "pinned_slot_overwritten", "pin_out_of_range",
             "undeclared_pool", "undeclared_core", "wavefront_layout", "wavefront_dark_core", "write_inside_interval",
-            "barrier_order", "load_order", "write_inside_load"),
+            "barrier_order", "load_order", "write_inside_load", "overlap_without_loads", "write_place",
+            "one_core_per_tile", "write_on_a_computing_core", "read_during_write", "write_incomplete",
+            "write_over_budget"),
     "R3": ("carry_scope", "mixed_segments", "boundary_edge_in_unit", "stale_memo"),
     "R4": ("phase_channel", "slice_kind", "multi_home_unit"),
     "R5": ("unit_kind", "mixed_levels", "level_flag"),
@@ -136,7 +142,8 @@ RULES: Dict[str, Tuple[str, ...]] = {
            "leak_lattice", "backend_bound"),
     "H9": ("reads_unproduced", "produced_twice", "output_unproduced", "coalescing_group_cut", "stale_memo",
            "payload_unproduced", "slot_scope", "slot_range", "read_inside_interval",
-           "read_across_runs"),
+           "read_across_runs", "overlap_estimate", "unknown_transfer", "value_leaves_too_early",
+           "value_not_in_buffer", "buffer_exceeded"),
     "R6": ("core_cycle", "unwalked_core"),
     "H8-staircase": ("off_lattice",),
     "N-identity": ("dropped_live_row", "dropped_output", "dropped_read_column", "dropped_offset_row"),

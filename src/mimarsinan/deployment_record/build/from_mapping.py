@@ -27,9 +27,10 @@ from mimarsinan.deployment_record.schema import (
     SoftcorePlacementRecord,
     UtilizationRecord,
 )
-from mimarsinan.deployment_record.schema.wavefront import WavefrontRecord
+from mimarsinan.deployment_record.schema.wavefront import WavefrontRecord, sealed_overlap
 from mimarsinan.mapping.crossbar_utilization import CrossbarUtilizationReport
 from mimarsinan.mapping.support.barrier_intervals import stage_pass_census
+from mimarsinan.mapping.support.overlap import stated_overlap
 from mimarsinan.mapping.support.wavefront_stages import wavefront_head
 from mimarsinan.mapping.verification.layout_verification_hybrid import (
     stats_dict_from_hybrid_mapping,
@@ -141,13 +142,16 @@ def schedule_record_from_mapping(
         residency_plan=residency_plan_record(hybrid_mapping),
         value_noc_wire_hops=None if value_noc_wire_hops is None else int(value_noc_wire_hops),
         wavefronts=_wavefronts(hybrid_mapping, timesteps, pass_transfer),
+        overlap=sealed_overlap(stated_overlap(hybrid_mapping)),
     )
 
 
 def _wavefronts(hybrid_mapping: Any, timesteps: Any, transfer: Any) -> Optional[Tuple[WavefrontRecord, ...]]:
     """[U-F4] Every wavefront group of the program, read off its first pass, with the carry it holds itself
     (``wavefront_carry``); None for a program without one."""
-    carry = wavefront_carry(hybrid_mapping.stages, timesteps, transfer)
+    schedule = stated_overlap(hybrid_mapping)
+    carry = wavefront_carry(hybrid_mapping.stages, timesteps, transfer,
+                            beside=schedule is not None and schedule.budget.transfer_bytes is not None)
     rows = tuple(WavefrontRecord(segment_index=int(stage.schedule_segment_index),
                                  first_pass=int(stage.schedule_pass_index), passes=int(head.passes),
                                  levels=tuple(head.levels), layout_cores=int(head.layout_cores),

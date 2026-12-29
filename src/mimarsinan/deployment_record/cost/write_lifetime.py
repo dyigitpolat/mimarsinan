@@ -39,6 +39,8 @@ class WritePricing:
     exposed: Optional[Band] = None
     #: The write wall of one period, all passes in turn (serial writes only: overlapped ones hide behind compute).
     period_wall: Optional[Band] = None
+    #: What the transfers of carried values take beyond the computation, where they overlap it; they then price the carry.
+    transfers: Optional[Band] = None
     #: The census bounds the most-written cell's wear from below only, so the lifetime is an upper bound.
     wear_bounded_below: bool = False
 

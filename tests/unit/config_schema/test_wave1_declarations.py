@@ -169,6 +169,8 @@ class TestRegistryEntries:
                                                                 "carry_input_slots",  # thru:w2
                                                                 "products_per_barrier",  # shared barriers
                                                                 "unshared_layers_share_passes", "group_serves_batch",
+                                                                # writes and transfers beside the computation
+                                                                "write_bytes_beside_pass", "transfer_bytes_beside_pass",
                                                                 "min_inference_rate_hz",  # the required rate
                                                                 "quantizer_state", "weight_scale_rule",
                                                                 "bias_resolution",

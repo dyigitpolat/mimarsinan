@@ -16,6 +16,7 @@ from mimarsinan.config_schema.registry.entries_lowering import ENTRIES as _LOWER
 from mimarsinan.config_schema.registry.entries_model import ENTRIES as _MODEL
 from mimarsinan.config_schema.registry.entries_odin_fpga import ENTRIES as _ODIN_FPGA
 from mimarsinan.config_schema.registry.entries_odin_hacc import ENTRIES as _ODIN_HACC
+from mimarsinan.config_schema.registry.entries_overlap import ENTRIES as _OVERLAP
 from mimarsinan.config_schema.registry.entries_physics import ENTRIES as _PHYSICS
 from mimarsinan.config_schema.registry.entries_platform import ENTRIES as _PLATFORM
 from mimarsinan.config_schema.registry.entries_pruning import ENTRIES as _PRUNING
@@ -33,5 +34,5 @@ from mimarsinan.config_schema.registry.types import ConfigKeySchema
 ALL_ENTRIES: Tuple[ConfigKeySchema, ...] = (
     _RUN + _MODEL + _SEMANTICS + _SOMA + _CONVERSION + _PRUNING + _TUNING + _ENDPOINT + _EXECUTION + _PLATFORM
     + _ODIN_FPGA + _ODIN_HACC + _PHYSICS + _HOST + _LOWERING + _TARGET + _WRITE + _READOUT + _RESIDENCY + _GRIDS
-    + _LANES + _CORE_TYPES + _CENSUS
+    + _LANES + _CORE_TYPES + _CENSUS + _OVERLAP
 )

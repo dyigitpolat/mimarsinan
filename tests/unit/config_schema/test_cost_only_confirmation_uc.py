@@ -70,6 +70,9 @@ SHARED_BARRIERS = frozenset({"products_per_barrier"})
 #: Layers of one instance in the wavefront groups, and a load of weights for the whole batch: declared decisions of the
 #: pass planner and of the builder, cost-only by pass transparency, deferred by name in ``cost_draws.py``.
 BATCH_ORDER = frozenset({"unshared_layers_share_passes", "group_serves_batch"})
+#: Weight writes and transfers of carried values beside the computation: the schedule a built program states, cost-only
+#: since every product reads whole weights and every read finds its value, deferred by name in ``cost_draws.py``.
+OVERLAP = frozenset({"write_bytes_beside_pass", "transfer_bytes_beside_pass"})
 
 
 def _cost_only():
@@ -91,8 +94,8 @@ class TestCostOnlySet:
 
     def test_the_tree_s_set_is_the_confirmed_28_and_the_later_amendments(self):
         assert _cost_only() == S0_SET | LANE_FIELDS | LATER | WEIGHT_CELLS | LAYER_MASK | WIDE_LAYERS | (
-            SHARED_BARRIERS | BATCH_ORDER)
-        assert len(_cost_only()) == 48  # [resident] layer_copies, [partition] wavefront_group_ends, split_wide_layers
+            SHARED_BARRIERS | BATCH_ORDER | OVERLAP)
+        assert len(_cost_only()) == 50  # [resident] layer_copies, [partition] wavefront_group_ends, split_wide_layers
 
 
 ONE_GEOMETRY = [{"max_axons": 64, "max_neurons": 64, "count": 6, "has_bias": True},

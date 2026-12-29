@@ -56,6 +56,53 @@ def group_reloads(reads: GroupReads) -> List[Tuple[int, int, int]]:
     return [(node, width, first) for node, width, _made, _own, spans in reads for _group, first, _last in spans[1:]]
 
 
+def interval_transfers(reads: GroupReads, groups: Sequence[Optional[int]], intervals: Optional[Sequence[int]]
+                       ) -> Optional[Tuple[Tuple[int, int], ...]]:
+    """Per barrier interval of a program (``intervals``: per pass position, its interval over the program), the values of
+    other groups that it reads first, once per reading group, and the values it makes for other groups. None
+    without stated intervals, or where a pass outside every group makes or reads such a value."""
+    if intervals is None or any(groups[made] is None or any(g is None for g, _f, _l in spans)
+                                for _node, _width, made, _own, spans in reads):
+        return None
+    out = [[0, 0] for _ in range(max(intervals, default=-1) + 1)]
+    for _node, width, made, _own, spans in reads:
+        out[intervals[made]][1] += width
+        for _group, first, _last in spans:
+            out[intervals[first]][0] += width
+    return tuple((into, made) for into, made in out)
+
+
+def spans_beside(reads: GroupReads, groups: Sequence[Optional[int]], intervals: Sequence[int]
+                 ) -> List[Tuple[int, int, int]]:
+    """``(width, first, last)`` over the intervals per stay of a crossing value in the buffer where values move beside
+    the computation (``transfer_bytes_beside_pass``): from the interval before the first that reads it, and until the
+    interval after the one that makes it. The runs of a load follow each other, so a value that the first interval of
+    its group reads enters in the last one, and a value that the last one makes leaves in the first."""
+    ends: Dict[int, Tuple[int, int]] = {}
+    for position, group in enumerate(groups):
+        if group is not None:
+            first, last = ends.get(group, (intervals[position],) * 2)
+            ends[group] = min(first, intervals[position]), max(last, intervals[position])
+    out: List[Tuple[int, int, int]] = []
+    for _node, width, made, own, spans in reads:
+        group = groups[made]
+        if group is not None:
+            (first, last), at = ends[group], intervals[made]
+            if at < last and not own:
+                out.append((width, at, at + 1))
+            elif at == last:  # its own group reads no value of its last interval
+                out.append((width, at, at))
+                out.extend([(width, first, first)] if first < last else [])
+        for reader, begin, end in spans:
+            if reader is None:
+                continue
+            (first, last), a, z = ends[reader], intervals[begin], intervals[end]
+            out.append((width, max(a - 1, first), z))
+            if a == first and z < last:
+                out.append((width, last, last))
+    return out
+
+
 def stage_group_reads(stages: Sequence, groups: Sequence[Optional[int]]) -> GroupReads:
     """The values of a built program that another wavefront group than their own reads, by the reader rule of
     ``pass_carry.carried_wire_spans`` (``groups``: per stage, its group or None)."""

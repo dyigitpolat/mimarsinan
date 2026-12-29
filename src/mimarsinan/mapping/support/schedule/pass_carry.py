@@ -18,12 +18,16 @@ from mimarsinan.mapping.support.carry_bytes import (
 )
 from mimarsinan.mapping.support.barrier_intervals import barrier_interval, position_intervals
 from mimarsinan.mapping.support.group_carry import (
-    GroupReads, _segment_of, _slot_of, _stage_reads, crossing_spans, group_reloads, same_input, stage_group_reads)
+    GroupReads, _segment_of, _slot_of, _stage_reads, crossing_spans, group_reloads, interval_transfers, same_input,
+    spans_beside, stage_group_reads)
 from mimarsinan.mapping.support.wavefront_stages import input_slot, stage_groups
 from mimarsinan.mapping.support.carried_softcore_spans import (
     carried_softcore_spans as carried_softcore_spans,
     _softcore_segment as _softcore_segment,
 )
+
+#: The census key of the buffer's peak, in values, where crossing values move beside the computation.
+PEAK_BESIDE = "onchip_peak_beside_elements"
 
 
 def carried_wire_spans(stages: Sequence, groups: Optional[Sequence[Optional[int]]] = None
@@ -114,7 +118,8 @@ def carry_census_from_spans(
     takes room in the buffer until its own group has read it, so the peak counts it; without them the peak counts the
     values read by one group alone. ``intervals`` (per boundary position, its barrier interval, None: one per pass): a
     value stays from the interval that produces it until the interval that reads it last ends (``_peak``), and the
-    buffer also holds the values that cross groups (``crossing_reads``, ``crossing_spans``).
+    buffer also holds the values that cross groups (``crossing_reads``, ``crossing_spans``); ``PEAK_BESIDE`` states the
+    peak where these move beside the computation.
     """
     held = [(carried_wire_bytes(w, timesteps, transfer), start, end) for _, w, start, end in spans]
     total = sum(size for size, _, _ in held)
@@ -137,7 +142,29 @@ def carry_census_from_spans(
         census.update(_onchip_share(spans, extra_in, groups, own_reads, timesteps=timesteps, transfer=transfer,
                                     intervals=intervals,
                                     crossing=() if intervals is None else crossing_spans(crossing_reads, groups)))
+        if intervals is not None and own_reads is not None:
+            census[PEAK_BESIDE] = _peak_beside(own_reads, crossing_reads, groups, intervals)
     return census
+
+
+def _peak_beside(own_reads: Sequence[Tuple[int, int, int, int]], crossing_reads: GroupReads,
+                 groups: Sequence[Optional[int]], intervals: Sequence[int]) -> int:
+    """The most values the on-chip buffer holds in one interval where the values that cross groups move beside the
+    computation (``spans_beside``)."""
+    held = [(w, intervals[a], intervals[b] + 1) for _, w, a, b in own_reads]
+    held += [(w, a, b + 1) for w, a, b in spans_beside(crossing_reads, groups, intervals)]
+    return peak_live(held, max(intervals, default=-1) + 1)
+
+
+def program_transfers(stages: Sequence) -> Optional[Tuple[Tuple[int, int], ...]]:
+    """``interval_transfers`` of a built program, over the intervals of its neural stages."""
+    positions = pass_positions(stages)
+    at = list(range(len(stages))) if positions is None else list(positions)
+    intervals, groups = position_intervals(stages, at), stage_groups(stages)
+    if intervals is None:
+        return None
+    own = {n: k for k, n in enumerate(sorted({intervals[p] for p, s in zip(at, stages) if s.kind == "neural"}))}
+    return interval_transfers(stage_group_reads(stages, groups), groups, [own.get(intervals[p], 0) for p in at])
 
 
 def _peak(held: Sequence[Tuple[int, int, int]], count: int, intervals: Optional[Sequence[int]]) -> int:
