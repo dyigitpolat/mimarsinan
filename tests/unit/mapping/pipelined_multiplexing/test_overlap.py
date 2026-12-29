@@ -11,6 +11,7 @@ every program, record and price is the one without the keys."""
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -27,7 +28,10 @@ from mimarsinan.deployment_record.build.pass_carry import candidate_carry_census
 from mimarsinan.deployment_record.build.program_census import mapping_program_passes
 from mimarsinan.deployment_record.build.program_census.overlap_schedule import overlap_schedule, state_overlap
 from mimarsinan.deployment_record.cost.absolute.walls.overlap_walls import price_overlap
+from mimarsinan.deployment_record.cost.absolute.writes import WriteInputs, price_write_inputs
+from mimarsinan.deployment_record.design_point.pricing import executed_record
 from mimarsinan.deployment_record.quantities.value_domain import onchip_carry
+from mimarsinan.deployment_record.quantities.write_law import plane_writes, record_write_census
 from mimarsinan.deployment_record.schema import ScheduleRecord
 from mimarsinan.deployment_record.schema.provenance import Band
 from mimarsinan.mapping.platform.mapping_structure import ChipCapabilities
@@ -39,6 +43,7 @@ from mimarsinan.mapping.support.schedule.pass_carry import PEAK_BESIDE
 from mimarsinan.pipelining.core.simulation_factory import build_hybrid_mapping_for_pipeline
 
 from unit.chip_simulation.value_run.integer_programs import assert_exact, integer_inputs
+from unit.deployment_record.test_store_devices import _physics as store_physics
 from unit.mapping.lanes.lane_planes import STEPS, TRANSFER
 
 from . import vehicles as V
@@ -234,6 +239,25 @@ class TestBothPlanes:
         alone = {k: v for k, v in chip.items() if k != MOVE}
         assert onchip_carry(census, {**alone, "carry_buffer_bytes": need - 1})[1] is None
 
+    @pytest.mark.parametrize("keys", [KEYS, {WRITE: 512, MOVE: 512}, {WRITE: 512}, {MOVE: 512}])
+    def test_the_built_program_s_record_is_priced_as_the_plan(self, keys):
+        """The exposed times of the plan and of the sealed program are one (the plan counts no connectivity entries, so
+        both are read without them), and below those of the same program that writes and moves its values alone."""
+        platform, scheduled, _specs, mapping = _planes(5, 3, **keys, core_semantics="mvm")
+        chip = store_physics(count=1)
+        planned = plane_writes(scheduled.facts.passes, platform, weight_bits=4, timesteps=1, label="candidate")
+        sealed = record_write_census(executed_record(mapping, platform, weight_bits=4, label="built"))
+        passes = tuple(replace(p, connectivity_entries=None) for p in sealed.census.census.passes)
+        sealed = replace(sealed, census=replace(sealed.census, census=replace(sealed.census.census, passes=passes)))
+        plan, built = (price_write_inputs(WriteInputs.of(writes), chip) for writes in (planned, sealed))
+        assert not plan.refusals and (plan.exposed, plan.transfers) == (built.exposed, built.transfers)
+        alone = price_write_inputs(replace(WriteInputs.of(planned), overlap=None), chip)
+        assert plan.exposed.nominal < alone.exposed.nominal if WRITE in keys else plan.exposed == alone.exposed
+        assert (plan.transfers is not None) == (MOVE in keys) and plan.energy == alone.energy
+        if MOVE in keys:
+            moved = 4 * sum(i.into + i.out for load in planned.overlap.loads for i in load)
+            assert plan.transfers.nominal < moved * chip.band("t_store_per_byte").nominal / 12
+
     def test_a_program_that_assumes_another_budget_is_refused(self):
         platform, _scheduled, _specs, mapping = _planes(5, 3, **KEYS)
         with pytest.raises(OverlapError, match="states an overlap schedule for"):
@@ -312,8 +336,6 @@ def test_the_cells_of_a_core():
 
 
 def test_the_wear_of_a_core_is_read_off_the_cores_that_the_schedule_names():
-    from mimarsinan.deployment_record.quantities.write_law import plane_writes
-
     platform, scheduled, _specs, _mapping = _planes(5, 3, **KEYS)
     writes = plane_writes(scheduled.facts.passes, platform, weight_bits=4, timesteps=STEPS, label="candidate")
     counts = writes.overlap.core_writes()
