@@ -3,12 +3,12 @@ beside the computation.
 
 The conditions of Theorem 1 read each load as written before its first pass and each carried value as present when it is
 read. A schedule keeps both for every input of the batch if, read on the batch's intervals in their order, (H10) each
-tile is written in full on one core of its own, after the last product that the core computes with the weights it held
-before and before the interval of the tile's first product, and (H9) each value that crosses loads leaves the buffer
-after the interval that makes it and enters it before the first interval that reads it. The estimate holds if each
-interval's writes and transfers fit beside its passes as the budget assumes, the stated intervals are the program's, and
-the values in the buffer never exceed its bytes. Every quantity is read off the program's stages here, never off the
-planner."""
+tile is written in full on one core of its own, after every write of the tiles that the core held before and every
+product with them, and before the interval of the tile's first product, and (H9) each value that crosses loads leaves the
+buffer after the interval that makes it and enters it, after that, before the first interval that reads it. The estimate
+holds if each interval's writes and transfers fit beside its passes as the budget assumes, the stated intervals are the
+program's, and the values in the buffer never exceed its bytes. Every quantity is read off the program's stages here,
+never off the planner."""
 
 from __future__ import annotations
 
@@ -25,6 +25,9 @@ from mimarsinan.mapping.support.overlap.schedule import OverlapSchedule, stated_
 from mimarsinan.mapping.support.period_census import (
     SCHEDULE_RESIDENT_CORES, resident_core_indices, rotation_rewrites)
 from mimarsinan.mapping.support.wavefront_stages import core_ordinals, dark_cores
+
+Span = Tuple[int, int]  # the first and the last time of some work, two times per interval of the batch
+
 
 class LoadFacts:
     """One load as its stages run it: the passes of each interval, the bytes of each tile and the intervals in which it
@@ -97,8 +100,8 @@ def _tile_bytes(core: Any, bits: int) -> List[int]:
 
 
 def _writes(stated: OverlapSchedule, loads: List[LoadFacts], h10: ConditionResult) -> bool:
-    """Every tile is written whole on a core of its own, after the core's last product with its earlier weights and before
-    the interval of the tile's first product. Returns whether each write names a tile and an interval of the program."""
+    """Every tile is written whole on a core of its own, in the order that ``_core_order`` asks for on each core. Returns
+    whether each write names a tile and an interval of the program."""
     if stated.budget.write_bytes is None or not rotation_rewrites(sum(not load.kept for load in loads)):
         if stated.writes:
             h10.add(Violation("H10", "write_place", "program", "states writes, and its budget has none beside a pass or "
@@ -113,41 +116,57 @@ def _writes(stated: OverlapSchedule, loads: List[LoadFacts], h10: ConditionResul
     start = [0]
     for load in loads:
         start.append(start[-1] + runs * len(load.passes))
-    span: Dict[Tuple[int, int], Tuple[int, int]] = {}  # per tile of a load, its first and last interval of the batch
-    users: Dict[int, List[Tuple[int, int]]] = {}  # per core, the loads that compute on it and their last interval
-    for number, load in enumerate(loads):
-        for tile, (first, last) in load.computes.items():
-            span[number, tile] = (start[number] + first, start[number] + (runs - 1) * len(load.passes) + last)
-            users.setdefault(cells[number][tile], []).append((number, tile))
     done: Dict[Tuple[int, int], int] = {}
+    written: Dict[Tuple[int, int], Span] = {}  # per tile of a load, the times of its first and last write
     valid = True
     for w in stated.writes:
         h10.checked += 1
-        where = f"load {w.load} tile {w.tile}"
         if not (0 <= w.load < len(loads) and 0 <= w.tile < len(cells[w.load]) and 0 <= w.at_load < len(loads)
                 and 0 <= w.run < runs and 0 <= w.interval < len(loads[w.at_load].passes) and w.size > 0):
-            h10.add(Violation("H10", "write_place", where, "a write names a tile, a run or an interval that the batch does "
-                              "not hold"))
+            h10.add(Violation("H10", "write_place", f"load {w.load} tile {w.tile}", "a write names a tile, a run or an "
+                              "interval that the batch does not hold"))
             valid = False
             continue
-        done[w.load, w.tile] = done.get((w.load, w.tile), 0) + w.size
-        at = start[w.at_load] + w.run * len(loads[w.at_load].passes) + w.interval
-        core = cells[w.load][w.tile]
-        before = max((span[u][1] for u in users.get(core, ()) if u[0] < w.load), default=-1)
-        first = span.get((w.load, w.tile), (None, None))[0]
-        when = f"interval {w.interval} of run {w.run} of load {w.at_load}"
-        if at <= before:
-            h10.add(Violation("H10", "write_on_a_computing_core", where, f"core {core} is written in {when}, and it computes "
-                              f"with the weights it holds in that interval or a later one"))
-        if first is not None and (at > first or (w.beside and at == first)):
-            h10.add(Violation("H10", "read_during_write", where, f"core {core} is written in {when}, and its first product "
-                              "with these weights runs before that interval has ended"))
+        tile = (w.load, w.tile)
+        done[tile] = done.get(tile, 0) + w.size
+        at = 2 * (start[w.at_load] + w.run * len(loads[w.at_load].passes) + w.interval) + int(w.beside)
+        first, last = written.get(tile, (at, at))
+        written[tile] = (min(first, at), max(last, at))
+    computed = {(number, tile): (2 * (start[number] + first) + 1,
+                                 2 * (start[number] + (runs - 1) * len(load.passes) + last) + 1)
+                for number, load in enumerate(loads) for tile, (first, last) in load.computes.items()}
+    _core_order(cells, written, computed, h10)
     for number, load in enumerate(loads):
         short = [t for t, size in enumerate(load.sizes) if done.get((number, t), 0) != size]
         if short:
             h10.add(Violation("H10", "write_incomplete", f"load {number}", f"tiles {short[:6]} are not written once in "
                               "full: a product would read the weights of an earlier load"))
     return valid
+
+
+def _core_order(cells: Tuple[Tuple[int, ...], ...], written: Dict[Tuple[int, int], Span],
+                computed: Dict[Tuple[int, int], Span], h10: ConditionResult) -> None:
+    """On each core the loads follow one another: all writes of a load and all products with its weights end before the
+    first write of a later load starts, and a tile's writes end before its first product. Work of one time has no order,
+    so the times differ. A time counts an interval's passes and the writes beside them, and before it the writes alone."""
+    ends: Dict[int, Span] = {}  # per core, the last write and the last product of the loads so far
+    for number, load in enumerate(cells):
+        for tile, core in enumerate(load):
+            h10.checked += 1
+            own, where = (number, tile), f"load {number} tile {tile}"
+            first_write, last_write = written.get(own, (None, -1))
+            first_product, last_product = computed.get(own, (None, -1))
+            wrote, used = ends.get(core, (-1, -1))
+            if first_write is not None and first_write <= used:
+                h10.add(Violation("H10", "write_on_a_computing_core", where, f"core {core} is written before its last "
+                                  "product with the weights of an earlier load has ended"))
+            if first_write is not None and first_write <= wrote:
+                h10.add(Violation("H10", "write_order", where, f"core {core} is written before the last write of an earlier "
+                                  "load on it has ended: the cells may keep the earlier weights"))
+            if first_product is not None and last_write >= first_product:
+                h10.add(Violation("H10", "read_during_write", where, f"core {core} runs its first product with these weights "
+                                  "before their last write has ended"))
+            ends[core] = (max(wrote, last_write), max(used, last_product))
 
 
 def _budget(stated: OverlapSchedule, loads: List[LoadFacts], moved: List[Dict[int, List[int]]], h10: ConditionResult

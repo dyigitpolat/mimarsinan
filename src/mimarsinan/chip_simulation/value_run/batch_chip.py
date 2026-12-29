@@ -37,38 +37,40 @@ def layout_tiles(cores: Any) -> Tuple[List[np.ndarray], List[int]]:
 
 
 class Cells:
-    """The weights in the cells of every core. A cell that is being written holds no number until its interval ends."""
+    """The weights in the cells of every core. A cell that is being written holds no number until its interval ends, and
+    one interval writes a core for one tile only, since the order of its work is open."""
 
     def __init__(self) -> None:
         self._held: Dict[int, np.ndarray] = {}
+        self._tile: Dict[int, Tuple[int, int]] = {}  # per core, the tile written last
         self._written: Dict[Tuple[int, int], int] = {}  # per tile of a load, the bytes written so far
-        self._pending: List[Tuple[int, slice, np.ndarray]] = []
+        self._pending: Dict[int, List[Tuple[slice, np.ndarray]]] = {}
         self._read: Dict[int, Tuple[int, int]] = {}  # per core, the tile it was last found to hold in full
 
-    def write(self, core: int, tile: Tuple[int, int], weights: np.ndarray, size: int, total: int, beside: bool) -> None:
-        """Write the next ``size`` of a tile's ``total`` bytes, row by row, beside the running interval or before it."""
+    def write(self, core: int, tile: Tuple[int, int], weights: np.ndarray, size: int, total: int) -> None:
+        """Write the next ``size`` of a tile's ``total`` bytes in the running interval, row by row."""
+        if core in self._pending and self._tile[core] != tile:
+            raise BatchRunError(f"core {core} is written for tile {tile[1]} of load {tile[0]} and for tile "
+                                f"{self._tile[core][1]} of load {self._tile[core][0]} in one interval")
         flat = weights.reshape(-1)
         sent = self._written.get(tile, 0)
         done, end = (min(flat.size, flat.size * n // total) for n in (sent, sent + size))
-        held = self._held.get(core)
-        if sent == 0:  # the cells of a new tile that are not written yet keep what they held
-            fresh = np.full(flat.size, np.nan)
+        if self._tile.get(core) != tile:  # the cells that this tile has not written keep what they held
+            fresh, held = np.full(flat.size, np.nan), self._held.get(core)
             if held is not None:
                 fresh[:min(held.size, flat.size)] = held[:flat.size]
-            self._held[core] = held = fresh
-        assert held is not None
+            self._held[core], self._tile[core] = fresh, tile
         part = slice(done, end)
-        held[part] = np.nan
-        self._pending.append((core, part, flat[part]))
+        self._held[core][part] = np.nan
+        self._pending.setdefault(core, []).append((part, flat[part]))
         self._written[tile] = sent + size
         self._read.pop(core, None)
-        if not beside:
-            self.settle()
 
     def settle(self) -> None:
         """The interval ends: what was written in it is in the cells."""
-        for core, part, values in self._pending:
-            self._held[core][part] = values
+        for core, parts in self._pending.items():
+            for part, values in parts:
+                self._held[core][part] = values
         self._pending.clear()
 
     def compute(self, core: int, tile: Tuple[int, int], weights: np.ndarray, where: str) -> None:

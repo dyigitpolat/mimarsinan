@@ -151,7 +151,7 @@ class _Chip:
         self.writes: Dict[At, List[Write]] = {}
         self.moves = stated is not None and stated.budget.transfer_bytes is not None
         self.planned = stated is not None and bool(stated.cells)
-        for w in sorted(stated.writes, key=lambda w: w.beside) if stated is not None else ():  # those before it first
+        for w in stated.writes if stated is not None else ():
             self.writes.setdefault((w.at_load, w.run, w.interval), []).append(w)
 
     def layout(self, load: int) -> Tuple[List[Any], List[int]]:
@@ -174,7 +174,12 @@ class _Chip:
             self.buffer.enter(key, size, at_once=True)
         for at in range(end):
             run, e = divmod(at, len(intervals))
-            written = sum(self._write(w) for w in self.writes.get((load, run, e), ()))
+            due = self.writes.get((load, run, e), ())
+            for w in due:
+                if not w.beside:  # alone before the interval, as an interval of their own
+                    self._write(w)
+            self.cells.settle()
+            written = sum(self._write(w) for w in due if w.beside)
             for key, size in into.get(at, ()):
                 self.buffer.enter(key, size, at_once=not self.moves)
             for key in away.get(at, ()) if self.moves else ():
@@ -203,17 +208,18 @@ class _Chip:
         cells = tuple(range(self.kept, self.kept + len(tiles)))
         self.kept += len(tiles) if stays else 0
         for tile, (core, weights) in enumerate(zip(cells, tiles)):
-            self.cells.write(core, (load, tile), weights, 1, 1, False)
+            self.cells.write(core, (load, tile), weights, 1, 1)
+        self.cells.settle()
         return cells
 
     def _write(self, w: Write) -> int:
         weights = self.layout(w.load)[0][w.tile]
         total = -(-weights.size * self.stated.budget.weight_bits // 8)  # type: ignore[union-attr]
         self.cells.write(self.stated.cells[w.load][w.tile], (w.load, w.tile), weights, w.size,  # type: ignore[union-attr]
-                         total, w.beside)
+                         total)
         self.out.bytes_beside += w.size if w.beside else 0
         self.out.bytes_alone += 0 if w.beside else w.size
-        return w.size if w.beside else 0
+        return w.size
 
     def _budget(self, passes: int, written: int, into: int, away: int) -> None:
         budget = self.stated.budget  # type: ignore[union-attr]

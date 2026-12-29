@@ -83,39 +83,42 @@ def _stated_intervals(stated: OverlapSchedule, loads: Loads, crossings: Dict[Val
 
 def _transfers(stated: OverlapSchedule, loads: Loads, crossings: Dict[Value, Crossing], h9: ConditionResult
                ) -> List[Dict[int, List[int]]]:
-    """Every value that crosses loads leaves after it is made and enters before it is read; per load, the values that
-    move into and out of the buffer by interval (-1 and the count of intervals: in the neighbouring runs)."""
+    """Every value that crosses loads leaves once after it is made and enters once per reading load before it is read; per
+    load, the values that move into and out of the buffer by interval (-1 and the count of intervals: in the neighbouring
+    runs, or alone beside the load). A value leaves by the end of its own load and enters from the start of a later one on,
+    so it never enters before it has left."""
     moved: List[Dict[int, List[int]]] = [{} for _ in loads]
     if stated.budget.transfer_bytes is None:
         return moved
-    enters: Dict[Tuple[Value, int], int] = {}
-    leaves: Dict[Value, int] = {}
+    enters: Dict[Tuple[Value, int], List[int]] = {}
+    leaves: Dict[Value, List[int]] = {}
     for t in stated.transfers:
         h9.checked += 1
         value = (t.slot, t.node)
         known = crossings.get(value)
         if known is None or not 0 <= t.load < len(loads) or t.values != known.values or (
-                t.load not in known.reads if t.into else t.load != known.load):
+                (t.load == known.load or t.load not in known.reads) if t.into else t.load != known.load):
             h9.add(Violation("H9", "unknown_transfer", f"load {t.load}", f"moves {t.values} values of node {t.node} (input "
                              f"slot {t.slot}), which no pass of the load makes or reads as stated"))
             continue
         moved[t.load].setdefault(t.interval, [0, 0])[0 if t.into else 1] += t.values
         if t.into:
-            enters[value, t.load] = max(t.interval, enters.get((value, t.load), t.interval))
+            enters.setdefault((value, t.load), []).append(t.interval)
         else:
-            leaves[value] = min(t.interval, leaves.get(value, t.interval))
+            leaves.setdefault(value, []).append(t.interval)
     for value, known in crossings.items():
         where = f"node {value[1]} of input slot {value[0]}"
-        left = leaves.get(value)
-        if left is None or not known.interval < left <= len(loads[known.load]):
+        left, end = leaves.get(value, []), len(loads[known.load])
+        if len(left) != 1 or not known.interval < left[0] <= end:
             h9.add(Violation("H9", "value_leaves_too_early", where, f"load {known.load} makes it in interval "
-                             f"{known.interval}, and it leaves the buffer in interval {left}: a value is whole when the "
-                             "interval that makes it ends"))
+                             f"{known.interval} of {end}, and it leaves the buffer in interval(s) {left}: a value leaves once, "
+                             "after the interval that makes it and before the next load starts"))
         for load, (first, _last) in known.reads.items():
-            if load != known.load and not -1 <= enters.get((value, load), first) < first:
-                h9.add(Violation("H9", "value_not_in_buffer", where, f"load {load} first reads it in interval {first}, and "
-                                 f"it enters the buffer in interval {enters.get((value, load))}: a value is in the buffer "
-                                 "before the interval that reads it starts"))
+            into = enters.get((value, load), [])
+            if load != known.load and (load < known.load or len(into) != 1 or not -1 <= into[0] < first):
+                h9.add(Violation("H9", "value_not_in_buffer", where, f"load {load} first reads it in interval {first}, load "
+                                 f"{known.load} makes it, and it enters the buffer in interval(s) {into}: a value enters once, "
+                                 "after the load that makes it has ended and before the interval that reads it starts"))
     return moved
 
 
@@ -128,8 +131,8 @@ def _buffer(stated: OverlapSchedule, loads: Loads, crossings: Dict[Value, Crossi
     spans = [(load, first, last, size) for size, load, first, last in own]
     for t in stated.transfers:
         known = crossings.get((t.slot, t.node))
-        if known is None or not 0 <= t.load < len(loads):
-            continue
+        if known is None or not 0 <= t.load < len(loads) or not -1 <= t.interval <= len(loads[t.load]):
+            continue  # ``_transfers`` names it
         if t.into:
             spans.append((t.load, t.interval, known.reads.get(t.load, [t.interval] * 2)[1], known.values))
         else:

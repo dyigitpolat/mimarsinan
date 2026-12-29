@@ -321,18 +321,30 @@ class TestTheBatch:
 def test_the_cells_of_a_core():
     """A product finds a whole tile, never a part of one, and a cell that is being written holds no weight."""
     cells, old, new = Cells(), np.ones((4, 2)), np.full((4, 2), 2.0)
-    cells.write(0, (0, 0), old, 4, 4, False)
+    cells.write(0, (0, 0), old, 4, 4)
+    cells.settle()
     cells.compute(0, (0, 0), old, "a pass")
-    cells.write(0, (1, 0), new, 2, 4, True)
+    cells.write(0, (1, 0), new, 2, 4)
     for weights, tile in ((old, (0, 0)), (new, (1, 0))):
         with pytest.raises(BatchRunError, match="a pass computes on core 0"):
             cells.compute(0, tile, weights, "a pass")
-    cells.write(0, (1, 0), new, 2, 4, True)
+    with pytest.raises(BatchRunError, match="in one interval"):  # the order of an interval's work is open
+        cells.write(0, (2, 0), old, 4, 4)
+    cells.settle()
+    cells.write(0, (1, 0), new, 2, 4)
     with pytest.raises(BatchRunError):                       # the write lasts until its interval ends
         cells.compute(0, (1, 0), new, "a pass")
     cells.settle()
     cells.compute(0, (1, 0), new, "a pass")
     cells.compute(3, (1, 1), np.empty((0, 2)), "a pass")     # a pool lane's core holds operand rows and no weight
+    cells.write(1, (0, 1), old, 2, 4)
+    cells.settle()
+    cells.write(1, (1, 1), new[:1], 1, 1)                    # another tile between the two parts of the first
+    cells.settle()
+    cells.write(1, (0, 1), old, 2, 4)
+    cells.settle()
+    with pytest.raises(BatchRunError, match="do not hold tile 1 of load 0"):
+        cells.compute(1, (0, 1), old, "a pass")
 
 
 def test_the_wear_of_a_core_is_read_off_the_cores_that_the_schedule_names():

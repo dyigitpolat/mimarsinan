@@ -36,8 +36,8 @@ CONDITION_MAP: Tuple[ConditionSpec, ...] = (
                   "every core of a declared type; only the first pass of a barrier interval writes, and an "
                   "interval is a run of passes; where a load serves the whole batch, a load is a run of passes and only "
                   "its first stage writes; a stated overlap schedule writes each tile whole on a core of its own, "
-                  "after the core's last product with its earlier weights and before the interval of the first with the "
-                  "new ones, beside no more bytes than an interval has room for"),
+                  "after all writes of the core's earlier tiles and all products with them and before the interval of the "
+                  "first product with the new one, beside no more bytes than an interval has room for"),
     ConditionSpec("R3", T1, "program", "a slice is carried exactly when the identity reads it inside its segment; no "
                   "identity segment boundary runs in-unit"),
     ConditionSpec("R4", T1, "program", "every slice a unit reads is of the kind the identity's unit reads it as, and "
@@ -129,7 +129,7 @@ RULES: Dict[str, Tuple[str, ...]] = {
     "H10": ("resident_content", "no_programming_pass", "pinned_slot_overwritten", "pin_out_of_range",
             "undeclared_pool", "undeclared_core", "wavefront_layout", "wavefront_dark_core", "write_inside_interval",
             "barrier_order", "load_order", "write_inside_load", "overlap_without_loads", "write_place",
-            "one_core_per_tile", "write_on_a_computing_core", "read_during_write", "write_incomplete",
+            "one_core_per_tile", "write_on_a_computing_core", "write_order", "read_during_write", "write_incomplete",
             "write_over_budget"),
     "R3": ("carry_scope", "mixed_segments", "boundary_edge_in_unit", "stale_memo"),
     "R4": ("phase_channel", "slice_kind", "multi_home_unit"),
