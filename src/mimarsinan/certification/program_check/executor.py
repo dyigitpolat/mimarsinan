@@ -7,7 +7,7 @@ on are ``report.ASSUMED``."""
 from __future__ import annotations
 
 import math
-from typing import Any, Dict, List, Set
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
 
@@ -22,6 +22,7 @@ from mimarsinan.certification.program_check.view import K_CORE, K_INPUT, Program
 from mimarsinan.mapping.ir.dynamic_bank import stage_payload_sources
 from mimarsinan.mapping.latency.core_graph import topological_order
 from mimarsinan.mapping.packing.executed_reads import COUNT, REPLAYED, SliceDelivery
+from mimarsinan.mapping.support.barrier_intervals import barrier_interval
 from mimarsinan.mapping.support.schedule.pass_cut import VERBATIM
 from mimarsinan.mapping.support.schedule.schedule_budget import splits_between_members
 from mimarsinan.models.nn.activations.integer_law import law_magnitude_bound
@@ -31,10 +32,12 @@ def check_order(program: Any, delta: ProgramView, facts: SweepFacts, h9: Conditi
                 r6: ConditionResult) -> None:
     """H9: every unit reads only nodes an earlier unit or host stage produced (its slices and, N2, its operand banks'
     payload writes), every node is produced once, a coalescing group sits in one unit ([U-CG] a group whose members each
-    hold their whole fan-in: each member in one unit, the planner's rule). R6: every unit's core graph is acyclic and
+    hold their whole fan-in: each member in one unit, the planner's rule), and no unit reads a node that a pass of its
+    own barrier interval produces (``barrier_interval``: no barrier stands between them). R6: every unit's core graph is acyclic and
     every core read is walked."""
     produced: Set[int] = {-2}
     made_by: Dict[int, str] = {}
+    made_in: Dict[int, Optional[Tuple[Any, int]]] = {}   # per node its producer's (segment, barrier interval)
     by_unit = {u.index: u for u in delta.units}
     host_of = {index: stage for index, _, stage in delta.hosts}
     for index in sorted(set(by_unit) | set(host_of)):
@@ -45,8 +48,11 @@ def check_order(program: Any, delta: ProgramView, facts: SweepFacts, h9: Conditi
             outputs = {int(stage.compute_op.id)} if stage.compute_op is not None else set()
             where = f"host stage {stage.name}"
             payloads: List[int] = []
+            interval = None
         else:
             unit = by_unit[index]
+            stated = barrier_interval(unit.program_stage)
+            interval = None if stated is None else (unit.segment, stated)
             reads = {n for n, _, _ in unit.slices}
             outputs = {int(s.node_id) for s in unit.stage.output_map}
             where = f"unit {index} ({unit.stage.name})"
@@ -57,6 +63,10 @@ def check_order(program: Any, delta: ProgramView, facts: SweepFacts, h9: Conditi
         if missing:
             h9.add(Violation("H9", "reads_unproduced", where, f"reads node(s) {missing[:6]} before any stage "
                              "produces them"))
+        early = sorted(n for n in reads if interval is not None and made_in.get(n) == interval)
+        if interval is not None and early:
+            h9.add(Violation("H9", "read_inside_interval", where, f"reads node(s) {early[:6]} of its own barrier "
+                             f"interval {interval[1]}: no barrier stands between their pass and this one"))
         unwritten = [n for n in payloads if n not in produced]
         if unwritten:
             h9.add(Violation("H9", "payload_unproduced", where, f"reads the payload write(s) of node(s) "
@@ -65,7 +75,7 @@ def check_order(program: Any, delta: ProgramView, facts: SweepFacts, h9: Conditi
             if node in made_by:
                 h9.add(Violation("H9", "produced_twice", where, f"node {node} is produced again (first by "
                                  f"{made_by[node]}); a later store overwrites it"))
-            made_by[node] = where
+            made_by[node], made_in[node] = where, interval
         produced |= outputs
     tail = sorted(int(s.node_id) for s in np.asarray(program.output_sources).flatten()
                   if int(s.node_id) >= 0 and int(s.node_id) not in produced)

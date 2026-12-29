@@ -78,7 +78,7 @@ class TestTheKeyIsDeclaredOnly:
         assert declared_only == ["residency_plan", "position_multiplexing", "pipelined_multiplexing",
                                  "multiplexed_layers", "layer_replication", "wavefront_group_cores",
                                  "batch_pipeline_slots", "carry_input_slots", "layer_copies", "wavefront_group_ends",
-                                 "split_wide_layers"]
+                                 "products_per_barrier", "split_wide_layers"]
         assert [f.name for f in fields(ChipCapabilities) if f.metadata.get("walk_only")] == ["split_wide_layers"]
         for method in (ChipCapabilities.declared_fields, ChipCapabilities.capability_bits,
                        ChipCapabilities.layout_kwargs):

@@ -16,6 +16,7 @@ from mimarsinan.mapping.support.carry_bytes import (
     carried_wire_bytes as carried_wire_bytes,
     peak_live as peak_live,
 )
+from mimarsinan.mapping.support.barrier_intervals import position_intervals
 from mimarsinan.mapping.support.wavefront_stages import input_slot
 from mimarsinan.mapping.support.carried_softcore_spans import (
     carried_softcore_spans as carried_softcore_spans,
@@ -87,6 +88,7 @@ def carry_census_from_spans(
     extra_in: Sequence[Tuple[int, int, int]] = (),
     groups: Optional[Sequence[Optional[int]]] = None,
     own_reads: Optional[Sequence[Tuple[int, int, int, int]]] = None,
+    intervals: Optional[Sequence[int]] = None,
 ) -> Dict[str, int]:
     """The carry census of ANY pass structure that can state its spans.
 
@@ -104,11 +106,12 @@ def carry_census_from_spans(
     values too (``onchip_peak_live_elements``), so each domain sizes it at its own grid. ``own_reads``: the spans up to
     the last read inside the producing group. A value that a later group reads too crosses the boundary, and it also
     takes room in the buffer until its own group has read it, so the peak counts it; without them the peak counts the
-    values read by one group alone.
+    values read by one group alone. ``intervals`` (per boundary position, its barrier interval, None: one per pass): a
+    value stays from the interval that produces it until the interval that reads it last ends (``_peak``).
     """
     held = [(carried_wire_bytes(w, timesteps, transfer), start, end) for _, w, start, end in spans]
     total = sum(size for size, _, _ in held)
-    peak = peak_live(held, int(boundary_count))
+    peak = _peak(held, int(boundary_count), intervals)
     crossing = sum(
         boundary_transfer_bytes(width=w, timesteps=timesteps)
         for _, w, _, _ in spans
@@ -124,8 +127,18 @@ def carry_census_from_spans(
         "boundary_in_bytes": crossing + replayed,
     }
     if groups is not None and any(g is not None for g in groups):
-        census.update(_onchip_share(spans, extra_in, groups, own_reads, timesteps=timesteps, transfer=transfer))
+        census.update(_onchip_share(spans, extra_in, groups, own_reads, timesteps=timesteps, transfer=transfer,
+                                    intervals=intervals))
     return census
+
+
+def _peak(held: Sequence[Tuple[int, int, int]], count: int, intervals: Optional[Sequence[int]]) -> int:
+    """The most the ``(size, producing position, last reading position)`` values hold at once: over the boundaries
+    between passes, or, where passes share barriers, over the intervals from the producing to the last reading one, both
+    included, since the order of an interval's passes on different cores is open."""
+    if intervals is None:
+        return peak_live(held, count)
+    return peak_live([(size, intervals[a], intervals[b] + 1) for size, a, b in held], max(intervals, default=-1) + 1)
 
 
 def group_held(spans, extra_in, groups) -> Tuple[list, list]:
@@ -137,7 +150,8 @@ def group_held(spans, extra_in, groups) -> Tuple[list, list]:
     return inside, [(n, w, reader) for n, w, reader in extra_in if n in held and groups[reader] == held[n]]
 
 
-def _onchip_share(spans, extra_in, groups, own_reads, *, timesteps: int, transfer: str) -> Dict[str, int]:
+def _onchip_share(spans, extra_in, groups, own_reads, *, timesteps: int, transfer: str,
+                  intervals: Optional[Sequence[int]] = None) -> Dict[str, int]:
     """[U-F4] The census of the wires one wavefront group produces and reads: its crossings (out, and in with the
     group's own replays) and the peak live carry over its pass boundaries, in the transfer's buffered bytes and in
     carried values (every wire's bytes are its width times one per-value size, so one boundary holds both peaks). The
@@ -146,9 +160,9 @@ def _onchip_share(spans, extra_in, groups, own_reads, *, timesteps: int, transfe
     out = sum(boundary_transfer_bytes(width=w, timesteps=timesteps) for _, w, _, _ in inside)
     again = sum(boundary_transfer_bytes(width=w, timesteps=timesteps) for _n, w, _reader in replays)
     live = inside if own_reads is None else own_reads
-    peak = peak_live([(carried_wire_bytes(w, timesteps, transfer), a, b) for _, w, a, b in live], len(groups))
+    peak = _peak([(carried_wire_bytes(w, timesteps, transfer), a, b) for _, w, a, b in live], len(groups), intervals)
     return {"onchip_out_bytes": out, "onchip_in_bytes": out + again, "onchip_peak_live_bytes": peak,
-            "onchip_peak_live_elements": peak_live([(w, a, b) for _, w, a, b in live], len(groups))}
+            "onchip_peak_live_elements": _peak([(w, a, b) for _, w, a, b in live], len(groups), intervals)}
 
 
 def pass_carry_census(
@@ -161,9 +175,10 @@ def pass_carry_census(
     spans, extra = carried_wire_spans(stages), delayed_input_slices(stages)
     own = None if groups is None else carried_wire_spans(stages, groups)
     positions = pass_positions(stages)
+    intervals = position_intervals(stages, range(len(stages)) if positions is None else positions)
     if positions is None:
         return carry_census_from_spans(spans, boundary_count=len(stages), timesteps=timesteps, transfer=transfer,
-                                       extra_in=extra, groups=groups, own_reads=own)
+                                       extra_in=extra, groups=groups, own_reads=own, intervals=intervals)
     at = list(positions)
     placed: List[Optional[int]] = [None] * (max(at, default=-1) + 1)
     for index, group in enumerate(groups or ()):
@@ -173,7 +188,7 @@ def pass_carry_census(
         [(n, w, at[a], at[b]) for n, w, a, b in spans], boundary_count=len(placed), timesteps=timesteps,
         transfer=transfer, extra_in=[(n, w, at[r]) for n, w, r in extra],
         groups=None if groups is None else placed,
-        own_reads=None if own is None else [(n, w, at[a], at[b]) for n, w, a, b in own],
+        own_reads=None if own is None else [(n, w, at[a], at[b]) for n, w, a, b in own], intervals=intervals,
     )
 
 

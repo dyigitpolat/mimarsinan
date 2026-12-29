@@ -5,12 +5,9 @@ from collections import OrderedDict
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
 from mimarsinan.mapping.layout.layout_packer import pack_layout
-from mimarsinan.mapping.packing.infeasibility_proofs import (
-    largest_extents,
-    no_core_type_fits,
-)
+from mimarsinan.mapping.packing.infeasibility_proofs import largest_extents, no_core_type_fits
 from mimarsinan.mapping.verification.layout_verification_packing import build_stats_from_packing_result
-from mimarsinan.mapping.platform.mapping_structure import refuse_batch_slots
+from mimarsinan.mapping.platform.mapping_structure import products_between_barriers, refuse_batch_slots
 from mimarsinan.mapping.support.pipelined_multiplexing import refuse_layer_copies, refuse_without_wire_census
 from mimarsinan.mapping.support.schedule.pass_planner import (
     compute_schedule_sync_count,
@@ -68,18 +65,19 @@ def verify_hardware_config(
     batch_pipeline_slots: Optional[int] = None,
     carry_input_slots: Optional[int] = None,
     layer_copies: Optional[Any] = None,
-    wavefront_group_ends: Optional[Sequence[int]] = None,
+    wavefront_group_ends: Optional[Sequence[int]] = None, products_per_barrier: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Memoizing front of :func:`_verify_hardware_config_uncached` (LRU, deep-copied). ``runs``: the walk's builder
     segments (``residency_rules.spec_runs``), so the preview plans the deployed passes [U1 W9]. [thru:k] The layer
     copies' keys are judged by the one planner's rule (``refuse_layer_copies``): copies need the wavefront, which this
     preview refuses without a wire census, so a declared ``layer_replication`` true refuses here by name and the memo
     never holds a program of copies. [thru:w2] The batch pipeline's keys likewise (``refuse_batch_slots``): its slots
-    need the wavefront, so a declared ``batch_pipeline_slots`` refuses here by name."""
+    need the wavefront, so a declared ``batch_pipeline_slots`` or ``products_per_barrier`` refuses here by name."""
     refuse_without_cut_census("verify_hardware_config (the wizard layout preview)", residency_plan)
     refuse_without_wire_census("verify_hardware_config (the wizard layout preview)", pipelined_multiplexing)
     refuse_layer_copies(layer_replication, wavefront_group_cores, pipelined_multiplexing, layer_copies, wavefront_group_ends)
     refuse_batch_slots(batch_pipeline_slots, carry_input_slots, pipelined_multiplexing)
+    products_between_barriers(products_per_barrier, pipelined_multiplexing)
     key = _memo_key(
         softcores, core_types, allow_neuron_splitting, allow_coalescing,
         allow_scheduling, max_schedule_passes, runs, position_multiplexing,

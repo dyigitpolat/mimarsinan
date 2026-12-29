@@ -9,6 +9,7 @@ from mimarsinan.mapping.layout.layout_types import (
     LayoutCoreSnapshot,
     LayoutPackingResult,
 )
+from mimarsinan.mapping.support.barrier_intervals import stage_pass_census
 from mimarsinan.mapping.verification.layout_verification_packing import (
     _empty_stats,
     build_stats_from_packing_result,
@@ -47,8 +48,7 @@ class LayoutPlan:
         coalescing_counts: Dict[Any, int] = {}
         split_fragments_per_sc: Dict[Any, int] = {}
         total_placements = 0
-        schedule_pass_present = False
-        max_pass_by_segment: Dict[int, int] = {}
+        placed_stages: List[Any] = []
 
         for stage in stages:
             if getattr(stage, "kind", None) != "neural":
@@ -57,13 +57,7 @@ class LayoutPlan:
             if hcm is None:
                 continue
 
-            sched_idx = getattr(stage, "schedule_pass_index", None)
-            seg_idx = getattr(stage, "schedule_segment_index", None) or 0
-            if sched_idx is not None:
-                schedule_pass_present = True
-                max_pass_by_segment[seg_idx] = max(
-                    max_pass_by_segment.get(seg_idx, 0), sched_idx + 1
-                )
+            placed_stages.append(stage)
 
             placements_per_core = getattr(hcm, "soft_core_placements_per_hard_core", []) or []
             for core_idx, hc in enumerate(getattr(hcm, "cores", []) or []):
@@ -147,12 +141,9 @@ class LayoutPlan:
 
         stats_dict["total_hw_cores"] = cores_used
         stats_dict["neural_segment_count"] = len(mapping.get_neural_segments())
-        if schedule_pass_present:
-            schedule_pass_count = sum(max_pass_by_segment.values())
-            stats_dict["schedule_pass_count"] = int(schedule_pass_count)
-            stats_dict["schedule_sync_count"] = max(
-                0, schedule_pass_count - len(max_pass_by_segment)
-            )
+        passes, barriers = stage_pass_census(placed_stages)
+        if passes:
+            stats_dict["schedule_pass_count"], stats_dict["schedule_sync_count"] = passes, barriers
 
         return cls(
             feasible=True,
@@ -179,6 +170,7 @@ def build_layout_plan(
     carry_input_slots: Optional[int] = None,
     layer_copies: Optional[Any] = None,
     wavefront_group_ends: Optional[Sequence[int]] = None,
+    products_per_barrier: Optional[int] = None,
 ) -> LayoutPlan:
     """Build a ``LayoutPlan`` from a shape-only ``MappingVerificationResult``.
 
@@ -205,6 +197,7 @@ def build_layout_plan(
         carry_input_slots=carry_input_slots,
         layer_copies=layer_copies,
         wavefront_group_ends=wavefront_group_ends,
+        products_per_barrier=products_per_barrier,
     )
 
     stats_dict = dict(hw.get("stats") or {})

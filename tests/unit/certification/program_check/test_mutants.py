@@ -75,6 +75,12 @@ MUTANTS = {
     # [thru:w4] the batch pipeline's two rules (``test_slot_forms``)
     ("H9", "slot_scope"): ("test_a_stage_reading_another_slot_s_value", "test_a_writer_relabelled_to_the_other_slot"),
     ("H9", "slot_range"): ("test_a_stage_whose_slot_is_not_below_b", "test_a_stage_stating_another_count_of_slots"),
+    # the barriers that passes share (``test_barrier_interval_forms``)
+    ("H9", "read_inside_interval"): ("test_a_pass_that_reads_a_value_of_its_own_interval",),
+    ("H10", "write_inside_interval"): ("test_a_pass_that_writes_weights_inside_an_interval",
+                                       "test_a_resident_pass_of_an_interval_marked_as_a_load"),
+    ("H10", "barrier_order"): ("test_a_pass_whose_interval_is_no_run_of_passes",
+                               "test_two_stages_of_one_pass_that_state_different_intervals"),
     ("H9", "stale_memo"): ("test_a_stale_consumer_count_memo",),
     ("H10", "pinned_slot_overwritten"): ("test_a_pinned_slot_overwritten",
                                          "test_a_fit_on_a_pool_too_small_for_its_loading_passes"),

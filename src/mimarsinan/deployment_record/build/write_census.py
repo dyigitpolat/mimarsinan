@@ -29,7 +29,6 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, FrozenSet, List, Mapping, Optional, Sequence, Tuple
-
 from mimarsinan.common.refusal import ToolchainRefusal
 from mimarsinan.mapping.support.core_slots import (  # SlotWrites and CoreType re-exported
     CoreTiles, CoreType as CoreType, SlotWrites as SlotWrites, kind_name, place, stated_tiles,
@@ -78,6 +77,7 @@ class PassRow:
     core_entries: Tuple[int, ...] = ()
     #: [thru:w3] Under the batch pipeline, the input slots whose instances the pass runs; None without it.
     slots: Optional[FrozenSet[int]] = None
+    interval: Optional[int] = None  # the pass's barrier interval; None: a barrier ends every pass
 
     def core_bytes(self, i: int, weight_bits: int) -> int:
         """Core ``i``'s payload by the one rule (``core_payload_bytes``): its cells and its sign register."""

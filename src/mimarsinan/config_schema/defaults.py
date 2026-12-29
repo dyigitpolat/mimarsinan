@@ -164,6 +164,7 @@ CONFIG_KEYS_SET: Set[str] = {
     "layer_replication", "wavefront_group_cores",  # [thru:k] no default, absent is one copy per bank byte for byte
     "layer_copies", "wavefront_group_ends",  # [resident, partition] no default, absent is the planner byte for byte
     "batch_pipeline_slots", "carry_input_slots",  # [thru:w2] no default, absent is one input per run byte for byte
+    "products_per_barrier",  # no default, absent is a barrier after every pass byte for byte
     # Wave 2 WI-5a to WI-5c declarations (registry/entries_grids.py): no default, absent is the calibrated,
     # integer-lattice, weight-grid-bias program.
     "quantizer_state", "weight_scale_rule", "bias_resolution", "weight_scale_granularity",

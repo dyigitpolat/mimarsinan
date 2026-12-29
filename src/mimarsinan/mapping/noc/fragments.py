@@ -62,6 +62,8 @@ class LayoutNocFragments:
     #: [thru:w3] Under the batch pipeline, per pass the input slot of each of its placements (``pass_placements``
     #: order): a run serves B inputs, and each placement is one input's instance. None: one input per run.
     pass_slots: Optional[Tuple[Tuple[int, ...], ...]] = None
+    #: Under a declared ``products_per_barrier``, per pass its barrier interval over the program; None: one per pass.
+    pass_intervals: Optional[Tuple[int, ...]] = None
 
 
 def collect_noc_fragments(
@@ -84,6 +86,7 @@ def collect_noc_fragments(
     carry_input_slots: Optional[int] = None,
     layer_copies: Optional[Mapping[str, Any]] = None,
     wavefront_group_ends: Optional[Sequence[int]] = None,
+    products_per_barrier: Optional[int] = None,
 ) -> LayoutNocFragments:
     """Place every pass of the candidate program and seal the placements.
 
@@ -134,6 +137,7 @@ def collect_noc_fragments(
             layer_replication=layer_replication, wavefront_group_cores=wavefront_group_cores,
             batch_pipeline_slots=batch_pipeline_slots, carry_input_slots=carry_input_slots,
             layer_copies=layer_copies, wavefront_group_ends=wavefront_group_ends,
+            products_per_barrier=products_per_barrier,
         )
         residency = plan.residency
         if not plan.feasible:  # [W04] the capacity refusal both planes name
@@ -144,7 +148,7 @@ def collect_noc_fragments(
             )
         pass_lists = [list(chunk) for chunk in plan.pass_lists]
         schedule_census = (int(plan.total_pass_count), int(plan.sync_count))
-        input_slots = _input_slots(plan)
+        input_slots, intervals = _input_slots(plan), plan.pass_intervals
         # Residency is a per-SEGMENT question: only a segment whose passes
         # the residency composition produced keeps weights installed.
         pass_resident = list(plan.resident_flags)
@@ -155,7 +159,7 @@ def collect_noc_fragments(
         pass_lists = [softcores]
         pass_resident = [False]
         layouts, kept = {}, ()
-        input_slots = None
+        input_slots = intervals = None
     # [E-3, targeted pass] Without scheduling the one planned pass is packed as the builder's single pool (segment by
     # segment from one pool, ``pack_layout(runs=...)``), the pack ``compute_mapping_stats`` judges.
     pass_runs = [runs] if not allow_scheduling and runs is not None else None
@@ -169,12 +173,11 @@ def collect_noc_fragments(
     if fit:  # [fix_b, fix_c] the fit rule, under U1 and every declared plan but the stateless baseline
         per_pass, programs = _single_pool_passes(softcores, runs, global_index, core_types, allow_neuron_splitting,
                                                  allow_coalescing, declared_cores)
-        slots = None
+        slots = intervals = None
     return LayoutNocFragments(
         pass_placements=tuple(per_pass), census=census, pass_programs=tuple(programs),
         runs=None if residency_plan is not None and not fit else runs,
-        schedule_census=(0, 0) if fit else schedule_census, pass_slots=slots,
-    )
+        schedule_census=(0, 0) if fit else schedule_census, pass_slots=slots, pass_intervals=intervals)
 
 
 def _input_slots(plan: Any) -> Optional[List[Tuple[int, ...]]]:

@@ -19,6 +19,7 @@ from mimarsinan.mapping.packing.infeasibility_proofs import (
 from mimarsinan.mapping.packing.pass_timing import PassTimingError, project_passes
 from mimarsinan.mapping.packing.pipelined_build import flush_wavefront_segment, ir_producers, refuse_with_retiming
 from mimarsinan.mapping.packing.retimed_levels import attach_retimed_level_stages
+from mimarsinan.mapping.support.barrier_intervals import mark_barrier_intervals
 from mimarsinan.mapping.packing.schedule_bank_clustered import (
     dedup_resident_stage_matrices,
     mark_bank_residency,
@@ -105,7 +106,7 @@ def _flush_scheduled_subsegments(
     if not cores:
         return segment_index_start
 
-    residency_applied, run_heads, input_slots = False, None, None
+    residency_applied, run_heads, input_slots, intervals, first = False, None, None, None, len(stages)
     if planned_chunks is not None:
         chunks = [list(chunk) for chunk in planned_chunks]
     else:
@@ -136,9 +137,10 @@ def _flush_scheduled_subsegments(
                                     allow_neuron_splitting=allow_neuron_splitting, allow_coalescing=allow_coalescing,
                                     all_reindex_maps=all_reindex_maps, stages=stages,
                                     stationary=kept_layers(plan_keys.get("stationary")))
+            mark_barrier_intervals(stages[first:], plan.intervals)
             return segment_index_start + 1
         chunks = [[spec_to_core[id(spec)] for spec in chunk] for chunk in plan.pass_lists]
-        residency_applied, run_heads = plan.residency_applied, plan.run_heads
+        residency_applied, run_heads, intervals = plan.residency_applied, plan.run_heads, plan.intervals
         if plan.input_slots is not None:  # [thru:w2] each pass serves one input: its slot
             input_slots = [InputSlot(int(slots[0]), int(cast(int, plan.slots))) for slots in plan.input_slots]
     if not chunks:
@@ -195,6 +197,7 @@ def _flush_scheduled_subsegments(
         dedup_resident_stage_matrices(pass_stages)
     if run_heads is not None:
         mark_multiplexed_residency(pass_stages, run_heads)
+    mark_barrier_intervals(pass_stages, intervals)
 
     return segment_index_start + 1
 
@@ -221,6 +224,7 @@ def _build_scheduled(
     carry_input_slots: "int | None" = None,
     layer_copies: "Mapping[str, Any] | None" = None,
     wavefront_group_ends: "Sequence[int] | None" = None,
+    products_per_barrier: "int | None" = None,
 ) -> "tuple[ResidencySegmentPlan, ...] | None":
     """Scheduled compilation: the planner's passes of one shared budget per segment.
 
@@ -252,7 +256,7 @@ def _build_scheduled(
     first_stage, ordinal = len(stages), 0
     wave_keys = dict(pipelined_multiplexing=pipelined_multiplexing, layer_replication=layer_replication,
                      wavefront_group_cores=wavefront_group_cores, batch_pipeline_slots=batch_pipeline_slots,
-                     carry_input_slots=carry_input_slots)
+                     carry_input_slots=carry_input_slots, products_per_barrier=products_per_barrier)
     resolved = _resolved_keys(  # [resident, partition] resolved over every segment before any is built
         segments, cores_config=cores_config, ir_graph=ir_graph, layer_copies=layer_copies,
         wavefront_group_ends=wavefront_group_ends, max_schedule_passes=max_schedule_passes,

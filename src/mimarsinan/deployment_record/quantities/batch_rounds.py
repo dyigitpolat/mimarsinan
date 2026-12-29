@@ -21,6 +21,7 @@ from fractions import Fraction
 from typing import Any, Callable, Dict, Mapping, Optional, Sequence, Tuple, Union, cast
 
 from mimarsinan.deployment_record.quantities.spec import QuantityValue
+from mimarsinan.mapping.support.barrier_intervals import interval_barriers
 
 SLOTS_KEY = "batch_pipeline_slots"
 BATCH_KEY = "inference_batch_K"
@@ -105,8 +106,8 @@ def input_span(rows: Sequence[Any], steps_of: Callable[[Any], Optional[int]],
                cores_of: Callable[[Any], int]) -> Tuple[Dict[str, QuantityValue], Dict[str, str]]:
     """An input's span over a plane's pass rows (one per (pass, segment), in program order, each stating the input
     slots it serves, ``PassRow.slots``): per input slot its rows from its first to its last, their steps
-    (``steps_of``), the barriers between them (each segment's rows less one) and the cores they evaluate
-    (``cores_of``); the largest of each over the slots. Empty for rows that state no slots; the steps withheld by
+    (``steps_of``), the barriers between them (``interval_barriers``) and the cores they evaluate (``cores_of``); the
+    largest of each over the slots. Empty for rows that state no slots; the steps withheld by
     name where a row of a span states none."""
     slots = sorted({b for row in rows for b in (getattr(row, "slots", None) or ())})
     if not slots:
@@ -119,7 +120,8 @@ def input_span(rows: Sequence[Any], steps_of: Callable[[Any], Optional[int]],
         executed = [steps_of(row) for row in span]
         stated = stated and all(s is not None for s in executed)
         steps.append(sum(int(s) for s in executed if s is not None))
-        syncs.append(len(span) - len({int(row.segment_index) for row in span}))
+        syncs.append(interval_barriers((row.segment_index, q, getattr(row, "interval", None))
+                                       for q, row in enumerate(span)))
         cores.append(sum(int(cores_of(row)) for row in span))
     values = {SPAN_SYNCS: QuantityValue(float(max(syncs)), "static"),
               SPAN_CORES: QuantityValue(float(max(cores)), "static")}

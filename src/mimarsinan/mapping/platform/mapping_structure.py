@@ -8,7 +8,7 @@ from typing import Any, Mapping, Optional, Tuple
 from mimarsinan.mapping.platform.platform_constraints import resolve_platform_mapping_params
 from mimarsinan.mapping.support.plan_declarations import (  # noqa: F401  (re-exported: the plan keys' refusals)
     BatchPipelineError as BatchPipelineError, PoolAdmissionError as PoolAdmissionError, PositionMultiplexingError,
-    ResidencyPlanError, layer_copies_declaration, multiplexed_layers_declaration, refuse_batch_slots,
+    ResidencyPlanError, layer_copies_declaration, multiplexed_layers_declaration, products_between_barriers, refuse_batch_slots,
     refuse_kernel_sharing_on_signed_rows, refuse_layers_with_copies, refuse_wide_layer_split, residency_declaration,
     refuse_slots_beside_operands as refuse_slots_beside_operands, wavefront_group_ends_declaration)
 from mimarsinan.mapping.support.tiling_mode import (
@@ -64,6 +64,7 @@ class ChipCapabilities:
     # [partition] Under pipelined multiplexing, the program levels after which a wavefront group ends; None = undeclared
     # (a group ends where one copy of its banks no longer packs).
     wavefront_group_ends: Optional[Tuple[int, ...]] = field(default=None, metadata=DECLARED_ONLY)
+    products_per_barrier: Optional[int] = field(default=None, metadata=DECLARED_ONLY)  # a core's, between barriers
     # A kernel no pass holds is cut along its outputs (``support/wide_layers.py``); None = undeclared (it is refused).
     split_wide_layers: Optional[bool] = field(default=None, metadata=WALK_ONLY)
 
@@ -77,9 +78,8 @@ class ChipCapabilities:
         if self.position_multiplexing is not None and not isinstance(self.position_multiplexing, bool):
             raise PositionMultiplexingError(f"position_multiplexing must be a bool, got {self.position_multiplexing!r}")
         if self.position_multiplexing and (not self.allow_scheduling or self.residency_plan is not None):
-            raise PositionMultiplexingError(
-                "position_multiplexing serves a bank's instances in turn over passes: it needs allow_scheduling "
-                "and is not planned together with a residency_plan")
+            raise PositionMultiplexingError("position_multiplexing serves a bank's instances in turn over passes: it needs "
+                                            "allow_scheduling and is not planned together with a residency_plan")
         if self.pipelined_multiplexing is not None and not isinstance(self.pipelined_multiplexing, bool):
             raise PositionMultiplexingError(f"pipelined_multiplexing must be a bool, got {self.pipelined_multiplexing!r}")
         if self.pipelined_multiplexing and not self.position_multiplexing:
@@ -115,6 +115,7 @@ class ChipCapabilities:
                 raise PositionMultiplexingError("wavefront_group_ends states where pipelined multiplexing's wavefront "
                                                 "groups end: it needs pipelined_multiplexing, without the bound "
                                                 "wavefront_group_cores")
+        products_between_barriers(self.products_per_barrier, self.pipelined_multiplexing)
         refuse_wide_layer_split(self.split_wide_layers, self.allow_scheduling)
 
     @classmethod
@@ -162,6 +163,7 @@ class ChipCapabilities:
             carry_input_slots=constraints.get("carry_input_slots"),
             layer_copies=constraints.get("layer_copies"),
             wavefront_group_ends=constraints.get("wavefront_group_ends"),
+            products_per_barrier=constraints.get("products_per_barrier"),
             split_wide_layers=constraints.get("split_wide_layers"),
         )
 

@@ -64,6 +64,9 @@ LAYER_MASK = frozenset({"multiplexed_layers"})
 #: The cut of a kernel no pass holds, along its outputs: a declared decision of the mapping walk, cost-only by the lemma
 #: on output tiling and by pass transparency, deferred by name in ``cost_draws.py``.
 WIDE_LAYERS = frozenset({"split_wide_layers"})
+#: The products of a core between two barriers: a declared decision of the pass planner, cost-only by pass transparency
+#: (every read crosses a barrier), deferred by name in ``cost_draws.py``.
+SHARED_BARRIERS = frozenset({"products_per_barrier"})
 
 
 def _cost_only():
@@ -84,8 +87,8 @@ class TestCostOnlySet:
         assert S0_SET | LANE_FIELDS <= _cost_only()
 
     def test_the_tree_s_set_is_the_confirmed_28_and_the_later_amendments(self):
-        assert _cost_only() == S0_SET | LANE_FIELDS | LATER | WEIGHT_CELLS | LAYER_MASK | WIDE_LAYERS
-        assert len(_cost_only()) == 45  # [resident] layer_copies, [partition] wavefront_group_ends, split_wide_layers
+        assert _cost_only() == S0_SET | LANE_FIELDS | LATER | WEIGHT_CELLS | LAYER_MASK | WIDE_LAYERS | SHARED_BARRIERS
+        assert len(_cost_only()) == 46  # [resident] layer_copies, [partition] wavefront_group_ends, split_wide_layers
 
 
 ONE_GEOMETRY = [{"max_axons": 64, "max_neurons": 64, "count": 6, "has_bias": True},

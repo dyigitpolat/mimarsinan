@@ -29,6 +29,7 @@ from mimarsinan.deployment_record.schema import (
 )
 from mimarsinan.deployment_record.schema.wavefront import WavefrontRecord
 from mimarsinan.mapping.crossbar_utilization import CrossbarUtilizationReport
+from mimarsinan.mapping.support.barrier_intervals import stage_pass_census
 from mimarsinan.mapping.support.wavefront_stages import wavefront_head
 from mimarsinan.mapping.verification.layout_verification_hybrid import (
     stats_dict_from_hybrid_mapping,
@@ -71,24 +72,9 @@ def _iter_neural_stages(hybrid_mapping: Any) -> List[Tuple[int, int, int, Any]]:
 
 
 def _pass_census(hybrid_mapping: Any) -> Tuple[int, int]:
-    """``(pass_count, sync_count)`` — the exact ``LayoutPlan.from_hybrid_mapping``
-    census, so the seal's pass-count cross-check holds by construction."""
-    schedule_pass_present = False
-    max_pass_by_segment: Dict[int, int] = {}
-    for stage in hybrid_mapping.stages:
-        if stage.kind != "neural" or stage.hard_core_mapping is None:
-            continue
-        sched_idx = stage.schedule_pass_index
-        seg_idx = int(stage.schedule_segment_index or 0)
-        if sched_idx is not None:
-            schedule_pass_present = True
-            max_pass_by_segment[seg_idx] = max(
-                max_pass_by_segment.get(seg_idx, 0), int(sched_idx) + 1
-            )
-    if not schedule_pass_present:
-        return 0, 0
-    pass_count = sum(max_pass_by_segment.values())
-    return pass_count, max(0, pass_count - len(max_pass_by_segment))
+    """``(pass_count, sync_count)`` by the rule ``LayoutPlan.from_hybrid_mapping`` reads (``stage_pass_census``), so the
+    seal's pass-count cross-check holds by construction."""
+    return stage_pass_census(s for s in hybrid_mapping.stages if s.kind == "neural" and s.hard_core_mapping is not None)
 
 
 def _compute_op_record(stage_index: int, stage: Any) -> ComputeOpRecord:

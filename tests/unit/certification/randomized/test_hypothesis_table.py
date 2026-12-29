@@ -85,7 +85,10 @@ TABLE = ROOT / "tests" / "fixtures" / "theorem_box" / "hypothesis_table.json"
 #: cost-only list in sorted position (X3a ``DEFERRED``). The first one's ``cost_only_hypotheses`` row is that of
 #: wavefront_group_cores; the second one's is the union of allow_neuron_splitting's (the tiling) and allow_scheduling's
 #: (its parts in several passes). Nothing else changed, 45 cost-only rows.
-TABLE_SHA256 = "31d03a1cd06bbe68e328a17f19e1ac48ab72f7c234cc4283622464e6475e598f"
+#: Re-pin (shared barriers): ``products_per_barrier`` (the products of a core between two barriers) joins the cost-only
+#: list in sorted position (X3a ``DEFERRED``), its ``cost_only_hypotheses`` row that of wavefront_group_ends after it,
+#: nothing else changed, 46 cost-only rows.
+TABLE_SHA256 = "d425ad51564c3f7d09000158c4c718c83565c672dc485958dfad5fe5a51e85d4"
 #: The twelve arms of D17 (RA/04_experiment_portfolio.md:580, :1304).
 D17 = ("H1-theta", "H1-latency", "H2", "H3", "H4", "H5-collapse", "H5-skew", "H6", "H7", "H8", "H9", "H10")
 
@@ -101,7 +104,7 @@ def test_the_fixture_is_the_pinned_one():
 
 def test_the_class_list_is_the_registry_cost_only_set(table):
     assert set(table["cost_only"]) == cost_only_set()
-    assert len(table["cost_only"]) == len(set(table["cost_only"])) == 45
+    assert len(table["cost_only"]) == len(set(table["cost_only"])) == 46
 
 
 #: The proof check's split (PC1): conditions on the two deployments, and conditions on every run (the

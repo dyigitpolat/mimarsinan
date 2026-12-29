@@ -53,7 +53,7 @@ def candidate_program_passes(softcores: Sequence[Any], noc: Any, *, semantics: A
     runs = getattr(noc, "runs", None)
     segment_of = spec_segments(softcores, runs)
     wiring = None if noc.census is None else program_stage_wiring(softcores, noc.census, runs)  # once, not per pass
-    pass_slots = getattr(noc, "pass_slots", None)
+    pass_slots, intervals = getattr(noc, "pass_slots", None), getattr(noc, "pass_intervals", None)
     rows: List[PassRow] = []
     position: Dict[Tuple[int, int], int] = {}
     for index, (placements, program) in enumerate(zip(noc.pass_placements, noc.pass_programs)):
@@ -98,6 +98,7 @@ def candidate_program_passes(softcores: Sequence[Any], noc: Any, *, semantics: A
                     split_signs[h] if split_signs else (int(signs[h]),) + (0,) * (len(t) - 1))) if signs else (),
                 slots=None if inputs is None else frozenset(
                     int(b) for (spec, _core), b in zip(placements, inputs) if segment_of[spec] == segment),
+                interval=None if intervals is None else int(intervals[index]),
             ))
     widths: Tuple[BoundaryWidths, ...] = ()
     onchip: Tuple[BoundaryWidths, ...] = ()

@@ -1,5 +1,5 @@
 """The declaration rules of the pass plan's keys (``residency_plan``, ``multiplexed_layers``, [thru:w2] the batch
-pipeline's, [resident] ``layer_copies``, [partition] ``wavefront_group_ends``), of the mapping walk's
+pipeline's, [resident] ``layer_copies``, [partition] ``wavefront_group_ends``, ``products_per_barrier``), of the walk's
 ``split_wide_layers``, and the refusals of the plans they declare: read where a key enters (``ChipCapabilities``) and
 where a plan is selected; re-exported by ``mapping.platform.mapping_structure``."""
 
@@ -11,6 +11,10 @@ from mimarsinan.common.refusal import ToolchainRefusal
 from mimarsinan.mapping.platform.platform_constraints import (
     PER_AXON, PER_SYNAPSE, SIGN_GRANULARITY_FIELD, pool_sign_granularity)
 from mimarsinan.mapping.support.period_census import RESIDENCY_STEP_RULES, STEP_INDEX
+
+
+#: The products a core may compute between two barriers (``support/barrier_intervals.py``).
+PRODUCTS_PER_BARRIER = "products_per_barrier"
 
 
 class ResidencyPlanError(ToolchainRefusal, ValueError):
@@ -93,6 +97,20 @@ def refuse_batch_slots(batch_pipeline_slots: Any, carry_input_slots: Any, pipeli
     if batch_pipeline_slots > carry_input_slots:
         raise BatchPipelineError(f"batch_pipeline_slots {batch_pipeline_slots} is above the chip's carry_input_slots "
                                  f"{carry_input_slots} (the inputs whose carried values it holds at once): refused")
+
+
+def products_between_barriers(declared: Any, pipelined_multiplexing: Any) -> Optional[int]:
+    """The one rule of a declared ``products_per_barrier``: the products D >= 2 a core may compute between two
+    barriers, None where every pass ends with a barrier (undeclared, or 1); a malformed value refuses by name, as
+    does one without the wavefront groups whose passes share the barriers."""
+    if declared is None:
+        return None
+    if not _whole(declared) or declared < 1:
+        raise PositionMultiplexingError(f"{PRODUCTS_PER_BARRIER} must be an integer >= 1, got {declared!r}")
+    if not pipelined_multiplexing:
+        raise PositionMultiplexingError(f"{PRODUCTS_PER_BARRIER} lets the passes of pipelined_multiplexing's wavefront "
+                                        "groups share a barrier: it needs pipelined_multiplexing")
+    return int(declared) if declared > 1 else None
 
 
 def refuse_slots_beside_operands(batch_pipeline_slots: Any) -> None:

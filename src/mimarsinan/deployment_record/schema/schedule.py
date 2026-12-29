@@ -97,6 +97,7 @@ class SegmentRecord:
     window_arrivals: Optional[int] = declared_only()  # [U-LIF2 r6] neuron-weighted producer windows taken early
     #: [thru:w3] Under the batch pipeline, the input slot whose rows the stage serves (``schedule_input_slot``).
     input_slot: Optional[int] = declared_only()
+    barrier_interval: Optional[int] = declared_only()  # the pass's barrier interval, where passes share barriers
 
     def __post_init__(self) -> None:
         require_choice("SegmentRecord", "pass_reason", self.pass_reason, PASS_REASONS)

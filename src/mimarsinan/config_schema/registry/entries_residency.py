@@ -133,6 +133,17 @@ ENTRIES = (
            "Absent, one input per run. Outputs are unchanged.",
        passthrough=True, relevant=R.when_true("pipelined_multiplexing"), bounds=(2, None),
        empty_means="one input per run, the planner byte for byte"),
+    _E("products_per_barrier", section="platform_constraints", group="mapping_strategy",
+       owner="mapping/support/barrier_intervals", type=T.INT,
+       category=Category.ADVANCED, exposure="user", label="Products per Barrier",
+       effect="A core computes up to this many products between two barriers",
+       doc="Mapping decision under pipelined multiplexing: up to D products per core run between two barriers. The "
+           "passes between two barriers read no value of one another, and only their first writes weights; the plan "
+           "states each pass's barrier interval, the estimate counts the barriers between intervals, and the on-chip "
+           "carry buffer holds a value until the interval that reads it last ends. 1 or absent, a barrier ends every "
+           "pass. Outputs are unchanged.",
+       passthrough=True, relevant=R.when_true("pipelined_multiplexing"), bounds=(1, None),
+       empty_means="a barrier ends every pass, the planner byte for byte"),
     _E("carry_input_slots", section="platform_constraints", group="hardware",
        owner="mapping/support/pipelined_multiplexing", type=T.INT,
        category=Category.ADVANCED, exposure="user", label="Carried Input Slots",

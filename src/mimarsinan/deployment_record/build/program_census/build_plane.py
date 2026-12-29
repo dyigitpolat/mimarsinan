@@ -25,6 +25,7 @@ from mimarsinan.mapping.support.period_census import (
 from mimarsinan.mapping.support.schedule.pass_carry import (
     carried_wire_spans, delayed_input_slices, pass_positions,
 )
+from mimarsinan.mapping.support.barrier_intervals import barrier_interval
 from mimarsinan.mapping.support.wavefront_stages import (
     SCHEDULE_CORE_ORDINALS, PassUnion, dark_cores, input_slot, pass_union, stage_groups)
 from mimarsinan.deployment_record.build.program_census.pass_rows import _split_widths
@@ -73,7 +74,7 @@ def mapping_program_passes(hybrid_mapping: Any) -> ProgramPasses:
             compute_steps=None, stage_latencies=latencies, core_types=types, dark=dark,
             core_sign_rows=tuple(r for c, o, t in zip(cores, occupancy, tiles)
                                  for r in tile_rows(core_sign_rows(c, o), t)),
-            slots=slots,
+            slots=slots, interval=barrier_interval(stage),
         ))
     widths, onchip = _split_widths(carried_wire_spans(stages), delayed_input_slices(stages), stage_groups(stages),
                                    lambda _node, index: position[index])

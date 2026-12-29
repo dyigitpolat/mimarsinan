@@ -41,6 +41,7 @@ def compute_mapping_stats(
     carry_input_slots: Optional[int] = None,
     layer_copies: Optional[Any] = None,
     wavefront_group_ends: Optional[Sequence[int]] = None,
+    products_per_barrier: Optional[int] = None,
 ) -> Tuple[LayoutVerificationStats, Optional[str]]:
     """Pack softcores and compute verification statistics with scheduling support.
 
@@ -122,6 +123,7 @@ def compute_mapping_stats(
         layer_replication=layer_replication, wavefront_group_cores=wavefront_group_cores,
         batch_pipeline_slots=batch_pipeline_slots, carry_input_slots=carry_input_slots,
         layer_copies=layer_copies, wavefront_group_ends=wavefront_group_ends,
+        products_per_barrier=products_per_barrier,
     )
 
     if not plan.feasible:

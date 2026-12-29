@@ -101,6 +101,7 @@ def build_hybrid_hard_core_mapping(
             carry_input_slots=strategy.capabilities.carry_input_slots,
             layer_copies=strategy.capabilities.layer_copies,
             wavefront_group_ends=strategy.capabilities.wavefront_group_ends,
+            products_per_barrier=strategy.capabilities.products_per_barrier,
         )
         # [fix_b, fix_c] the fit rule (U1 and every declared plan but stateless): the unscheduled pack holds unwritten
         specs = _segment_specs(list(ir_graph.get_neural_cores()), ir_graph=ir_graph)[0]

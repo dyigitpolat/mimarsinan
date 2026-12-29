@@ -60,6 +60,7 @@ def candidate_carry_census(softcores: Sequence[Any], noc: Any, *, timesteps: Any
         spans(), boundary_count=len(noc.pass_placements), timesteps=int(timesteps), transfer=str(pass_transfer),
         extra_in=delayed_carry_wires(softcores, noc), groups=groups,
         own_reads=spans(groups) if any(g is not None for g in groups) else None,
+        intervals=getattr(noc, "pass_intervals", None),
     )
 
 

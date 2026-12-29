@@ -167,6 +167,7 @@ class TestRegistryEntries:
                                                                 "wavefront_group_ends",  # partition
                                                                 "batch_pipeline_slots",  # thru:w2
                                                                 "carry_input_slots",  # thru:w2
+                                                                "products_per_barrier",  # shared barriers
                                                                 "min_inference_rate_hz",  # the required rate
                                                                 "quantizer_state", "weight_scale_rule",
                                                                 "bias_resolution",

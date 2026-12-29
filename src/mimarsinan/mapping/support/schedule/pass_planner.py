@@ -12,16 +12,17 @@ law's floor) and its sync cost priced where schedules are priced.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Any, Collection, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from mimarsinan.mapping.packing.canonical import OPERAND_ROLE
 from mimarsinan.mapping.platform.mapping_structure import (
-    BatchPipelineError, PositionMultiplexingError, refuse_batch_slots, refuse_layers_with_copies,
+    PositionMultiplexingError, products_between_barriers, refuse_batch_slots, refuse_layers_with_copies,
     refuse_slots_beside_operands)
 from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
+from mimarsinan.mapping.support.barrier_intervals import plan_intervals, program_intervals, slot_turn_plan
 from mimarsinan.mapping.support.pipelined_multiplexing import (
-    WavefrontPlan, pipelined_segment_passes, refuse_layer_copies, segment_producers, slot_turns)
+    WavefrontPlan, pipelined_segment_passes, refuse_layer_copies, segment_producers)
 from mimarsinan.mapping.support.position_multiplexing import layer_shares, multiplexed_segment_passes, shares_a_bank
 from mimarsinan.mapping.support.segment_keys import refuse_ends_outside_a_wavefront, resolve_segment_keys
 from mimarsinan.mapping.support.stationary_cores import StationaryCores, refuse_reloaded_stationary
@@ -54,10 +55,17 @@ class SegmentPassPlan:
     #: (``pass_lists[q][k]`` serves input slot ``input_slots[q][k]``). None undeclared (one input per run).
     slots: Optional[int] = None
     input_slots: Optional[Tuple[Tuple[int, ...], ...]] = None
+    #: Under a declared ``products_per_barrier``, per pass its barrier interval (``barrier_intervals``); None undeclared.
+    intervals: Optional[Tuple[int, ...]] = None
 
     @property
     def pass_count(self) -> int:
         return len(self.pass_lists)
+
+    @property
+    def barrier_count(self) -> int:
+        """The barriers inside the segment: one between any two passes, or between any two stated intervals."""
+        return max(self.pass_count - 1, 0) if self.intervals is None else max(self.intervals, default=0)
 
     @property
     def resident_flags(self) -> Tuple[bool, ...]:
@@ -86,6 +94,7 @@ def plan_segment_passes(
     layer_copies: Optional[Mapping[int, int]] = None,
     wavefront_group_ends: Optional[Sequence[int]] = None,
     stationary: Optional[StationaryCores] = None,
+    products_per_barrier: Optional[int] = None,
 ) -> SegmentPassPlan:
     """One segment's passes: the residency composition whenever the law
     composes one and every chunk packs, else the validated capacity split.
@@ -100,7 +109,8 @@ def plan_segment_passes(
     [resident] ``layer_copies``: the resolved allotment of the layer copies (per perceptron index, the copies of each
     of its banks; ``resident_copies.resolve_layer_copies``), which replaces the fill rule in every wavefront group.
     [partition] ``wavefront_group_ends``: this segment's declared group ends, ``stationary``: its share of the
-    program's stationary layers, whose cores every other group leaves alone (``segment_keys``).
+    program's stationary layers, whose cores every other group leaves alone (``segment_keys``). ``products_per_barrier``:
+    the passes state the intervals between whose passes no barrier stands (``barrier_intervals``).
 
     A composition that cannot pack is not the program deployment runs;
     it is declined rather than reported as an infeasible layout.
@@ -112,6 +122,7 @@ def plan_segment_passes(
     """
     refuse_layer_copies(layer_replication, wavefront_group_cores, pipelined_multiplexing, layer_copies, wavefront_group_ends)
     refuse_batch_slots(batch_pipeline_slots, carry_input_slots, pipelined_multiplexing)
+    products = products_between_barriers(products_per_barrier, pipelined_multiplexing)
     if coalescing_group_ids is None and any(getattr(s, "coalescing_group_id", None) is not None for s in softcores):
         coalescing_group_ids = [getattr(s, "coalescing_group_id", None) for s in softcores]
     # N2: an operand bank's payload is rewritten every pass (design §2.7), so neither the residency composition nor
@@ -130,9 +141,9 @@ def plan_segment_passes(
             coalescing_group_ids=coalescing_group_ids, layer_replication=layer_replication,
             wavefront_group_cores=wavefront_group_cores, batch_pipeline_slots=batch_pipeline_slots,
             carry_input_slots=carry_input_slots, layer_copies=layer_copies,
-            wavefront_group_ends=wavefront_group_ends, stationary=stationary)
+            wavefront_group_ends=wavefront_group_ends, stationary=stationary, products=products)
         return SegmentPassPlan(wave.pass_lists, wave.feasible, False, run_heads=wave.run_heads, wavefront=wave,
-                               slots=wave.slots, input_slots=wave.entry_slots)
+                               slots=wave.slots, input_slots=wave.entry_slots, intervals=wave.intervals)
     refuse_ends_outside_a_wavefront(wavefront_group_ends, softcores)
     levels = segment_levels(softcores)
     if stationary is not None:
@@ -141,7 +152,8 @@ def plan_segment_passes(
 
     def once(plan: SegmentPassPlan) -> SegmentPassPlan:
         refuse_reloaded_stationary(stationary, levels, sum(not kept for kept in plan.resident_flags), "a segment")
-        return _slot_turns(plan, batch_pipeline_slots, max_schedule_passes)
+        return plan_intervals(slot_turn_plan(plan, batch_pipeline_slots, max_schedule_passes), softcores, producers,
+                              products)
 
     if shared:
         mux = multiplexed_segment_passes(
@@ -164,26 +176,6 @@ def plan_segment_passes(
         allow_coalescing=allow_coalescing, allow_splitting=allow_splitting, core_types=core_types,
         coalescing_group_ids=coalescing_group_ids)
     return once(SegmentPassPlan(tuple(tuple(chunk) for chunk in pass_lists), feasible=ok, residency_applied=False))
-
-
-def _slot_turns(plan: SegmentPassPlan, slots: Optional[int], max_schedule_passes: int) -> SegmentPassPlan:
-    """[thru:w5] A segment planned outside every wavefront group, under a declared ``batch_pipeline_slots`` B: each of
-    its passes holds by the group rule as a group of one pass (``slot_turns``), serving the B inputs in consecutive
-    passes, input slot 0 to B-1, slot 0's with the pass's own load (its run head, the capacity split's every pass, the
-    residency composition's first) and every other resident on it. The residency composition keeps its own marks (every
-    pass after its first places the regions that pass programs). The pass budget is counted per run. Undeclared, the
-    plan itself."""
-    if slots is None:
-        return plan
-    n = int(slots)
-    if n * len(plan.pass_lists) > int(max_schedule_passes):
-        raise BatchPipelineError(f"batch_pipeline_slots {n}: a segment of {len(plan.pass_lists)} passes per input "
-                                 f"needs {n * len(plan.pass_lists)} passes per run, above max_schedule_passes "
-                                 f"{int(max_schedule_passes)}; declare a larger pass budget")
-    turns = slot_turns(tuple(not resident for resident in plan.resident_flags), n)
-    return replace(plan, pass_lists=tuple(plan.pass_lists[q] for q, _b, _head in turns),
-                   run_heads=None if plan.residency_applied else tuple(head for _q, _b, head in turns), slots=n,
-                   input_slots=tuple((b,) * len(plan.pass_lists[q]) for q, b, _head in turns))
 
 
 @dataclass(frozen=True)
@@ -225,7 +217,12 @@ class ProgramPassPlan:
 
     @property
     def sync_count(self) -> int:
-        return compute_schedule_sync_count(self.per_segment_passes)
+        return sum(plan.barrier_count for _, plan in self.segments)
+
+    @property
+    def pass_intervals(self) -> Optional[Tuple[int, ...]]:
+        """Per pass of ``pass_lists``, its barrier interval numbered over the program (None: a barrier per pass)."""
+        return program_intervals((plan.pass_count, plan.intervals) for _, plan in self.segments)
 
     def infeasible_segments(self) -> Tuple[int, ...]:
         return tuple(sid for sid, plan in self.segments if not plan.feasible)
@@ -248,6 +245,7 @@ def plan_program_passes(
     carry_input_slots: Optional[int] = None,
     layer_copies: Optional[Mapping[str, Any]] = None,
     wavefront_group_ends: Optional[Sequence[int]] = None,
+    products_per_barrier: Optional[int] = None,
 ) -> ProgramPassPlan:
     """Group by the specs' own ``segment_id`` and plan each segment. [U1 W9] ``runs`` (aligned with *softcores*: the
     walk's IR-run segment of each spec, ``residency_rules.spec_runs``) groups them by the builder's segments
@@ -288,7 +286,8 @@ def plan_program_passes(
                 position_multiplexing=position_multiplexing, pipelined_multiplexing=pipelined_multiplexing,
                 producers=segment_producers(producers, seg_members[sid]), shares=shares[sid],
                 layer_replication=layer_replication, wavefront_group_cores=wavefront_group_cores,
-                batch_pipeline_slots=batch_pipeline_slots, carry_input_slots=carry_input_slots, **own)
+                batch_pipeline_slots=batch_pipeline_slots, carry_input_slots=carry_input_slots,
+                products_per_barrier=products_per_barrier, **own)
             for sid, own in zip(order, keys)
         ]
 
