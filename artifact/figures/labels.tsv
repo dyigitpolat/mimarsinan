@@ -6,15 +6,12 @@ Named refusal	Rejected	fig_toolchain
 no operand cores	no dynamic-weight cores	fig_places
 FPGA card, neuron windows	FPGA, neuron windows	fig_exact
 Static part against sampled run	Static verification, sampled run	fig_exact
-ResNet-18 w1	ResNet-18	fig_invariance, fig_area, fig_space
-DenseNet-BC k12	DenseNet-BC	fig_invariance, fig_area, fig_space
-ViT-Lite-7/4, operand cores	ViT-Lite-7/4, dynamic weights	fig_invariance, fig_area
-B5	Co-designed	fig_invariance, fig_area
-Study cost model, energy	Our two cost models, energy	fig_compare
-Study cost model, tile area	Our two cost models, core area	fig_compare
-Accepted	Feasible	fig_block, fig_space
+ResNet-18 w1	ResNet-18	fig_space, fig_explored
+DenseNet-BC k12	DenseNet-BC	fig_space, fig_explored
+ViT-Lite-7/4, operand cores	ViT-Lite-7/4, dynamic weights	fig_space
+B5	Co-designed	fig_writes
+Accepted	Feasible	fig_block
 Declared rate	Required rate	fig_block
-Capacity-free	Compute-dominated	fig_regime
 Operand write	Dynamic write	fig_places
 Converter	ADC	fig_toolchain
 Trained network	Network	fig_toolchain
@@ -25,7 +22,8 @@ Program	Plan	fig_toolchain
 Program outputs	Plan outputs	fig_toolchain
 Verdict	Result	fig_toolchain
 Static check	Static verification	fig_toolchain
-Corner-dependent	Case-dependent	fig_block, fig_space
-Corner-dependent regime	Case-dependent regime	fig_regime
+Corner-dependent	Case-dependent	fig_block
 Random multi-pass programs	Random multi-pass plans	fig_exact
-random multi-pass programs	random multi-pass plans	fig_exact
+Exact counts, levels, sums	Exact counts and levels	fig_exact, fig_random_rules
+Simulator runs	Simulators and golden model	fig_exact
+Randomized test, 9 to 64 steps	Deployments, 9 to 64 time steps	fig_exact

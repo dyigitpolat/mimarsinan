@@ -2,7 +2,8 @@
 
 ## What the Paper Reports
 
-Section IV-B gives the time of the static verification relative to compilation, the number of configurations whose tiled IR equals the untiled IR, and the census of the cores with two rounding multipliers.
+Section IV-C and Supplement Section S26 give the number of configurations whose tiled IR equals the untiled IR.
+Supplement Section S8 gives the time of the static verification relative to compilation and the census of the cores with two rounding multipliers.
 The verdicts for every input on the deployments of Table III come from a later revision (`artifact/experiments/trained_network_deployment`), and the tests of what the verification detects are in `artifact/experiments/static_verification`.
 
 ## Setup

@@ -6,8 +6,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 FIGURES = ["fig_capacity", "fig_toolchain", "fig_places", "fig_invariants", "fig_replay", "fig_exact",
-           "fig_invariance", "fig_compare", "fig_area", "fig_space", "fig_samearea", "fig_writes",
-           "fig_card", "fig_regime", "fig_fronts", "fig_adc", "fig_block"]
+           "fig_invariance", "fig_compilers", "fig_estimates", "fig_space", "fig_samearea", "fig_writes",
+           "fig_area_parts", "fig_card", "fig_random_rules", "fig_fronts_batches", "fig_batchsize", "fig_gains",
+           "fig_explored", "fig_regime", "fig_fronts", "fig_adc", "fig_block"]
 
 
 def check_data() -> None:

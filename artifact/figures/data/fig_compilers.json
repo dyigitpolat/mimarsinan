@@ -1,0 +1,82 @@
+{
+ "figure": "fig_compilers",
+ "tools": [
+  {
+   "name": "MimarSinan",
+   "role": "ours",
+   "computes": 76,
+   "undecided": 1,
+   "omits": 0,
+   "no_program": 0,
+   "not_accepted": 3,
+   "source": "records/revision/classifier_deployments/ours_column.json",
+   "open": false,
+   "input_side": 224,
+   "host_cpu": true,
+   "setup_source": {
+    "file": "protocol of the comparison, not published (supplementary material, section \"Published Compilers\")",
+    "sha256": "894d8b6ebac30bcecb838f1527f04993290660605cefdba44d181383494972db",
+    "field": "input side of each tool"
+   },
+   "host_cpu_source": "caption of Fig. 8 in version 2 of the paper, no record of its own"
+  },
+  {
+   "name": "PIMCOMP-NN, element mode",
+   "role": "prior",
+   "computes": 29,
+   "undecided": 0,
+   "omits": 1,
+   "no_program": 27,
+   "not_accepted": 23,
+   "source": "records/revision/published_compilers/results.json#counts/C/pimcomp_element",
+   "open": false,
+   "input_side": 224,
+   "host_cpu": false,
+   "setup_source": {
+    "file": "protocol of the comparison, not published (supplementary material, section \"Published Compilers\")",
+    "sha256": "894d8b6ebac30bcecb838f1527f04993290660605cefdba44d181383494972db",
+    "field": "input side of each tool"
+   },
+   "host_cpu_source": "caption of Fig. 8 in version 2 of the paper, no record of its own"
+  },
+  {
+   "name": "PIMCOMP-NN, default mode",
+   "role": "prior",
+   "computes": 0,
+   "undecided": 0,
+   "omits": 34,
+   "no_program": 23,
+   "not_accepted": 23,
+   "source": "records/revision/published_compilers/results.json#counts/C/pimcomp_batch",
+   "open": false,
+   "input_side": 224,
+   "host_cpu": false,
+   "setup_source": {
+    "file": "protocol of the comparison, not published (supplementary material, section \"Published Compilers\")",
+    "sha256": "894d8b6ebac30bcecb838f1527f04993290660605cefdba44d181383494972db",
+    "field": "input side of each tool"
+   },
+   "host_cpu_source": "caption of Fig. 8 in version 2 of the paper, no record of its own"
+  },
+  {
+   "name": "CIMFlow",
+   "role": "prior",
+   "computes": 0,
+   "undecided": 0,
+   "omits": 20,
+   "no_program": 4,
+   "not_accepted": 56,
+   "source": "records/revision/published_compilers/results.json#counts/C/cimflow",
+   "open": false,
+   "input_side": 32,
+   "host_cpu": false,
+   "setup_source": {
+    "file": "protocol of the comparison, not published (supplementary material, section \"Published Compilers\")",
+    "sha256": "894d8b6ebac30bcecb838f1527f04993290660605cefdba44d181383494972db",
+    "field": "input side of each tool"
+   },
+   "host_cpu_source": "caption of Fig. 8 in version 2 of the paper, no record of its own"
+  }
+ ],
+ "input_side_note": "Swin V2 (three networks) runs at 256 instead of 224 in MimarSinan and PIMCOMP-NN"
+}

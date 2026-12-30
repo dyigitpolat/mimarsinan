@@ -1,6 +1,6 @@
 # Details on the Budget Study
 
-These two passages complete Supplement Section S32, the budget study under the system cost model. They stood in an earlier version of the paper, and we keep them here word for word, with every value as it was printed. After each passage we name the record and the field of every number in it. Record paths are paths inside the records archive of the release.
+These two passages complete Supplement Section S38, the budget study under the system cost model. They stood in an earlier version of the paper, and we keep them here word for word, with every value as it was printed. After each passage we name the record and the field of every number in it. Record paths are paths inside the records archive of the release.
 
 In these passages, "the evidence bundle" means the folder `artifact/` of this repository together with the records archive of the release, and a tile is a core of the system cost model.
 

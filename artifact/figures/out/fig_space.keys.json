@@ -1,601 +1,633 @@
 [
  {
-  "what": "(a) total: candidates",
+  "what": "(a) All plans built and evaluated: CPU-hours, in all",
+  "value": 83.691,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/each plan evaluated",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) All plans built and evaluated: CPU-hours, evaluation",
+  "value": 49.455,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/each plan evaluated",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) All plans built and evaluated: CPU-hours, verification",
+  "value": 0.0,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/each plan evaluated",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) All plans built and evaluated: CPU-hours, mapping_building",
+  "value": 32.712,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/each plan evaluated",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) All plans built and evaluated: CPU-hours, cost",
+  "value": 1.524,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/each plan evaluated",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) All plans built and evaluated: CPU-hours, plans built",
+  "value": 174,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/each plan evaluated",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) All plans built and evaluated: CPU-hours, speedup",
+  "value": 1.0,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/each plan evaluated",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) All plans built and verified: CPU-hours, in all",
+  "value": 70.975,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/every plan verified",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) All plans built and verified: CPU-hours, evaluation",
+  "value": 0.284,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/every plan verified",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) All plans built and verified: CPU-hours, verification",
+  "value": 36.455,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/every plan verified",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) All plans built and verified: CPU-hours, mapping_building",
+  "value": 32.712,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/every plan verified",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) All plans built and verified: CPU-hours, cost",
+  "value": 1.524,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/every plan verified",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) All plans built and verified: CPU-hours, plans built",
+  "value": 174,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/every plan verified",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) All plans built and verified: CPU-hours, speedup",
+  "value": 1.179,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/every plan verified",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Pareto-optimal plans built and verified: CPU-hours, in all",
+  "value": 27.346,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/selected plans verified",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Pareto-optimal plans built and verified: CPU-hours, evaluation",
+  "value": 0.284,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/selected plans verified",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Pareto-optimal plans built and verified: CPU-hours, verification",
+  "value": 11.348,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/selected plans verified",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Pareto-optimal plans built and verified: CPU-hours, mapping_building",
+  "value": 14.19,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/selected plans verified",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Pareto-optimal plans built and verified: CPU-hours, cost",
+  "value": 1.524,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/selected plans verified",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Pareto-optimal plans built and verified: CPU-hours, plans built",
+  "value": 48,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/selected plans verified",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Pareto-optimal plans built and verified: CPU-hours, speedup",
+  "value": 3.06,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/selected plans verified",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Selected plans built and verified: CPU-hours, in all",
+  "value": 2.181,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/least-time plan and the plan of Table VI verified",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Selected plans built and verified: CPU-hours, evaluation",
+  "value": 0.284,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/least-time plan and the plan of Table VI verified",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Selected plans built and verified: CPU-hours, verification",
+  "value": 0.243,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/least-time plan and the plan of Table VI verified",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Selected plans built and verified: CPU-hours, mapping_building",
+  "value": 0.13,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/least-time plan and the plan of Table VI verified",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Selected plans built and verified: CPU-hours, cost",
+  "value": 1.524,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/least-time plan and the plan of Table VI verified",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Selected plans built and verified: CPU-hours, plans built",
+  "value": 2,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/least-time plan and the plan of Table VI verified",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Selected plans built and verified: CPU-hours, speedup",
+  "value": 38.374,
+  "source": "records/refinement/exploration_time/results.json sha256 d101464e444c8f88 totals/cpu/all plans/least-time plan and the plan of Table VI verified",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) total: candidates",
   "value": 7434,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) total: estimated",
+  "what": "(b) total: estimated",
   "value": 6975,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) total: rejected",
+  "what": "(b) total: rejected",
   "value": 459,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) total: samples_equal",
+  "what": "(b) total: samples_equal",
   "value": 128,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) total: without_design",
+  "what": "(b) total: without_design",
   "value": 15,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) total: samples_pending",
+  "what": "(b) total: samples_pending",
   "value": 0,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) total: pairs",
+  "what": "(b) total: pairs",
   "value": 143,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) total: networks",
+  "what": "(b) total: networks",
   "value": 13,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) Generic 22 nm: estimated",
+  "what": "(b) Generic 22 nm: estimated",
   "value": 954,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) Generic 22 nm: rejected",
+  "what": "(b) Generic 22 nm: rejected",
   "value": 36,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) Generic 22 nm: samples_equal",
+  "what": "(b) Generic 22 nm: samples_equal",
   "value": 13,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) Generic 22 nm: without_design",
+  "what": "(b) Generic 22 nm: without_design",
   "value": 0,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) Generic 22 nm: samples_pending",
-  "value": 0,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(a) HERMES-64: estimated",
+  "what": "(b) HERMES-64: estimated",
   "value": 948,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) HERMES-64: rejected",
+  "what": "(b) HERMES-64: rejected",
   "value": 42,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) HERMES-64: samples_equal",
+  "what": "(b) HERMES-64: samples_equal",
   "value": 13,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) HERMES-64: without_design",
+  "what": "(b) HERMES-64: without_design",
   "value": 0,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) HERMES-64: samples_pending",
-  "value": 0,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(a) NeuRRAM: estimated",
+  "what": "(b) NeuRRAM: estimated",
   "value": 942,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) NeuRRAM: rejected",
+  "what": "(b) NeuRRAM: rejected",
   "value": 60,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) NeuRRAM: samples_equal",
+  "what": "(b) NeuRRAM: samples_equal",
   "value": 13,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) NeuRRAM: without_design",
+  "what": "(b) NeuRRAM: without_design",
   "value": 0,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) NeuRRAM: samples_pending",
-  "value": 0,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(a) ISAAC-like: estimated",
+  "what": "(b) ISAAC-like: estimated",
   "value": 984,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) ISAAC-like: rejected",
+  "what": "(b) ISAAC-like: rejected",
   "value": 6,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) ISAAC-like: samples_equal",
+  "what": "(b) ISAAC-like: samples_equal",
   "value": 13,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) ISAAC-like: without_design",
+  "what": "(b) ISAAC-like: without_design",
   "value": 0,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) ISAAC-like: samples_pending",
-  "value": 0,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(a) SRAM macro: estimated",
+  "what": "(b) SRAM macro: estimated",
   "value": 387,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) SRAM macro: rejected",
+  "what": "(b) SRAM macro: rejected",
   "value": 84,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) SRAM macro: samples_equal",
+  "what": "(b) SRAM macro: samples_equal",
   "value": 13,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) SRAM macro: without_design",
+  "what": "(b) SRAM macro: without_design",
   "value": 0,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) SRAM macro: samples_pending",
-  "value": 0,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(a) COMPASS-geometry study: estimated",
+  "what": "(b) COMPASS-geometry study: estimated",
   "value": 483,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) COMPASS-geometry study: rejected",
+  "what": "(b) COMPASS-geometry study: rejected",
   "value": 12,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) COMPASS-geometry study: samples_equal",
+  "what": "(b) COMPASS-geometry study: samples_equal",
   "value": 13,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) COMPASS-geometry study: without_design",
+  "what": "(b) COMPASS-geometry study: without_design",
   "value": 0,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) COMPASS-geometry study: samples_pending",
-  "value": 0,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(a) ISAAC-like study: estimated",
+  "what": "(b) ISAAC-like study: estimated",
   "value": 492,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) ISAAC-like study: rejected",
+  "what": "(b) ISAAC-like study: rejected",
   "value": 15,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) ISAAC-like study: samples_equal",
+  "what": "(b) ISAAC-like study: samples_equal",
   "value": 13,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) ISAAC-like study: without_design",
+  "what": "(b) ISAAC-like study: without_design",
   "value": 0,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) ISAAC-like study: samples_pending",
-  "value": 0,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(a) Multi-bit-cell study: estimated",
+  "what": "(b) Multi-bit-cell study: estimated",
   "value": 483,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) Multi-bit-cell study: rejected",
+  "what": "(b) Multi-bit-cell study: rejected",
   "value": 12,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) Multi-bit-cell study: samples_equal",
+  "what": "(b) Multi-bit-cell study: samples_equal",
   "value": 13,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) Multi-bit-cell study: without_design",
+  "what": "(b) Multi-bit-cell study: without_design",
   "value": 0,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) Multi-bit-cell study: samples_pending",
-  "value": 0,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(a) Loihi: estimated",
+  "what": "(b) Loihi: estimated",
   "value": 606,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) Loihi: rejected",
+  "what": "(b) Loihi: rejected",
   "value": 126,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) Loihi: samples_equal",
+  "what": "(b) Loihi: samples_equal",
   "value": 12,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) Loihi: without_design",
+  "what": "(b) Loihi: without_design",
   "value": 1,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) Loihi: samples_pending",
-  "value": 0,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(a) TrueNorth: estimated",
+  "what": "(b) TrueNorth: estimated",
   "value": 696,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) TrueNorth: rejected",
+  "what": "(b) TrueNorth: rejected",
   "value": 66,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) TrueNorth: samples_equal",
+  "what": "(b) TrueNorth: samples_equal",
   "value": 12,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) TrueNorth: without_design",
+  "what": "(b) TrueNorth: without_design",
   "value": 1,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) TrueNorth: samples_pending",
+  "what": "(b) ODIN: estimated",
   "value": 0,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) ODIN: estimated",
+  "what": "(b) ODIN: rejected",
   "value": 0,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) ODIN: rejected",
+  "what": "(b) ODIN: samples_equal",
   "value": 0,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) ODIN: samples_equal",
-  "value": 0,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(a) ODIN: without_design",
+  "what": "(b) ODIN: without_design",
   "value": 13,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "data/fig_explored.json, records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(a) ODIN: samples_pending",
-  "value": 0,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "what": "(c) range of time_us: least, greatest, factor",
+  "value": [
+   151.86,
+   3766.36,
+   24.8
+  ],
+  "source": "records/refinement/exploration_time/figdata.json sha256 9928d0c928fd6307",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(b) ResNet-18: candidates",
-  "value": 120,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "what": "(c) range of energy_uj: least, greatest, factor",
+  "value": [
+   101.13,
+   1914.9,
+   18.94
+  ],
+  "source": "records/refinement/exploration_time/figdata.json sha256 9928d0c928fd6307",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(b) ResNet-18: accuracy (%)",
+  "what": "(c) marks, distinct plans, outputs that differ",
+  "value": [
+   178,
+   155,
+   0
+  ],
+  "source": "records/refinement/exploration_time/figdata.json sha256 9928d0c928fd6307",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(c) selected plans: time (us), energy (uJ)",
+  "value": [
+   [
+    29,
+    224.93,
+    168.38
+   ],
+   [
+    36,
+    220.63,
+    169.93
+   ]
+  ],
+  "source": "records/refinement/exploration_time/figdata.json sha256 9928d0c928fd6307",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(c) measured accuracy (%)",
   "value": 74.36,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "source": "figures/data/fig_space.json of version 2 (tag tcad-records-v2) sha256 bb7b216ab338c0b9",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(b) ResNet-18: candidates built and verified",
-  "value": 120,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "what": "(d) ResNet-18: area of the single pass over the least area with equal outputs",
+  "value": 31.96,
+  "source": "figures/data/fig_area.json of version 2 (tag tcad-records-v2) sha256 c4841d07e6716ec4",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "(b) ResNet-18: time range",
-  "value": "230\u00d7",
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(b) ResNet-18: energy range",
-  "value": "110\u00d7",
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(c) ResNet-18: least lifetime over the service life",
-  "value": "96,000\u00d7",
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(b) DenseNet-BC: candidates",
-  "value": 78,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(b) DenseNet-BC: accuracy (%)",
-  "value": 67.22,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(b) DenseNet-BC: candidates built and verified",
-  "value": 78,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(b) DenseNet-BC: time range",
-  "value": "3.6\u00d7",
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(b) DenseNet-BC: energy range",
-  "value": "1.7\u00d7",
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(c) DenseNet-BC: least lifetime over the service life",
-  "value": "21,000\u00d7",
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(b) ViT-Lite-7/4, host attention: candidates",
-  "value": 54,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(b) ViT-Lite-7/4, host attention: accuracy (%)",
-  "value": 72.92,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(b) ViT-Lite-7/4, host attention: candidates built and verified",
-  "value": 54,
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(b) ViT-Lite-7/4, host attention: time range",
-  "value": "63\u00d7",
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(b) ViT-Lite-7/4, host attention: energy range",
-  "value": "2.7\u00d7",
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(c) ViT-Lite-7/4, host attention: least lifetime over the service life",
-  "value": "70,000\u00d7",
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(d) NeuRRAM: rewriting configurations by stricter bound",
-  "value": {
-   "none": 82,
-   "rate": 52,
-   "life": 0
-  },
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(d) ISAAC-like: rewriting configurations by stricter bound",
-  "value": {
-   "none": 9,
-   "rate": 122,
-   "life": 0
-  },
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "(d) HERMES-64: rewriting configurations by stricter bound",
-  "value": {
-   "none": 37,
-   "rate": 41,
-   "life": 51
-  },
-  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "what": "(d) area that stores each weight of ResNet-18 once (mm2)",
+  "value": 43.7,
+  "source": "ledger:onecopyarea (740 cores of 256 x 64 on generic 22 nm)",
   "family": "data file",
   "state": "value"
  }

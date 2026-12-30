@@ -1,0 +1,343 @@
+{
+ "figure": "fig_area_parts",
+ "stacks_all": [
+  {
+   "chip": "TrueNorth",
+   "label": "TrueNorth",
+   "type": "T1",
+   "type_label": "Digital spiking",
+   "scope": "core",
+   "silicon": true,
+   "published_total_um2": 93600.0,
+   "estimate_total_um2": 40525.280679378484,
+   "groups": {
+    "array": {
+     "published_um2": 15953.92,
+     "estimate_um2": 15553.690734427904,
+     "ratio": 0.9749134215558248,
+     "published_ids": [
+      "T1-TN-04",
+      "T1-TN-05"
+     ],
+     "status": "priced"
+    },
+    "periphery_logic_routing": {
+     "published_um2": 77646.08,
+     "estimate_um2": 24971.58994495058,
+     "ratio": 0.3216078641053171,
+     "published_ids": [
+      "T1-TN-01",
+      "T1-TN-06 (neuron block 2,900 inside)"
+     ],
+     "status": "priced"
+    }
+   },
+   "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/0",
+   "stack_status": "priced"
+  },
+  {
+   "chip": "ODIN",
+   "label": "ODIN",
+   "type": "T1",
+   "type_label": "Digital spiking",
+   "scope": "core",
+   "silicon": true,
+   "published_total_um2": 86400.0,
+   "estimate_total_um2": 152884.01571301752,
+   "groups": {
+    "array": {
+     "published_um2": 56160.0,
+     "estimate_um2": 56588.514735765966,
+     "ratio": 1.007630248143981,
+     "published_ids": [
+      "T1-OD-03"
+     ],
+     "status": "priced"
+    },
+    "periphery_logic_routing": {
+     "published_um2": 30239.999999999996,
+     "estimate_um2": 96295.50097725156,
+     "ratio": 3.1843750323165203,
+     "published_ids": [
+      "T1-OD-03",
+      "T1-OD-04"
+     ],
+     "status": "priced"
+    }
+   },
+   "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/1",
+   "stack_status": "priced"
+  },
+  {
+   "chip": "MorphIC",
+   "label": "MorphIC",
+   "type": "T1",
+   "type_label": "Digital spiking",
+   "scope": "chip w/o pads",
+   "silicon": true,
+   "published_total_um2": 2860000.0,
+   "estimate_total_um2": 4184037.8920028675,
+   "groups": {
+    "array": {
+     "published_um2": 1590000.0,
+     "estimate_um2": 1365542.1132861096,
+     "ratio": 0.8588315177900061,
+     "published_ids": [
+      "T1-MO-01"
+     ],
+     "status": "priced"
+    },
+    "periphery_logic_routing": {
+     "published_um2": 1270000.0,
+     "estimate_um2": 2818495.778716758,
+     "ratio": 2.2192880147376046,
+     "published_ids": [
+      "T1-MO-01",
+      "T1-MO-02 (routers 10.84%)"
+     ],
+     "status": "priced"
+    }
+   },
+   "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/2",
+   "stack_status": "priced"
+  },
+  {
+   "chip": "CAP-RAM",
+   "label": "CAP-RAM",
+   "type": "T2a",
+   "type_label": "SRAM in-memory",
+   "scope": "macro",
+   "silicon": true,
+   "published_total_um2": 179000.0,
+   "estimate_total_um2": 146133.41694749103,
+   "groups": {
+    "array": {
+     "published_um2": 112054.0,
+     "estimate_um2": 101717.39938851792,
+     "ratio": 0.907753399151462,
+     "published_ids": [
+      "T2-CR-02"
+     ],
+     "status": "priced"
+    },
+    "converters": {
+     "published_um2": 14677.999999999998,
+     "estimate_um2": 13728.0,
+     "ratio": 0.9352772857337514,
+     "published_ids": [
+      "T2-CR-02"
+     ],
+     "status": "priced"
+    },
+    "periphery_logic_routing": {
+     "published_um2": 52268.0,
+     "estimate_um2": 30688.017558973108,
+     "ratio": 0.5871282153320025,
+     "published_ids": [
+      "T2-CR-02"
+     ],
+     "status": "priced"
+    }
+   },
+   "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/3",
+   "stack_status": "priced"
+  },
+  {
+   "chip": "IMAGINE",
+   "label": "IMAGINE",
+   "type": "T2a",
+   "type_label": "SRAM in-memory",
+   "scope": "macro",
+   "silicon": true,
+   "published_total_um2": 196000.0,
+   "estimate_total_um2": null,
+   "groups": {
+    "array": {
+     "published_um2": 145040.0,
+     "estimate_um2": 148968.3745705538,
+     "ratio": 1.0270847667578171,
+     "published_ids": [
+      "T2-IM-02"
+     ],
+     "status": "priced"
+    },
+    "converters": {
+     "published_um2": 9800.0,
+     "estimate_um2": null,
+     "ratio": null,
+     "published_ids": [
+      "T2-IM-03 (upper bound)"
+     ],
+     "status": "named refusal",
+     "reason": "converter kind sar_bitcell_reusing: no published unit area remains (outside the held-out chip)"
+    },
+    "periphery_logic_routing": {
+     "published_um2": 41160.0,
+     "estimate_um2": null,
+     "ratio": null,
+     "published_ids": [
+      "T2-IM-02",
+      "T2-IM-03"
+     ],
+     "status": "named refusal",
+     "reason": "converter kind sar_bitcell_reusing: no published unit area remains (outside the held-out chip)"
+    }
+   },
+   "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/4",
+   "stack_status": "named refusal"
+  },
+  {
+   "chip": "NeuRRAM",
+   "label": "NeuRRAM",
+   "type": "T3",
+   "type_label": "Resistive",
+   "scope": "die",
+   "silicon": true,
+   "published_total_um2": 158760000.0,
+   "estimate_total_um2": 68730049.61459999,
+   "groups": {
+    "array": {
+     "published_um2": 19051200.0,
+     "estimate_um2": 10875297.275182065,
+     "ratio": 0.570845787938926,
+     "published_ids": [
+      "T3-NR-02"
+     ],
+     "status": "priced"
+    },
+    "converters": {
+     "published_um2": 44452800.00000001,
+     "estimate_um2": 15605760.0,
+     "ratio": 0.3510636000431918,
+     "published_ids": [
+      "T3-NR-02 (neurons with their ADC)"
+     ],
+     "status": "priced"
+    },
+    "periphery_logic_routing": {
+     "published_um2": 95256000.0,
+     "estimate_um2": 42248992.33941792,
+     "ratio": 0.4435310357291711,
+     "published_ids": [
+      "T3-NR-02 (drivers 21, logic 19, registers 14, LFSR 6)"
+     ],
+     "status": "priced"
+    }
+   },
+   "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/5",
+   "stack_status": "priced"
+  },
+  {
+   "chip": "ISAAC (model)",
+   "label": "ISAAC",
+   "type": "T3",
+   "type_label": "Resistive",
+   "scope": "tile",
+   "silicon": false,
+   "published_total_um2": 372000.0,
+   "estimate_total_um2": 249015.6304085001,
+   "groups": {
+    "array": {
+     "published_um2": 2400.0,
+     "estimate_um2": 6442.450944,
+     "ratio": 2.68435456,
+     "published_ids": [
+      "T3-IS-12",
+      "T3-IS-16"
+     ],
+     "status": "priced"
+    },
+    "converters": {
+     "published_um2": 115200.0,
+     "estimate_um2": 124800.0,
+     "ratio": 1.0833333333333333,
+     "published_ids": [
+      "T3-IS-09",
+      "T3-IS-16"
+     ],
+     "status": "priced"
+    },
+    "periphery_logic_routing": {
+     "published_um2": 254400.0,
+     "estimate_um2": 117773.17946450008,
+     "ratio": 0.4629448878321544,
+     "published_ids": [
+      "T3-IS-17"
+     ],
+     "status": "priced"
+    }
+   },
+   "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/6",
+   "stack_status": "priced"
+  },
+  {
+   "chip": "HERMES 64-core",
+   "label": "HERMES-64",
+   "type": "T4",
+   "type_label": "Phase-change",
+   "scope": "core",
+   "silicon": true,
+   "published_total_um2": 1392000.0,
+   "estimate_total_um2": 1964320.652839547,
+   "groups": {
+    "array": {
+     "published_um2": 522000.0,
+     "estimate_um2": 770703.36,
+     "ratio": 1.4764432183908045,
+     "published_ids": [
+      "T4-HE-03",
+      "T4-HE-01",
+      "T4-HE-02"
+     ],
+     "status": "priced"
+    },
+    "converters": {
+     "published_um2": 391500.0,
+     "estimate_um2": 102400.0,
+     "ratio": 0.26155810983397193,
+     "published_ids": [
+      "T4-HE-03"
+     ],
+     "status": "priced"
+    },
+    "periphery_logic_routing": {
+     "published_um2": 478500.0,
+     "estimate_um2": 1091217.2928395472,
+     "ratio": 2.2804959098005164,
+     "published_ids": [
+      "T4-HE-03 (LDPU 29, PWM 2, programming < 2, link < 2)"
+     ],
+     "status": "priced"
+    }
+   },
+   "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/7",
+   "stack_status": "priced"
+  }
+ ],
+ "stacks_axis": {
+  "longest_estimate_ratio": 1.7694909226043694,
+  "chip": "ODIN",
+  "axis_end_multiple": 2,
+  "over": "the drawn stacks (silicon): each estimate total over its published total",
+  "rule": "panel (b)'s axis ends at the next whole multiple of the published total that covers the longest estimate bar, and at 2 at least",
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_axis"
+ },
+ "sources": {
+  "fig_area_data.json": {
+   "path": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json",
+   "sha256": "2bb6da01426e3218f623041541c790654d0534b5ccac6a48c4ae68343f1268dc"
+  },
+  "published.json": {
+   "path": "records/tiers/paper_v6/fix4/area/r2/published.json",
+   "sha256": "caa8ee69e65e35c53bc6a67b4e29bf505364e686c3a4118b9e433f597859381f"
+  },
+  "parity.json": {
+   "path": "records/tiers/fidelity/uarea/build_r6/w9/unit_facts.json",
+   "sha256": "16d1ebfa504c63e56804209071284f70f6fb3d177913e8e085b3f09de35ca926"
+  },
+  "fig_invariance.json": {
+   "path": "records/figures_v3/data/fig_invariance.json",
+   "sha256": "1cd4294c8fcd9f8f197d853df71fdb1929a26a8bceceba226e0668b01de13498"
+  }
+ }
+}

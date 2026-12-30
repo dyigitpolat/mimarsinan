@@ -1,47 +1,18 @@
 {
  "id": "fig_replay",
- "count": {
-  "display": {
-   "key": "gfivefuzzpart",
-   "source": "ledger:gfivefuzzpart",
-   "value": "0 of 8,653",
-   "display": "0 of 8,653",
-   "unit": "",
-   "class": "MEASURED",
-   "status": "measured",
-   "form": "adopted",
-   "label": "",
-   "tier": "1",
-   "preliminary": false,
-   "range": null,
-   "replaced_by": "",
-   "head": "paper"
-  },
-  "differ": {
-   "value": 0,
-   "source": "records/frozen/exactness_block_t1_20261124T165039/exactness_block/644b4c3bc5d7_r3/w13/summary.json:jobs/0/theorem_programs/differ",
-   "key": "gfivefuzzpart"
-  },
-  "programs": {
-   "value": 8653,
-   "source": "numbers.tex key gfivefuzzpart (w13/summary.json jobs/0/theorem_programs/runs): programs compared under streamed LIF, both variants of synchronized LIF and cascaded TTFS",
-   "key": "gfivefuzzpart"
-  },
-  "what": "random multi-pass programs compared under the semantics that replay or re-encode spikes (streamed LIF, both variants of synchronized LIF, cascaded TTFS), differing from their single-pass programs",
-  "same_value_under": "frozenfuzz"
- },
  "example": {
   "status": "example (invented values, schematic)",
-  "note": "invented illustration, not a measurement: a residual block L1 -> L2 -> L3 with a skip L1 -> L3 mapped into one neural segment, each layer's cores enabled during their own event window; on a chip with fewer cores the segment runs in two passes, pass 2 replaying the spikes stored in pass 1 at their original steps; mechanism after the U1 design record",
+  "note": "invented illustration, not a measurement: a block L1 -> L2 -> L3 with a skip L1 -> L3 in one segment. The skip runs through the relay core R, which delays it by one step, so both paths reach L3 at the same step. Each layer's core is on during its own window. On a chip with one core fewer the segment runs in two passes, and pass 2 replays the spikes stored in pass 1 at their original steps",
   "mechanism_record": "records/10_wave1/g5_residency_planner/u1_design.md:13, records/10_wave1/g5_residency_planner/u1_design.md:59, records/10_wave1/g5_residency_planner/u1_design.md:62",
   "source": "records/figures_v2/data/fig_exact.json:replay/schematic_example",
   "layers": [
    "L1",
    "L2",
+   "R",
    "L3"
   ],
-  "cores_single_pass": 3,
-  "cores_chip": 2,
+  "cores_single_pass": 4,
+  "cores_chip": 3,
   "steps": 5,
   "hop": 1,
   "windows": {
@@ -50,6 +21,10 @@
     2
    ],
    "L2": [
+    1,
+    3
+   ],
+   "R": [
     1,
     3
    ],
@@ -67,6 +42,10 @@
     1,
     3
    ],
+   "R": [
+    1,
+    3
+   ],
    "L3": [
     2,
     4
@@ -78,6 +57,7 @@
    ],
    [
     "L2",
+    "R",
     "L3"
    ]
   ],
@@ -101,6 +81,20 @@
     "skip": false
    },
    {
+    "src": "L1",
+    "sent": 0,
+    "dst": "R",
+    "at": 1,
+    "skip": true
+   },
+   {
+    "src": "L1",
+    "sent": 2,
+    "dst": "R",
+    "at": 3,
+    "skip": true
+   },
+   {
     "src": "L2",
     "sent": 1,
     "dst": "L3",
@@ -115,20 +109,22 @@
     "skip": false
    },
    {
-    "src": "L1",
-    "sent": 0,
+    "src": "R",
+    "sent": 1,
     "dst": "L3",
     "at": 2,
     "skip": true
    },
    {
-    "src": "L1",
-    "sent": 2,
+    "src": "R",
+    "sent": 3,
     "dst": "L3",
     "at": 4,
     "skip": true
    }
   ],
-  "output_layer": "L3"
+  "output_layer": "L3",
+  "relay_record": "supplementary material (Relay cores: under streamed LIF our toolchain inserts a relay core, a tile of relay neurons, on every edge inside a segment that skips layers, so every such edge spans one layer; delta, delta' and iota have the same relay cores)",
+  "relay": "R"
  }
 }

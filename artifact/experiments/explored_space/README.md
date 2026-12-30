@@ -2,9 +2,11 @@
 
 ## What the Paper Reports
 
-Section VI-A and Fig. 10 report the exploration: the explored candidates, their cost and lifetime at one measured accuracy, and the least batch for each limit.
-Section VI-C uses its batch bounds for ResNet-18 on HERMES-64.
-Supplement Section S30 gives the setup and Table S17, and Section S31 with Fig. S2 the regime map.
+Section VI-A (Explored space) and Fig. 10(b) report the exploration of 13 networks on 11 chip descriptions and the sampled candidates that we built.
+Supplement Section S35 gives the setup, Table S41 and Fig. S7, which shows the lifetime at one measured accuracy and the least batch for each limit.
+Supplement Section S37 with Fig. S8 gives the regime map.
+Section VI-D (Minimum batch size) and Fig. 12(b) use the batch bounds.
+The time of a search over the plans of one network has a folder of its own (`artifact/experiments/exploration_time`).
 Section I takes its count of chip-network pairs beyond capacity from an earlier capacity count, which this folder also names.
 
 ## Setup
@@ -27,16 +29,16 @@ Section I takes its count of chip-network pairs beyond capacity from an earlier 
 
 | Path in the zip | What it holds | Printed keys |
 |---|---|---|
-| `records/revision/exploration/final/exp1.json` | the counts of the exploration, the configurations per limit, the candidates of the pretrained networks and the batch bounds | `lifefloor`, `rate`, `clfivechips`, `planeunsampled`, `planepairs`, `clfivenetworks`, `planebuilt`, `dsechipnames` and 29 more |
+| `records/revision/exploration/final/exp1.json` | the counts of the exploration, the configurations per limit, the candidates of the pretrained networks and the batch bounds | `lifefloor`, `rate`, `clfivechips`, `clfivenetworks`, `planebuilt`, `hermessharedrate`, `hermessharedlife`, `expconfigs` and 29 more |
 | `records/revision/exploration/final/v5.json` | the 18 plans behind the candidates, built and verified | none |
 | `records/revision/exploration/final/v5_rows.json` | the plan behind each of the 42 configurations | none |
 | `records/revision/exploration/PROTOCOL.md` | the protocol with its amendment, written before the first priced point | none |
 | `records/revision/exploration_deployments/PROTOCOL.md` | the protocol of the 18 deployments | none |
 | `records/revision/exploration_deployments/hostgrid/s1_rows.json` | the deployments of DenseNet-BC with every trained grid at each core budget | `rbcheckdensenet` |
 | `records/revision/exploration_deployments/hostgrid/rows/B0/result.json` | its single-pass deployment | `rbcountdensenet` |
-| `records/revision/cost_analyses/out/item6.json` | candidates that reach the rate, and configurations that miss it without any weight write | `ratemeet`, `ratemissneurram`, `ratemissisaac` |
+| `records/revision/cost_analyses/out/item6.json` | candidates that reach the rate, and configurations that miss it without any weight write | `ratemissneurram`, `ratemissisaac`, `ratemeet` |
 | `records/revision/priced_results/out_rc3/regime.json` | the regimes of the candidates beyond capacity in every cost case | `regimefree`, `regimewrite`, `regimetime`, `regimeenergy`, `regimekeeptime`, `regimekeepenergy` |
-| `records/revision/priced_results/out_rc3/fig_chipprops_b.json` | the two batch bounds of Fig. 12(b) | `text_resnet50_rate`, `text_resnet50_batch` |
+| `records/revision/priced_results/out_rc3/fig_chipprops_b.json` | the two batch bounds of Fig. 12(b) | `text_main_endurance`, `text_main_resnet50_time`, `text_resnet50_rate`, `text_resnet50_batch` |
 | `records/frozen/cl5_exploration_t1_20261122T161849/11_wave2/explore/cl5/out_644b4c3bc5d7/capacity_counts.json` | the capacity count of Section I and Fig. 1 | `capimagenet` |
 | `records/08_significance/probes/arch/runs/capacity_census.json` | the weight counts and chip capacities of Fig. 1 | none |
 | `records/excerpts/exploration_cost_marks.md` | the lines that state which costs each chip description gives | `clfiveaxessram`, `clfiveaxesneurram`, `clfiveaxeshermes`, `clfiveaxesgeneric`, `clfiveaxesisaac`, `clfiveaxescompass`, `clfiveaxesisaacstudy`, `clfiveaxesvr` |
@@ -50,4 +52,4 @@ Section I takes its count of chip-network pairs beyond capacity from an earlier 
 
 ## Not Included
 
-The price files of the single configurations and the built programs are not published. `exp1.json` holds every point that Fig. 10 draws. The scripts are published without comments. A script that held settings of our machines is not published. The authors can be asked for them.
+The price files of the single configurations and the built programs are not published. `exp1.json` holds every point that Fig. 10(b) and Fig. S7 draw. The scripts are published without comments. A script that held settings of our machines is not published. The authors can be asked for them.

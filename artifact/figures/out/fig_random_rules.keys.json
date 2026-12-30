@@ -1,0 +1,79 @@
+[
+ {
+  "what": "(a) Class on 4 sampled inputs: found of 2908",
+  "value": 351,
+  "source": "{'file': 'records/revision/random_tests/single/single_conditions.json', 'sha256': '09b2d421d1431bfc2f4194e9666a9b0467240dccbed01972978e8191f6598a80', 'field': 'decision_changed'}",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Verification: found of 2908",
+  "value": 2908,
+  "source": "{'file': 'records/revision/static_verification/detect/record/table.json', 'sha256': '05906fd87c51296862d3b351f0d23f8a0ce3b3c445aad4f9822bf43e1c2aafca', 'field': 'all/differ_flagged'}",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) deployments with wrong outputs",
+  "value": 2908,
+  "source": "{'file': 'records/revision/random_tests/single/single_conditions.json', 'sha256': '09b2d421d1431bfc2f4194e9666a9b0467240dccbed01972978e8191f6598a80', 'field': 'differ'}",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) Declared semantics (H0) switched off: differing of 1000",
+  "value": 765,
+  "source": "H0 switched off alone, relay cores on: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) Equal stored values (H1-theta) switched off: differing of 1000",
+  "value": 490,
+  "source": "H1-theta switched off alone, relay cores on: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) Delivery delays (R2) switched off: differing of 1000",
+  "value": 407,
+  "source": "R2 switched off alone, relay cores off: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) Start steps (R1) switched off: differing of 1000",
+  "value": 383,
+  "source": "R1 switched off alone, relay cores off: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) Delivery across passes (H5-collapse) switched off: differing of 1000",
+  "value": 370,
+  "source": "H5-collapse switched off alone, relay cores on: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) Input encoding (R4) switched off: differing of 1000",
+  "value": 278,
+  "source": "R4 switched off alone, relay cores on: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) Producer order (R6) switched off: differing of 1000",
+  "value": 202,
+  "source": "R6 switched off alone, relay cores off: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) Exact counts and levels (H8) switched off: differing of 1000",
+  "value": 13,
+  "source": "H8 switched off alone, relay cores on: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)",
+  "family": "data file",
+  "state": "value"
+ }
+]

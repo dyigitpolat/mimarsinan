@@ -2,9 +2,9 @@
 
 ## What the Paper Reports
 
-Section V-D (Simulator costs) and Fig. 8(c) compare our estimate with the simulator of CIMFlow at twelve points.
-Supplement Section S21 splits the difference: the bytes of the weight load, the latency with equal bytes and the share of static power.
-Supplement Section S20 gives the share of the weight load in our latency if the weights pass a configuration port.
+Section V-E (Published chips) and Fig. 9(b) compare our estimate with the simulator of CIMFlow at twelve points.
+Supplement Section S24 splits the difference: the bytes of the weight load, the latency with equal bytes and the share of static power.
+Supplement Section S23 gives the share of the weight load in our latency if the weights pass a configuration port.
 
 ## Setup
 
@@ -41,8 +41,8 @@ published, since they are kept with comparison data that stays out of the public
 | `records/frozen/latency_diag_t1_20261123T125524/tiers/fidelity/latency_diag/record_644b4c3bc5d7/run_cimflow_resnet50_nonblind.json` | the run record of ResNet-50 on the `cimflow` pairing | none |
 | `records/frozen/latency_diag_t1_20261123T125524/tiers/fidelity/latency_diag/record_644b4c3bc5d7/run_cimflow512_resnet18_nonblind.json` | the run record of ResNet-18 on the `cimflow512` pairing | none |
 | `records/frozen/latency_diag_t1_20261123T125524/tiers/fidelity/latency_diag/record_644b4c3bc5d7/run_cimflow512_resnet50_nonblind.json` | the run record of ResNet-50 on the `cimflow512` pairing | none |
-| `records/revision/estimate_checks/cimflow/decompose.json` | the twelve points: latency, energy, static energy and weight bytes of both tools | `simmdenergyall`, `simlatencyall`, `simbyteratio`, `simonecopy`, `text_cimflow_bytes`, `simstaticshare` |
-| `records/figures_v3/data/fig_compare.json` | the points of the comparison | `simmdpoints` |
+| `records/revision/estimate_checks/cimflow/decompose.json` | the twelve points: latency, energy, static energy and weight bytes of both tools | `simlatencyall`, `simmdenergyall`, `simbyteratio`, `simonecopy`, `text_cimflow_bytes`, `simstaticshare` |
+| `records/figures_v3/data/fig_compare.json` | the points of the comparison | `text_main_fewest_cores`, `simmdpoints` |
 
 ## How to Read the Records
 

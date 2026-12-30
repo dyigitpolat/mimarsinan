@@ -2,8 +2,8 @@
 
 ## What the Paper Reports
 
-Section V-D (Published chips) and Fig. 8(c) compare our estimates with the published latency and energy of networks on a 16 nm chip, a 65 nm chip and Loihi.
-Supplement Section S18 gives the setup.
+Section V-E (Published chips) and Fig. 9(b) compare our estimates with the published latency and energy of networks on a 16 nm chip, a 65 nm chip and Loihi.
+Supplement Section S22 gives the setup.
 
 ## Setup
 

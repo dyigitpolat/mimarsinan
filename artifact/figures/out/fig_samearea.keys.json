@@ -1,59 +1,244 @@
 [
  {
-  "what": "x07 time: ratio to the most accurate single-pass design",
-  "value": 0.3124944223139621,
-  "source": "345458a4535d",
+  "what": "(a) Layer by layer (known, barrier after every sample): time (us)",
+  "value": 773.86,
+  "source": "records/refinement/best_schedules/steps_both.json sha256 cc4cf67e1e2d4f24",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "x07 energy: ratio to the most accurate single-pass design",
-  "value": 0.7642986203539132,
-  "source": "345458a4535d",
+  "what": "(a) + Layer replication (known, barrier after every sample): time (us)",
+  "value": 273.92,
+  "source": "records/refinement/best_schedules/steps_both.json sha256 cc4cf67e1e2d4f24",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "x1 time: ratio to the most accurate single-pass design",
-  "value": 0.38992643945054745,
-  "source": "345458a4535d",
+  "what": "(a) + Layer pipeline (known, barrier after every sample): time (us)",
+  "value": 202.82,
+  "source": "records/refinement/best_schedules/steps_both.json sha256 cc4cf67e1e2d4f24",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "x1 energy: ratio to the most accurate single-pass design",
-  "value": 1.5281073631923927,
-  "source": "345458a4535d",
+  "what": "(a) + Batch pipeline (known, barrier after every pass): time (us)",
+  "value": 177.12,
+  "source": "records/refinement/best_schedules/steps_both.json sha256 cc4cf67e1e2d4f24",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "x1_over_fill: mean and lower bound (pp)",
+  "what": "(a) + Concurrent writes (known, barrier after every sample): time (us)",
+  "value": 159.35,
+  "source": "records/refinement/best_schedules/steps_both.json sha256 cc4cf67e1e2d4f24",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) + Barrier elimination (ours, barrier after barrier elimination): time (us)",
+  "value": 83.57,
+  "source": "records/refinement/best_schedules/steps_both.json sha256 cc4cf67e1e2d4f24",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) best time without barrier elimination over ours",
+  "value": 1.907,
+  "source": "records/refinement/best_schedules/steps_both.json sha256 cc4cf67e1e2d4f24",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) 242 cores: barrier (ns), gain in time",
   "value": [
-   2.362,
-   1.1737291781520824
+   [
+    10,
+    1.017
+   ],
+   [
+    30,
+    1.084
+   ],
+   [
+    60,
+    1.16
+   ],
+   [
+    113,
+    1.287
+   ],
+   [
+    200,
+    1.477
+   ],
+   [
+    300,
+    1.674
+   ],
+   [
+    380,
+    1.819
+   ],
+   [
+    465,
+    1.907
+   ],
+   [
+    550,
+    1.843
+   ],
+   [
+    700,
+    1.741
+   ],
+   [
+    1000,
+    1.573
+   ],
+   [
+    1400,
+    1.409
+   ],
+   [
+    2000,
+    1.245
+   ]
   ],
-  "source": "f53957ffe96f",
+  "source": "records/refinement/best_schedules/barrier_dense.json sha256 71e3bd5caa91f3a5 points/every_pass_us, every_sample_us",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "x07_over_fill: mean and lower bound (pp)",
+  "what": "(b) 740 cores: barrier (ns), gain in time",
   "value": [
-   0.426,
-   -0.2853024286905001
+   [
+    10,
+    1.047
+   ],
+   [
+    30,
+    1.124
+   ],
+   [
+    60,
+    1.181
+   ],
+   [
+    113,
+    1.254
+   ],
+   [
+    200,
+    1.359
+   ],
+   [
+    300,
+    1.457
+   ],
+   [
+    380,
+    1.526
+   ],
+   [
+    465,
+    1.564
+   ],
+   [
+    550,
+    1.589
+   ],
+   [
+    700,
+    1.638
+   ],
+   [
+    1000,
+    1.718
+   ],
+   [
+    1400,
+    1.578
+   ],
+   [
+    2000,
+    1.316
+   ]
   ],
-  "source": "f53957ffe96f",
+  "source": "records/refinement/best_schedules/barrier_dense.json sha256 71e3bd5caa91f3a5 points/every_pass_us, every_sample_us",
   "family": "data file",
   "state": "value"
  },
  {
-  "what": "x1_over_half: mean and lower bound (pp)",
+  "what": "(c) ResNet-10 (128, 128, 256, 256), mark a, single: time (us), accuracy (%)",
   "value": [
-   4.394,
-   3.732247835365917
+   56.59,
+   70.86
   ],
-  "source": "f53957ffe96f",
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds/time/*/64",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(c) ResNet-18 (64, 128, 168, 176), mark b, single: time (us), accuracy (%)",
+  "value": [
+   61.05,
+   71.304
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds/time/*/64",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(c) ResNet-10 (128, 224, 256, 256), mark c, single: time (us), accuracy (%)",
+  "value": [
+   127.1,
+   71.552
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds/time/*/64",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(c) ResNet-10 x1, multi: time (us), accuracy (%)",
+  "value": [
+   41.39,
+   71.544
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds/time/*/64",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(c) ResNet-18 (56, 112, 192, 384), mark d, multi: time (us), accuracy (%)",
+  "value": [
+   57.64,
+   72.836
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds/time/*/64",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(c) ResNet-18 x1, multi: time (us), accuracy (%)",
+  "value": [
+   83.63,
+   73.816
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds/time/*/64",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(c) lead at 58 us (points)",
+  "value": 1.976,
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds/time/*/64",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(c) lead at 100 us (points)",
+  "value": 2.452,
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds/time/*/64",
   "family": "data file",
   "state": "value"
  }

@@ -37,8 +37,8 @@ def main():
     S.grid(ax)
     ax.legend(loc="upper left", bbox_to_anchor=(0.012, 1.0), fontsize=6.5, handlelength=2.0, handletextpad=0.6, labelspacing=0.16, borderpad=0.15,
               borderaxespad=0.0, labelcolor=INK, frameon=True, facecolor="white", edgecolor="none", framealpha=1.0, fancybox=False).set_zorder(2.5)
-    fig.text((LEFT + W - RIGHT) / 2 / W, 3.0 / H, "ADC bits", fontsize=7.0, ha="center")
-    fig.text(5.0 / W, (FOOT + H - TOP) / 2 / H, "Accuracy loss (pp)", fontsize=7.0, rotation=90, ha="center", va="center")
+    fig.text((LEFT + W - RIGHT) / 2 / W, 3.0 / H, "ADC bits", fontsize=6.5, ha="center")
+    fig.text(5.0 / W, (FOOT + H - TOP) / 2 / H, "Accuracy loss (pp)", fontsize=6.5, rotation=90, ha="center", va="center")
     keys = [{"what": f"{s['label']}: accuracy loss (pp) at {p['bits']} ADC bits, {s['images']:,} images", "value": round(p["loss_pp"], 2), "key": s["key"], "source": s["source"]}
             for s in D["series"] for p in s["points"]]
     S.save_fig(fig, NAME, rows=keys, mock_page=False)

@@ -3,8 +3,8 @@
 ## What the Paper Reports
 
 Section V-C and Table III give PyramidNet-110 with 32-bit output multipliers, and the other rows use 24 bits.
-Supplement Section S24 explains the difference between a deployment and its training code and gives the counts at both widths.
-Table S13 marks the core budgets at which PyramidNet-110 keeps its outputs.
+Supplement Section S28 explains the difference between a deployment and its training code and gives the counts at both widths.
+Table S18 marks the core budgets at which PyramidNet-110 keeps its outputs.
 
 ## Setup
 
@@ -25,9 +25,9 @@ Table S13 marks the core budgets at which PyramidNet-110 keeps its outputs.
 
 | Path in the zip | What it holds | Printed keys |
 |---|---|---|
-| `records/revision/multiplier_width/rows/S4.T-INT.b.*.256x256/compare.json` | the rows with 32-bit multipliers: correct images, agreement with the training code and differing outputs | `text_pyramid_agrees`, `rbcountpyramid`, `text_pyramid_double_codes`, `text_pyramid_other_five`, `text_pyramid_32_error`, `rbcheckpyramid` |
+| `records/revision/multiplier_width/rows/S4.T-INT.b.*.256x256/compare.json` | the rows with 32-bit multipliers: correct images, agreement with the training code and differing outputs | `rbcountpyramid`, `text_pyramid_agrees`, `text_pyramid_double_codes`, `text_pyramid_other_five`, `text_pyramid_32_error`, `rbcheckpyramid` |
 | `records/revision/multiplier_width_24_bits/rows/S4.T-INT.b.*.256x256/compare.json` | the same rows with 24-bit multipliers | `text_pyramid_24_bits`, `text_pyramid_correct` |
-| `records/revision/multiplier_width/multiplier_width_64_images.json` | both widths for the other networks on 64 images | `text_multiplier_bits`, `text_multiplier_64_images` |
+| `records/revision/multiplier_width/multiplier_width_64_images.json` | both widths for the other networks on 64 images | `text_main_multiplier_bits`, `text_main_multiplier_pyramid`, `text_multiplier_bits`, `text_pyramid_multipliers`, `text_other_multipliers`, `text_multiplier_64_images` |
 | `records/revision/multiplier_width/PROTOCOL.md` | the protocol of the rows with 32 bits | none |
 | `records/revision/multiplier_width_24_bits/PROTOCOL.md` | the protocol of the rows with 24 bits | `text_pyramid_other_five` |
 
@@ -35,7 +35,7 @@ Table S13 marks the core budgets at which PyramidNet-110 keeps its outputs.
 
 - `against_training_with_its_own_weight_codes` compares with the training code whose weight codes come from its own single-precision arithmetic, and `class_as_training_fp64` with the training code in double precision throughout.
 - `reference/outputs_differ` compares a budget with the single-pass row.
-- Section S24 prints `class_as_training_fp64` for both widths, 4,639 with 24 bits and 4,995 with 32 bits. The other five images come from ten weights of the last layer, whose codes round to the other side in double precision (`PROTOCOL.md` of the 24-bit rows).
+- Supplement Section S28 prints `class_as_training_fp64` for both widths, 4,639 with 24 bits and 4,995 with 32 bits. The other five images come from ten weights of the last layer, whose codes round to the other side in double precision (`PROTOCOL.md` of the 24-bit rows).
 
 ## Not Included
 

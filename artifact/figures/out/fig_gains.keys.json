@@ -1,0 +1,83 @@
+[
+ {
+  "what": "x1_over_fill: seeds (pp)",
+  "value": [
+   4.14,
+   1.89,
+   1.58,
+   3.12,
+   1.08
+  ],
+  "source": "records/revision/figure_data/gains_test.json sha256 f53957ffe96f",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "x1_over_fill: mean (pp)",
+  "value": 2.362,
+  "source": "records/revision/figure_data/gains_test.json sha256 f53957ffe96f",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "x1_over_fill: lower (pp)",
+  "value": 1.1737291781520824,
+  "source": "records/revision/figure_data/gains_test.json sha256 f53957ffe96f",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "x07_over_fill: seeds (pp)",
+  "value": [
+   1.51,
+   0.77,
+   -0.39,
+   0.32,
+   -0.08
+  ],
+  "source": "records/revision/figure_data/gains_test.json sha256 f53957ffe96f",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "x07_over_fill: mean (pp)",
+  "value": 0.426,
+  "source": "records/revision/figure_data/gains_test.json sha256 f53957ffe96f",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "x07_over_fill: lower (pp)",
+  "value": -0.2853024286905001,
+  "source": "records/revision/figure_data/gains_test.json sha256 f53957ffe96f",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "x1_over_half: seeds (pp)",
+  "value": [
+   5.13,
+   3.68,
+   5.02,
+   4.44,
+   3.7
+  ],
+  "source": "records/revision/figure_data/gains_test.json sha256 f53957ffe96f",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "x1_over_half: mean (pp)",
+  "value": 4.394,
+  "source": "records/revision/figure_data/gains_test.json sha256 f53957ffe96f",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "x1_over_half: lower (pp)",
+  "value": 3.732247835365917,
+  "source": "records/revision/figure_data/gains_test.json sha256 f53957ffe96f",
+  "family": "data file",
+  "state": "value"
+ }
+]

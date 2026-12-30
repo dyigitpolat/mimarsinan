@@ -1,0 +1,846 @@
+[
+ {
+  "what": "batch 64, ResNet-10 (128, 128, 256, 256), single: accuracy (%), time (us), energy (uJ)",
+  "value": [
+   70.86,
+   56.59,
+   79.86
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 64, ResNet-18 (64, 128, 168, 176), single: accuracy (%), time (us), energy (uJ)",
+  "value": [
+   71.304,
+   61.05,
+   64.94
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 64, ResNet-10 (128, 224, 256, 256), single: accuracy (%), time (us), energy (uJ)",
+  "value": [
+   71.552,
+   127.1,
+   101.5
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 64, ResNet-10 x1, multi: accuracy (%), time (us), energy (uJ)",
+  "value": [
+   71.544,
+   41.39,
+   66.4
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 64, ResNet-18 (56, 112, 192, 384), multi: accuracy (%), time (us), energy (uJ)",
+  "value": [
+   72.836,
+   57.64,
+   93.02
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 64, ResNet-18 x1, multi: accuracy (%), time (us), energy (uJ)",
+  "value": [
+   73.816,
+   83.63,
+   144.8
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 16, ResNet-10 (128, 128, 256, 256), single: accuracy (%), time (us), energy (uJ)",
+  "value": [
+   70.86,
+   56.59,
+   79.86
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 16, ResNet-18 (64, 128, 168, 176), single: accuracy (%), time (us), energy (uJ)",
+  "value": [
+   71.304,
+   61.05,
+   64.94
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 16, ResNet-10 (128, 224, 256, 256), single: accuracy (%), time (us), energy (uJ)",
+  "value": [
+   71.552,
+   127.1,
+   101.5
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 16, ResNet-10 x1, multi: accuracy (%), time (us), energy (uJ)",
+  "value": [
+   71.544,
+   76.08,
+   110.2
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 16, ResNet-18 (56, 112, 192, 384), multi: accuracy (%), time (us), energy (uJ)",
+  "value": [
+   72.836,
+   100.1,
+   149.2
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 16, ResNet-18 x1, multi: accuracy (%), time (us), energy (uJ)",
+  "value": [
+   73.816,
+   166.5,
+   243.1
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 1, ResNet-10 (128, 128, 256, 256), single: accuracy (%), time (us), energy (uJ)",
+  "value": [
+   70.86,
+   71.25,
+   80.13
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 1, ResNet-18 (64, 128, 168, 176), single: accuracy (%), time (us), energy (uJ)",
+  "value": [
+   71.304,
+   91.24,
+   65.48
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 1, ResNet-10 (128, 224, 256, 256), single: accuracy (%), time (us), energy (uJ)",
+  "value": [
+   71.552,
+   144.5,
+   101.8
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 1, ResNet-10 x1, multi: accuracy (%), time (us), energy (uJ)",
+  "value": [
+   71.544,
+   883.9,
+   960.6
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 1, ResNet-18 (56, 112, 192, 384), multi: accuracy (%), time (us), energy (uJ)",
+  "value": [
+   72.836,
+   1155.0,
+   1265.0
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 1, ResNet-18 x1, multi: accuracy (%), time (us), energy (uJ)",
+  "value": [
+   73.816,
+   1977.0,
+   2171.0
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 64, time, single: networks of the line, cost, accuracy (%)",
+  "value": [
+   [
+    "ResNet-10 x1/2",
+    11.7,
+    63.504
+   ],
+   [
+    "ResNet-18 x1/(2 sqrt2)",
+    15.94,
+    65.456
+   ],
+   [
+    "ResNet-18 x1/2",
+    35.72,
+    69.228
+   ],
+   [
+    "ResNet-18 (48, 96, 176, 192)",
+    43.25,
+    70.596
+   ],
+   [
+    "ResNet-10 (112, 128, 224, 256)",
+    43.76,
+    70.62
+   ],
+   [
+    "ResNet-10 (128, 128, 256, 256)",
+    56.59,
+    70.86
+   ],
+   [
+    "ResNet-18 (64, 128, 168, 176)",
+    61.05,
+    71.304
+   ],
+   [
+    "ResNet-10 (128, 192, 256, 256)",
+    78.49,
+    71.364
+   ],
+   [
+    "ResNet-10 (128, 224, 256, 256)",
+    127.1,
+    71.552
+   ]
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 16, time, single: networks of the line, cost, accuracy (%)",
+  "value": [
+   [
+    "ResNet-10 x1/2",
+    11.7,
+    63.504
+   ],
+   [
+    "ResNet-18 x1/(2 sqrt2)",
+    15.94,
+    65.456
+   ],
+   [
+    "ResNet-18 x1/2",
+    35.72,
+    69.228
+   ],
+   [
+    "ResNet-18 (48, 96, 176, 192)",
+    43.25,
+    70.596
+   ],
+   [
+    "ResNet-10 (112, 128, 224, 256)",
+    43.76,
+    70.62
+   ],
+   [
+    "ResNet-10 (128, 128, 256, 256)",
+    56.59,
+    70.86
+   ],
+   [
+    "ResNet-18 (64, 128, 168, 176)",
+    61.05,
+    71.304
+   ],
+   [
+    "ResNet-10 (128, 192, 256, 256)",
+    78.49,
+    71.364
+   ],
+   [
+    "ResNet-10 (128, 224, 256, 256)",
+    127.1,
+    71.552
+   ]
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 1, time, single: networks of the line, cost, accuracy (%)",
+  "value": [
+   [
+    "ResNet-10 x1/2",
+    22.49,
+    63.504
+   ],
+   [
+    "ResNet-18 x1/(2 sqrt2)",
+    39.24,
+    65.456
+   ],
+   [
+    "ResNet-10 (112, 128, 224, 256)",
+    60.46,
+    70.62
+   ],
+   [
+    "ResNet-10 (128, 128, 256, 256)",
+    71.25,
+    70.86
+   ],
+   [
+    "ResNet-18 (64, 128, 168, 176)",
+    91.24,
+    71.304
+   ],
+   [
+    "ResNet-10 (128, 192, 256, 256)",
+    93.62,
+    71.364
+   ],
+   [
+    "ResNet-10 (128, 224, 256, 256)",
+    144.5,
+    71.552
+   ]
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 64, time, multi: networks of the line, cost, accuracy (%)",
+  "value": [
+   [
+    "ResNet-10 x1/2",
+    13.33,
+    63.504
+   ],
+   [
+    "ResNet-18 x1/(2 sqrt2)",
+    17.21,
+    65.456
+   ],
+   [
+    "ResNet-18 x1/2",
+    28.92,
+    69.228
+   ],
+   [
+    "ResNet-10 (64, 128, 240, 480)",
+    40.04,
+    71.076
+   ],
+   [
+    "ResNet-10 (72, 144, 256, 408)",
+    40.86,
+    71.328
+   ],
+   [
+    "ResNet-10 x1",
+    41.39,
+    71.544
+   ],
+   [
+    "ResNet-18 (56, 104, 192, 320)",
+    49.95,
+    72.124
+   ],
+   [
+    "ResNet-18 (56, 112, 192, 384)",
+    57.64,
+    72.836
+   ],
+   [
+    "ResNet-18 x1",
+    83.63,
+    73.816
+   ]
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 16, time, multi: networks of the line, cost, accuracy (%)",
+  "value": [
+   [
+    "ResNet-10 x1/2",
+    13.34,
+    63.504
+   ],
+   [
+    "ResNet-18 x1/(2 sqrt2)",
+    17.22,
+    65.456
+   ],
+   [
+    "ResNet-18 x1/2",
+    51.27,
+    69.228
+   ],
+   [
+    "ResNet-10 (72, 144, 256, 408)",
+    68.63,
+    71.328
+   ],
+   [
+    "ResNet-10 x1",
+    76.08,
+    71.544
+   ],
+   [
+    "ResNet-18 x1/sqrt2",
+    86.56,
+    71.664
+   ],
+   [
+    "ResNet-18 (56, 104, 192, 320)",
+    97.09,
+    72.124
+   ],
+   [
+    "ResNet-18 (56, 112, 192, 384)",
+    100.1,
+    72.836
+   ],
+   [
+    "ResNet-10 (152, 184, 312, 608)",
+    149.1,
+    73.28
+   ],
+   [
+    "ResNet-18 x1",
+    166.5,
+    73.816
+   ]
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 1, time, multi: networks of the line, cost, accuracy (%)",
+  "value": [
+   [
+    "ResNet-10 x1/2",
+    404.3,
+    63.504
+   ],
+   [
+    "ResNet-18 x1/(2 sqrt2)",
+    424.6,
+    65.456
+   ],
+   [
+    "ResNet-18 x1/2",
+    645.7,
+    69.228
+   ],
+   [
+    "ResNet-10 (72, 144, 256, 408)",
+    709.1,
+    71.328
+   ],
+   [
+    "ResNet-18 (48, 96, 184, 312)",
+    847.7,
+    71.492
+   ],
+   [
+    "ResNet-10 x1",
+    883.9,
+    71.544
+   ],
+   [
+    "ResNet-10 (104, 128, 256, 512)",
+    1001.0,
+    71.84
+   ],
+   [
+    "ResNet-18 (56, 104, 192, 320)",
+    1002.0,
+    72.124
+   ],
+   [
+    "ResNet-18 (56, 112, 192, 384)",
+    1155.0,
+    72.836
+   ],
+   [
+    "ResNet-10 (152, 184, 312, 608)",
+    1379.0,
+    73.28
+   ],
+   [
+    "ResNet-18 x1",
+    1977.0,
+    73.816
+   ]
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 64, energy, single: networks of the line, cost, accuracy (%)",
+  "value": [
+   [
+    "ResNet-10 x1/2",
+    12.37,
+    63.504
+   ],
+   [
+    "ResNet-18 x1/(2 sqrt2)",
+    14.73,
+    65.456
+   ],
+   [
+    "ResNet-18 x1/2",
+    26.03,
+    69.228
+   ],
+   [
+    "ResNet-18 (48, 96, 128, 256)",
+    42.11,
+    70.608
+   ],
+   [
+    "ResNet-18 (56, 112, 128, 256)",
+    52.24,
+    70.712
+   ],
+   [
+    "ResNet-18 (64, 128, 168, 176)",
+    64.94,
+    71.304
+   ],
+   [
+    "ResNet-10 (128, 192, 256, 256)",
+    93.12,
+    71.364
+   ],
+   [
+    "ResNet-10 (128, 224, 256, 256)",
+    101.5,
+    71.552
+   ]
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 16, energy, single: networks of the line, cost, accuracy (%)",
+  "value": [
+   [
+    "ResNet-10 x1/2",
+    12.37,
+    63.504
+   ],
+   [
+    "ResNet-18 x1/(2 sqrt2)",
+    14.73,
+    65.456
+   ],
+   [
+    "ResNet-18 x1/2",
+    26.03,
+    69.228
+   ],
+   [
+    "ResNet-18 (48, 96, 128, 256)",
+    42.11,
+    70.608
+   ],
+   [
+    "ResNet-18 (56, 112, 128, 256)",
+    52.24,
+    70.712
+   ],
+   [
+    "ResNet-18 (64, 128, 168, 176)",
+    64.94,
+    71.304
+   ],
+   [
+    "ResNet-10 (128, 192, 256, 256)",
+    93.12,
+    71.364
+   ],
+   [
+    "ResNet-10 (128, 224, 256, 256)",
+    101.5,
+    71.552
+   ]
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 1, energy, single: networks of the line, cost, accuracy (%)",
+  "value": [
+   [
+    "ResNet-10 x1/2",
+    12.57,
+    63.504
+   ],
+   [
+    "ResNet-18 x1/(2 sqrt2)",
+    15.15,
+    65.456
+   ],
+   [
+    "ResNet-18 x1/2",
+    26.63,
+    69.228
+   ],
+   [
+    "ResNet-18 (48, 96, 128, 256)",
+    42.75,
+    70.608
+   ],
+   [
+    "ResNet-18 (56, 112, 128, 256)",
+    52.93,
+    70.712
+   ],
+   [
+    "ResNet-18 (64, 128, 168, 176)",
+    65.48,
+    71.304
+   ],
+   [
+    "ResNet-10 (128, 192, 256, 256)",
+    93.39,
+    71.364
+   ],
+   [
+    "ResNet-10 (128, 224, 256, 256)",
+    101.8,
+    71.552
+   ]
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 64, energy, multi: networks of the line, cost, accuracy (%)",
+  "value": [
+   [
+    "ResNet-10 x1/2",
+    15.75,
+    63.504
+   ],
+   [
+    "ResNet-18 x1/(2 sqrt2)",
+    17.4,
+    65.456
+   ],
+   [
+    "ResNet-18 x1/2",
+    38.1,
+    69.228
+   ],
+   [
+    "ResNet-10 (64, 128, 240, 480)",
+    62.53,
+    71.076
+   ],
+   [
+    "ResNet-10 (72, 144, 256, 408)",
+    66.26,
+    71.328
+   ],
+   [
+    "ResNet-10 x1",
+    66.4,
+    71.544
+   ],
+   [
+    "ResNet-18 x1/sqrt2",
+    75.39,
+    71.664
+   ],
+   [
+    "ResNet-18 (56, 104, 192, 320)",
+    81.26,
+    72.124
+   ],
+   [
+    "ResNet-18 (56, 112, 192, 384)",
+    93.02,
+    72.836
+   ],
+   [
+    "ResNet-18 x1",
+    144.8,
+    73.816
+   ]
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 16, energy, multi: networks of the line, cost, accuracy (%)",
+  "value": [
+   [
+    "ResNet-10 x1/2",
+    15.75,
+    63.504
+   ],
+   [
+    "ResNet-18 x1/(2 sqrt2)",
+    17.4,
+    65.456
+   ],
+   [
+    "ResNet-18 x1/2",
+    67.65,
+    69.228
+   ],
+   [
+    "ResNet-10 (64, 128, 240, 480)",
+    101.5,
+    71.076
+   ],
+   [
+    "ResNet-10 (72, 144, 256, 408)",
+    102.4,
+    71.328
+   ],
+   [
+    "ResNet-10 x1",
+    110.2,
+    71.544
+   ],
+   [
+    "ResNet-18 x1/sqrt2",
+    125.0,
+    71.664
+   ],
+   [
+    "ResNet-18 (56, 104, 192, 320)",
+    127.9,
+    72.124
+   ],
+   [
+    "ResNet-18 (56, 112, 192, 384)",
+    149.2,
+    72.836
+   ],
+   [
+    "ResNet-10 (152, 184, 312, 608)",
+    237.3,
+    73.28
+   ],
+   [
+    "ResNet-18 x1",
+    243.1,
+    73.816
+   ]
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 1, energy, multi: networks of the line, cost, accuracy (%)",
+  "value": [
+   [
+    "ResNet-10 x1/2",
+    420.3,
+    63.504
+   ],
+   [
+    "ResNet-18 x1/(2 sqrt2)",
+    426.3,
+    65.456
+   ],
+   [
+    "ResNet-18 x1/2",
+    617.9,
+    69.228
+   ],
+   [
+    "ResNet-10 (72, 144, 256, 408)",
+    776.5,
+    71.328
+   ],
+   [
+    "ResNet-18 (48, 96, 184, 312)",
+    920.4,
+    71.492
+   ],
+   [
+    "ResNet-10 x1",
+    960.6,
+    71.544
+   ],
+   [
+    "ResNet-18 (56, 104, 192, 320)",
+    1022.0,
+    72.124
+   ],
+   [
+    "ResNet-18 (56, 112, 192, 384)",
+    1265.0,
+    72.836
+   ],
+   [
+    "ResNet-10 (152, 184, 312, 608)",
+    1566.0,
+    73.28
+   ],
+   [
+    "ResNet-18 x1",
+    2171.0,
+    73.816
+   ]
+  ],
+  "source": "records/refinement/network_choice/fronts_overlap.json sha256 59be7730b5d96eae panels_A_five_seeds",
+  "family": "data file",
+  "state": "value"
+ }
+]

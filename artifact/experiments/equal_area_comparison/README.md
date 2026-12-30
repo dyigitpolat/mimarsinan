@@ -2,10 +2,11 @@
 
 ## What the Paper Reports
 
-Section VI-B asks whether multi-pass execution fits a more accurate network on the same chip area.
-Table V gives the costs and gains of five designs, Fig. 11 the fronts and the five-seed gains, and the abstract, the introduction and the conclusion repeat the ratios of the main pair.
-The main pair is full-width ResNet-18 in passes against the filling ResNet-10, the most accurate of our networks whose weights the 242 cores hold at once.
-Supplement Section S28 gives the setup, Table S14 the constants of the chip and Table S15 the networks whose weights the cores hold at once.
+Section VI-C and Table V of the present paper print a newer comparison with barrier elimination and more networks, whose records are in `artifact/experiments/network_choice`. From this folder, the present paper takes only the chip with its area and constants (Sections VI-B and VI-C, Table S29), and its supplement also prints the first eight shaped networks (Table S31) and the repeated trainings.
+The networks of the third evaluation on the test images were trained for this comparison (Table S40, Fig. S6).
+Version 2 of the paper asked with these records whether multi-pass execution fits a more accurate network on the same chip area.
+In this folder, Table V and Fig. 11 stand for those of version 2, in which every pass ends with a barrier.
+The main pair is full-width ResNet-18 in passes against the filling ResNet-10. The filling ResNet-10 is the 3.5M ResNet-10 of the present paper.
 The gains on the test images come from the third evaluation (`artifact/experiments/test_read`).
 The DRAM interface and the pass barrier have a folder of their own (`artifact/experiments/dram_interface_and_barrier`).
 
@@ -33,25 +34,25 @@ The DRAM interface and the pass barrier have a folder of their own (`artifact/ex
 
 | Path in the zip | What it holds | Printed keys |
 |---|---|---|
-| `records/revision/equal_area/out/price/k137.json` | the pricing record of full-width ResNet-18 in Table V at batch 64, with its buffer and its area | `text_gain_buffer`, `text_ea_chip`, `text_samechip_8`, `text_samechip_10` |
-| `records/revision/equal_area/out/table6.json` | the designs of Table V at batches 64, 16 and 1 with all cost terms, their ratios, the larger chip and the limit of the write port | `samecores`, `samefullpassesonly`, `samefullwrites`, `text_abstract_area`, `gaintime`, `gainenergy`, `text_study_write`, `samearea` and 62 more |
-| `records/revision/equal_area/out/FRONTS.json` | the fronts of both sides for each batch, count of DRAM devices and schedule rule, and on generic 22 nm | `text_ea_fastest`, `text_ea_generic_best` |
-| `records/revision/equal_area/out/intervals.json` | the cost intervals in which each side is more accurate | `matchedone`, `text_matched_interval`, `matchedfull`, `matchedsmall`, `matchedtime`, `text_ea_pipeline_multi`, `text_ea_nearest_energy` |
-| `records/revision/equal_area/out/draws.json` | time and energy ratios under random errors of the constants | `drawstime`, `drawsenergy`, `drawsfaster`, `text_ea_draws`, `text_ea_draws_count`, `text_ea_draws_apart`, `text_ea_draws_16` |
-| `records/revision/equal_area/out/pipebase.json` | the eight deployments of the pipelined and the single-load designs with their verdicts | `text_ea_outputs` |
+| `records/revision/equal_area/out/price/k137.json` | the pricing record of full-width ResNet-18 in Table V at batch 64, with its buffer and its area | `text_gain_buffer`, `text_ea_chip`, `text_samechip_8` |
+| `records/revision/equal_area/out/table6.json` | the designs of Table V at batches 64, 16 and 1 with all cost terms, their ratios, the larger chip and the limit of the write port | `samecores`, `text_study_write`, `samearea`, `nwportcores`, `text_ea_chip`, `text_ea_area`, `text_ea_generic_area`, `text_ea_169` and 2 more |
+| `records/revision/equal_area/out/FRONTS.json` | the fronts of both sides for each batch, count of DRAM devices and schedule rule, and on generic 22 nm | none |
+| `records/revision/equal_area/out/intervals.json` | the cost intervals in which each side is more accurate | none |
+| `records/revision/equal_area/out/draws.json` | time and energy ratios under random errors of the constants | none |
+| `records/revision/equal_area/out/pipebase.json` | the eight deployments of the pipelined and the single-load designs with their verdicts | none |
 | `records/revision/equal_area/out/fig_samearea.json` | the data of Fig. 11 before the gains of the third evaluation were added | none |
 | `records/revision/equal_area/PROTOCOL.md` | the protocol of the pipelined deployments, written before their runs | none |
-| `records/revision/equal_area_deployments/out/b3.json` | the twenty deployments of four networks at five seeds with their verdicts, outputs and counts | `text_ea_outputs` |
+| `records/revision/equal_area_deployments/out/b3.json` | the twenty deployments of four networks at five seeds with their verdicts, outputs and counts | none |
 | `records/revision/equal_area_deployments/PROTOCOL.md` | their protocol, written before the runs | none |
-| `records/revision/filling_networks/results.json` | the candidate networks, the selection, the five-seed counts and the repeated trainings | `text_filling_channels`, `text_filling_cores`, `text_ea_empty_cores`, `text_ea_rerun`, `text_ea_rerun_count`, `text_ea_nearest`, `text_fill_r10_s128_224_256_256`, `text_fill_r18_s64_128_128_256` and 7 more |
+| `records/revision/filling_networks/results.json` | the candidate networks, the selection, the five-seed counts and the repeated trainings | `text_fill_weights`, `text_ea_rerun`, `text_ea_rerun_count`, `text_ea_empty_cores`, `text_nw_first_depths`, `text_nw_first_count`, `text_nw_filling`, `text_nw_rank_correlation` and 11 more |
 | `records/revision/filling_networks/PROTOCOL.md` | the rule for the candidates and the selection, written before the first training run | none |
 | `records/revision/filling_networks/AMENDMENT1.md` | the amendment on repeated trainings | none |
 | `records/revision/filling_networks/AMENDMENT2.md` | the amendment on the fronts | none |
 | `records/revision/training_without_teacher/results.json` | the counts of the networks trained without the teacher | none |
 | `records/revision/training_without_teacher/PROTOCOL.md` | the protocol of these trainings | none |
-| `records/revision/cost_analyses/out/item1.json` | the kept values and the parts of time and energy of each design | `sametwokept`, `samefullkept` |
-| `records/revision/cost_analyses/out/item4b.json` | draws in which the best design of a chip changes | `text_ea_draws_best` |
-| `records/revision/cost_analyses/out/item3/chips_table.json` | the constants of the chip descriptions and of this chip | `dsechipnames`, `text_generic_write`, `text_chip_sram_cim_macro`, `text_chip_neurram`, `text_chip_hermes_64`, `text_chip_generic_estimated_22nm`, `text_chip_isaac_like`, `text_chip_study_compass` and 15 more |
+| `records/revision/cost_analyses/out/item1.json` | the kept values and the parts of time and energy of each design | none |
+| `records/revision/cost_analyses/out/item4b.json` | draws in which the best design of a chip changes | none |
+| `records/revision/cost_analyses/out/item3/chips_table.json` | the constants of the chip descriptions and of this chip | `text_main_chip`, `text_main_macro_node`, `text_main_barrier`, `text_main_compass_buffer`, `text_main_endurance`, `text_chip_sram_cim_macro`, `text_chip_sram_cim_macro_writes`, `text_chip_neurram` and 39 more |
 | `records/revision/cost_analyses/out/area_parts.json` | the parts of the area estimate | `text_samechip_10` |
 | `records/revision/figure_data/gains_test.json` | the per-seed counts that Fig. 11(c) draws | none |
 
@@ -60,8 +61,8 @@ The DRAM interface and the pass barrier have a folder of their own (`artifact/ex
 - `table6.json`: `table6/<batch>/<design>` holds one design. The designs are `half` (ResNet-18 at half width), `fill` (the filling ResNet-10), `x07` (width 1/sqrt2), `x1` (full width) and `big` (full width on 740 cores). `ratios/<batch>/<design>` divides by the filling ResNet-10.
 - `time_us` and `energy_uJ` are the nominal values, and `time_band` and `energy_band` the values at the low, nominal and high constants.
 - `pipebase.json` and `b3.json`: `deployments` has one entry per network and seed. `conditions` lists what each deployment had to meet, and `outputs/differ` counts differing outputs.
-- `results.json` of the filling networks: `seed0` lists the nine candidates of Table S15 with their development counts of 5,000 images, and `five_seeds` the counts at seeds 1 to 5.
-- The protocols name a table as Table VI that is Table V in the paper.
+- `results.json` of the filling networks: `seed0` lists the nine candidates of the first design rule with their development counts of 5,000 images, and `five_seeds` the counts at seeds 1 to 5.
+- The protocols name a table as Table VI that is Table V in version 2 of the paper.
 
 ## Not Included
 

@@ -2,10 +2,11 @@
 
 ## What the Paper Reports
 
-Section V-D (Compilers) and Fig. 8(a) and (b) compare our toolchain with PIMCOMP-NN and CIMFlow on the 80 classifiers of the conversion test.
-Table II has a row for each compiler, and Table S3 lists the defect classes that we observed.
-Supplement Section S20 gives the protocol, the counts of missing instructions and the replay of the element mode.
-Supplement Section S21 and Fig. 8(c) compare our estimate with the simulator of CIMFlow (`artifact/experiments/simulator_weight_load`).
+Section V-D and Fig. 8(a) and (b) compare our toolchain with PIMCOMP-NN and CIMFlow on the 80 classifiers of the conversion test.
+Table S12 has a row for each compiler, and Table S4 lists the defect classes of prior toolchains.
+Supplement Section S23 gives the protocol, the counts of omitted operators and the replay of the element mode.
+The executions of the programs of PIMCOMP-NN and the traces of those of CIMFlow have a folder of their own (`artifact/experiments/compiler_programs`).
+Supplement Section S24 and Fig. 9(b) compare our estimate with the simulator of CIMFlow (`artifact/experiments/simulator_weight_load`).
 
 ## Setup
 
@@ -30,10 +31,10 @@ Supplement Section S21 and Fig. 8(c) compare our estimate with the simulator of 
 
 | Path in the zip | What it holds | Printed keys |
 |---|---|---|
-| `records/revision/published_compilers/results.json` | the outcome of each network and compiler, the counts per stage and the instructions per operator | `pimcompdefaultall`, `cimflowall`, `pimcompelement`, `text_pimcomp_default_listed`, `text_pimcomp_default_missing`, `text_pimcomp_default_others`, `text_pimcomp_element_replays`, `text_pimcomp_path_walk` and 2 more |
-| `records/revision/classifier_deployments/ours_column.json` | the counts of our toolchain | `text_ours_accepted` |
-| `records/revision/classifier_deployments/classifier_rows.json` | our rows with unquantized weights | `text_classifiers_verified`, `text_classifiers_cores`, `text_compare_undecided_inputs`, `text_ours_undecided`, `text_ours_undecided_errors`, `text_classifiers_all`, `text_classifiers_neurram` |
-| `records/revision/cost_analyses/out/item10b.json` | our plans of ResNet-18 on the cores of CIMFlow | `text_cimflow_our_plans`, `text_cimflow_our_loads` |
+| `records/revision/published_compilers/results.json` | the outcome of each network and compiler, the counts per stage and the instructions per operator | `pimcompelement`, `text_pimcomp_default_listed`, `text_pimcomp_default_others`, `text_pimcomp_element_replays`, `text_pimcomp_element_sides`, `text_pimcomp_path_walk`, `text_pimcomp_repaired`, `text_compilers_common_set` and 2 more |
+| `records/revision/classifier_deployments/ours_column.json` | the counts of our toolchain | `text_main_compared_classifiers`, `text_main_undecided`, `text_ours_accepted`, `text_ours_built_cores` |
+| `records/revision/classifier_deployments/classifier_rows.json` | our rows with unquantized weights | `text_classifiers_verified`, `text_classifiers_cores`, `text_main_classifiers_built`, `text_compilers_common_set`, `text_ours_tolerance`, `text_ours_built_cores`, `text_ours_rejected`, `text_ours_meet` and 7 more |
+| `records/revision/cost_analyses/out/item10b.json` | our plans of ResNet-18 on the cores of CIMFlow | `text_cimflow_our_plans`, `text_cimflow_our_cores`, `text_cimflow_our_loads` |
 | `records/tiers/paper_locks/cut/cut_exhibit_place/derived/exhibit_values.json` | the counts of the RegNetY products, published in part | `pimcompproducts`, `pimcompadditions`, `pimcompreplay` |
 | `records/tiers/paper_locks/cut/cut_pimcomp_measure/out/control.json` | ONNX Runtime with products and with additions | none |
 | `records/tiers/paper_locks/cut/cut_pimcomp_measure/out/replay_compare.json` | PIMCOMP-NN's verifier against ONNX Runtime | none |

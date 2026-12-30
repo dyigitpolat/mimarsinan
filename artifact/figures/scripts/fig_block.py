@@ -22,7 +22,7 @@ KEYS = []
 
 TONE = {"accent": S.C["blue"], "quiet": S.C["ink2"]}
 CORE = S.ROLE["cores"]
-FS = {"title": S.FS["title"], "focal": 8.0, "name": 7.0, "label": 7.0, "tick": 6.5, "small": 6.0}
+FS = {"title": S.FS["title"], "focal": 8.0, "name": 6.5, "label": 6.5, "tick": 6.2, "small": 6.0}
 N_GLYPH = 4
 EDGE = 0.6
 GAP_WHITE = 0.9

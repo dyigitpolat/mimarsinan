@@ -1,0 +1,12 @@
+""
+import collections, glob, json, os, sys
+R = [json.load(open(f)) for f in sorted(glob.glob(os.path.join(sys.argv[1], "*.json")))]; print("rows", len(R), "errors", [(r["rule"], r["network"], r["seed"], r["error"][:120]) for r in R if "error" in r]); R = [r for r in R if "off" in r]
+print("every rebuilt program equals the recorded one:", all(r["recorded"][k].get("same_program", True) for r in R for k in ("off", "on") if k in r["recorded"]), "| recorded refusals of a control repeated:", [(r["rule"], r["network"], r["seed"], r["on"]) for r in R if "refused" in r["recorded"].get("on", {})])
+for kind in ("rule", "fault"):
+    W = [r for r in R if r["kind"] == kind and r["wrong_outputs"]]; E = [r for r in R if r["kind"] == kind and not r["wrong_outputs"]]; n = lambda rs, w: sum(bool((r["recorded"]["off"] if w else r["off"]).get("rejected")) for r in rs)
+    print(f"{kind}: wrong {len(W)}, rejected before {n(W, 1)}, now {n(W, 0)} | equal outputs {len(E)}, rejected before {n(E, 1)}, now {n(E, 0)} | not rejected and wrong:", [(r["rule"], r["network"], r["seed"], r["off"]) for r in W if not r["off"].get("rejected")])
+    print("   by rule (wrong, rejected now):", {k: (len(v), sum(bool(r["off"].get("rejected")) for r in v)) for k, v in sorted(((k, [r for r in W if r["rule"] == k]) for k in {r["rule"] for r in W}))})
+C = [r for r in R if "check" in r.get("on", {})]; print("controls", len(C), "rejected before", sum(bool(r["recorded"]["on"].get("rejected")) for r in C), "now", sum(bool(r["on"].get("rejected")) for r in C), "verified for every input before", sum(bool(r["recorded"]["on"].get("verified")) for r in C), "now", sum(bool(r["on"].get("verified")) for r in C))
+print("controls whose verdict changed:", [(r["rule"], r["network"], r["seed"], r["recorded"]["on"].get("violated"), r["on"].get("violated"), "verified" if r["on"].get("verified") else r["on"].get("open")) for r in C if r["recorded"]["on"].get("rejected") != r["on"].get("rejected") or r["recorded"]["on"].get("verified") != r["on"].get("verified")])
+print("violated conditions that changed (rule or fault):", collections.Counter((r["rule"], r["network"], tuple(r["recorded"]["off"].get("violated") or ()), tuple(r["off"].get("violated") or ())) for r in R if (r["recorded"]["off"].get("violated") or []) != (r["off"].get("violated") or [])))
+print("neurons in one IR only (controls):", collections.Counter((r["network"], str({k: v["neurons"] for k, v in r["on"]["unobserved"].items()})) for r in C if r["on"].get("unobserved")))

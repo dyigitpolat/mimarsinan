@@ -1,0 +1,1103 @@
+[
+ {
+  "what": "(a) small_ce_nc16, small16_fam64_loop_as_run: predicted and measured time (ms)",
+  "value": [
+   11.079398625,
+   11.079300625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc16, small16_fam64_loop_resident: predicted and measured time (ms)",
+  "value": [
+   3.018800625,
+   3.018800625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc16, small16_fam64_off0_resident: predicted and measured time (ms)",
+  "value": [
+   3.018800625,
+   3.018800625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc16, small16_fam64_off7_resident: predicted and measured time (ms)",
+  "value": [
+   3.018800625,
+   3.018800625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc16, small16_fam64_off9_resident: predicted and measured time (ms)",
+  "value": [
+   3.018800625,
+   3.018800625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) large_ce_nc2, large2_fam512_loop_as_run: predicted and measured time (ms)",
+  "value": [
+   41.1677404375,
+   41.1676984375
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) large_ce_nc2, large2_fam512_loop_resident: predicted and measured time (ms)",
+  "value": [
+   13.5346384375,
+   13.5346384375
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) large_ce_nc2, large2_fam512_off0_resident: predicted and measured time (ms)",
+  "value": [
+   13.5346384375,
+   13.5346384375
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) wide_ce_nc4, wide4_fam256_loop_as_run: predicted and measured time (ms)",
+  "value": [
+   20.8558604375,
+   20.8558184375
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) wide_ce_nc4, wide4_fam256_loop_resident: predicted and measured time (ms)",
+  "value": [
+   7.039078437500001,
+   7.0390784375
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) wide_ce_nc4, wide4_fam256_off0_resident: predicted and measured time (ms)",
+  "value": [
+   7.039078437500001,
+   7.0390784375
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) wide_ce_nc4, wide4_fam256_off1_resident: predicted and measured time (ms)",
+  "value": [
+   7.039078437500001,
+   7.0390784375
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) wide_ce_nc4, wide4_fam64onwide_loop_as_run: predicted and measured time (ms)",
+  "value": [
+   42.209018625,
+   42.208920625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) wide_ce_nc4, wide4_fam64onwide_loop_resident: predicted and measured time (ms)",
+  "value": [
+   9.969860625,
+   9.969860625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) wide_ce_nc4, wide4_fam64onwide_off0_resident: predicted and measured time (ms)",
+  "value": [
+   9.969860625,
+   9.969860625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) large_ce_nc2, large2_wconv_loop_as_run: predicted and measured time (ms)",
+  "value": [
+   24.229809874999997,
+   24.229681875
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) large_ce_nc2, large2_wconv_loop_resident: predicted and measured time (ms)",
+  "value": [
+   5.807741875,
+   5.807641875
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) large_ce_nc2, large2_wconv_off0_resident: predicted and measured time (ms)",
+  "value": [
+   5.807741875,
+   5.807641875
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc16, small16_wconv_loop_as_run: predicted and measured time (ms)",
+  "value": [
+   4.5985716875,
+   4.5983796875
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc16, small16_wconv_loop_resident: predicted and measured time (ms)",
+  "value": [
+   1.1440296875,
+   1.1438796875
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc16, small16_wconv_off0_resident: predicted and measured time (ms)",
+  "value": [
+   1.1440296875,
+   1.1438796875000001
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc16, small16_wconv_off12_resident: predicted and measured time (ms)",
+  "value": [
+   1.1440296875,
+   1.1438796875000001
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc16, small16_wconv_off13_resident: predicted and measured time (ms)",
+  "value": [
+   1.1440296875,
+   1.1438796875000001
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc16, small16_wconv_off3_resident: predicted and measured time (ms)",
+  "value": [
+   1.1440296875,
+   1.1438796875000001
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc16, small16_wconv_off6_resident: predicted and measured time (ms)",
+  "value": [
+   1.1440296875,
+   1.1438796875000001
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc16, small16_wconv_off9_resident: predicted and measured time (ms)",
+  "value": [
+   1.1440296875,
+   1.1438796875000001
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) wide_ce_nc4, wide4_wconv_loop_as_run: predicted and measured time (ms)",
+  "value": [
+   12.227809874999998,
+   12.227681875
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) wide_ce_nc4, wide4_wconv_loop_resident: predicted and measured time (ms)",
+  "value": [
+   3.016621875,
+   3.016521875
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) wide_ce_nc4, wide4_wconv_off0_resident: predicted and measured time (ms)",
+  "value": [
+   3.016621875,
+   3.016521875
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) wide_ce_nc4, wide4_wconv_off2_resident: predicted and measured time (ms)",
+  "value": [
+   3.016621875,
+   3.016521875
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) stock_nc8_usp, stock8_published_loop_as_run: predicted and measured time (ms)",
+  "value": [
+   190.35,
+   190.342793125
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) stock_nc8_usp, stock8_published_loop_resident: predicted and measured time (ms)",
+  "value": [
+   63.44,
+   63.437753125
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) stock_nc8_usp, stock8_published_off0_resident: predicted and measured time (ms)",
+  "value": [
+   63.44,
+   63.43775312499999
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) stock_nc8_usp, stock8_published_off2_resident: predicted and measured time (ms)",
+  "value": [
+   63.44,
+   63.43775312499999
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) stock_nc8_usp, stock8_published_off4_resident: predicted and measured time (ms)",
+  "value": [
+   63.44,
+   63.43775312499999
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) stock_nc8_usp, stock8_published_off6_resident: predicted and measured time (ms)",
+  "value": [
+   63.44,
+   63.43775312499999
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc64, small64_fam64_loop_as_run: predicted and measured time (ms)",
+  "value": [
+   11.079398625,
+   11.079300625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc64, small64_fam64_loop_resident: predicted and measured time (ms)",
+  "value": [
+   3.018800625,
+   3.018800625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc64, small64_fam64_off0_resident: predicted and measured time (ms)",
+  "value": [
+   3.018800625,
+   3.018800625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc64, small64_fam64_off14_resident: predicted and measured time (ms)",
+  "value": [
+   3.018800625,
+   3.018800625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc64, small64_fam64_off21_resident: predicted and measured time (ms)",
+  "value": [
+   3.018800625,
+   3.018800625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc64, small64_fam64_off28_resident: predicted and measured time (ms)",
+  "value": [
+   3.018800625,
+   3.018800625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc64, small64_fam64_off35_resident: predicted and measured time (ms)",
+  "value": [
+   3.018800625,
+   3.018800625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc64, small64_fam64_off42_resident: predicted and measured time (ms)",
+  "value": [
+   3.018800625,
+   3.018800625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc64, small64_fam64_off49_resident: predicted and measured time (ms)",
+  "value": [
+   3.018800625,
+   3.018800625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc64, small64_fam64_off56_resident: predicted and measured time (ms)",
+  "value": [
+   3.018800625,
+   3.018800625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc64, small64_fam64_off57_resident: predicted and measured time (ms)",
+  "value": [
+   3.018800625,
+   3.018800625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) small_ce_nc64, small64_fam64_off7_resident: predicted and measured time (ms)",
+  "value": [
+   3.018800625,
+   3.018800625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) stock_nc16_usp, stock16_published_loop_as_run: predicted and measured time (ms)",
+  "value": [
+   190.35,
+   190.342793125
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) stock_nc16_usp, stock16_published_loop_resident: predicted and measured time (ms)",
+  "value": [
+   63.44,
+   63.437753125
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) stock_nc16_usp, stock16_published_off0_resident: predicted and measured time (ms)",
+  "value": [
+   63.44,
+   63.43775312499999
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) stock_nc16_usp, stock16_published_off10_resident: predicted and measured time (ms)",
+  "value": [
+   63.44,
+   63.43775312499999
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) stock_nc16_usp, stock16_published_off12_resident: predicted and measured time (ms)",
+  "value": [
+   63.44,
+   63.43775312499999
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) stock_nc16_usp, stock16_published_off14_resident: predicted and measured time (ms)",
+  "value": [
+   63.44,
+   63.43775312499999
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) stock_nc16_usp, stock16_published_off2_resident: predicted and measured time (ms)",
+  "value": [
+   63.44,
+   63.43775312499999
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) stock_nc16_usp, stock16_published_off4_resident: predicted and measured time (ms)",
+  "value": [
+   63.44,
+   63.43775312499999
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) stock_nc16_usp, stock16_published_off6_resident: predicted and measured time (ms)",
+  "value": [
+   63.44,
+   63.43775312499999
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) stock_nc16_usp, stock16_published_off8_resident: predicted and measured time (ms)",
+  "value": [
+   63.44,
+   63.43775312499999
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u8, U8_conv_k1_resident: predicted and measured time (ms)",
+  "value": [
+   1.0010740625,
+   1.0006240625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u8, U8_conv_k2_resident: predicted and measured time (ms)",
+  "value": [
+   0.6266903125,
+   0.6264403125
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u8, U8_conv_k4_resident: predicted and measured time (ms)",
+  "value": [
+   0.43908218750000005,
+   0.4389321875
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u8, U8_conv_k8_resident: predicted and measured time (ms)",
+  "value": [
+   0.345481875,
+   0.345381875
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u8, U8_mlp_k1_resident: predicted and measured time (ms)",
+  "value": [
+   2.7859031249999995,
+   2.785903125
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u8, U8_mlp_k2_resident: predicted and measured time (ms)",
+  "value": [
+   1.692764375,
+   1.692764375
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u8, U8_mlp_k2_resident_r2: predicted and measured time (ms)",
+  "value": [
+   1.692764375,
+   1.692764375
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u8, U8_mlp_k4_resident: predicted and measured time (ms)",
+  "value": [
+   1.1470343749999998,
+   1.1470343749999998
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u8, U8_mlp_k4_resident_r2: predicted and measured time (ms)",
+  "value": [
+   1.1470343749999998,
+   1.1470343749999998
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u8, U8_mlp_k8_as_run: predicted and measured time (ms)",
+  "value": [
+   1.4519866249999998,
+   1.4519306250000001
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u8, U8_mlp_k8_resident: predicted and measured time (ms)",
+  "value": [
+   0.873450625,
+   0.873450625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u8, U8_mlp_k8_resident_r2: predicted and measured time (ms)",
+  "value": [
+   0.873450625,
+   0.873450625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u16, U16_conv_k16_resident: predicted and measured time (ms)",
+  "value": [
+   0.345481875,
+   0.345381875
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u16, U16_conv_k1_resident: predicted and measured time (ms)",
+  "value": [
+   1.0010740625,
+   1.0006240625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u16, U16_conv_k2_resident: predicted and measured time (ms)",
+  "value": [
+   0.6266903125,
+   0.6264403125
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u16, U16_conv_k4_resident: predicted and measured time (ms)",
+  "value": [
+   0.43908218750000005,
+   0.4389321875
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u16, U16_conv_k8_resident: predicted and measured time (ms)",
+  "value": [
+   0.345481875,
+   0.345381875
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u16, U16_mlp_k16_as_run: predicted and measured time (ms)",
+  "value": [
+   1.2164854375,
+   1.2164434375
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u16, U16_mlp_k16_resident: predicted and measured time (ms)",
+  "value": [
+   0.7825834375,
+   0.7825834375
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u16, U16_mlp_k16_resident_r2: predicted and measured time (ms)",
+  "value": [
+   0.7825834375,
+   0.7825834375
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u16, U16_mlp_k1_resident: predicted and measured time (ms)",
+  "value": [
+   2.7859031249999995,
+   2.785903125
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u16, U16_mlp_k2_resident: predicted and measured time (ms)",
+  "value": [
+   1.692764375,
+   1.692764375
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u16, U16_mlp_k2_resident_r2: predicted and measured time (ms)",
+  "value": [
+   1.692764375,
+   1.692764375
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u16, U16_mlp_k4_resident: predicted and measured time (ms)",
+  "value": [
+   1.1470343749999998,
+   1.1470343749999998
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u16, U16_mlp_k4_resident_r2: predicted and measured time (ms)",
+  "value": [
+   1.1470343749999998,
+   1.1470343749999998
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u16, U16_mlp_k8_resident: predicted and measured time (ms)",
+  "value": [
+   0.873450625,
+   0.873450625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) loop_n16_u16, U16_mlp_k8_resident_r2: predicted and measured time (ms)",
+  "value": [
+   0.873450625,
+   0.873450625
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) greatest error of the predicted time (%)",
+  "value": 0.04497193470200944,
+  "source": "the runs above",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) explored designs, the predicted time of the selected one (ms)",
+  "value": [
+   91,
+   0.7806110156249999
+  ],
+  "source": "records/revision/fpga_demonstration/closed_loop/search/wide_mlp.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) FPGA runs, pass-time formula: time, estimate over reference",
+  "value": [
+   0.99955,
+   1.00045
+  ],
+  "source": "ledger:loopdeviceerr",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) ODIN core on FPGA, linear model: time, estimate over reference",
+  "value": [
+   0.954,
+   1.062
+  ],
+  "source": "ledger:cardstreamerr, ledger:cardresidenterr",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) Widened core on FPGA, linear model: time, estimate over reference",
+  "value": [
+   0.922,
+   3.97
+  ],
+  "source": "ledger:cardstreamerrwide, ledger:cardresidenterrwide",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) Loihi, MNIST network: time, estimate over reference",
+  "value": 0.284,
+  "source": "records/revision/priced_results/out_rc3/loihi.json#latency_s_over_measured/1, energy_mj_over_measured/1",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) Loihi, MNIST network: energy, estimate over reference",
+  "value": 1.385,
+  "source": "records/revision/priced_results/out_rc3/loihi.json#latency_s_over_measured/1, energy_mj_over_measured/1",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) 16 nm in-memory chip, CNN: time, estimate over reference",
+  "value": 1.422,
+  "source": "records/revision/priced_results/out_rc3/cv7.json#rows/jia21_cnn",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) 16 nm in-memory chip, CNN: energy, estimate over reference",
+  "value": 1.565,
+  "source": "records/revision/priced_results/out_rc3/cv7.json#rows/jia21_cnn",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) 16 nm in-memory chip, ResNet-50: time, estimate over reference",
+  "value": 1.286,
+  "source": "records/revision/priced_results/out_rc3/cv7.json#rows/jia21_r50",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) 16 nm in-memory chip, ResNet-50: energy, estimate over reference",
+  "value": 0.429,
+  "source": "records/revision/priced_results/out_rc3/cv7.json#rows/jia21_r50",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) 65 nm in-memory chip, 4-bit CNN: time, estimate over reference",
+  "value": 1.905,
+  "source": "records/revision/priced_results/out_rc3/cv7.json#rows/jia20_4b",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) 65 nm in-memory chip, 4-bit CNN: energy, estimate over reference",
+  "value": 0.862,
+  "source": "records/revision/priced_results/out_rc3/cv7.json#rows/jia20_4b",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) 65 nm in-memory chip, 1-bit CNN: time, estimate over reference",
+  "value": 2.097,
+  "source": "records/revision/priced_results/out_rc3/cv7.json#rows/jia20_1b",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) 65 nm in-memory chip, 1-bit CNN: energy, estimate over reference",
+  "value": 2.581,
+  "source": "records/revision/priced_results/out_rc3/cv7.json#rows/jia20_1b",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) CIMFlow simulator, on-chip weights: time, estimate over reference",
+  "value": [
+   1.3,
+   1.9
+  ],
+  "source": "ledger:simlatencyall, ledger:simmdenergyall",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) CIMFlow simulator, on-chip weights: energy, estimate over reference",
+  "value": [
+   1.3,
+   1.9
+  ],
+  "source": "ledger:simlatencyall, ledger:simmdenergyall",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) SANA-FE simulator: energy, estimate over reference",
+  "value": 1.0244,
+  "source": "ledger:sanafeenergy",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(c) TrueNorth: published and estimated area (mm2)",
+  "value": [
+   0.0936,
+   0.04052528067937848
+  ],
+  "source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T1-TN-01].value (Fig. 1 caption, p.1538 (PDF p.2))",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(c) ODIN: published and estimated area (mm2)",
+  "value": [
+   0.0864,
+   0.15288401571301752
+  ],
+  "source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T1-OD-01].value (Sec. III 'Specifications, measurements and benchmarking results', PDF p.6)",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(c) MorphIC: published and estimated area (mm2)",
+  "value": [
+   0.6743165,
+   1.0460094730007168
+  ],
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[2].published_mm2 (derived from T1-MO-01, T1-MO-02)",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(c) ReckOn: published and estimated area (mm2)",
+  "value": [
+   0.45,
+   0.5428228498402022
+  ],
+  "source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T1-RK-01].value (Measurement section (Fig. 7 die microphotograph), PDF p.7; geometry PDF p.2)",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(c) Loihi: published and estimated area (mm2)",
+  "value": [
+   0.41,
+   0.28308233446528264
+  ],
+  "source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T1-LO-05].value (Table 2 'Comparison of Loihi to Loihi 2', row 'Core Area', column 'Loihi', p.7)",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(c) SRAM macro: published and estimated area (mm2)",
+  "value": [
+   0.5,
+   0.2170189399930564
+  ],
+  "source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T2-JI-02].value (T2-JI-01)",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(c) CAP-RAM: published and estimated area (mm2)",
+  "value": [
+   0.179,
+   0.14613341694749102
+  ],
+  "source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T2-CR-01].value (Sec. IV 'Measurement results', PDF p.7)",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(c) NeuRRAM: published and estimated area (mm2)",
+  "value": [
+   158.76,
+   68.73004961459999
+  ],
+  "source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T3-NR-01].value (Extended Data Fig. 11c 'Micrograph of a 48-core NeuRRAM chip', PDF p.26 (labels read from the rendered page))",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(c) HERMES-64: published and estimated area (mm2)",
+  "value": [
+   1.392,
+   1.9643206528395472
+  ],
+  "source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T4-HE-02].value (Sec. 'Chip architecture', p.681 (published PDF p.2))",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(c) HERMES core: published and estimated area (mm2)",
+  "value": [
+   0.634,
+   1.3304432152380954
+  ],
+  "source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T4-HC-03].value (Table I, column 'This work', p.1034 (PDF p.8; table read from the rendered page))",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(c) worst factor between estimate and published area",
+  "value": 2.31,
+  "source": "the rows above",
+  "family": "data file",
+  "state": "value"
+ }
+]

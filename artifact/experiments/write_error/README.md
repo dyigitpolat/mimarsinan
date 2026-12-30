@@ -2,8 +2,8 @@
 
 ## What the Paper Reports
 
-Section VI-C (Write error), Fig. 12(a) and the conclusion report the accuracy of ResNet-18 when every weight write programs a new error.
-Supplement Section S26 with Table S11 gives the setup and all accuracies. Corollary 4 of the paper and Supplement Section S7 hold the theory.
+Section VI-D (Write error), Fig. 12(a) and the conclusion report the accuracy of ResNet-18 when every weight write programs a new error.
+Supplement Section S30 with Table S16 gives the setup and all accuracies. Corollary 4 of the paper and Supplement Section S9 hold the theory.
 
 ## Setup
 
@@ -25,12 +25,12 @@ Supplement Section S26 with Table S11 gives the setup and all accuracies. Coroll
 
 | Path in the zip | What it holds | Printed keys |
 |---|---|---|
-| `records/revision/write_error/n5/out/slots.json` | every accuracy, standard deviation and comparison of the study | `text_noise_loss`, `text_noise_equal_outputs`, `text_noise_copies`, `text_noise_spread`, `text_noise_tuned`, `text_noise_age`, `text_noise_loads`, `text_noise_deployments` and 12 more |
+| `records/revision/write_error/n5/out/slots.json` | every accuracy, standard deviation and comparison of the study | `text_noise_loss`, `text_main_noise_tuned`, `text_noise_tuned`, `text_main_noise_age`, `text_noise_age`, `text_noise_driven_codes`, `text_noise_seeds`, `text_noise_loads` and 17 more |
 | `records/revision/write_error/n5/PROTOCOL.md` | the protocol with the plans, the draws and the printed readings, fixed before the runs | none |
 | `records/revision/write_error/AMENDMENT_TRAINING.md` | the change of the training for signed inputs | none |
 | `records/revision/write_error_model/digitize/wan3d.json` | the error of NeuRRAM, read from the published figure | none |
 | `records/revision/write_error_model/digitize/gallo2c.json` | the error of HERMES-64, read from the published figure | none |
-| `records/revision/priced_results/out_rc3/fig_chipprops_b.json` | the batch bounds of Fig. 12(b) | `text_resnet50_rate`, `text_resnet50_batch` |
+| `records/revision/priced_results/out_rc3/fig_chipprops_b.json` | the batch bounds of Fig. 12(b) | `text_main_endurance`, `text_main_resnet50_time`, `text_resnet50_rate`, `text_resnet50_batch` |
 
 ## How to Read the Records
 

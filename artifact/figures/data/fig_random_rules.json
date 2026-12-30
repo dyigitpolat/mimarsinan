@@ -1,0 +1,293 @@
+{
+ "figure": "fig_random_rules",
+ "detection": {
+  "differ": {
+   "value": 2908,
+   "source": {
+    "file": "records/revision/random_tests/single/single_conditions.json",
+    "sha256": "09b2d421d1431bfc2f4194e9666a9b0467240dccbed01972978e8191f6598a80",
+    "field": "differ"
+   }
+  },
+  "accuracy": {
+   "value": 351,
+   "source": {
+    "file": "records/revision/random_tests/single/single_conditions.json",
+    "sha256": "09b2d421d1431bfc2f4194e9666a9b0467240dccbed01972978e8191f6598a80",
+    "field": "decision_changed"
+   }
+  },
+  "verification": {
+   "value": 2908,
+   "source": {
+    "file": "records/revision/static_verification/detect/record/table.json",
+    "sha256": "05906fd87c51296862d3b351f0d23f8a0ce3b3c445aad4f9822bf43e1c2aafca",
+    "field": "all/differ_flagged"
+   }
+  }
+ },
+ "controls": {
+  "baseline": {
+   "id": "none",
+   "label": "All kept",
+   "tag_stem": "",
+   "tag_sub": "",
+   "differ": 0,
+   "of": 2000,
+   "unit": "accepted deployments",
+   "number": "count",
+   "share_pct": 0.0,
+   "status": "measured",
+   "keys": [
+    {
+     "key": "screencex",
+     "display": "0",
+     "form": "adopted",
+     "class": "MEASURED",
+     "tier": "1",
+     "head": "paper",
+     "pending": false,
+     "what": "counterexamples among them"
+    },
+    {
+     "key": "screenaccepted",
+     "display": "2,000",
+     "form": "adopted",
+     "class": "MEASURED",
+     "tier": "1",
+     "head": "paper",
+     "pending": false,
+     "what": "hypothesis-on deployments of the toolchain as shipped accepted by the code-level screen (of those drawn, screendrawn)"
+    }
+   ],
+   "note": "the code-level screen with every condition kept",
+   "derived": "differing = screencex, accepted = screenaccepted; share = 100 x differing / accepted",
+   "source": {
+    "file": "records/revision/random_tests/screen/report.json",
+    "sha256": "5800074166407ff95dad64e7fad9f3befb84428b74ab830814338b0a951d1305"
+   }
+  },
+  "removed": [
+   {
+    "id": "H0",
+    "label": "Declared semantics",
+    "tag_stem": "H0",
+    "tag_sub": "",
+    "differ": 765,
+    "of": 1000,
+    "unit": "differing of 1,000 deployments",
+    "number": "bare",
+    "share_pct": 76.5,
+    "status": "measured",
+    "reason": "",
+    "derived": "share = 100 x differing / accepted",
+    "keys": [
+     {
+      "key": "single_H0",
+      "display": "765 of 1,000",
+      "form": "adopted",
+      "class": "MEASURED",
+      "tier": "1",
+      "head": "paper",
+      "pending": false,
+      "what": "H0 switched off alone, relay cores on: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
+     }
+    ],
+    "note": "accepted deployments that differ, each with an equal paired control"
+   },
+   {
+    "id": "H1-theta",
+    "label": "Equal stored values",
+    "tag_stem": "H1",
+    "tag_sub": "θ",
+    "differ": 490,
+    "of": 1000,
+    "unit": "differing of 1,000 deployments",
+    "number": "bare",
+    "share_pct": 49.0,
+    "status": "measured",
+    "reason": "",
+    "derived": "share = 100 x differing / accepted",
+    "keys": [
+     {
+      "key": "single_H1-theta",
+      "display": "490 of 1,000",
+      "form": "adopted",
+      "class": "MEASURED",
+      "tier": "1",
+      "head": "paper",
+      "pending": false,
+      "what": "H1-theta switched off alone, relay cores on: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
+     }
+    ],
+    "note": "accepted deployments that differ, each with an equal paired control"
+   },
+   {
+    "id": "R2",
+    "label": "Delivery delays",
+    "tag_stem": "R2",
+    "tag_sub": "",
+    "differ": 407,
+    "of": 1000,
+    "unit": "differing of 1,000 deployments",
+    "number": "bare",
+    "share_pct": 40.7,
+    "status": "measured",
+    "reason": "",
+    "derived": "share = 100 x differing / accepted",
+    "keys": [
+     {
+      "key": "single_R2",
+      "display": "407 of 1,000",
+      "form": "adopted",
+      "class": "MEASURED",
+      "tier": "1",
+      "head": "paper",
+      "pending": false,
+      "what": "R2 switched off alone, relay cores off: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
+     }
+    ],
+    "note": "accepted deployments that differ, each with an equal paired control"
+   },
+   {
+    "id": "R1",
+    "label": "Start steps",
+    "tag_stem": "R1",
+    "tag_sub": "",
+    "differ": 383,
+    "of": 1000,
+    "unit": "differing of 1,000 deployments",
+    "number": "bare",
+    "share_pct": 38.3,
+    "status": "measured",
+    "reason": "",
+    "derived": "share = 100 x differing / accepted",
+    "keys": [
+     {
+      "key": "single_R1",
+      "display": "383 of 1,000",
+      "form": "adopted",
+      "class": "MEASURED",
+      "tier": "1",
+      "head": "paper",
+      "pending": false,
+      "what": "R1 switched off alone, relay cores off: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
+     }
+    ],
+    "note": "accepted deployments that differ, each with an equal paired control"
+   },
+   {
+    "id": "H5-collapse",
+    "label": "Delivery across passes",
+    "tag_stem": "H5",
+    "tag_sub": "c",
+    "differ": 370,
+    "of": 1000,
+    "unit": "differing of 1,000 deployments",
+    "number": "bare",
+    "share_pct": 37.0,
+    "status": "measured",
+    "reason": "",
+    "derived": "share = 100 x differing / accepted",
+    "keys": [
+     {
+      "key": "single_H5-collapse",
+      "display": "370 of 1,000",
+      "form": "adopted",
+      "class": "MEASURED",
+      "tier": "1",
+      "head": "paper",
+      "pending": false,
+      "what": "H5-collapse switched off alone, relay cores on: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
+     }
+    ],
+    "note": "accepted deployments that differ, each with an equal paired control"
+   },
+   {
+    "id": "R4",
+    "label": "Input encoding",
+    "tag_stem": "R4",
+    "tag_sub": "",
+    "differ": 278,
+    "of": 1000,
+    "unit": "differing of 1,000 deployments",
+    "number": "bare",
+    "share_pct": 27.8,
+    "status": "measured",
+    "reason": "",
+    "derived": "share = 100 x differing / accepted",
+    "keys": [
+     {
+      "key": "single_R4",
+      "display": "278 of 1,000",
+      "form": "adopted",
+      "class": "MEASURED",
+      "tier": "1",
+      "head": "paper",
+      "pending": false,
+      "what": "R4 switched off alone, relay cores on: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
+     }
+    ],
+    "note": "accepted deployments that differ, each with an equal paired control"
+   },
+   {
+    "id": "R6",
+    "label": "Producer order",
+    "tag_stem": "R6",
+    "tag_sub": "",
+    "differ": 202,
+    "of": 1000,
+    "unit": "differing of 1,000 deployments",
+    "number": "bare",
+    "share_pct": 20.2,
+    "status": "measured",
+    "reason": "",
+    "derived": "share = 100 x differing / accepted",
+    "keys": [
+     {
+      "key": "single_R6",
+      "display": "202 of 1,000",
+      "form": "adopted",
+      "class": "MEASURED",
+      "tier": "1",
+      "head": "paper",
+      "pending": false,
+      "what": "R6 switched off alone, relay cores off: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
+     }
+    ],
+    "note": "accepted deployments that differ, each with an equal paired control"
+   },
+   {
+    "id": "H8",
+    "label": "Exact counts, levels, sums",
+    "tag_stem": "H8",
+    "tag_sub": "",
+    "differ": 13,
+    "of": 1000,
+    "unit": "differing of 1,000 deployments",
+    "number": "bare",
+    "share_pct": 1.3,
+    "status": "measured",
+    "reason": "",
+    "derived": "share = 100 x differing / accepted",
+    "keys": [
+     {
+      "key": "single_H8",
+      "display": "13 of 1,000",
+      "form": "adopted",
+      "class": "MEASURED",
+      "tier": "1",
+      "head": "paper",
+      "pending": false,
+      "what": "H8 switched off alone, relay cores on: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
+     }
+    ],
+    "note": "accepted deployments that differ, each with an equal paired control"
+   }
+  ],
+  "source": {
+   "file": "records/revision/random_tests/single/single_conditions.json",
+   "sha256": "09b2d421d1431bfc2f4194e9666a9b0467240dccbed01972978e8191f6598a80"
+  }
+ }
+}

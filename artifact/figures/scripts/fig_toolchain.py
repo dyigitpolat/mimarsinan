@@ -498,12 +498,14 @@ def ircheck(names, w, h):
 def retrain(w, h):
     ""
     def draw(p):
-        x0, y0, top, xq = 5.0, h - 1.1, 3.8, 13.0
+        x0, y0, top, xq = 5.0, h - 1.1, 6.2, 11.0
         p.poly([(x0, 0.0), (x0, y0), (w - 3.0, y0)], stroke=INK2, sw=0.5)
         p.line(x0, top, w - 3.6, top, stroke=GRAY, sw=0.5, dash="1.5 1.0")
         p.path([("M", x0, top), ("L", xq, top), ("L", xq, y0 - 4.2),
                 ("C", xq + 5.0, top + 3.2, xq + 13.0, top + 1.5, w - 5.4, top + 1.1)], stroke=VIOLET, sw=0.95)
         p.circle(w - 5.4, top + 1.1, 1.5, fill=VIOLET)
+        p.text(w - 3.6, top - 1.5, f"{ACC['pretrained']:.1f}%", fill=INK2, anchor="end")
+        p.text(w - 2.6, top + 7.4, f"{ACC['adapted']:.1f}%", fill=VIOLET, weight="700", anchor="end")
     return Pict(w, h, draw)
 
 
@@ -576,6 +578,7 @@ def scene(*parts, **kw):
 
 
 SC = D["scenes"]
+ACC = D["accuracy"]
 TILE_H = TH + 1.0 + TEXT_H
 BODY_H = TAG_H + TAG_GAP + 2 * TILE_H + ROW_GAP + 2 * TRAY_PAD
 TOP_H = BODY_H - TRAY_GAP - (TAG_H + TAG_GAP + TILE_H + 2 * TRAY_PAD)
@@ -708,6 +711,8 @@ def verdict():
                 disc(p, xa, y, r, BLUE, a, sw=0.7)
             disc(p, xb, y, r, GREEN if b == "check" else GRAY, b, sw=0.75)
             p.text(xn, y + 1.6, name, fill=ink, anchor="start")
+            if a == "=":
+                p.text(xn + S.THEME.text_width(name, FS["label"]) + 3.0, y + 1.6, f"{ACC['deployed']:.1f}%", fill=BLUE, weight="700", anchor="start")
     wide = max(S.THEME.text_width(n, FS["label"]) for n in v["forms_printed"])
     return frame(v["label"], Pict(14.4 + wide + 0.6, (len(VERDICT_MARKS) - 1) * VERDICT_PITCH + 2 * VERDICT_R + 0.6,
                                   draw))
@@ -810,6 +815,7 @@ for v in D["outputs"].values():
                      "value": v["forms_printed_basis"]["quote"], "source": v["forms_printed_basis"]["source"]})
 for part in ("verdict_parts", "estimate_parts"):
     KEYS.append({"what": f"output: {SC[part]['what']}", "value": SC[part]["quote"], "source": SC[part]["source"]})
+KEYS.append({"what": "test accuracies of ResNet-18: pretrained, adapted, deployed (%)", "value": [ACC[k] for k in ("pretrained", "adapted", "deployed")], "source": ACC["source"]})
 KEYS.append({"what": f"loop: {D['loop']['label']}", "value": D["loop"]["quote"], "source": D["loop"]["source"]})
 
 DIAGRAM = S.paper(body, S.TEXT_PT, theme=THEME)

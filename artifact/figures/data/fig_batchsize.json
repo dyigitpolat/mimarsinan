@@ -1,0 +1,130 @@
+{
+ "figure": "fig_batchsize",
+ "chip": "242 cores, barrier 465 ns, 0.34 ns per written byte",
+ "split": "development, means of five training seeds",
+ "reloading": [
+  "R10-w100",
+  "R18-w100"
+ ],
+ "single": [
+  "R10-s128_224_256_256",
+  "R18-s64_128_168_176"
+ ],
+ "pair": [
+  "R10-w100",
+  "R10-s128_224_256_256"
+ ],
+ "table": [
+  {
+   "key": "R10-s128_128_256_256",
+   "network": "ResNet-10 (128, 128, 256, 256)",
+   "label": "ResNet-10",
+   "mark": "a",
+   "weights": "2.8",
+   "side": "single",
+   "accuracy": 70.86,
+   "time_us": 56.59,
+   "time_by_batch_us": {
+    "1": 71.24715327934139,
+    "4": 60.00777141120952,
+    "16": 56.594697922198534,
+    "64": 56.594697922198534,
+    "256": 56.594697922198534
+   }
+  },
+  {
+   "key": "R18-s64_128_168_176",
+   "network": "ResNet-18 (64, 128, 168, 176)",
+   "label": "ResNet-18",
+   "mark": "b",
+   "weights": "2.8",
+   "side": "single",
+   "accuracy": 71.304,
+   "time_us": 61.05,
+   "time_by_batch_us": {
+    "1": 91.23728740695803,
+    "4": 68.46870224212287,
+    "16": 61.04727710476023,
+    "64": 61.04727710476023,
+    "256": 61.04727710476023
+   }
+  },
+  {
+   "key": "R10-s128_224_256_256",
+   "network": "ResNet-10 (128, 224, 256, 256)",
+   "label": "ResNet-10",
+   "mark": "c",
+   "weights": "3.5",
+   "side": "single",
+   "accuracy": 71.552,
+   "time_us": 127.1,
+   "time_by_batch_us": {
+    "1": 144.4525965744594,
+    "4": 131.22416250852532,
+    "16": 127.11892212390993,
+    "64": 127.11892212390993,
+    "256": 127.11892212390993
+   }
+  },
+  {
+   "key": "R10-w100",
+   "network": "ResNet-10 x1",
+   "label": "ResNet-10 ×1",
+   "mark": "",
+   "weights": "4.9",
+   "side": "multi",
+   "accuracy": 71.544,
+   "time_us": 41.39,
+   "time_by_batch_us": {
+    "1": 883.896538644143,
+    "4": 235.89207039017273,
+    "16": 76.07782519786466,
+    "64": 41.39075537185729,
+    "256": 31.093168871552013
+   }
+  },
+  {
+   "key": "R18-s56_112_192_384",
+   "network": "ResNet-18 (56, 112, 192, 384)",
+   "label": "ResNet-18",
+   "mark": "d",
+   "weights": "6.5",
+   "side": "multi",
+   "accuracy": 72.836,
+   "time_us": 57.64,
+   "time_by_batch_us": {
+    "1": 1155.4061682240158,
+    "4": 313.20109771119206,
+    "16": 100.05165250362141,
+    "64": 57.638168758200116,
+    "256": 43.98504703010177
+   }
+  },
+  {
+   "key": "R18-w100",
+   "network": "ResNet-18 x1",
+   "label": "ResNet-18 ×1",
+   "mark": "",
+   "weights": "11.2",
+   "side": "multi",
+   "accuracy": 73.816,
+   "time_us": 83.63,
+   "time_by_batch_us": {
+    "1": 1976.9414315544154,
+    "4": 524.7064834469605,
+    "16": 166.50664904524987,
+    "64": 83.63043857516409,
+    "256": 60.08552057302723
+   }
+  }
+ ],
+ "source": {
+  "file": "records/refinement/network_choice/table6.json",
+  "sha256": "a3902869e24fbb4386599d542294fa93db0b7e4db19dc6dd73c57b285524b444",
+  "sha256_of": "the whole file when it was read",
+  "field": "a_batches, chosen",
+  "sha256_a_batches": "546f662b4c73c94fde6d677d81bc67fcffea9e983649dcfe9dff3a553cf8c940",
+  "rule": "least energy among the plans within 0.5% of the least time, chosen again at each batch",
+  "tree": "277753bdaf"
+ }
+}

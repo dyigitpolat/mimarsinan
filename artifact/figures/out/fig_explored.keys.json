@@ -1,0 +1,560 @@
+[
+ {
+  "what": "(a) total: candidates",
+  "value": 7434,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) total: estimated",
+  "value": 6975,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) total: rejected",
+  "value": 459,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) total: samples_equal",
+  "value": 128,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) total: without_design",
+  "value": 15,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) total: samples_pending",
+  "value": 0,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) total: pairs",
+  "value": 143,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) total: networks",
+  "value": 13,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Generic 22 nm: estimated",
+  "value": 954,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Generic 22 nm: rejected",
+  "value": 36,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Generic 22 nm: samples_equal",
+  "value": 13,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Generic 22 nm: without_design",
+  "value": 0,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Generic 22 nm: samples_pending",
+  "value": 0,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) HERMES-64: estimated",
+  "value": 948,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) HERMES-64: rejected",
+  "value": 42,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) HERMES-64: samples_equal",
+  "value": 13,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) HERMES-64: without_design",
+  "value": 0,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) HERMES-64: samples_pending",
+  "value": 0,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) NeuRRAM: estimated",
+  "value": 942,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) NeuRRAM: rejected",
+  "value": 60,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) NeuRRAM: samples_equal",
+  "value": 13,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) NeuRRAM: without_design",
+  "value": 0,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) NeuRRAM: samples_pending",
+  "value": 0,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) ISAAC-like: estimated",
+  "value": 984,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) ISAAC-like: rejected",
+  "value": 6,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) ISAAC-like: samples_equal",
+  "value": 13,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) ISAAC-like: without_design",
+  "value": 0,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) ISAAC-like: samples_pending",
+  "value": 0,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) SRAM macro: estimated",
+  "value": 387,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) SRAM macro: rejected",
+  "value": 84,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) SRAM macro: samples_equal",
+  "value": 13,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) SRAM macro: without_design",
+  "value": 0,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) SRAM macro: samples_pending",
+  "value": 0,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) COMPASS-geometry study: estimated",
+  "value": 483,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) COMPASS-geometry study: rejected",
+  "value": 12,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) COMPASS-geometry study: samples_equal",
+  "value": 13,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) COMPASS-geometry study: without_design",
+  "value": 0,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) COMPASS-geometry study: samples_pending",
+  "value": 0,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) ISAAC-like study: estimated",
+  "value": 492,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) ISAAC-like study: rejected",
+  "value": 15,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) ISAAC-like study: samples_equal",
+  "value": 13,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) ISAAC-like study: without_design",
+  "value": 0,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) ISAAC-like study: samples_pending",
+  "value": 0,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Multi-bit-cell study: estimated",
+  "value": 483,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Multi-bit-cell study: rejected",
+  "value": 12,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Multi-bit-cell study: samples_equal",
+  "value": 13,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Multi-bit-cell study: without_design",
+  "value": 0,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Multi-bit-cell study: samples_pending",
+  "value": 0,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Loihi: estimated",
+  "value": 606,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Loihi: rejected",
+  "value": 126,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Loihi: samples_equal",
+  "value": 12,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Loihi: without_design",
+  "value": 1,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) Loihi: samples_pending",
+  "value": 0,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) TrueNorth: estimated",
+  "value": 696,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) TrueNorth: rejected",
+  "value": 66,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) TrueNorth: samples_equal",
+  "value": 12,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) TrueNorth: without_design",
+  "value": 1,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) TrueNorth: samples_pending",
+  "value": 0,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) ODIN: estimated",
+  "value": 0,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) ODIN: rejected",
+  "value": 0,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) ODIN: samples_equal",
+  "value": 0,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) ODIN: without_design",
+  "value": 13,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(a) ODIN: samples_pending",
+  "value": 0,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) ResNet-18: candidates",
+  "value": 120,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) ResNet-18: accuracy (%)",
+  "value": 74.36,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) ResNet-18: candidates built and verified",
+  "value": 120,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) ResNet-18: least lifetime over the service life",
+  "value": "96,000\u00d7",
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) DenseNet-BC: candidates",
+  "value": 78,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) DenseNet-BC: accuracy (%)",
+  "value": 67.22,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) DenseNet-BC: candidates built and verified",
+  "value": 78,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) DenseNet-BC: least lifetime over the service life",
+  "value": "21,000\u00d7",
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) ViT-Lite-7/4, host attention: candidates",
+  "value": 54,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) ViT-Lite-7/4, host attention: accuracy (%)",
+  "value": 72.92,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) ViT-Lite-7/4, host attention: candidates built and verified",
+  "value": 54,
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) ViT-Lite-7/4, host attention: least lifetime over the service life",
+  "value": "70,000\u00d7",
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(c) NeuRRAM: rewriting configurations by stricter bound",
+  "value": {
+   "none": 82,
+   "rate": 52,
+   "life": 0
+  },
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(c) ISAAC-like: rewriting configurations by stricter bound",
+  "value": {
+   "none": 9,
+   "rate": 122,
+   "life": 0
+  },
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(c) HERMES-64: rewriting configurations by stricter bound",
+  "value": {
+   "none": 37,
+   "rate": 41,
+   "life": 51
+  },
+  "source": "records/revision/exploration/final/exp1.json sha256 8e891d4330132717",
+  "family": "data file",
+  "state": "value"
+ }
+]

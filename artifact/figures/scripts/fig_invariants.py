@@ -1,5 +1,4 @@
 ""
-import re
 import sys
 from pathlib import Path
 
@@ -13,32 +12,21 @@ from matplotlib.textpath import text_to_path
 from sciviz.inkcenter import center_on_ink
 
 NAME = "fig_invariants"
-
-
-S.MIN_FONT_PT = 5.5
-FS_FLOOR = 6.0
-
-
+S.MIN_FONT_PT = 6.0
 S.INK_CLEAR_PT = 1.0
 S.FS["title"] = 7.5
 S.setup(line_box="ink")
 if "--preview" in sys.argv:
     S.OUT = Path(sys.argv[sys.argv.index("--preview") + 1]).resolve()
 
-STATEMENT = "sections/04_bit_exact_mapping.tex: Theorem 1 (I1 to I4) and Definition 2 (conditions and their marks)"
-
-
+STATEMENT = "sections/04_bit_exact_mapping.tex: Theorem 1 (I1 to I4)"
 INVARIANTS = [
-    {"tag": "I1", "name": ["Stored values", "and start step"], "ids": [r"H1$_{\theta}$, H1$_{L}$, H10"],
-     "ids_plain": "H1theta, H1L, H10", "marks": "PN"},
-    {"tag": "I2", "name": ["Delivery"], "ids": [r"H5$_{c}$,", "R1 to R5"], "ids_plain": "H5c, R1 to R5", "marks": "PNE"},
-    {"tag": "I3", "name": ["Integer sum"], "ids": ["H6, H8"], "ids_plain": "H6, H8", "marks": "PE"},
-    {"tag": "I4", "name": ["Update", "function"], "ids": ["H0, H7, H9, R6, Host"],
-     "ids_plain": "H0, H7, H9, R6, Host", "marks": "PNET"},
+    {"tag": "I1", "name": ["Stored values", "and start step"]},
+    {"tag": "I2", "name": ["Delivery"]},
+    {"tag": "I3", "name": ["Integer sum"]},
+    {"tag": "I4", "name": ["Update", "function"]},
 ]
-MARKS = (("P", "plan"), ("N", "source names"), ("E", "enumeration"), ("T", "trust"))
 KEY_BUFFER = "Inter-pass buffer"
-HEAD_NOTE = None
 
 
 M_A = r"$\mathit{a}_{\mathit{mn}}(\mathit{t})$"
@@ -54,13 +42,11 @@ M_SUM = r"$\Sigma$"
 
 
 W = S.COLUMN_PT
-FS_NAME, FS_IDS, FS_TAG, FS_MATH, FS_NOTE = 6.5, 6.0, 7.5, 6.5, 6.0
-FS_SUB, SUB_DROP = 5.5, 1.3
-SUB_KERN = (0.15, 0.2)
+FS_NAME, FS_TAG, FS_MATH, FS_NOTE = 7.2, 7.5, 6.5, 6.0
 NOTE_AIR = 2.0
-X_I = [8.0, 59.0, 103.5, 157.5]
+X_I = [8.0, 65.0, 111.5, 164.5]
 X_PROD = 27.0
-X_KNEE = 84.0
+X_KNEE = 92.0
 X_BR = 245.5
 TRACK = 6.5
 R_NODE = 5.6
@@ -68,17 +54,17 @@ R_SUM = 6.2
 BOX_W, BOX_H = 26.0, 13.0
 TILE_PAD = 10.5
 CELL_HW = 6.5
-LEAD = 7.0
-GAP_TAG, GAP_IDS = 9.8, 8.1
-STACK = GAP_TAG + LEAD + GAP_IDS
-assert all(len(inv["name"]) + len(inv["ids"]) <= 3 for inv in INVARIANTS), "a label of the middle band over 3 lines"
+LEAD = 8.6
+GAP_TAG = 10.4
+STACK = GAP_TAG + LEAD
+assert all(len(inv["name"]) <= 2 for inv in INVARIANTS), "a name of the middle band over 2 lines"
 
 ROW_FOOT = 7.3
 Y_RAIL_B = 16.6
 Y_NOTE_B = 23.2
 Y_B = 39.5
 BAND0 = Y_B + 13.0
-BAND1 = BAND0 + 5.4 + STACK + 6.5
+BAND1 = BAND0 + 6.4 + STACK + 6.5
 Y_A = BAND1 + 13.4
 Y_RAIL_A = Y_A + 15.0
 ROW_HEAD = Y_RAIL_A + 9.2
@@ -107,46 +93,18 @@ def text(x, y, s, *, size=FS_NAME, color=INK, ha="center", va="center_baseline",
     return center_on_ink(t) if boxed else t
 
 
-def letter(title, symbol):
+def lane_title(y, words, symbol):
     ""
-    bb = title.get_window_extent(fig.canvas.get_renderer())
-    x1 = bb.x1 * 72.0 / fig.dpi
-    return text(x1 + 3.0, title.get_position()[1], symbol, size=title.get_fontsize() + 0.5, ha="left")
-
-
-def lines(x, y, rows, *, size, pitch=LEAD, **kw):
-    ""
-    t = text(x, y, "\n".join(rows), size=size, va="center", **kw)
-    r = fig.canvas.get_renderer()
-    one = text(x, y, rows[0], size=size, va="center", **kw)
-    h1 = one.get_window_extent(r).height * 72.0 / fig.dpi
-    one.remove()
-    t.set_linespacing(pitch / h1)
-    t.set_y(y - 0.5 * pitch * (len(rows) - 1))
-    return t
-
-
-_SUB = re.compile(r"\$_\{(.+?)\}\$")
+    size = S.FS["title"]
+    yb = y - metrics("H", size)[1] / 2
+    t = text(1.0, yb, words, size=size, weight="bold", ha="left", va="baseline")
+    x1 = t.get_window_extent(fig.canvas.get_renderer()).x1 * 72.0 / fig.dpi
+    text(x1 + 3.0, yb, symbol, size=size + 0.5, ha="left", va="baseline")
 
 
 def metrics(s, size, ismath=False):
     ""
     return text_to_path.get_text_width_height_descent(s, FontProperties(size=size), ismath)
-
-
-def sub_lines(x, y, rows, *, size, sub_size=FS_SUB, drop=SUB_DROP, pitch=LEAD, color=INK):
-    ""
-    cap = metrics("H", size)[1]
-    for i, row in enumerate(rows):
-        xr, yb = x, y - i * pitch - cap / 2.0
-        for j, part in enumerate(_SUB.split(row)):
-            if not part:
-                continue
-            sub = j % 2 == 1
-            s_, fs = (f"${part}$", sub_size) if sub else (part, size)
-            xr += SUB_KERN[0] if sub else 0.0
-            ax.text(xr, yb - (drop if sub else 0.0), s_, fontsize=fs, color=color, ha="left", va="baseline", zorder=6)
-            xr += metrics(s_, fs, sub)[0] + (SUB_KERN[1] if sub else 0.0)
 
 
 def arrow(p, q, *, color=INK2, rad=0.0, dashed=False, a=0.0, b=0.0, lw=0.8, head=4.6, z=4, style="-|>"):
@@ -203,10 +161,7 @@ def output(y, program):
     text(0.5 * (x0 + X_BR - 6.5) + 6.0, y + 6.0, M_O[program], size=FS_MATH + 0.5)
 
 
-t_a = text(1.0, ROW_HEAD, "Single-pass deployment plan", size=S.FS["title"], weight="bold", ha="left")
-letter(t_a, r"$\iota$")
-if HEAD_NOTE:
-    text(W - 1.0, ROW_HEAD, HEAD_NOTE, size=FS_NAME, color=INK2, ha="right")
+lane_title(ROW_HEAD, "Single-pass deployment plan", r"$\iota$")
 
 stored_values(Y_A - 12.5, Y_RAIL_A + 2.5)
 line([X_I[0] + CELL_HW, X_I[3]], [Y_RAIL_A] * 2, color=GRAY, lw=0.6, z=2)
@@ -231,11 +186,10 @@ update_box(Y_A)
 output(Y_A, "iota")
 
 
-t_b = text(1.0, ROW_FOOT, "Deployment", size=S.FS["title"], weight="bold", ha="left")
-letter(t_b, r"$\delta$")
+lane_title(ROW_FOOT, "Multi-pass deployment plan", r"$\delta$")
 
 stored_values(Y_RAIL_B - 2.5, Y_B + 12.5)
-x_feed = (86.0, X_I[3])
+x_feed = (94.0, X_I[3])
 line([X_I[0] + CELL_HW, x_feed[1]], [Y_RAIL_B] * 2, color=GRAY, lw=0.6, z=2)
 arrow((x_feed[0], Y_RAIL_B), (x_feed[0], Y_B - TRACK - 5.4), color=GRAY, lw=0.6, head=4.0, z=3)
 arrow((x_feed[1], Y_RAIL_B), (x_feed[1], Y_B - BOX_H / 2 - 0.6), color=GRAY, lw=0.6, head=4.0, z=3)
@@ -257,7 +211,7 @@ text(33.5, Y_NOTE_B, "Earlier pass", size=FS_NOTE, color=INK2)
 
 delivery_bar(Y_B)
 
-X_PT = (80.0, 92.0)
+X_PT = (88.0, 100.0)
 for dy in (TRACK, -TRACK):
     arrow((X_I[1], Y_B + dy), (X_PT[0], Y_B + dy), b=0.3)
     rbox(X_PT[0], Y_B + dy - 5.4, X_PT[1] - X_PT[0], 10.8, fc=S.tint(GRAY, 0.88), ec=GRAY2, r=2.0, z=3)
@@ -293,14 +247,8 @@ for inv, x, (ya, yb) in zip(INVARIANTS, X_I, ENDS):
         ax.add_patch(Circle((x, y), 1.5, facecolor=BLUE, edgecolor="none", zorder=7))
     badge(x, Y_TAG)
     text(x + 6.5, Y_TAG, inv["tag"], size=FS_TAG, color=BLUE, weight="bold", ha="left")
-
-    ax.text(x + 6.5 + S.text_width_pt(fig, inv["tag"], FS_TAG, "bold") + 2.6, Y_TAG - metrics("H", FS_TAG)[1] / 2, inv["marks"],
-            fontsize=FS_IDS, fontstyle="italic", color=INK2, ha="left", va="baseline", zorder=6)
-    y = Y_TAG - GAP_TAG
-    name = inv["name"]
-    lines(x + 4.0, y, name, size=FS_NAME, ha="left")
-    y -= LEAD * (len(name) - 1) + GAP_IDS
-    sub_lines(x + 4.0, y, inv["ids"], size=FS_IDS, color=GRAY)
+    for k, row in enumerate(inv["name"]):
+        text(x + 4.5, Y_TAG - GAP_TAG - k * LEAD - metrics("H", FS_NAME)[1] / 2, row, ha="left", va="baseline")
 
 
 line([X_BR - 5.0, X_BR, X_BR, X_BR - 5.0], [Y_A, Y_A, Y_B, Y_B], color=BLUE, lw=1.3, z=4, solid_joinstyle="round")
@@ -309,29 +257,18 @@ for k, word in enumerate(("Equal", "outputs")):
     text(X_BR - 4.5, Y_TAG - 1.6 - 9.6 * k, word, size=S.FS["focal"] - 0.5, weight="bold", color=BLUE, ha="right")
 
 
-xk = W - 1.0
-for k, (mark, words) in reversed(list(enumerate(MARKS))):
-    words += "," if k < len(MARKS) - 1 else ""
-    xk -= S.text_width_pt(fig, words, FS_NOTE)
-    text(xk, ROW_FOOT, words, size=FS_NOTE, color=INK2, ha="left")
-    xk -= 1.8 + metrics(mark, FS_NOTE)[0]
-    text(xk, ROW_FOOT, mark, size=FS_NOTE, color=INK2, ha="left", fontstyle="italic")
-    xk -= 3.2
 xk = W - 1.0 - S.text_width_pt(fig, KEY_BUFFER, FS_NOTE)
 text(xk, Y_NOTE_B, KEY_BUFFER, size=FS_NOTE, color=INK2, ha="left")
 buffer_cell(xk - 6.0, Y_NOTE_B + 0.3, half=3.4)
 
 ROWS = [
-    {"what": f"{inv['tag']} {' '.join(inv['name'])}: condition ids and marks (identifiers of the statement, not measurements)",
-     "value": {"conditions": inv["ids_plain"], "marks": inv["marks"]}, "source": STATEMENT}
+    {"what": f"{inv['tag']}: {' '.join(inv['name'])} (an invariant of the statement, not a measurement)",
+     "value": " ".join(inv["name"]), "source": STATEMENT}
     for inv in INVARIANTS
 ] + [
-    {"what": "the two lanes (producers, carry buffer, weight write, split cores): a schematic of one induction "
+    {"what": "the two lanes (producers, inter-pass buffer, weight write, split cores): a schematic of one induction "
              "step of the proof, not a measurement",
      "value": "schematic", "source": STATEMENT},
 ] + S.caption_keys(NAME)
-for t in ax.texts:
-    if t.get_fontsize() < FS_FLOOR - 0.01 and abs(t.get_fontsize() - FS_SUB) > 0.01:
-        print(f"FAIL {NAME}: text {t.get_text()!r} at {t.get_fontsize():.1f} pt, under the {FS_FLOOR} pt floor")
 S.save_fig(fig, NAME, rows=ROWS, mock_page=False)
 S.save_keys(NAME, ROWS)

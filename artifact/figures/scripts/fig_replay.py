@@ -15,9 +15,9 @@ from sciviz.inkcenter import center_on_ink
 
 NAME = "fig_replay"
 D = S.load(NAME)
-EX, COUNT = D["example"], D["count"]
+EX = D["example"]
 S.setup(line_box="ink")
-FS = {"title": S.FS["title"], "focal": 8.0, "label": 7.0, "tick": 6.5, "small": 6.0}
+FS = {"title": S.FS["title"], "focal": 8.0, "label": 6.5, "tick": 6.2, "small": 6.0}
 
 LAYERS = EX["layers"]
 WIN, SPIKES = EX["windows"], EX["spikes"]
@@ -29,8 +29,10 @@ OUT_LAYER = EX["output_layer"]
 FIRST, LATER = PASSES[0], [n for p in PASSES[1:] for n in p]
 N_CHIP = EX["cores_chip"]
 N_REF = EX["cores_single_pass"]
+RELAY = EX["relay"]
 
 assert len(PASSES) == 2 and len(LATER) == N_CHIP and LAYERS == FIRST + LATER and len(FIRST) == 1, PASSES
+assert len(LAYERS) == N_REF, "one core a layer in the single pass"
 
 _WORDS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
 
@@ -43,15 +45,15 @@ def word(n: int, cap: bool = False) -> str:
 
 W = S.COLUMN_PT
 LEFT = 1.0
-STEP, PITCH = 15.5, 12.0
-BAND = 8.8
-TILE = 10.8
-CHIP_PAD = 1.6
-CELL = 9.2
+STEP, PITCH = 15.5, 11.2
+BAND = 8.2
+TILE = 10.0
+CHIP_PAD = 1.5
+CELL = 8.4
 BUF_BAND = CELL + 2.0
-DOT_R = 2.3
+DOT_R = 2.2
 LW_DELIV = 0.8
-STORE_HEAD = (1.55, 2.7)
+STORE_HEAD = (1.35, 2.6)
 BLOCK = NS * STEP
 R_MARGIN = 16.0
 X2 = W - R_MARGIN - BLOCK
@@ -59,19 +61,20 @@ X2_TILE = X2 - 4.0 - TILE
 X1_TILE = LEFT + CHIP_PAD
 X1 = X1_TILE + TILE + 4.0
 
-GAP_TEXT = 3.0
-ROW_PHASE = 4.9
+GAP_TEXT = 2.6
+ROW_PHASE = 4.1
 ROW_BAR = ROW_PHASE + 0.5 * 0.714 * FS["label"] + GAP_TEXT + 0.8
 ROW_TICK_B = ROW_BAR + 0.8 + 1.7 + 0.5 * 0.714 * FS["tick"]
 TICK_DROP = TILE / 2 + CHIP_PAD + 2.1 + 0.5 * 0.714 * FS["tick"]
 Y_CORES = [ROW_TICK_B + TICK_DROP + PITCH * k for k in range(N_CHIP - 1, -1, -1)]
 Y_BUF = Y_CORES[0] + PITCH
 ROW_TITLE_B = Y_BUF + BUF_BAND / 2 + GAP_TEXT + 0.6 + 0.5 * 0.714 * FS["title"]
-ROW_FOCAL = ROW_TITLE_B + 0.5 * 0.714 * (FS["title"] + FS["focal"]) + 4.4
-ROW_TICK_A = ROW_FOCAL + 0.5 * 0.714 * (FS["focal"] + FS["tick"]) + GAP_TEXT + 0.3
-Y_A = [ROW_TICK_A + TICK_DROP + PITCH * k for k in range(len(LAYERS) - 1, -1, -1)]
+ROW_FOCAL = ROW_TITLE_B + 0.6
+
+Y_A = [ROW_FOCAL + 0.5 * 0.714 * FS["focal"] + GAP_TEXT + 0.6 + CHIP_PAD + TILE / 2 + PITCH * k
+       for k in range(len(LAYERS) - 1, -1, -1)]
 ROW_TITLE_A = Y_A[0] + BAND / 2 + 1.4 + 0.5 * 0.714 * FS["small"]
-H = ROW_TITLE_A + 0.5 * 0.714 * FS["title"] + 2.6
+H = ROW_TITLE_A + 0.5 * 0.714 * FS["title"] + 1.6
 
 BLUE, GRAY, ORANGE, GREEN = S.C["blue"], S.C["gray"], S.C["orange"], S.C["green"]
 INK, INK2 = S.C["ink"], S.C["ink2"]
@@ -165,16 +168,9 @@ def stored(x0, y, t):
 def deliveries(x0, lane_y, color, *, source_gap):
     ""
     for d in DELIV:
-        if d["src"] not in lane_y or d["dst"] not in lane_y:
-            continue
-        p = (sx(x0, d["sent"]), lane_y[d["src"]])
-        q = (sx(x0, d["at"]), lane_y[d["dst"]])
-        gap = source_gap.get(d["src"], DOT_R + 0.9)
-        if d["skip"]:
-            rad = (p[1] - q[1]) / (2.0 * (q[0] - p[0])) * 0.94
-            arrow(p, q, color=S.tint(color, 0.14), rad=rad, dashed=True, a=gap, b=DOT_R + 0.7, lw=0.75, z=3)
-        else:
-            arrow(p, q, color=color, a=gap, b=DOT_R + 0.5)
+        if d["src"] in lane_y and d["dst"] in lane_y:
+            arrow((sx(x0, d["sent"]), lane_y[d["src"]]), (sx(x0, d["at"]), lane_y[d["dst"]]), color=color,
+                  dashed=d["skip"], a=source_gap.get(d["src"], DOT_R + 0.9), b=DOT_R + 0.5)
 
 
 text(LEFT, ROW_TITLE_A, f"(a) Single pass, {word(N_REF)} cores", size=FS["title"], weight="bold", ha="left")
@@ -188,7 +184,6 @@ for name in LAYERS:
     tile(X2_TILE, lane_a[name], name, GRAY)
 chip(X2_TILE, Y_A)
 deliveries(X2, lane_a, GRAY, source_gap={})
-ticks(X2, ROW_TICK_A)
 
 
 top = LAYERS[0]
@@ -199,19 +194,21 @@ text(X2 + (WIN[top][1] + 1) * STEP + 2.2, lane_a[top], "Window", size=FS["small"
 
 NODE_R = 7.0
 ny = 0.5 * (Y_A[0] + Y_A[-1])
-nx_first, nx_last = LEFT + NODE_R, X2_TILE - CHIP_PAD - 30.0 - NODE_R
-nx = [nx_first + (nx_last - nx_first) * i / (len(LAYERS) - 1) for i in range(len(LAYERS))]
-for i, name in enumerate(LAYERS):
-    ax.add_patch(Circle((nx[i], ny), NODE_R, facecolor="white", edgecolor=INK2, linewidth=S.LW["edge"], zorder=3))
-    text(nx[i], ny, name, size=FS["label"], boxed=True)
-pos = dict(zip(LAYERS, nx))
-for a_, b_ in sorted({(d["src"], d["dst"]) for d in DELIV if not d["skip"]}):
-    arrow((pos[a_], ny), (pos[b_], ny), color=INK2, a=NODE_R + 1.0, b=NODE_R + 1.0, lw=0.8, head=5.0)
-for a_, b_ in sorted({(d["src"], d["dst"]) for d in DELIV if d["skip"]}):
-    arrow((pos[a_], ny + NODE_R * 0.72), (pos[b_], ny + NODE_R * 0.72), color=INK2, rad=-0.2, dashed=True,
-          a=NODE_R * 0.75, b=NODE_R * 0.75, lw=0.8, head=5.0)
+n_dy = 0.5 * (Y_A[0] - Y_A[-1]) - 4.6
+nx_first, nx_last = LEFT + NODE_R, X2_TILE - CHIP_PAD - 25.0 - NODE_R
+through = [n for n in LAYERS if n not in (LAYERS[0], OUT_LAYER, RELAY)]
+assert len(through) == 1 and EX["layers"] == [LAYERS[0], through[0], RELAY, OUT_LAYER], LAYERS
+nx_mid = 0.5 * (nx_first + nx_last) - 4.0
+pos = {LAYERS[0]: (nx_first, ny), through[0]: (nx_mid, ny + n_dy), RELAY: (nx_mid, ny - n_dy), OUT_LAYER: (nx_last, ny)}
+for name, (x, y) in pos.items():
+    ax.add_patch(Circle((x, y), NODE_R, facecolor="white", edgecolor=INK2, linewidth=S.LW["edge"], zorder=3))
+    text(x, y, name, size=FS["label"], boxed=True)
+for a_, b_, skip in sorted({(d["src"], d["dst"], d["skip"]) for d in DELIV}):
+    arrow(pos[a_], pos[b_], color=INK2, dashed=skip, a=NODE_R + 1.0, b=NODE_R + 1.0, lw=0.8, head=5.0)
+text(nx_mid + NODE_R + 3.0, ny - n_dy - 3.4, "Relay, one-step delay", size=FS["small"], color=INK2, ha="left")
+text(nx_mid - NODE_R - 3.0, ny - n_dy - 3.4, "Skip", size=FS["small"], color=INK2, ha="right")
 
-arrow((nx[-1] + NODE_R + 5.0, ny), (X2_TILE - CHIP_PAD - 4.0, ny), color=S.C["gray2"], a=0, b=0, lw=1.0, head=6.2)
+arrow((nx_last + NODE_R + 4.0, ny), (X2_TILE - CHIP_PAD - 3.0, ny), color=S.C["gray2"], a=0, b=0, lw=1.0, head=6.2)
 
 
 _schematic.__exit__(None, None, None)
@@ -241,10 +238,9 @@ for t in STORED:
     if shaft < 1.95 * head:
         print(f"FAIL {NAME}: a storage arrow's shaft is {shaft:.2f} pt behind a {head:.2f} pt head, under two heads")
 
-for k, y in enumerate(Y_CORES):
-    if k >= len(FIRST):
-        text(X1 + 0.8, y, "Unused core", size=FS["small"], color=GRAY, ha="left",
-             bbox=dict(facecolor="white", edgecolor="none", pad=0.8))
+idle = Y_CORES[len(FIRST):]
+text(X1 + 0.8, sum(idle) / len(idle), "Unused cores" if len(idle) > 1 else "Unused core", size=FS["small"], color=GRAY,
+     ha="left", bbox=dict(facecolor="white", edgecolor="none", pad=0.8))
 ticks(X1, ROW_TICK_B)
 
 
@@ -279,33 +275,31 @@ for x0, x1, label, color in ((X1, X1 + BLOCK, f"Pass {PASSES.index(FIRST) + 1}, 
     text(0.5 * (x0 + x1), ROW_PHASE, label, color=color)
 
 
-_schematic.__exit__(None, None, None)
-_count = S.marks(fig, "count", tag_at=(ax, X2 + BLOCK - 20.0, ROW_FOCAL, "data")).__enter__()
+def received(replayed):
+    ""
+    sent = {n: list(STORED) if replayed and n in FIRST else list(SPIKES[n]) for n in LAYERS}
+    hop = EX["hop"]
+    for n in (through[0], RELAY):
+        assert [t + hop for t in sent[LAYERS[0]]] == sent[n], (n, sent)
+    return {n: [t + hop for t in sent[n]] for n in (through[0], RELAY)}
+
+
+assert received(False) == received(True) and all(v == SPIKES[OUT_LAYER] for v in received(True).values())
 xb = X2 + BLOCK + 8.5
 ya, yb = lane_a[OUT_LAYER], lane_2[OUT_LAYER]
 ax.plot([X2 + BLOCK + 2.0, xb, xb, X2 + BLOCK + 2.0], [ya, ya, yb, yb], color=GREEN, linewidth=1.1,
         solid_joinstyle="round", solid_capstyle="round", zorder=3)
 S.zero_mark(ax, xb, ROW_FOCAL, size=8.6)
-
-
-_count_label = text(xb - 7.2, ROW_FOCAL, f"{COUNT['display']['display']} random multi-pass plans differing",
-                    size=FS["focal"], weight="bold", color=BLUE, ha="right")
-
-
-S.relabel(fig, "count", _count_label, f"Random multi-pass plans differing: {S.PENDING_TOKEN}", as_tag=True)
-
-_count.__exit__(None, None, None)
+text(xb - 7.2, ROW_FOCAL, f"Equal inputs to {OUT_LAYER}", size=FS["focal"], weight="bold", color=BLUE, ha="right")
+_schematic.__exit__(None, None, None)
 
 ROWS = [
-    {"what": "random multi-pass programs that differ from their single-pass programs (focal label, caption)",
-     "value": COUNT["display"]["display"], "key": COUNT["display"]["key"],
-     "source": f"{COUNT['differ']['source']}; {COUNT['programs']['source']}", "ref": "count"},
-    {"what": "the timeline's schedule (layers, windows, spike steps, passes, stored steps, core counts): a "
+    {"what": "the timeline's schedule (layers, relay, windows, spike steps, passes, stored steps, core counts): a "
              "schematic of the mechanism, not a measurement",
-     "value": {"windows": WIN, "spikes": SPIKES, "passes": PASSES, "stored_steps": STORED,
+     "value": {"windows": WIN, "spikes": SPIKES, "passes": PASSES, "stored_steps": STORED, "relay": RELAY,
                "cores_single_pass": N_REF, "cores_chip": N_CHIP},
-     "source": f"{EX['source']} ({EX['status']}); mechanism: {EX['mechanism_record']}", "ref": "schematic"},
-] + [r for r in S.caption_keys(NAME) if r["key"] != COUNT["display"]["key"]]
-S.pending_key_at(fig, xb - 3.0, ROW_FOCAL - 12.0, ha="right")
+     "source": f"{EX['source']} ({EX['status']}); mechanism: {EX['mechanism_record']}; relay: {EX['relay_record']}",
+     "ref": "schematic"},
+] + S.caption_keys(NAME)
 S.save_fig(fig, NAME, rows=ROWS)
 S.save_keys(NAME, ROWS)

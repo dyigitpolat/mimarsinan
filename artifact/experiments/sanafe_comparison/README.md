@@ -2,7 +2,7 @@
 
 ## What the Paper Reports
 
-Section V-B and Table II report synchronized TTFS on the SANA-FE simulator.
+Section V-B (Other executors) and Table S12 report synchronized TTFS on the SANA-FE simulator.
 The outputs differ from the golden model on some single-pass plans, because our SANA-FE export grouped cores by start step and so broke the producer order of R6.
 In producer order, SANA-FE matches the golden model on all of them. The toolchain exports in this order since revision 8239833f, and its test `tests/integration/test_sanafe_stage_input_clock.py` compares the outputs with the golden model.
 

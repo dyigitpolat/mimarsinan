@@ -1,0 +1,237 @@
+[
+ {
+  "what": "MimarSinan: computes",
+  "value": 76,
+  "source": "records/revision/classifier_deployments/ours_column.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "MimarSinan: undecided",
+  "value": 1,
+  "source": "records/revision/classifier_deployments/ours_column.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "MimarSinan: omits",
+  "value": 0,
+  "source": "records/revision/classifier_deployments/ours_column.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "MimarSinan: no_program",
+  "value": 0,
+  "source": "records/revision/classifier_deployments/ours_column.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "MimarSinan: not_accepted",
+  "value": 3,
+  "source": "records/revision/classifier_deployments/ours_column.json",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "PIMCOMP-NN, element mode: computes",
+  "value": 29,
+  "source": "records/revision/published_compilers/results.json#counts/C/pimcomp_element",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "PIMCOMP-NN, element mode: undecided",
+  "value": 0,
+  "source": "records/revision/published_compilers/results.json#counts/C/pimcomp_element",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "PIMCOMP-NN, element mode: omits",
+  "value": 1,
+  "source": "records/revision/published_compilers/results.json#counts/C/pimcomp_element",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "PIMCOMP-NN, element mode: no_program",
+  "value": 27,
+  "source": "records/revision/published_compilers/results.json#counts/C/pimcomp_element",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "PIMCOMP-NN, element mode: not_accepted",
+  "value": 23,
+  "source": "records/revision/published_compilers/results.json#counts/C/pimcomp_element",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "PIMCOMP-NN, default mode: computes",
+  "value": 0,
+  "source": "records/revision/published_compilers/results.json#counts/C/pimcomp_batch",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "PIMCOMP-NN, default mode: undecided",
+  "value": 0,
+  "source": "records/revision/published_compilers/results.json#counts/C/pimcomp_batch",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "PIMCOMP-NN, default mode: omits",
+  "value": 34,
+  "source": "records/revision/published_compilers/results.json#counts/C/pimcomp_batch",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "PIMCOMP-NN, default mode: no_program",
+  "value": 23,
+  "source": "records/revision/published_compilers/results.json#counts/C/pimcomp_batch",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "PIMCOMP-NN, default mode: not_accepted",
+  "value": 23,
+  "source": "records/revision/published_compilers/results.json#counts/C/pimcomp_batch",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "CIMFlow: computes",
+  "value": 0,
+  "source": "records/revision/published_compilers/results.json#counts/C/cimflow",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "CIMFlow: undecided",
+  "value": 0,
+  "source": "records/revision/published_compilers/results.json#counts/C/cimflow",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "CIMFlow: omits",
+  "value": 20,
+  "source": "records/revision/published_compilers/results.json#counts/C/cimflow",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "CIMFlow: no_program",
+  "value": 4,
+  "source": "records/revision/published_compilers/results.json#counts/C/cimflow",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "CIMFlow: not_accepted",
+  "value": 56,
+  "source": "records/revision/published_compilers/results.json#counts/C/cimflow",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "MimarSinan: input side, host CPU",
+  "value": [
+   224,
+   true
+  ],
+  "source": "protocol of the comparison, not published (supplementary material, section \"Published Compilers\")",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "PIMCOMP-NN, element mode: input side, host CPU",
+  "value": [
+   224,
+   false
+  ],
+  "source": "protocol of the comparison, not published (supplementary material, section \"Published Compilers\")",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "PIMCOMP-NN, default mode: input side, host CPU",
+  "value": [
+   224,
+   false
+  ],
+  "source": "protocol of the comparison, not published (supplementary material, section \"Published Compilers\")",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "CIMFlow: input side, host CPU",
+  "value": [
+   32,
+   false
+  ],
+  "source": "protocol of the comparison, not published (supplementary material, section \"Published Compilers\")",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) PIMCOMP-NN, 3 cores: our passes, our loads, its loads",
+  "value": [
+   922,
+   922,
+   null
+  ],
+  "source": "record of an earlier comparison, not published",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) PIMCOMP-NN, 12 cores: our passes, our loads, its loads",
+  "value": [
+   228,
+   228,
+   null
+  ],
+  "source": "record of an earlier comparison, not published",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) CIMFlow, 9 cores: our passes, our loads, its loads",
+  "value": [
+   98,
+   42,
+   11
+  ],
+  "source": "record of an earlier comparison, not published",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) CIMFlow, 36 cores: our passes, our loads, its loads",
+  "value": [
+   32,
+   21,
+   4
+  ],
+  "source": "record of an earlier comparison, not published",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "(b) CIMFlow, 64 cores: our passes, our loads, its loads",
+  "value": [
+   24,
+   21,
+   3
+  ],
+  "source": "record of an earlier comparison, not published",
+  "family": "data file",
+  "state": "value"
+ }
+]

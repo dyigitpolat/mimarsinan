@@ -2,8 +2,8 @@
 
 ## What the Paper Reports
 
-Supplement Section S33 and Fig. S4 report a grid of ADC bit widths for two MNIST networks: every grid point matches the declared ADC function exactly on sampled inputs, and accuracy does not change across core budgets.
-Fig. S4 plots the accuracy loss against ADC bits, relative to exact ADCs, with a trained CIFAR-10 ResNet-20 over three seeds and a ResNet-18 on CIFAR-100.
+Supplement Section S39 and Fig. S10 report a grid of ADC bit widths for two MNIST networks: every grid point matches the declared ADC function exactly on sampled inputs, and accuracy does not change across core budgets.
+Fig. S10 plots the accuracy loss against ADC bits, relative to exact ADCs, with a trained CIFAR-10 ResNet-20 over three seeds and a ResNet-18 on CIFAR-100.
 The test of a 6-bit ADC on many core counts in Section V-C has a folder of its own (`artifact/experiments/leak_timing_adc`).
 This folder holds three parts of one experiment: the MNIST grid, the CIFAR-10 arm and the CIFAR-100 sweep.
 
@@ -68,7 +68,7 @@ The three scripts under `scripts/cl6/` are byte-identical to the scripts of the 
 | `records/frozen/cl6_t1_20261120T183429/11_wave2/explore/cl6/mnist_644b4c3bc5d7/summary.json` | MNIST grid points, checks, invariance across budgets | `adcgrid`, `spreadbudgets` |
 | `records/frozen/cl6_t1_20261120T183429/11_wave2/explore/cl6/mnist_644b4c3bc5d7/runs/snap/t0_43v/snapshot.json` | the snapshot record of `t0_43v` | none |
 | `records/frozen/cl6_t1_20261120T183429/11_wave2/explore/cl6/mnist_644b4c3bc5d7/runs/snap/mvm_int_readout_lenet5/snapshot.json` | the snapshot record of LeNet-5 | none |
-| `records/frozen/cl6_t1_20261120T183429/11_wave2/explore/cl6/cifar10/records_644b4c3bc5d7/cifar10_summary_r2.json` | the CIFAR-10 arm's rows and cells | none |
+| `records/frozen/cl6_t1_20261120T183429/11_wave2/explore/cl6/cifar10/records_644b4c3bc5d7/cifar10_summary_r2.json` | the CIFAR-10 arm's rows and cells | `text_adc_figure_seeds` |
 | `records/frozen/cl6_t1_20261120T183429/11_wave2/explore/cl6/cifar10/records_644b4c3bc5d7/runs/s<seed>/points/<budget>/adc<bits>/point.json` | one CIFAR-10 point per seed, budget and width | none |
 | `records/frozen/cl6_t1_20261120T183429/11_wave2/explore/cl6/cifar10/records_644b4c3bc5d7/runs/s<seed>/runs/snap/cifar10_resnet20_s<seed>/snapshot.json` | the snapshot records of the three trained seeds | none |
 | `records/frozen/w34_adc_sweep_t1_20261120T183547/11_wave2/explore/cl6/w34/points_644b4c3bc5d7/collect_r4_t1.json` | CIFAR-100 counts and accuracy loss per budget and ADC width | none |

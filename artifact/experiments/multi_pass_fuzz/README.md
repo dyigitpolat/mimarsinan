@@ -4,8 +4,8 @@
 
 Section V-B and Fig. 6(a) report random multi-pass deployment plans compared with their single-pass plan under each semantics inside Theorem 1.
 Under synchronized TTFS every plan is compared, and under the other semantics a part of them.
-Fig. 5 illustrates the replay of values between passes with one count of this test.
-Supplement Section S23 reports the analytical TTFS run of the same plans. A later test with other parameters finds differences under analytical TTFS (`artifact/experiments/random_deployments`).
+Fig. 5 illustrates the replay of values between passes.
+Supplement Section S26 reports the analytical TTFS run of the same plans. A later test with other parameters finds differences under analytical TTFS (`artifact/experiments/random_deployments`).
 
 ## Setup
 

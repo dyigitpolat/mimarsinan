@@ -3,11 +3,11 @@
  "rehearsal": [],
  "sources": {
   "n5": {
-   "path": "write_error/n5/out/slots.json",
+   "path": "records/revision/write_error/n5/out/slots.json",
    "sha256": "7bdb757abbf72341a45508cc5489834197a83b3dc5ffbe153ea8fe080fbd84c9"
   },
   "bounds": {
-   "path": "priced_results/out_rc3/fig_chipprops_b.json",
+   "path": "records/revision/priced_results/out_rc3/fig_chipprops_b.json",
    "sha256": "a72aa10f9009b8136acd474ba2ecdcdf4580ae3c9b9da3a8d03b0a7241f8069e"
   }
  },

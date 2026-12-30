@@ -3,8 +3,8 @@
 ## What the Paper Reports
 
 Table III (Section V-C) holds a block "ImageNet on NeuRRAM" with ResNet-50, ResNet-18, MobileNetV2, DenseNet-121 and ViT-B/16.
-For each network the table prints the accuracy of the float network and of the deployment on the same 5,000 images, their agreement and the core count.
-Its note gives ResNet-50 with 4-bit weights, which the toolchain rejects.
+For each network the table prints the accuracy of the float network and of the deployment on the same 5,000 images, their agreement, the core count and the weight-to-capacity ratio.
+Version 2 of the paper also printed ResNet-50 with 4-bit weights, which the toolchain rejects.
 The verdicts of these rows on revision 0ed6a390 are in `artifact/experiments/trained_network_deployment`.
 
 ## Setup
@@ -66,7 +66,7 @@ modules import them by name, so the published scripts document the procedure but
 | `records/frozen/w38_imagenet_t1_20261120T224345/imagenet/records/63d7c3274503/mobilenet_v2.neurram.W.group.json` | MobileNetV2, all budgets | `inetcodemobilenet`, `inettestmobilenet`, `inetsamemobilenet`, `inetbudgetsmobilenet` |
 | `records/frozen/w38_imagenet_t1_20261120T224345/imagenet/records/63d7c3274503/densenet121.neurram.W.group.json` | DenseNet-121, all budgets | `inetcodedensenet`, `inettestdensenet`, `inetsamedensenet`, `inetbudgetsdensenet` |
 | `records/frozen/w38_imagenet_t1_20261120T224345/imagenet/records/63d7c3274503/vit_b_16.neurram.W.group.json` | ViT-B/16, all budgets | `inetcodevit`, `inettestvit`, `inetsamevit`, `inetbudgetsvit` |
-| `records/frozen/w38_imagenet_t1_20261120T224345/imagenet/records/63d7c3274503/resnet50.neurram.N.group.json` | ResNet-50 with 4-bit weights, every budget refused | `inettestrfiftyn` |
+| `records/frozen/w38_imagenet_t1_20261120T224345/imagenet/records/63d7c3274503/resnet50.neurram.N.group.json` | ResNet-50 with 4-bit weights, every budget refused | none |
 | `records/imagenet/members/members.json` | the networks, their weights and the member rule's trace | none |
 
 The block's settings (`inetsubsetimages`, `inetktenimages`, `inetchipsword`, `inetweightbits`, `inetcellpairs`,

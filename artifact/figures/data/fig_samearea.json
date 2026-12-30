@@ -1,1119 +1,388 @@
 {
  "figure": "fig_samearea",
- "split": "test",
- "reading": "third_evaluation",
- "chip": "242 cores, inter-pass buffer of 40,960 bytes, single-load networks at their fastest schedule at each batch",
- "panels": {
-  "time": {
-   "single": {
-    "64": {
-     "x": [
-      26.31,
-      31.02,
-      42.61,
-      101.0,
-      150.9,
-      575.4,
-      576.9
-     ],
-     "y": [
-      59.14,
-      64.06,
-      65.24,
-      68.08,
-      69.66,
-      69.7,
-      71.54
-     ],
-     "network": [
-      "ResNet-18 x1/4",
-      "ResNet-10 x1/2",
-      "ResNet-18 x1/(2sqrt2)",
-      "ResNet-10 x1/sqrt2",
-      "ResNet-18 x1/2",
-      "ResNet-10 (56, 128, 256, 384)",
-      "ResNet-10 (128, 224, 256, 256)"
-     ],
-     "inputs_in_flight": [
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16
-     ]
-    },
-    "16": {
-     "x": [
-      26.31,
-      31.02,
-      42.61,
-      101.0,
-      150.9,
-      575.4,
-      576.9
-     ],
-     "y": [
-      59.14,
-      64.06,
-      65.24,
-      68.08,
-      69.66,
-      69.7,
-      71.54
-     ],
-     "network": [
-      "ResNet-18 x1/4",
-      "ResNet-10 x1/2",
-      "ResNet-18 x1/(2sqrt2)",
-      "ResNet-10 x1/sqrt2",
-      "ResNet-18 x1/2",
-      "ResNet-10 (56, 128, 256, 384)",
-      "ResNet-10 (128, 224, 256, 256)"
-     ],
-     "inputs_in_flight": [
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16
-     ]
-    },
-    "1": {
-     "x": [
-      52.08,
-      86.75,
-      133.8,
-      216.1,
-      632.4,
-      639.1
-     ],
-     "y": [
-      64.06,
-      65.24,
-      68.08,
-      69.66,
-      69.7,
-      71.54
-     ],
-     "network": [
-      "ResNet-10 x1/2",
-      "ResNet-18 x1/(2sqrt2)",
-      "ResNet-10 x1/sqrt2",
-      "ResNet-18 x1/2",
-      "ResNet-10 (56, 128, 256, 384)",
-      "ResNet-10 (128, 224, 256, 256)"
-     ],
-     "inputs_in_flight": [
-      1,
-      1,
-      1,
-      1,
-      1,
-      1
-     ]
-    }
+ "chip": "242 cores, batch 64, barrier 465 ns, 0.34 ns per written byte, unless a panel states another value",
+ "split": "development, means of five training seeds",
+ "steps": {
+  "placeholder": false,
+  "network": "ResNet-18 ×1",
+  "unit": "us per inference",
+  "rows": [
+   {
+    "label": "Layer by layer",
+    "record": "One copy of each kernel, layer by layer",
+    "origin": "known",
+    "time_us": 773.8583442687622,
+    "reading": "every sample"
    },
-   "single_members": {
-    "64": {
-     "x": [
-      26.31,
-      31.02,
-      42.61,
-      101.0,
-      150.9,
-      575.4,
-      576.9,
-      196.3,
-      579.5,
-      580.3,
-      587.1,
-      300.1,
-      587.7
-     ],
-     "y": [
-      59.14,
-      64.06,
-      65.24,
-      68.08,
-      69.66,
-      69.7,
-      71.54,
-      69.58,
-      68.96,
-      71.4,
-      67.36,
-      64.56,
-      70.12
-     ],
-     "network": [
-      "ResNet-18 x1/4",
-      "ResNet-10 x1/2",
-      "ResNet-18 x1/(2sqrt2)",
-      "ResNet-10 x1/sqrt2",
-      "ResNet-18 x1/2",
-      "ResNet-10 (56, 128, 256, 384)",
-      "ResNet-10 (128, 224, 256, 256)",
-      "ResNet-10 x97/128",
-      "ResNet-18 (24, 48, 192, 256)",
-      "ResNet-18 (64, 128, 128, 256)",
-      "ResNet-34 x44/128",
-      "ResNet-34 (24, 24, 24, 256)",
-      "ResNet-34 (64, 64, 128, 128)"
-     ],
-     "inputs_in_flight": [
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16
-     ]
-    },
-    "16": {
-     "x": [
-      26.31,
-      31.02,
-      42.61,
-      101.0,
-      150.9,
-      575.4,
-      576.9,
-      196.3,
-      579.5,
-      580.3,
-      587.1,
-      300.1,
-      587.7
-     ],
-     "y": [
-      59.14,
-      64.06,
-      65.24,
-      68.08,
-      69.66,
-      69.7,
-      71.54,
-      69.58,
-      68.96,
-      71.4,
-      67.36,
-      64.56,
-      70.12
-     ],
-     "network": [
-      "ResNet-18 x1/4",
-      "ResNet-10 x1/2",
-      "ResNet-18 x1/(2sqrt2)",
-      "ResNet-10 x1/sqrt2",
-      "ResNet-18 x1/2",
-      "ResNet-10 (56, 128, 256, 384)",
-      "ResNet-10 (128, 224, 256, 256)",
-      "ResNet-10 x97/128",
-      "ResNet-18 (24, 48, 192, 256)",
-      "ResNet-18 (64, 128, 128, 256)",
-      "ResNet-34 x44/128",
-      "ResNet-34 (24, 24, 24, 256)",
-      "ResNet-34 (64, 64, 128, 128)"
-     ],
-     "inputs_in_flight": [
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16
-     ]
-    },
-    "1": {
-     "x": [
-      52.08,
-      86.75,
-      133.8,
-      216.1,
-      632.4,
-      639.1,
-      241.2,
-      702.9,
-      691.0,
-      60.29,
-      811.0,
-      483.1,
-      789.1
-     ],
-     "y": [
-      64.06,
-      65.24,
-      68.08,
-      69.66,
-      69.7,
-      71.54,
-      69.58,
-      68.96,
-      71.4,
-      59.14,
-      67.36,
-      64.56,
-      70.12
-     ],
-     "network": [
-      "ResNet-10 x1/2",
-      "ResNet-18 x1/(2sqrt2)",
-      "ResNet-10 x1/sqrt2",
-      "ResNet-18 x1/2",
-      "ResNet-10 (56, 128, 256, 384)",
-      "ResNet-10 (128, 224, 256, 256)",
-      "ResNet-10 x97/128",
-      "ResNet-18 (24, 48, 192, 256)",
-      "ResNet-18 (64, 128, 128, 256)",
-      "ResNet-18 x1/4",
-      "ResNet-34 x44/128",
-      "ResNet-34 (24, 24, 24, 256)",
-      "ResNet-34 (64, 64, 128, 128)"
-     ],
-     "inputs_in_flight": [
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1
-     ]
-    }
+   {
+    "label": "+ Layer replication",
+    "record": "+ layer copies",
+    "origin": "known",
+    "time_us": 273.91964234568513,
+    "reading": "every sample"
    },
-   "multi": {
-    "64": {
-     "x": [
-      49.78,
-      70.81,
-      76.24,
-      102.2,
-      103.6,
-      150.0,
-      220.6,
-      430.9
-     ],
-     "y": [
-      64.06,
-      65.24,
-      68.08,
-      69.66,
-      71.02,
-      71.62,
-      74.36,
-      74.68
-     ],
-     "network": [
-      "ResNet-10 x1/2",
-      "ResNet-18 x1/(2sqrt2)",
-      "ResNet-10 x1/sqrt2",
-      "ResNet-18 x1/2",
-      "ResNet-10 x1",
-      "ResNet-18 x1/sqrt2",
-      "ResNet-18 x1",
-      "ResNet-34 x1"
-     ],
-     "inputs_in_flight": [
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1
-     ]
-    },
-    "16": {
-     "x": [
-      68.18,
-      100.5,
-      115.9,
-      143.6,
-      163.5,
-      216.5,
-      338.2,
-      640.9
-     ],
-     "y": [
-      64.06,
-      65.24,
-      68.08,
-      69.66,
-      71.02,
-      71.62,
-      74.36,
-      74.68
-     ],
-     "network": [
-      "ResNet-10 x1/2",
-      "ResNet-18 x1/(2sqrt2)",
-      "ResNet-10 x1/sqrt2",
-      "ResNet-18 x1/2",
-      "ResNet-10 x1",
-      "ResNet-18 x1/sqrt2",
-      "ResNet-18 x1",
-      "ResNet-34 x1"
-     ],
-     "inputs_in_flight": [
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1
-     ]
-    },
-    "1": {
-     "x": [
-      295.0,
-      431.4,
-      467.4,
-      612.5,
-      701.2,
-      1095.0,
-      1264.0,
-      2276.0,
-      4243.0
-     ],
-     "y": [
-      59.14,
-      64.06,
-      65.24,
-      68.08,
-      69.66,
-      71.02,
-      71.62,
-      74.36,
-      74.68
-     ],
-     "network": [
-      "ResNet-18 x1/4",
-      "ResNet-10 x1/2",
-      "ResNet-18 x1/(2sqrt2)",
-      "ResNet-10 x1/sqrt2",
-      "ResNet-18 x1/2",
-      "ResNet-10 x1",
-      "ResNet-18 x1/sqrt2",
-      "ResNet-18 x1",
-      "ResNet-34 x1"
-     ],
-     "inputs_in_flight": [
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1
-     ]
-    }
+   {
+    "label": "+ Layer pipeline",
+    "record": "+ layers that share a load and run as a pipeline",
+    "origin": "known",
+    "time_us": 202.82010712743113,
+    "reading": "every sample"
    },
-   "source": "FRONTS.json 345458a4535d fronts/main/K*/one/time"
-  },
-  "energy": {
-   "single": {
-    "64": {
-     "x": [
-      8.014,
-      12.75,
-      15.28,
-      25.68,
-      28.28,
-      47.73,
-      73.57,
-      110.3
-     ],
-     "y": [
-      59.14,
-      64.06,
-      65.24,
-      68.08,
-      69.66,
-      69.7,
-      71.4,
-      71.54
-     ],
-     "network": [
-      "ResNet-18 x1/4",
-      "ResNet-10 x1/2",
-      "ResNet-18 x1/(2sqrt2)",
-      "ResNet-10 x1/sqrt2",
-      "ResNet-18 x1/2",
-      "ResNet-10 (56, 128, 256, 384)",
-      "ResNet-18 (64, 128, 128, 256)",
-      "ResNet-10 (128, 224, 256, 256)"
-     ],
-     "inputs_in_flight": [
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16
-     ]
-    },
-    "16": {
-     "x": [
-      8.014,
-      12.75,
-      15.28,
-      25.68,
-      28.28,
-      47.73,
-      73.57,
-      110.3
-     ],
-     "y": [
-      59.14,
-      64.06,
-      65.24,
-      68.08,
-      69.66,
-      69.7,
-      71.4,
-      71.54
-     ],
-     "network": [
-      "ResNet-18 x1/4",
-      "ResNet-10 x1/2",
-      "ResNet-18 x1/(2sqrt2)",
-      "ResNet-10 x1/sqrt2",
-      "ResNet-18 x1/2",
-      "ResNet-10 (56, 128, 256, 384)",
-      "ResNet-18 (64, 128, 128, 256)",
-      "ResNet-10 (128, 224, 256, 256)"
-     ],
-     "inputs_in_flight": [
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16
-     ]
-    },
-    "1": {
-     "x": [
-      8.657,
-      13.16,
-      16.13,
-      26.33,
-      29.5,
-      48.83,
-      75.69,
-      111.5
-     ],
-     "y": [
-      59.14,
-      64.06,
-      65.24,
-      68.08,
-      69.66,
-      69.7,
-      71.4,
-      71.54
-     ],
-     "network": [
-      "ResNet-18 x1/4",
-      "ResNet-10 x1/2",
-      "ResNet-18 x1/(2sqrt2)",
-      "ResNet-10 x1/sqrt2",
-      "ResNet-18 x1/2",
-      "ResNet-10 (56, 128, 256, 384)",
-      "ResNet-18 (64, 128, 128, 256)",
-      "ResNet-10 (128, 224, 256, 256)"
-     ],
-     "inputs_in_flight": [
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1
-     ]
-    }
+   {
+    "label": "+ Batch pipeline",
+    "record": "+ overlapping inputs",
+    "origin": "known",
+    "time_us": 177.1197619115498,
+    "reading": "every pass"
    },
-   "single_members": {
-    "64": {
-     "x": [
-      8.014,
-      12.75,
-      15.28,
-      25.68,
-      28.28,
-      47.73,
-      73.57,
-      110.3,
-      29.5,
-      37.1,
-      38.82,
-      23.97,
-      86.55
-     ],
-     "y": [
-      59.14,
-      64.06,
-      65.24,
-      68.08,
-      69.66,
-      69.7,
-      71.4,
-      71.54,
-      69.58,
-      68.96,
-      67.36,
-      64.56,
-      70.12
-     ],
-     "network": [
-      "ResNet-18 x1/4",
-      "ResNet-10 x1/2",
-      "ResNet-18 x1/(2sqrt2)",
-      "ResNet-10 x1/sqrt2",
-      "ResNet-18 x1/2",
-      "ResNet-10 (56, 128, 256, 384)",
-      "ResNet-18 (64, 128, 128, 256)",
-      "ResNet-10 (128, 224, 256, 256)",
-      "ResNet-10 x97/128",
-      "ResNet-18 (24, 48, 192, 256)",
-      "ResNet-34 x44/128",
-      "ResNet-34 (24, 24, 24, 256)",
-      "ResNet-34 (64, 64, 128, 128)"
-     ],
-     "inputs_in_flight": [
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16
-     ]
-    },
-    "16": {
-     "x": [
-      8.014,
-      12.75,
-      15.28,
-      25.68,
-      28.28,
-      47.73,
-      73.57,
-      110.3,
-      29.5,
-      37.1,
-      38.82,
-      23.97,
-      86.55
-     ],
-     "y": [
-      59.14,
-      64.06,
-      65.24,
-      68.08,
-      69.66,
-      69.7,
-      71.4,
-      71.54,
-      69.58,
-      68.96,
-      67.36,
-      64.56,
-      70.12
-     ],
-     "network": [
-      "ResNet-18 x1/4",
-      "ResNet-10 x1/2",
-      "ResNet-18 x1/(2sqrt2)",
-      "ResNet-10 x1/sqrt2",
-      "ResNet-18 x1/2",
-      "ResNet-10 (56, 128, 256, 384)",
-      "ResNet-18 (64, 128, 128, 256)",
-      "ResNet-10 (128, 224, 256, 256)",
-      "ResNet-10 x97/128",
-      "ResNet-18 (24, 48, 192, 256)",
-      "ResNet-34 x44/128",
-      "ResNet-34 (24, 24, 24, 256)",
-      "ResNet-34 (64, 64, 128, 128)"
-     ],
-     "inputs_in_flight": [
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16,
-      16
-     ]
-    },
-    "1": {
-     "x": [
-      8.657,
-      13.16,
-      16.13,
-      26.33,
-      29.5,
-      48.83,
-      75.69,
-      111.5,
-      30.38,
-      39.57,
-      43.22,
-      27.58,
-      90.4
-     ],
-     "y": [
-      59.14,
-      64.06,
-      65.24,
-      68.08,
-      69.66,
-      69.7,
-      71.4,
-      71.54,
-      69.58,
-      68.96,
-      67.36,
-      64.56,
-      70.12
-     ],
-     "network": [
-      "ResNet-18 x1/4",
-      "ResNet-10 x1/2",
-      "ResNet-18 x1/(2sqrt2)",
-      "ResNet-10 x1/sqrt2",
-      "ResNet-18 x1/2",
-      "ResNet-10 (56, 128, 256, 384)",
-      "ResNet-18 (64, 128, 128, 256)",
-      "ResNet-10 (128, 224, 256, 256)",
-      "ResNet-10 x97/128",
-      "ResNet-18 (24, 48, 192, 256)",
-      "ResNet-34 x44/128",
-      "ResNet-34 (24, 24, 24, 256)",
-      "ResNet-34 (64, 64, 128, 128)"
-     ],
-     "inputs_in_flight": [
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1
-     ]
-    }
+   {
+    "label": "+ Concurrent writes",
+    "record": "+ writes and transfers beside the computation",
+    "origin": "known",
+    "time_us": 159.35164799281577,
+    "reading": "every sample"
    },
-   "multi": {
-    "64": {
-     "x": [
-      14.99,
-      21.58,
-      25.84,
-      39.16,
-      43.75,
-      72.71,
-      84.3,
-      154.6,
-      318.5
-     ],
-     "y": [
-      59.14,
-      64.06,
-      65.24,
-      68.08,
-      69.66,
-      71.02,
-      71.62,
-      74.36,
-      74.68
-     ],
-     "network": [
-      "ResNet-18 x1/4",
-      "ResNet-10 x1/2",
-      "ResNet-18 x1/(2sqrt2)",
-      "ResNet-10 x1/sqrt2",
-      "ResNet-18 x1/2",
-      "ResNet-10 x1",
-      "ResNet-18 x1/sqrt2",
-      "ResNet-18 x1",
-      "ResNet-34 x1"
-     ],
-     "inputs_in_flight": [
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1
-     ]
-    },
-    "16": {
-     "x": [
-      26.77,
-      40.66,
-      45.02,
-      63.91,
-      72.49,
-      121.0,
-      138.4,
-      255.5,
-      507.9
-     ],
-     "y": [
-      59.14,
-      64.06,
-      65.24,
-      68.08,
-      69.66,
-      71.02,
-      71.62,
-      74.36,
-      74.68
-     ],
-     "network": [
-      "ResNet-18 x1/4",
-      "ResNet-10 x1/2",
-      "ResNet-18 x1/(2sqrt2)",
-      "ResNet-10 x1/sqrt2",
-      "ResNet-18 x1/2",
-      "ResNet-10 x1",
-      "ResNet-18 x1/sqrt2",
-      "ResNet-18 x1",
-      "ResNet-34 x1"
-     ],
-     "inputs_in_flight": [
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1
-     ]
-    },
-    "1": {
-     "x": [
-      262.3,
-      422.3,
-      424.1,
-      559.0,
-      598.0,
-      993.1,
-      1127.0,
-      2133.0,
-      2210.0,
-      4201.0
-     ],
-     "y": [
-      59.14,
-      64.06,
-      65.24,
-      68.08,
-      69.66,
-      71.02,
-      71.62,
-      72.8,
-      74.36,
-      74.68
-     ],
-     "network": [
-      "ResNet-18 x1/4",
-      "ResNet-10 x1/2",
-      "ResNet-18 x1/(2sqrt2)",
-      "ResNet-10 x1/sqrt2",
-      "ResNet-18 x1/2",
-      "ResNet-10 x1",
-      "ResNet-18 x1/sqrt2",
-      "ResNet-34 x1/sqrt2",
-      "ResNet-18 x1",
-      "ResNet-34 x1"
-     ],
-     "inputs_in_flight": [
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1
-     ]
-    }
-   },
-   "source": "FRONTS.json 345458a4535d fronts/main/K*/one/energy"
-  }
- },
- "marks": {
-  "fill": {
-   "name": "ResNet-10 (128, 224, 256, 256)",
-   "acc": 71.54,
-   "time": 576.9,
-   "energy": 110.3,
-   "inputs_in_flight": 16
-  },
-  "half": {
-   "name": "ResNet-18 x1/2",
-   "acc": 69.66,
-   "time": 150.9,
-   "energy": 28.28,
-   "inputs_in_flight": 16
-  },
-  "x07": {
-   "name": "ResNet-18 x1/sqrt2",
-   "acc": 71.62,
-   "time": 180.3,
-   "energy": 84.3,
-   "inputs_in_flight": 1
-  },
-  "x1": {
-   "name": "ResNet-18 x1",
-   "acc": 74.36,
-   "time": 224.9,
-   "energy": 168.5,
-   "inputs_in_flight": 1
-  }
- },
- "ratios": {
-  "x07": {
-   "time": 0.3124944223139621,
-   "energy": 0.7642986203539132
-  },
-  "x1": {
-   "time": 0.38992643945054745,
-   "energy": 1.5281073631923927
-  }
- },
- "marks_by_batch": {
-  "64": {
-   "fill": {
-    "name": "ResNet-10 (128, 224, 256, 256)",
-    "acc": 71.54,
-    "time": 576.9,
-    "energy": 110.3,
-    "inputs_in_flight": 16
-   },
-   "half": {
-    "name": "ResNet-18 x1/2",
-    "acc": 69.66,
-    "time": 150.9,
-    "energy": 28.28,
-    "inputs_in_flight": 16
-   },
-   "x07": {
-    "name": "ResNet-18 x1/sqrt2",
-    "acc": 71.62,
-    "time": 180.3,
-    "energy": 84.3,
-    "inputs_in_flight": 1
-   },
-   "x1": {
-    "name": "ResNet-18 x1",
-    "acc": 74.36,
-    "time": 224.9,
-    "energy": 168.5,
-    "inputs_in_flight": 1
+   {
+    "label": "+ Barrier elimination",
+    "record": "+ shared barriers",
+    "origin": "ours",
+    "time_us": 83.57090286087838,
+    "reading": "barrier elimination"
    }
-  },
-  "16": {
-   "fill": {
-    "name": "ResNet-10 (128, 224, 256, 256)",
-    "acc": 71.54,
-    "time": 576.9,
-    "energy": 110.3,
-    "inputs_in_flight": 16
-   },
-   "half": {
-    "name": "ResNet-18 x1/2",
-    "acc": 69.66,
-    "time": 150.9,
-    "energy": 28.28,
-    "inputs_in_flight": 16
-   },
-   "x07": {
-    "name": "ResNet-18 x1/sqrt2",
-    "acc": 71.62,
-    "time": 232.4,
-    "energy": 140.0,
-    "inputs_in_flight": 1
-   },
-   "x1": {
-    "name": "ResNet-18 x1",
-    "acc": 74.36,
-    "time": 339.2,
-    "energy": 290.9,
-    "inputs_in_flight": 1
-   }
-  },
-  "1": {
-   "fill": {
-    "name": "ResNet-10 (128, 224, 256, 256)",
-    "acc": 71.54,
-    "time": 639.1,
-    "energy": 111.5,
-    "inputs_in_flight": 1
-   },
-   "half": {
-    "name": "ResNet-18 x1/2",
-    "acc": 69.66,
-    "time": 216.1,
-    "energy": 29.5,
-    "inputs_in_flight": 1
-   },
-   "x07": {
-    "name": "ResNet-18 x1/sqrt2",
-    "acc": 71.62,
-    "time": 1274.0,
-    "energy": 1255.0,
-    "inputs_in_flight": 1
-   },
-   "x1": {
-    "name": "ResNet-18 x1",
-    "acc": 74.36,
-    "time": 2625.0,
-    "energy": 2737.0,
-    "inputs_in_flight": 1
-   }
-  }
- },
- "ratios_by_batch": {
-  "64": {
-   "x07": {
-    "time": 0.3124944223139621,
-    "energy": 0.7642986203539132
-   },
-   "x1": {
-    "time": 0.38992643945054745,
-    "energy": 1.5281073631923927
-   }
-  },
-  "16": {
-   "x07": {
-    "time": 0.40279960285978705,
-    "energy": 1.2697609279691087
-   },
-   "x1": {
-    "time": 0.5880870627635725,
-    "energy": 2.637227329613527
-   }
-  },
-  "1": {
-   "x07": {
-    "time": 1.9936429754529177,
-    "energy": 11.257225835835593
-   },
-   "x1": {
-    "time": 4.107769991293051,
-    "energy": 24.55400022863289
-   }
-  }
- },
- "gains": {
-  "x1_over_fill": {
-   "seeds": [
-    4.14,
-    1.89,
-    1.58,
-    3.12,
-    1.08
-   ],
-   "mean": 2.362,
-   "lower": 1.1737291781520824
-  },
-  "x07_over_fill": {
-   "seeds": [
-    1.51,
-    0.77,
-    -0.39,
-    0.32,
-    -0.08
-   ],
-   "mean": 0.426,
-   "lower": -0.2853024286905001
-  },
-  "x1_over_half": {
-   "seeds": [
-    5.13,
-    3.68,
-    5.02,
-    4.44,
-    3.7
-   ],
-   "mean": 4.394,
-   "lower": 3.732247835365917
-  }
- },
- "sources": {
-  "fronts": [
-   "records/revision/equal_area/out/FRONTS.json",
-   "345458a4535d"
   ],
-  "table6": [
-   "records/revision/equal_area/out/table6.json",
-   "c2621a953b23"
+  "source": {
+   "file": "records/refinement/best_schedules/steps_both.json",
+   "sha256": "cc4cf67e1e2d4f243890ea44880478d7dc87a710ac1f46ed7e8cc41daeab2f15"
+  }
+ },
+ "barrier": {
+  "placeholder": false,
+  "what": "time of the best schedule without barrier elimination over ours, full-width ResNet-18 at batch 64",
+  "lines": {
+   "242": {
+    "points": [
+     {
+      "barrier_ns": 0,
+      "gain": 0.9849552238511412
+     },
+     {
+      "barrier_ns": 10,
+      "gain": 1.0171612504741185
+     },
+     {
+      "barrier_ns": 30,
+      "gain": 1.084022747161453
+     },
+     {
+      "barrier_ns": 60,
+      "gain": 1.1602616757945594
+     },
+     {
+      "barrier_ns": 113,
+      "gain": 1.2873872867534617
+     },
+     {
+      "barrier_ns": 200,
+      "gain": 1.4773987885319801
+     },
+     {
+      "barrier_ns": 300,
+      "gain": 1.6736239419057837
+     },
+     {
+      "barrier_ns": 380,
+      "gain": 1.8185168759894568
+     },
+     {
+      "barrier_ns": 465,
+      "gain": 1.906783851050106
+     },
+     {
+      "barrier_ns": 550,
+      "gain": 1.842780374551778
+     },
+     {
+      "barrier_ns": 700,
+      "gain": 1.7408987211220184
+     },
+     {
+      "barrier_ns": 1000,
+      "gain": 1.5726366133695557
+     },
+     {
+      "barrier_ns": 1400,
+      "gain": 1.409426734217947
+     },
+     {
+      "barrier_ns": 2000,
+      "gain": 1.2446023251092566
+     }
+    ]
+   },
+   "740": {
+    "points": [
+     {
+      "barrier_ns": 0,
+      "gain": 0.9971453287917182
+     },
+     {
+      "barrier_ns": 10,
+      "gain": 1.0473110586187806
+     },
+     {
+      "barrier_ns": 30,
+      "gain": 1.12440236944758
+     },
+     {
+      "barrier_ns": 60,
+      "gain": 1.1813406849377157
+     },
+     {
+      "barrier_ns": 113,
+      "gain": 1.2542522938877676
+     },
+     {
+      "barrier_ns": 200,
+      "gain": 1.3589063361120033
+     },
+     {
+      "barrier_ns": 300,
+      "gain": 1.4570554865295462
+     },
+     {
+      "barrier_ns": 380,
+      "gain": 1.5261121420219084
+     },
+     {
+      "barrier_ns": 465,
+      "gain": 1.5639564386666995
+     },
+     {
+      "barrier_ns": 550,
+      "gain": 1.589031992324866
+     },
+     {
+      "barrier_ns": 700,
+      "gain": 1.6375784063055385
+     },
+     {
+      "barrier_ns": 1000,
+      "gain": 1.717697245247066
+     },
+     {
+      "barrier_ns": 1400,
+      "gain": 1.577992838632936
+     },
+     {
+      "barrier_ns": 2000,
+      "gain": 1.3156597805116874
+     }
+    ]
+   }
+  },
+  "loihi_ns": [
+   113,
+   465
   ],
-  "gains": [
-   "records/revision/figure_data/gains_test.json",
-   "f53957ffe96f"
-  ]
- }
+  "loihi_source": "davies2018loihi Table 2",
+  "source": {
+   "file": "records/refinement/best_schedules/barrier_dense.json",
+   "sha256": "71e3bd5caa91f3a5b25db45d11c8949f4e3c374eb7d3616c4284b3411089cdc0",
+   "field": "points/every_pass_us, every_sample_us",
+   "curves": {
+    "file": "records/refinement/best_schedules/out/p14/curves.json",
+    "sha256": "c22dc18530bcdb4b1cb605b4b54f00d1ca0f76525c28c94161b5c72f2f6c6187"
+   }
+  }
+ },
+ "fronts": {
+  "placeholder": false,
+  "single": {
+   "x": [
+    11.7,
+    15.94,
+    35.72,
+    43.25,
+    43.76,
+    56.59,
+    61.05,
+    78.49,
+    127.1
+   ],
+   "y": [
+    63.504,
+    65.456,
+    69.228,
+    70.596,
+    70.62,
+    70.86,
+    71.304,
+    71.364,
+    71.552
+   ],
+   "network": [
+    "ResNet-10 x1/2",
+    "ResNet-18 x1/(2 sqrt2)",
+    "ResNet-18 x1/2",
+    "ResNet-18 (48, 96, 176, 192)",
+    "ResNet-10 (112, 128, 224, 256)",
+    "ResNet-10 (128, 128, 256, 256)",
+    "ResNet-18 (64, 128, 168, 176)",
+    "ResNet-10 (128, 192, 256, 256)",
+    "ResNet-10 (128, 224, 256, 256)"
+   ]
+  },
+  "multi": {
+   "x": [
+    13.33,
+    17.21,
+    28.92,
+    40.04,
+    40.86,
+    41.39,
+    49.95,
+    57.64,
+    83.63
+   ],
+   "y": [
+    63.504,
+    65.456,
+    69.228,
+    71.076,
+    71.328,
+    71.544,
+    72.124,
+    72.836,
+    73.816
+   ],
+   "network": [
+    "ResNet-10 x1/2",
+    "ResNet-18 x1/(2 sqrt2)",
+    "ResNet-18 x1/2",
+    "ResNet-10 (64, 128, 240, 480)",
+    "ResNet-10 (72, 144, 256, 408)",
+    "ResNet-10 x1",
+    "ResNet-18 (56, 104, 192, 320)",
+    "ResNet-18 (56, 112, 192, 384)",
+    "ResNet-18 x1"
+   ]
+  },
+  "leads_at_us": [
+   58.0,
+   100.0
+  ],
+  "source": {
+   "file": "records/refinement/network_choice/fronts_overlap.json",
+   "sha256": "59be7730b5d96eae11be0590c16f777cc52b23e67ddc0c916652e1b40a49c9c9",
+   "field": "panels_A_five_seeds/time/*/64"
+  },
+  "seeds": {
+   "file": "records/refinement/network_choice/seeds.json",
+   "sha256": "27c4f923c2fd8077ea1506273e967e9ced14a2022a9cf5000958af314fe3f2ed"
+  }
+ },
+ "table": [
+  {
+   "key": "R10-s128_128_256_256",
+   "network": "ResNet-10 (128, 128, 256, 256)",
+   "label": "ResNet-10",
+   "mark": "a",
+   "weights": "2.8",
+   "side": "single",
+   "accuracy": 70.86,
+   "time_us": 56.59,
+   "time_by_batch_us": {
+    "1": 71.24715327934139,
+    "4": 60.00777141120952,
+    "16": 56.594697922198534,
+    "64": 56.594697922198534,
+    "256": 56.594697922198534
+   }
+  },
+  {
+   "key": "R18-s64_128_168_176",
+   "network": "ResNet-18 (64, 128, 168, 176)",
+   "label": "ResNet-18",
+   "mark": "b",
+   "weights": "2.8",
+   "side": "single",
+   "accuracy": 71.304,
+   "time_us": 61.05,
+   "time_by_batch_us": {
+    "1": 91.23728740695803,
+    "4": 68.46870224212287,
+    "16": 61.04727710476023,
+    "64": 61.04727710476023,
+    "256": 61.04727710476023
+   }
+  },
+  {
+   "key": "R10-s128_224_256_256",
+   "network": "ResNet-10 (128, 224, 256, 256)",
+   "label": "ResNet-10",
+   "mark": "c",
+   "weights": "3.5",
+   "side": "single",
+   "accuracy": 71.552,
+   "time_us": 127.1,
+   "time_by_batch_us": {
+    "1": 144.4525965744594,
+    "4": 131.22416250852532,
+    "16": 127.11892212390993,
+    "64": 127.11892212390993,
+    "256": 127.11892212390993
+   }
+  },
+  {
+   "key": "R10-w100",
+   "network": "ResNet-10 x1",
+   "label": "ResNet-10 ×1",
+   "mark": "",
+   "weights": "4.9",
+   "side": "multi",
+   "accuracy": 71.544,
+   "time_us": 41.39,
+   "time_by_batch_us": {
+    "1": 883.896538644143,
+    "4": 235.89207039017273,
+    "16": 76.07782519786466,
+    "64": 41.39075537185729,
+    "256": 31.093168871552013
+   }
+  },
+  {
+   "key": "R18-s56_112_192_384",
+   "network": "ResNet-18 (56, 112, 192, 384)",
+   "label": "ResNet-18",
+   "mark": "d",
+   "weights": "6.5",
+   "side": "multi",
+   "accuracy": 72.836,
+   "time_us": 57.64,
+   "time_by_batch_us": {
+    "1": 1155.4061682240158,
+    "4": 313.20109771119206,
+    "16": 100.05165250362141,
+    "64": 57.638168758200116,
+    "256": 43.98504703010177
+   }
+  },
+  {
+   "key": "R18-w100",
+   "network": "ResNet-18 x1",
+   "label": "ResNet-18 ×1",
+   "mark": "",
+   "weights": "11.2",
+   "side": "multi",
+   "accuracy": 73.816,
+   "time_us": 83.63,
+   "time_by_batch_us": {
+    "1": 1976.9414315544154,
+    "4": 524.7064834469605,
+    "16": 166.50664904524987,
+    "64": 83.63043857516409,
+    "256": 60.08552057302723
+   }
+  }
+ ]
 }

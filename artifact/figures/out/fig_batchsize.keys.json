@@ -1,0 +1,128 @@
+[
+ {
+  "what": "ResNet-10 x1, multi, 71.544%: batch, time (us)",
+  "value": [
+   [
+    1,
+    883.9
+   ],
+   [
+    4,
+    235.89
+   ],
+   [
+    16,
+    76.08
+   ],
+   [
+    64,
+    41.39
+   ],
+   [
+    256,
+    31.09
+   ]
+  ],
+  "source": "records/refinement/network_choice/table6.json a_batches, chosen, sha256 of the block 546f662b4c73c94f",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "ResNet-18 x1, multi, 73.816%: batch, time (us)",
+  "value": [
+   [
+    1,
+    1976.94
+   ],
+   [
+    4,
+    524.71
+   ],
+   [
+    16,
+    166.51
+   ],
+   [
+    64,
+    83.63
+   ],
+   [
+    256,
+    60.09
+   ]
+  ],
+  "source": "records/refinement/network_choice/table6.json a_batches, chosen, sha256 of the block 546f662b4c73c94f",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "ResNet-10 (128, 224, 256, 256), single, 71.552%: batch, time (us)",
+  "value": [
+   [
+    1,
+    144.45
+   ],
+   [
+    4,
+    131.22
+   ],
+   [
+    16,
+    127.12
+   ],
+   [
+    64,
+    127.12
+   ],
+   [
+    256,
+    127.12
+   ]
+  ],
+  "source": "records/refinement/network_choice/table6.json a_batches, chosen, sha256 of the block 546f662b4c73c94f",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "ResNet-18 (64, 128, 168, 176), single, 71.304%: batch, time (us)",
+  "value": [
+   [
+    1,
+    91.24
+   ],
+   [
+    4,
+    68.47
+   ],
+   [
+    16,
+    61.05
+   ],
+   [
+    64,
+    61.05
+   ],
+   [
+    256,
+    61.05
+   ]
+  ],
+  "source": "records/refinement/network_choice/table6.json a_batches, chosen, sha256 of the block 546f662b4c73c94f",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 1: slower over faster, ResNet-10 x1 with reloading and ResNet-10 (128, 224, 256, 256) in a single load",
+  "value": 6.12,
+  "source": "records/refinement/network_choice/table6.json a_batches, chosen, sha256 of the block 546f662b4c73c94f",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "batch 256: slower over faster, ResNet-10 x1 with reloading and ResNet-10 (128, 224, 256, 256) in a single load",
+  "value": 4.09,
+  "source": "records/refinement/network_choice/table6.json a_batches, chosen, sha256 of the block 546f662b4c73c94f",
+  "family": "data file",
+  "state": "value"
+ }
+]

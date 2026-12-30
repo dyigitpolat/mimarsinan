@@ -1,0 +1,49 @@
+{
+ "figure": "fig_gains",
+ "what": "paired differences of the test accuracy (pp) of the training code, lower: one-sided 95% bound",
+ "gains": {
+  "x1_over_fill": {
+   "seeds": [
+    4.14,
+    1.89,
+    1.58,
+    3.12,
+    1.08
+   ],
+   "mean": 2.362,
+   "lower": 1.1737291781520824
+  },
+  "x07_over_fill": {
+   "seeds": [
+    1.51,
+    0.77,
+    -0.39,
+    0.32,
+    -0.08
+   ],
+   "mean": 0.426,
+   "lower": -0.2853024286905001
+  },
+  "x1_over_half": {
+   "seeds": [
+    5.13,
+    3.68,
+    5.02,
+    4.44,
+    3.7
+   ],
+   "mean": 4.394,
+   "lower": 3.732247835365917
+  }
+ },
+ "sources": {
+  "gains": [
+   "records/revision/figure_data/gains_test.json",
+   "f53957ffe96f"
+  ],
+  "old_file": {
+   "file": "figures/data/fig_samearea.json of version 2 (tag tcad-records-v2)",
+   "sha256": "bf5a0552103122e0107a1b7d368ab68b3f2f1fe6fe09bd446e5f6bf169ab0bd4"
+  }
+ }
+}

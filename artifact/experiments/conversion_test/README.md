@@ -52,7 +52,7 @@ supervisor, and the merge script are not published, since they hold settings of 
 
 | Path in the zip | What it holds | Printed keys |
 |---|---|---|
-| `records/frozen/census_baseline_t1_20261109T230030/tiers/fcap/runs/r5b_merged/summary.json` | class counts, worst agreement, sides, one row per member and check, and the sentence | `censusconvert`, `censusundecidable`, `censusmembers`, `censusagree` |
+| `records/frozen/census_baseline_t1_20261109T230030/tiers/fcap/runs/r5b_merged/summary.json` | class counts, worst agreement, sides, one row per member and check, and the sentence | `censusconvert`, `censusundecidable`, `censusmembers`, `censusagree`, `text_ours_undecided_conversion` |
 
 ## How to Read the Records
 

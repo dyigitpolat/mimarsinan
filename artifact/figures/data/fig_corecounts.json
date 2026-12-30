@@ -1,0 +1,49 @@
+{
+ "figure": "fig_corecounts",
+ "budgets": [
+  {
+   "tool": "PIMCOMP-NN",
+   "need": 23,
+   "rows": [
+    {
+     "cores": 3,
+     "passes": 922,
+     "loads": 922,
+     "other": null
+    },
+    {
+     "cores": 12,
+     "passes": 228,
+     "loads": 228,
+     "other": null
+    }
+   ],
+   "source": "record of an earlier comparison, not published"
+  },
+  {
+   "tool": "CIMFlow",
+   "need": 81,
+   "rows": [
+    {
+     "cores": 9,
+     "passes": 98,
+     "loads": 42,
+     "other": 11
+    },
+    {
+     "cores": 36,
+     "passes": 32,
+     "loads": 21,
+     "other": 4
+    },
+    {
+     "cores": 64,
+     "passes": 24,
+     "loads": 21,
+     "other": 3
+    }
+   ],
+   "source": "record of an earlier comparison, not published"
+  }
+ ]
+}

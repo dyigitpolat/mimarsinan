@@ -1,0 +1,281 @@
+{
+ "figure": "fig_agreement",
+ "families": [
+  {
+   "id": "cifar",
+   "label": "CIFAR-100 output codes",
+   "unit": "output codes",
+   "differ": 0,
+   "compared": 20000000,
+   "status": "measured",
+   "keys": [
+    {
+     "key": "routebinvariance",
+     "display": "0 of 20,000,000",
+     "form": "adopted",
+     "class": "MEASURED",
+     "tier": "1",
+     "head": "paper",
+     "pending": false,
+     "what": "route (b): output codes differing between any budget B1 to B5 and B0, on all 5,000 E01 images"
+    }
+   ],
+   "note": "trained networks across core budgets, development split",
+   "derived": ""
+  },
+  {
+   "id": "tiling",
+   "label": "Tiled against untiled IR",
+   "unit": "neuron-windows",
+   "differ": 0,
+   "compared": 623788,
+   "status": "measured",
+   "keys": [
+    {
+     "key": "ditherwindows",
+     "display": "0 of 623,788",
+     "form": "adopted",
+     "class": "MEASURED",
+     "tier": "1",
+     "head": "paper",
+     "pending": false,
+     "what": "neuron-windows compared in that screen, differing"
+    }
+   ],
+   "note": "",
+   "derived": ""
+  },
+  {
+   "id": "proptwo_lif",
+   "label": "LIF neuron windows",
+   "unit": "neuron-windows",
+   "differ": 0,
+   "compared": 278928,
+   "status": "measured",
+   "keys": [
+    {
+     "key": "proptwosynclif",
+     "display": "0 of 278,928",
+     "form": "adopted",
+     "class": "MEASURED",
+     "tier": "1",
+     "head": "paper",
+     "pending": false,
+     "what": "Proposition 2 measured: synchronized LIF identity programs differing from N"
+    }
+   ],
+   "note": "identity program against the integer network (Proposition 2), synchronized LIF",
+   "derived": "compared = the neuron-windows proptwosynclif prints; differing = the differing instances proptwosynclif prints (zero instances of 153, so zero neuron-windows)",
+   "source": {
+    "file": "records/revision/random_tests/screen/report.json",
+    "sha256": "5800074166407ff95dad64e7fad9f3befb84428b74ab830814338b0a951d1305"
+   }
+  },
+  {
+   "id": "proptwo_ttfs",
+   "label": "TTFS neuron windows",
+   "unit": "neuron-windows",
+   "differ": 0,
+   "compared": 272284,
+   "status": "measured",
+   "keys": [
+    {
+     "key": "proptwottfs",
+     "display": "0 of 272,284",
+     "form": "adopted",
+     "class": "MEASURED",
+     "tier": "1",
+     "head": "paper",
+     "pending": false,
+     "what": "Proposition 2 measured: synchronized TTFS identity programs differing from N"
+    }
+   ],
+   "note": "identity program against the integer network (Proposition 2), synchronized TTFS",
+   "derived": "compared = the neuron-windows proptwottfs prints; differing = the differing instances proptwottfs prints (zero instances of 136, so zero neuron-windows)",
+   "source": {
+    "file": "records/revision/random_tests/screen/report.json",
+    "sha256": "5800074166407ff95dad64e7fad9f3befb84428b74ab830814338b0a951d1305"
+   }
+  },
+  {
+   "id": "proptwo_value",
+   "label": "Integer neuron windows",
+   "unit": "output windows",
+   "differ": 0,
+   "compared": 224976,
+   "status": "measured",
+   "keys": [
+    {
+     "key": "proptwovalue",
+     "display": "0 of 224,976",
+     "form": "adopted",
+     "class": "MEASURED",
+     "tier": "1",
+     "head": "paper",
+     "pending": false,
+     "what": "Proposition 2 measured: value-domain identity programs differing from N"
+    }
+   ],
+   "note": "identity program against the integer network (Proposition 2), value domain",
+   "derived": "compared = the output windows proptwovalue prints; differing = the differing instances proptwovalue prints (zero instances of 118, so zero output windows)",
+   "source": {
+    "file": "records/revision/random_tests/screen/report.json",
+    "sha256": "5800074166407ff95dad64e7fad9f3befb84428b74ab830814338b0a951d1305"
+   }
+  },
+  {
+   "id": "card",
+   "label": "FPGA card, neuron windows",
+   "unit": "neuron-windows",
+   "differ": 0,
+   "compared": 64000,
+   "status": "measured",
+   "keys": [
+    {
+     "key": "cardwindows",
+     "display": "64,000",
+     "form": "carried",
+     "class": "MEASURED",
+     "tier": "carried",
+     "head": null,
+     "pending": false,
+     "what": "neuron-windows certified on the card"
+    },
+    {
+     "key": "cardchecks",
+     "display": "250 of 250",
+     "form": "carried",
+     "class": "MEASURED",
+     "tier": "carried",
+     "head": null,
+     "pending": false,
+     "what": "per-pass card checks passing on two ODIN realizations (100 and 150)"
+    }
+   ],
+   "note": "two ODIN realizations on the card",
+   "derived": "differing = cardchecks total minus passing (every per-pass check passes); compared = cardwindows"
+  },
+  {
+   "id": "static",
+   "label": "Static part against sampled run",
+   "unit": "checks",
+   "differ": 0,
+   "compared": 18000,
+   "status": "measured",
+   "keys": [
+    {
+     "key": "staticdisagree",
+     "display": "0 of 18,000",
+     "form": "adopted",
+     "class": "MEASURED",
+     "tier": "1",
+     "head": "paper",
+     "pending": false,
+     "what": "fuzz checks established on R5 whose sampled run differs"
+    }
+   ],
+   "note": "",
+   "derived": ""
+  },
+  {
+   "id": "lenet",
+   "label": "LeNet-5 outputs",
+   "unit": "outputs",
+   "differ": 0,
+   "compared": 15000,
+   "status": "measured",
+   "keys": [
+    {
+     "key": "lenetmismatch",
+     "display": "0 of 15,000",
+     "form": "adopted",
+     "class": "MEASURED",
+     "tier": "1",
+     "head": "paper",
+     "pending": false,
+     "what": "trained LeNet-5 on R5: output values that differ (HCM and SCM executors against the int64 golden, the two goldens), of the outputs per check (1,500 inputs: MNIST count half: 1,500 MNIST training images held out from training (positions 1,500 to 2,999 of the provider's seeded validation split), read by no calibration and no decision; the other 1,500 held-out images calibrate and gate; never the MNIST test images)"
+    }
+   ],
+   "note": "",
+   "derived": ""
+  },
+  {
+   "id": "fuzz",
+   "label": "Random multi-pass programs",
+   "unit": "programs",
+   "differ": 0,
+   "compared": 9494,
+   "status": "measured",
+   "keys": [
+    {
+     "key": "gfivefuzz",
+     "display": "0 of 9,494",
+     "form": "adopted",
+     "class": "MEASURED",
+     "tier": "1",
+     "head": "paper",
+     "pending": false,
+     "what": "random multi-pass programs of W13's base fuzz on the release version (2,000 seeds x 7 core capacities) differing from their identity programs, compared bit for bit under each semantics gfivesemantics names (the analytical TTFS run of the same programs, outside Theorem 1, is ttfsanalytic)"
+    }
+   ],
+   "note": "",
+   "derived": ""
+  },
+  {
+   "id": "simulators",
+   "label": "Simulator runs",
+   "unit": "programs",
+   "differ": 0,
+   "compared": 4200,
+   "status": "measured",
+   "keys": [
+    {
+     "key": "xbackendfuzz",
+     "display": "4,200 of 4,200",
+     "form": "adopted",
+     "class": "MEASURED",
+     "tier": "1",
+     "head": "paper",
+     "pending": false,
+     "what": "generated programs per semantics on which nevresim, SANA-FE and Lava equal the hardware-core model at atol 0 (streamed LIF; cascaded TTFS without Lava)"
+    }
+   ],
+   "note": "",
+   "derived": "differing = compared minus equal, both printed by xbackendfuzz"
+  },
+  {
+   "id": "long",
+   "label": "Randomized test, 9 to 64 steps",
+   "unit": "deployments",
+   "differ": 0,
+   "compared": 1000,
+   "status": "measured",
+   "keys": [
+    {
+     "key": "screenlong",
+     "display": "0 of 1,000",
+     "form": "adopted",
+     "class": "MEASURED",
+     "tier": "1",
+     "head": "paper",
+     "pending": false,
+     "what": "long-window stratum (T 9 to 64, synchronized semantics): accepted, counterexamples"
+    }
+   ],
+   "note": "",
+   "derived": "",
+   "window_range": {
+    "lo": 9,
+    "hi": 64,
+    "basis": [
+     "ledger words of screenlong: T 9 to 64",
+     "records/frozen/exactness_block_t1_20261124T165039/exactness_block/644b4c3bc5d7_r3/w12/screen/report.json at hypothesis_on_beyond_declared_window_scope: T in 9-64"
+    ]
+   },
+   "source": {
+    "file": "records/revision/random_tests/screen/report.json",
+    "sha256": "5800074166407ff95dad64e7fad9f3befb84428b74ab830814338b0a951d1305"
+   }
+  }
+ ]
+}

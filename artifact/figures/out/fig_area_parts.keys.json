@@ -1,0 +1,247 @@
+[
+ {
+  "what": "TrueNorth: array, published_um2",
+  "value": 15953.92,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/0",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "TrueNorth: periphery_logic_routing, published_um2",
+  "value": 77646.08,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/0",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "TrueNorth: array, estimate_um2",
+  "value": 15553.690734427904,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/0",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "TrueNorth: periphery_logic_routing, estimate_um2",
+  "value": 24971.58994495058,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/0",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "ODIN: array, published_um2",
+  "value": 56160.0,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/1",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "ODIN: periphery_logic_routing, published_um2",
+  "value": 30239.999999999996,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/1",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "ODIN: array, estimate_um2",
+  "value": 56588.514735765966,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/1",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "ODIN: periphery_logic_routing, estimate_um2",
+  "value": 96295.50097725156,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/1",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "MorphIC: array, published_um2",
+  "value": 1590000.0,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/2",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "MorphIC: periphery_logic_routing, published_um2",
+  "value": 1270000.0,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/2",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "MorphIC: array, estimate_um2",
+  "value": 1365542.1132861096,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/2",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "MorphIC: periphery_logic_routing, estimate_um2",
+  "value": 2818495.778716758,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/2",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "CAP-RAM: array, published_um2",
+  "value": 112054.0,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/3",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "CAP-RAM: converters, published_um2",
+  "value": 14677.999999999998,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/3",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "CAP-RAM: periphery_logic_routing, published_um2",
+  "value": 52268.0,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/3",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "CAP-RAM: array, estimate_um2",
+  "value": 101717.39938851792,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/3",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "CAP-RAM: converters, estimate_um2",
+  "value": 13728.0,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/3",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "CAP-RAM: periphery_logic_routing, estimate_um2",
+  "value": 30688.017558973108,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/3",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "IMAGINE: array, published_um2",
+  "value": 145040.0,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/4",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "IMAGINE: converters, published_um2",
+  "value": 9800.0,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/4",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "IMAGINE: periphery_logic_routing, published_um2",
+  "value": 41160.0,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/4",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "IMAGINE: array, estimate_um2",
+  "value": 148968.3745705538,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/4",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "IMAGINE: parts without an estimate, at their published area (um2)",
+  "value": 50960.0,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/4",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "NeuRRAM: array, published_um2",
+  "value": 19051200.0,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/5",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "NeuRRAM: converters, published_um2",
+  "value": 44452800.00000001,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/5",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "NeuRRAM: periphery_logic_routing, published_um2",
+  "value": 95256000.0,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/5",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "NeuRRAM: array, estimate_um2",
+  "value": 10875297.275182065,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/5",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "NeuRRAM: converters, estimate_um2",
+  "value": 15605760.0,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/5",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "NeuRRAM: periphery_logic_routing, estimate_um2",
+  "value": 42248992.33941792,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/5",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "HERMES-64: array, published_um2",
+  "value": 522000.0,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/7",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "HERMES-64: converters, published_um2",
+  "value": 391500.0,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/7",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "HERMES-64: periphery_logic_routing, published_um2",
+  "value": 478500.0,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/7",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "HERMES-64: array, estimate_um2",
+  "value": 770703.36,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/7",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "HERMES-64: converters, estimate_um2",
+  "value": 102400.0,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/7",
+  "family": "data file",
+  "state": "value"
+ },
+ {
+  "what": "HERMES-64: periphery_logic_routing, estimate_um2",
+  "value": 1091217.2928395472,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#/b_stacks_all/7",
+  "family": "data file",
+  "state": "value"
+ }
+]

@@ -1,14 +1,6 @@
 [
  {
-  "what": "random multi-pass programs that differ from their single-pass programs (focal label, caption)",
-  "value": "0 of 8,653",
-  "key": "gfivefuzzpart",
-  "source": "records/frozen/exactness_block_t1_20261124T165039/exactness_block/644b4c3bc5d7_r3/w13/summary.json:jobs/0/theorem_programs/differ; numbers.tex key gfivefuzzpart (w13/summary.json jobs/0/theorem_programs/runs): programs compared under streamed LIF, both variants of synchronized LIF and cascaded TTFS",
-  "family": "data file",
-  "state": "value"
- },
- {
-  "what": "the timeline's schedule (layers, windows, spike steps, passes, stored steps, core counts): a schematic of the mechanism, not a measurement",
+  "what": "the timeline's schedule (layers, relay, windows, spike steps, passes, stored steps, core counts): a schematic of the mechanism, not a measurement",
   "value": {
    "windows": {
     "L1": [
@@ -16,6 +8,10 @@
      2
     ],
     "L2": [
+     1,
+     3
+    ],
+    "R": [
      1,
      3
     ],
@@ -33,6 +29,10 @@
      1,
      3
     ],
+    "R": [
+     1,
+     3
+    ],
     "L3": [
      2,
      4
@@ -44,6 +44,7 @@
     ],
     [
      "L2",
+     "R",
      "L3"
     ]
    ],
@@ -51,10 +52,11 @@
     0,
     2
    ],
-   "cores_single_pass": 3,
-   "cores_chip": 2
+   "relay": "R",
+   "cores_single_pass": 4,
+   "cores_chip": 3
   },
-  "source": "records/figures_v2/data/fig_exact.json:replay/schematic_example (example (invented values, schematic)); mechanism: records/10_wave1/g5_residency_planner/u1_design.md:13, records/10_wave1/g5_residency_planner/u1_design.md:59, records/10_wave1/g5_residency_planner/u1_design.md:62",
+  "source": "records/figures_v2/data/fig_exact.json:replay/schematic_example (example (invented values, schematic)); mechanism: records/10_wave1/g5_residency_planner/u1_design.md:13, records/10_wave1/g5_residency_planner/u1_design.md:59, records/10_wave1/g5_residency_planner/u1_design.md:62; relay: supplementary material (Relay cores: under streamed LIF our toolchain inserts a relay core, a tile of relay neurons, on every edge inside a segment that skips layers, so every such edge spans one layer; delta, delta' and iota have the same relay cores)",
   "family": "data file",
   "state": "value"
  }

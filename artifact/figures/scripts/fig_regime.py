@@ -68,7 +68,7 @@ def main():
         ax.xaxis.set_minor_formatter(NullFormatter())
         ax.tick_params(labelsize=6.3, pad=1.4, labelleft=not i)
         S.panel_title(ax, tag, a["title"], pad=2.8)
-    text(LEFT + width + GAP / 2, 2.6, "Tiles per core", 6.8, INK, ha="center")
+    text(LEFT + width + GAP / 2, 2.6, "Tiles per core", 6.5, INK, ha="center")
     text(6.0, (FOOT + top) / 2 + 1.0, r"Write-to-compute ratio $\Pi/K$", 6.6, INK, rotation=90, ha="center", va="center")
 
     x, end = W - COLUMN + 11.6, LEFT + 2 * width + GAP
@@ -81,7 +81,7 @@ def main():
         focal, y0, y1 = r == "compute-dominated", at(bands[r][0]), at(bands[r][1])
         base.plot([end + 2.5] * 2, [y0 + 0.8, y1 - 0.8], color=color, linewidth=1.6, solid_capstyle="butt")
         base.plot([end + 3.2, x - 5.0, x - 2.0], [(y0 + y1) / 2, place[r] + 6.6, place[r] + 6.6], color=color, linewidth=0.6)
-        text(x, place[r] + 4.4, r.capitalize(), 7.3 if focal else 6.8, color if focal else dark(color), fontweight="bold" if focal else "normal")
+        text(x, place[r] + 4.4, r.capitalize(), 7.3 if focal else 6.5, color if focal else dark(color), fontweight="bold" if focal else "normal")
         for k, line in enumerate(words):
             text(x, place[r] - 3.4 - 7.2 * k, line)
     base.plot([x - 4.6], [H - 7.4], marker="o", markersize=2.2, color=GRAY, markeredgewidth=0)

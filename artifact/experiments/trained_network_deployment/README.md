@@ -3,8 +3,8 @@
 ## What the Paper Reports
 
 Table III (Section V-C) gives the accuracy of trained CIFAR-100 networks on the development split and the core counts at which each deployment keeps the outputs of its single-pass deployment.
-Fig. 7 plots the scheduled passes against the weight overflow. Supplement Section S27 gives more LIF networks (Table S12) and more budgets (Table S13).
-Section IV-B gives the declared input counts of the sampled run.
+Fig. 7 plots the passes per inference against the weight-to-capacity ratio. Supplement Section S31 gives more LIF networks (Table S17) and more budgets (Table S18).
+Section IV-C gives the declared input counts of the sampled run.
 The Code, Test and Agree columns come from the evaluations on the test images (`artifact/experiments/test_read`).
 DenseNet-BC and PyramidNet-110 have newer deployments that place every trained quantization grid (`artifact/experiments/explored_space` and `artifact/experiments/multiplier_width`).
 
@@ -50,12 +50,12 @@ Paths are places in the records zip. `<row>`, `<budget>` and `<member>` stand fo
 | `records/frozen/routeb_budget_ladder_t1_20261120T183320/tiers/paper_locks/r20b/ladder/run/tables/t2/ladder_rows.jsonl` | the executed ladder rows, one line each | none |
 | `records/frozen/routeb_budget_ladder_t1_20261120T183320/tiers/paper_locks/r20b/ladder/run/rows/<row>/config.json` | the configuration of each executed ladder row | none |
 | `records/frozen/routeb_layer_sharing_t1_20261120T183214/tiers/r20/b5l_run/runs/<row>/deployment_cost_report.json` | cost reports of the shared-kernel rows | none |
-| `records/revision/core_budgets/out/t3.json` | one entry per marked core count: verdict, plan, compared outputs and weight overflow | `xwchipone`, `xwhalfrone`, `xwchiptwo`, `xwhalfrtwo`, `xwchipthree`, `xwhalfrthree`, `xwchipfour`, `xwhalfrfour` and 19 more |
+| `records/revision/core_budgets/out/t3.json` | one entry per marked core count: verdict, plan, compared outputs and weight-to-capacity ratio | `xwinetvit`, `xwchipone`, `xwhalfrone`, `xwchiptwo`, `xwhalfrtwo`, `xwchipthree`, `xwhalfrthree`, `xwchipfour` and 20 more |
 | `records/revision/core_budgets/PROTOCOL.md` | the protocol of these verdicts | none |
 | `records/revision/half_weights/RESULTS.json` | the first builds of the rows on half of the weights | none |
 | `records/revision/priced_results/out_rc3/cap_passes.json` | passes of ResNet-18 with one copy of each kernel on 205 to 43 cores | `onecopyleast`, `onecopymost`, `onecopywrites` |
-| `records/e2e/routeb/rows_r20/*.T-LIF.a.B0.256x256/result.json` | the LIF deployment as converted of each network of Table S12 | `lifcountone`, `slifonelifdev`, `sliftwolifdev`, `slifthreelifdev`, `sliffourlifdev`, `sliffivelifdev`, `sliftenonelifdev`, `sliftenhalflifdev` and 2 more |
-| `records/e2e/tlif_tuned/rows_r20/*.T-LIF.at.B0.256x256/result.json` | the fine-tuned LIF deployment of each network of Table S12 | `liftunedcountone`, `slifonetuneddev`, `sliftwotuneddev`, `slifthreetuneddev`, `sliffourtuneddev`, `sliffivetuneddev`, `sliftenonetuneddev`, `sliftenhalftuneddev` and 2 more |
+| `records/e2e/routeb/rows_r20/*.T-LIF.a.B0.256x256/result.json` | the LIF deployment as converted of each network of Table S17 | `lifcountone`, `slifonelifdev`, `sliftwolifdev`, `slifthreelifdev`, `sliffourlifdev`, `sliffivelifdev`, `sliftenonelifdev`, `sliftenhalflifdev` and 2 more |
+| `records/e2e/tlif_tuned/rows_r20/*.T-LIF.at.B0.256x256/result.json` | the fine-tuned LIF deployment of each network of Table S17 | `liftunedcountone`, `slifonetuneddev`, `sliftwotuneddev`, `slifthreetuneddev`, `sliffourtuneddev`, `sliffivetuneddev`, `sliftenonetuneddev`, `sliftenhalftuneddev` and 2 more |
 | `records/e2e/routeb/rows_r20/C1.T-LIF.a.B0.256x256/config.json` | the configuration of the LIF deployment of full-width ResNet-18 as converted | none |
 | `records/e2e/tlif_tuned/rows_r20/C1.T-LIF.at.B0.256x256/config.json` | the configuration of its fine-tuned LIF deployment | none |
 | `records/e2e/tlif_tuned/rows_r20/C1.T-LIF.at.B0.256x256/training_legs.json` | the fine-tuning passes of this deployment | none |
@@ -66,7 +66,7 @@ Paths are places in the records zip. `<row>`, `<budget>` and `<member>` stand fo
 - `table.json`: `rows[*]` gives each row's checks in one line, and `K10.<row>` compares a budget row with its B0 row over `outputs` output codes (`outputs_differ`, `max_abs_delta`, `passed`). A mark is a budget row with `passed` true. The fine-tuned LIF rows carry the same comparison as `K10` in their own `result.json`.
 - `fig_invariance.json`: `networks[*].rows[*]` gives each planned row (`status` planned) and each executed row with `budget`, `cores` and `passes`, and `planned.declared_ladder.d` the declared divisors.
 - `ladder_rows.jsonl`: each line gives `row`, `cores`, `planned_cores`, `passes`, `planned_passes` and the comparison `K10` with the row's B0 row.
-- `t3.json`: `cells/<n>/verdict` is the wording of the static verification, `outputs_differ` the differing outputs, `weight_overflow` the overflow that Table III prints, and `column` the column of the table.
+- `t3.json`: `cells/<n>/verdict` is the wording of the static verification, `outputs_differ` the differing outputs, `weight_overflow` the weight-to-capacity ratio that Table III prints, and `column` the column of the table.
 
 ## Not Included
 

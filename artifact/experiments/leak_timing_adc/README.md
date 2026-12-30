@@ -3,9 +3,9 @@
 ## What the Paper Reports
 
 Section V-C (Spike timing, leak and ADC precision) deploys a trained network under streamed LIF with a leak and full-width ResNet-18 with a 6-bit ADC.
-Section IV-A states how often a core count of the LIF deployments differs from the pretrained network, and Table III how many weights of the LIF networks and of ViT-B/16 are on cores.
-Supplement Section S25 with Tables S9 and S10 gives the setup.
-Section V-B and Supplement Section S23 report the random deployments with leak and the RTL simulation with leak.
+Section IV-B states in how many images a core count of the LIF deployments differs from the pretrained network, and the note of Table III how many weights of the LIF networks and of ViT-B/16 are on cores.
+Supplement Section S29 with Tables S14 and S15 gives the setup.
+Section V-B and Supplement Section S26 report the random deployments with leak and the RTL simulation with leak.
 
 ## Setup
 
@@ -26,11 +26,11 @@ Section V-B and Supplement Section S23 report the random deployments with leak a
 
 | Path in the zip | What it holds | Printed keys |
 |---|---|---|
-| `records/revision/leak_timing_adc/out/A/A.json` | spike counts of the two LIF deployments against the network | `lifnimages`, `text_lif_windows`, `text_lif_counts_differ` |
+| `records/revision/leak_timing_adc/out/A/A.json` | spike counts of the two LIF deployments against the network | `lifnimages`, `text_lif_window`, `text_lif_windows`, `text_lif_counts_differ` |
 | `records/revision/leak_timing_adc/out/A_shares.json` | shares of weights and multiply-accumulates on cores | `lifweights`, `vitweights`, `text_lif_shares`, `text_vit_shares` |
-| `records/revision/leak_timing_adc/out/B/B.json` | both deployments under streamed LIF with leak, the test with moved spikes and the separate simulator | `leaknetcores`, `leaknethalf`, `leaknetpasses`, `text_leak_shuffled`, `text_leak_simulator`, `text_leak_accuracy` |
+| `records/revision/leak_timing_adc/out/B/B.json` | both deployments under streamed LIF with leak, the test with moved spikes and the separate simulator | `leaknetcores`, `leaknethalf`, `leaknetpasses`, `text_leak_settings`, `text_leak_shuffled`, `text_leak_shuffled_images`, `text_leak_simulator`, `text_leak_cores` and 3 more |
 | `records/revision/leak_timing_adc/out/B/run_single_*.json` | the single-pass deployment on the first 1,000 images, in two parts | `text_leak_ordered` |
-| `records/revision/leak_timing_adc/out/C/C.json` | every plan with a 6-bit or an 8-bit ADC | `adcrows`, `text_adc_equal_cores`, `text_adc_rounded`, `text_adc_row_b0`, `text_adc_row_w1`, `text_adc_row_w05`, `text_adc_row_b5l`, `text_adc_row_r128` and 2 more |
+| `records/revision/leak_timing_adc/out/C/C.json` | every plan with a 6-bit or an 8-bit ADC | `adcrows`, `text_adc_equal_cores`, `text_main_adc_equal_cores`, `text_adc_rounded`, `text_adc_rows`, `text_adc_partial_rows`, `text_adc_bits`, `text_adc_row_b0` and 9 more |
 | `records/revision/leak_timing_adc/PROTOCOL_AC.md` | the protocol of the tests of LIF and ADC | none |
 | `records/revision/leak_timing_adc/PROTOCOL_B.md` | the protocol of the deployment with leak | none |
 | `records/revision/leak_tests/final/r_on_leak_*_lif.txt` | counts of the random deployments with leak | `leakrandom` |

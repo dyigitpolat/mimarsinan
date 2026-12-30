@@ -2,9 +2,9 @@
 
 ## What the Paper Reports
 
-Section V-D (End-to-end demonstration on the FPGA) reports the pass-time formula, the design that the exploration selected, its predicted and measured times and the order of 85 predicted runs.
-Section V-B reports the comparison of pass outputs and classes on eight bitstreams of five core geometries.
-Supplement Sections S14 and S15 with Table S4 give the details. The first timing model and Fig. S1 have a folder of their own (`artifact/experiments/fpga_pass_time`).
+Section V-E (A design from exploration to hardware) and Fig. 9(a) report the design that the exploration selected, its predicted and measured times and the order of 85 predicted runs.
+Section V-B (Other executors) reports the comparison of pass outputs on eight bitstreams of five core geometries, and Supplement Section S26 adds the predicted classes.
+Supplement Sections S19 and S20 with Table S5 give the pass-time formula and the details. The first timing model and Fig. S2 have a folder of their own (`artifact/experiments/fpga_pass_time`).
 
 ## Setup
 
@@ -27,11 +27,12 @@ Supplement Sections S14 and S15 with Table S4 give the details. The first timing
 
 | Path in the zip | What it holds | Printed keys |
 |---|---|---|
-| `records/revision/fpga_demonstration/closed_loop/comparison.json` | one entry per run on the FPGA: design, network, predicted and measured time, compared pass outputs and classes | `cardbitstreamsall`, `cardgeomsall`, `cardchecksall`, `cardpredictedall`, `loopchecks`, `looptime`, `looptimewrite`, `loopgain` and 15 more |
-| `records/revision/fpga_demonstration/closed_loop/data.json` | published in part: the search, the two predicted designs, the constants of the host and the scorecard | `loopdesigns`, `text_fpga_selected_design`, `loopdeviceerr`, `text_fpga_total_time_error`, `hostidle`, `text_clock_predictions`, `text_host_constants`, `text_host_link` |
-| `records/revision/fpga_demonstration/card_existing/data.json` | published in part: the pass-time formula on each set of passes | `lawtestpasses`, `text_later_wide_passes` |
+| `records/revision/fpga_demonstration/closed_loop/comparison.json` | one entry per run on the FPGA: design, network, predicted and measured time, compared pass outputs and classes | `cardchecksall`, `cardbitstreamsall`, `cardgeomsall`, `looptime`, `looptimewrite`, `loopchecks`, `text_loop_builds`, `text_board_idle_power` and 15 more |
+| `records/revision/fpga_demonstration/closed_loop/data.json` | published in part: the search, the two predicted designs, the constants of the host and the scorecard | `text_main_wide_core`, `loopdesigns`, `text_fpga_selected_design`, `loopdeviceerr`, `text_main_host_time`, `text_loop_network`, `text_fpga_total_time_error`, `text_clock_predictions` and 5 more |
+| `records/revision/fpga_demonstration/closed_loop/search/wide_mlp.json` | the search: every explored design with its estimated time and its use of the FPGA (the marks of Fig. 9(a)), new in version 3 | none |
+| `records/revision/fpga_demonstration/card_existing/data.json` | published in part: the pass-time formula on each set of passes | `text_later_wide_passes`, `lawtestpasses` |
 | `records/revision/fpga_demonstration/large_network/data.json` | published in part: the run of a larger MNIST network | `cardchecksall`, `cardpredictedall` |
-| `records/revision/fpga_demonstration/builds/data.json` | published in part: the accuracy of the three deployments of the MNIST network | `loopaccuracy` |
+| `records/revision/fpga_demonstration/builds/data.json` | published in part: the accuracy of the three deployments of the MNIST network | `loopaccuracy`, `text_loop_deployments` |
 | `records/revision/cost_analyses/out/item8.json` | the 85 runs with predicted times and the order of their pairs | `loopdevicecampaigns`, `lawpairs`, `rankestimate`, `text_linear_order`, `text_largest_reversal` |
 | `records/revision/per_event_verification/fpga_verdicts.json` | the verdict of each bundle | `fpgaplans` |
 
@@ -40,7 +41,7 @@ Supplement Sections S14 and S15 with Table S4 give the details. The first timing
 - `cards` in `comparison.json`: `measured_certificates` gives the equal pass outputs of all compared ones, `measured_readouts` the equal classes, `pred_device_ms` the time predicted before the run and `measured_device_ms` the measured one. An entry without `predicted_at` was not predicted before its run.
 - The arm `resident` keeps the weights, and `as_run` writes them in every pass. `K` is the number of units.
 - The designs `loop_n16_u8` and `loop_n16_u16` are the selected geometry with 8 and with 16 units.
-- `timing_law/sets` in the record of the formula: `role` separates calibration, test and control sets, and `law_error/exact_passes` counts the passes that the formula gives to the cycle. The paper counts the test sets that the formula as solved predicts. The two sets named `refined` have another window length and need a further constant.
+- `timing_law/sets` in the record of the formula: `role` separates calibration, test and control sets, and `law_error/exact_passes` counts the passes that the formula gives to the cycle. The supplement counts the test sets that the formula as solved predicts. The two sets named `refined` have another window length and need a further constant.
 - `scorecard/server_tpi_error_range` is the error of the predicted total time, software of the host included.
 - Names such as `session_12` replace the numbers of our run sessions.
 

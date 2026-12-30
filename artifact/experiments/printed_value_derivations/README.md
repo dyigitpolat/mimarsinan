@@ -34,8 +34,8 @@ Four more records hold single printed values and settings:
 |---|---|
 | `records/tiers/paper_v6/fix5/rounding_bound/rounding_bound.json` | the bound of the conversion check (Section III-A) |
 | `records/frozen/provisional/10_wave1/fig1/fig1_instance.json` | the write endurance of SRAM cells, published in part |
-| `records/tiers/paper_t9/vid_reading_t1_20261109T004712/record.json` | the largest weight overflow without batching (Section VI-C) |
-| `records/figures_v2/data/tab_prior.json` | the counts of the related work in Table I, published in part |
+| `records/tiers/paper_t9/vid_reading_t1_20261109T004712/record.json` | the largest weight-to-capacity ratio without batching (Supplement Section S10) |
+| `records/figures_v2/data/tab_prior.json` | the counts of the related work in Table I and Supplement Section S14, published in part |
 
 The values that the revision derives have their rule in the index of printed numbers, so they do not need a derived record.
 

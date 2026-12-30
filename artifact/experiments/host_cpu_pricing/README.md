@@ -2,7 +2,7 @@
 
 ## What the Paper Reports
 
-Supplement Section S34 states that the energy of a Jetson-class host CPU does not change the order of the chips for any deployment plan and cost case.
+Supplement Section S40 states that the energy of a Jetson-class host CPU does not change the order of the chips for any deployment plan and cost case.
 With eight energy budgets per plan and chip spanning its energies, the host moves 171 of 376 budgets from met in every cost case to dependent on the cost case.
 The same description of the host prices the host work in all other estimates of the paper.
 

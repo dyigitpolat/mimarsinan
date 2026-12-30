@@ -3,9 +3,9 @@
 ## What the Paper Reports
 
 Section III-A states the share of ViT-Lite-7/4's multiply-accumulates that runs on cores once its attention products run on dynamic-weight cores.
-Supplement Section S34 with Fig. S5 and Table S20 compares three chip descriptions for the attention block, and Section VI-C summarizes the result in one sentence.
+Supplement Section S40 with Fig. S11 and Table S44 compares three chip descriptions for the attention block.
 Fig. 3(a) shows the placement of one encoder block on the 33 cores of the SRAM macro.
-The non-inferiority rows of Table S20 over five seeds are documented in `artifact/experiments/attention_block_seed_pairs` (development split) and `artifact/experiments/test_read` (test images).
+The non-inferiority rows of Table S44 over five seeds are documented in `artifact/experiments/attention_block_seed_pairs` (development split) and `artifact/experiments/test_read` (test images).
 
 ## Setup
 
@@ -49,7 +49,7 @@ Paths are places in the records zip. Each `records/frozen/<name>_<time>` folder 
 - `energy_terms/per_bundle/<bundle>.<channel>`: `product_mac_mJ`, `operand_write_mJ` and `static_write_mJ` per inference. The bundle `generic_estimated_22nm#profile.host` gives the generic 22 nm point with the host channel.
 - `deployed_top1_e01/pairs/softmax.8`: `delta_pp` is the difference in percentage points, `paired_se_pp` its paired standard error, `a_only` and `b_only` the images only one form gets right, and `operand` and `twin` the correct counts with attention on dynamic-weight cores and on the host.
 
-The paper prints a paired standard error of 0.23. Its unrounded value is sqrt(a + b - (a - b)^2/n)/n = 0.23494 pp with a = 66 (`a_only`), b = 72 (`b_only`) and n = 5,000 images. The record rounds it to 0.235.
+The supplement prints a paired standard error of 0.23. Its unrounded value is sqrt(a + b - (a - b)^2/n)/n = 0.23494 pp with a = 66 (`a_only`), b = 72 (`b_only`) and n = 5,000 images. The record rounds it to 0.235.
 
 ## Not Included
 

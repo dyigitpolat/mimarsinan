@@ -18,7 +18,7 @@ from matplotlib.ticker import FixedLocator, FuncFormatter, NullFormatter, NullLo
 NAME = "fig_fronts"
 
 
-FS = {"focal": 8.0, "label": 6.8, "tick": 6.5, "small": 6.0, "axis": 6.5, "number": 6.0}
+FS = {"focal": 8.0, "label": 6.5, "tick": 6.2, "small": 6.0, "axis": 6.5, "number": 6.0}
 
 
 BOX = 1.362

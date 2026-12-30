@@ -57,12 +57,12 @@ def width_class(w_pt: float) -> str:
 
 FONT_FAMILIES = ["Noto Sans", "Noto Sans Math", "Noto Sans Symbols", "Noto Sans Symbols2", "DejaVu Sans"]
 FONT_STACK = "'Noto Sans', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols2', 'DejaVu Sans', sans-serif"
-MIN_FONT_PT = 6.5
+MIN_FONT_PT = 6.2
 FS = {
     "title": 7.5,
     "focal": 8.5,
     "label": 7.5,
-    "tick": 7.0,
+    "tick": 6.5,
     "small": 6.5,
 }
 LW = {"axis": 0.6, "grid": 0.4, "line": 1.3, "thin": 0.8, "heavy": 1.9, "edge": 0.7}

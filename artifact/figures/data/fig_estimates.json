@@ -1,0 +1,2464 @@
+{
+ "figure": "fig_estimates",
+ "references": [
+  {
+   "id": "fpga_law",
+   "label": "FPGA runs, pass-time formula",
+   "group": "Measured",
+   "time": [
+    0.99955,
+    1.00045
+   ],
+   "source": "ledger:loopdeviceerr"
+  },
+  {
+   "id": "fpga_lin",
+   "label": "ODIN core on FPGA, linear model",
+   "group": "Measured",
+   "time": [
+    0.954,
+    1.062
+   ],
+   "source": "ledger:cardstreamerr, ledger:cardresidenterr"
+  },
+  {
+   "id": "fpga_lin_wide",
+   "label": "Widened core on FPGA, linear model",
+   "group": "Measured",
+   "time": [
+    0.922,
+    3.97
+   ],
+   "source": "ledger:cardstreamerrwide, ledger:cardresidenterrwide"
+  },
+  {
+   "id": "loihi",
+   "label": "Loihi, MNIST network",
+   "group": "Measured",
+   "time": 0.284,
+   "energy": 1.385,
+   "source": "records/revision/priced_results/out_rc3/loihi.json#latency_s_over_measured/1, energy_mj_over_measured/1"
+  },
+  {
+   "id": "jia21_cnn",
+   "label": "16 nm in-memory chip, CNN",
+   "group": "Measured",
+   "time": 1.422,
+   "energy": 1.565,
+   "source": "records/revision/priced_results/out_rc3/cv7.json#rows/jia21_cnn"
+  },
+  {
+   "id": "jia21_r50",
+   "label": "16 nm in-memory chip, ResNet-50",
+   "group": "Measured",
+   "time": 1.286,
+   "energy": 0.429,
+   "source": "records/revision/priced_results/out_rc3/cv7.json#rows/jia21_r50"
+  },
+  {
+   "id": "jia20_4b",
+   "label": "65 nm in-memory chip, 4-bit CNN",
+   "group": "Measured",
+   "time": 1.905,
+   "energy": 0.862,
+   "source": "records/revision/priced_results/out_rc3/cv7.json#rows/jia20_4b"
+  },
+  {
+   "id": "jia20_1b",
+   "label": "65 nm in-memory chip, 1-bit CNN",
+   "group": "Measured",
+   "time": 2.097,
+   "energy": 2.581,
+   "source": "records/revision/priced_results/out_rc3/cv7.json#rows/jia20_1b"
+  },
+  {
+   "id": "cimflow",
+   "label": "CIMFlow simulator, on-chip weights",
+   "group": "Simulated",
+   "time": [
+    1.3,
+    1.9
+   ],
+   "energy": [
+    1.3,
+    1.9
+   ],
+   "source": "ledger:simlatencyall, ledger:simmdenergyall"
+  },
+  {
+   "id": "sanafe",
+   "label": "SANA-FE simulator",
+   "group": "Simulated",
+   "energy": 1.0244,
+   "source": "ledger:sanafeenergy"
+  }
+ ],
+ "parity": [
+  {
+   "chip": "TrueNorth",
+   "label": "TrueNorth",
+   "type": "T1",
+   "type_label": "Digital spiking",
+   "type_note": null,
+   "scope": "core",
+   "cls": "anchor",
+   "primary": true,
+   "silicon": true,
+   "scope_mismatch": false,
+   "headline": true,
+   "node_nm": 28.0,
+   "published_mm2": 0.0936,
+   "estimate_mm2": 0.04052528067937848,
+   "ratio": 0.43296240042071027,
+   "own_unit": false,
+   "own_unit_inputs": [],
+   "strict_ratio": null,
+   "strict_readings": null,
+   "published_id": "T1-TN-01",
+   "bib_key": "akopyan2015truenorth",
+   "kind": "measured",
+   "published_source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T1-TN-01].value (Fig. 1 caption, p.1538 (PDF p.2))",
+   "estimate_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[0].estimate_mm2",
+   "own_unit_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[0].own_unit_inputs",
+   "strict_source": null,
+   "cls_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[0].class",
+   "mark_kind": "measured",
+   "strict_status": null
+  },
+  {
+   "chip": "ODIN",
+   "label": "ODIN",
+   "type": "T1",
+   "type_label": "Digital spiking",
+   "type_note": null,
+   "scope": "core",
+   "cls": "anchor",
+   "primary": true,
+   "silicon": true,
+   "scope_mismatch": false,
+   "headline": true,
+   "node_nm": 28.0,
+   "published_mm2": 0.0864,
+   "estimate_mm2": 0.15288401571301752,
+   "ratio": 1.7694909226043694,
+   "own_unit": false,
+   "own_unit_inputs": [],
+   "strict_ratio": null,
+   "strict_readings": null,
+   "published_id": "T1-OD-01",
+   "bib_key": "frenkel2018a",
+   "kind": "measured",
+   "published_source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T1-OD-01].value (Sec. III 'Specifications, measurements and benchmarking results', PDF p.6)",
+   "estimate_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[1].estimate_mm2",
+   "own_unit_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[1].own_unit_inputs",
+   "strict_source": null,
+   "cls_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[1].class",
+   "mark_kind": "measured",
+   "strict_status": null
+  },
+  {
+   "chip": "MorphIC",
+   "label": "MorphIC",
+   "type": "T1",
+   "type_label": "Digital spiking",
+   "type_note": null,
+   "scope": "core (derived)",
+   "cls": "independent",
+   "primary": true,
+   "silicon": true,
+   "scope_mismatch": false,
+   "headline": true,
+   "node_nm": 65.0,
+   "published_mm2": 0.6743165,
+   "estimate_mm2": 1.0460094730007168,
+   "ratio": 1.5512144119278066,
+   "own_unit": false,
+   "own_unit_inputs": [],
+   "strict_ratio": null,
+   "strict_readings": null,
+   "published_id": "T1-MO-01 + T1-MO-02",
+   "bib_key": null,
+   "kind": "derived",
+   "published_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[2].published_mm2 (derived from T1-MO-01, T1-MO-02)",
+   "estimate_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[2].estimate_mm2",
+   "own_unit_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[2].own_unit_inputs",
+   "strict_source": null,
+   "cls_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[2].class",
+   "mark_kind": "derived",
+   "strict_status": null
+  },
+  {
+   "chip": "ReckOn",
+   "label": "ReckOn",
+   "type": "T1",
+   "type_label": "Digital spiking",
+   "type_note": null,
+   "scope": "core",
+   "cls": "independent",
+   "primary": true,
+   "silicon": true,
+   "scope_mismatch": false,
+   "headline": true,
+   "node_nm": 28.0,
+   "published_mm2": 0.45,
+   "estimate_mm2": 0.5428228498402022,
+   "ratio": 1.2062729996448938,
+   "own_unit": false,
+   "own_unit_inputs": [],
+   "strict_ratio": null,
+   "strict_readings": null,
+   "published_id": "T1-RK-01",
+   "bib_key": null,
+   "kind": "measured",
+   "published_source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T1-RK-01].value (Measurement section (Fig. 7 die microphotograph), PDF p.7; geometry PDF p.2)",
+   "estimate_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[3].estimate_mm2",
+   "own_unit_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[3].own_unit_inputs",
+   "strict_source": null,
+   "cls_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[3].class",
+   "mark_kind": "measured",
+   "strict_status": null
+  },
+  {
+   "chip": "Loihi",
+   "label": "Loihi",
+   "type": "T1",
+   "type_label": "Digital spiking",
+   "type_note": null,
+   "scope": "core (vendor)",
+   "cls": "cited",
+   "primary": true,
+   "silicon": true,
+   "scope_mismatch": false,
+   "headline": true,
+   "node_nm": 14.0,
+   "published_mm2": 0.41,
+   "estimate_mm2": 0.28308233446528264,
+   "ratio": 0.6904447182080065,
+   "own_unit": false,
+   "own_unit_inputs": [],
+   "strict_ratio": null,
+   "strict_readings": null,
+   "published_id": "T1-LO-05",
+   "bib_key": null,
+   "kind": "layout",
+   "published_source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T1-LO-05].value (Table 2 'Comparison of Loihi to Loihi 2', row 'Core Area', column 'Loihi', p.7)",
+   "estimate_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[4].estimate_mm2",
+   "own_unit_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[4].own_unit_inputs",
+   "strict_source": null,
+   "cls_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[4].class",
+   "mark_kind": "measured",
+   "strict_status": null
+  },
+  {
+   "chip": "jiang2023a macro",
+   "label": "SRAM macro",
+   "type": "T2d",
+   "type_label": "SRAM in-memory",
+   "type_note": "digital",
+   "scope": "macro",
+   "cls": "cited",
+   "primary": true,
+   "silicon": true,
+   "scope_mismatch": false,
+   "headline": true,
+   "node_nm": 16.0,
+   "published_mm2": 0.5,
+   "estimate_mm2": 0.2170189399930564,
+   "ratio": 0.4340378799861128,
+   "own_unit": true,
+   "own_unit_inputs": [
+    "T2-JI-01"
+   ],
+   "strict_ratio": [
+    0.4340378799861128,
+    0.4340378799861128
+   ],
+   "strict_readings": [
+    {
+     "reading": "jiang2023a macro: strict, priced (own printed units replaced by the type's defaults)",
+     "ratio": 0.4340378799861128
+    }
+   ],
+   "published_id": "T2-JI-02",
+   "bib_key": "jiang2023a",
+   "kind": "derived",
+   "published_source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T2-JI-02].value (T2-JI-01)",
+   "estimate_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[5].estimate_mm2",
+   "own_unit_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[5].own_unit_inputs",
+   "strict_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[5].strict_form_ii",
+   "cls_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[5].class",
+   "mark_kind": "derived",
+   "strict_status": "priced"
+  },
+  {
+   "chip": "CAP-RAM",
+   "label": "CAP-RAM",
+   "type": "T2a",
+   "type_label": "SRAM in-memory",
+   "type_note": "analog",
+   "scope": "macro",
+   "cls": "independent",
+   "primary": true,
+   "silicon": true,
+   "scope_mismatch": false,
+   "headline": true,
+   "node_nm": 65.0,
+   "published_mm2": 0.179,
+   "estimate_mm2": 0.14613341694749102,
+   "ratio": 0.8163878041759275,
+   "own_unit": true,
+   "own_unit_inputs": [
+    "T2-CR-02",
+    "T2-CR-03"
+   ],
+   "strict_ratio": [
+    1.088287494347677,
+    1.088287494347677
+   ],
+   "strict_readings": [
+    {
+     "reading": "CAP-RAM: strict, a named refusal by converter kind; reading: the type's default kind sar_dedicated at 7.0 bits (its range lifted)",
+     "ratio": 1.088287494347677
+    }
+   ],
+   "published_id": "T2-CR-01",
+   "bib_key": null,
+   "kind": "measured",
+   "published_source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T2-CR-01].value (Sec. IV 'Measurement results', PDF p.7)",
+   "estimate_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[6].estimate_mm2",
+   "own_unit_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[6].own_unit_inputs",
+   "strict_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[6].strict_form_ii",
+   "cls_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[6].class",
+   "mark_kind": "measured",
+   "strict_status": "named refusal"
+  },
+  {
+   "chip": "Jia 2020 processor",
+   "label": "Jia et al.",
+   "type": "T2a",
+   "type_label": "SRAM in-memory",
+   "type_note": "analog",
+   "scope": "die",
+   "cls": "independent",
+   "primary": true,
+   "silicon": true,
+   "scope_mismatch": true,
+   "headline": false,
+   "node_nm": 65.0,
+   "published_mm2": 13.5,
+   "estimate_mm2": 2.9421019243781616,
+   "ratio": 0.21793347587986384,
+   "own_unit": false,
+   "own_unit_inputs": [],
+   "strict_ratio": null,
+   "strict_readings": null,
+   "published_id": "T2-JA-01",
+   "bib_key": null,
+   "kind": "measured",
+   "published_source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T2-JA-01].value (Fig. 10 'Processor measurement summary', PDF p.9; die dimensions Fig. 9 labels '4.5mm', '3mm' PDF p.8)",
+   "estimate_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[7].estimate_mm2",
+   "own_unit_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[7].own_unit_inputs",
+   "strict_source": null,
+   "cls_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[7].class",
+   "mark_kind": "measured",
+   "strict_status": null
+  },
+  {
+   "chip": "NeuRRAM",
+   "label": "NeuRRAM",
+   "type": "T3",
+   "type_label": "Resistive",
+   "type_note": null,
+   "scope": "die",
+   "cls": "cited",
+   "primary": true,
+   "silicon": true,
+   "scope_mismatch": false,
+   "headline": true,
+   "node_nm": 130.0,
+   "published_mm2": 158.76,
+   "estimate_mm2": 68.73004961459999,
+   "ratio": 0.43291792400226753,
+   "own_unit": true,
+   "own_unit_inputs": [
+    "T3-NR-03"
+   ],
+   "strict_ratio": [
+    0.4286992203125239,
+    0.4286992203125239
+   ],
+   "strict_readings": [
+    {
+     "reading": "NeuRRAM: strict, a named refusal by converter kind; reading: the type's default kind sar_gsps at 6.0 bits (its range lifted)",
+     "ratio": 0.4286992203125239
+    }
+   ],
+   "published_id": "T3-NR-01",
+   "bib_key": "wan2022a",
+   "kind": "measured",
+   "published_source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T3-NR-01].value (Extended Data Fig. 11c 'Micrograph of a 48-core NeuRRAM chip', PDF p.26 (labels read from the rendered page))",
+   "estimate_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[8].estimate_mm2",
+   "own_unit_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[8].own_unit_inputs",
+   "strict_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[8].strict_form_ii",
+   "cls_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[8].class",
+   "mark_kind": "measured",
+   "strict_status": "named refusal"
+  },
+  {
+   "chip": "ISAAC (model)",
+   "label": "ISAAC",
+   "type": "T3",
+   "type_label": "Resistive",
+   "type_note": null,
+   "scope": "tile",
+   "cls": "anchor (model)",
+   "primary": true,
+   "silicon": false,
+   "scope_mismatch": false,
+   "headline": false,
+   "node_nm": 32.0,
+   "published_mm2": 0.372,
+   "estimate_mm2": 0.24901563040850008,
+   "ratio": 0.6693968559368282,
+   "own_unit": false,
+   "own_unit_inputs": [],
+   "strict_ratio": null,
+   "strict_readings": null,
+   "published_id": "T3-IS-17",
+   "bib_key": "shafiee2016isaac",
+   "kind": "model",
+   "published_source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T3-IS-17].value (Table I 'ISAAC Tile at 1.2 GHz, 0.37 mm2', row '1 Tile Total', column 'Area (mm2 )', PDF p.8)",
+   "estimate_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[9].estimate_mm2",
+   "own_unit_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[9].own_unit_inputs",
+   "strict_source": null,
+   "cls_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[9].class",
+   "mark_kind": "model",
+   "strict_status": null
+  },
+  {
+   "chip": "PUMA (model)",
+   "label": "PUMA",
+   "type": "T3",
+   "type_label": "Resistive",
+   "type_note": null,
+   "scope": "tile",
+   "cls": "cited (model)",
+   "primary": true,
+   "silicon": false,
+   "scope_mismatch": false,
+   "headline": false,
+   "node_nm": 32.0,
+   "published_mm2": 0.479,
+   "estimate_mm2": 0.3790079981854772,
+   "ratio": 0.791248430449848,
+   "own_unit": false,
+   "own_unit_inputs": [],
+   "strict_ratio": null,
+   "strict_readings": null,
+   "published_id": "T3-PU-05",
+   "bib_key": "ankit2019puma",
+   "kind": "model",
+   "published_source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T3-PU-05].value (Table 3 'PUMA Hardware Characteristics' (PUMA Tile at 1GHz on 32nm Technology node), row 'Tile', column 'Area (mm2 )', PDF p.9)",
+   "estimate_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[10].estimate_mm2",
+   "own_unit_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[10].own_unit_inputs",
+   "strict_source": null,
+   "cls_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[10].class",
+   "mark_kind": "model",
+   "strict_status": null
+  },
+  {
+   "chip": "HERMES 64-core",
+   "label": "HERMES-64",
+   "type": "T4",
+   "type_label": "Phase-change",
+   "type_note": null,
+   "scope": "core",
+   "cls": "anchor",
+   "primary": true,
+   "silicon": true,
+   "scope_mismatch": false,
+   "headline": true,
+   "node_nm": 14.0,
+   "published_mm2": 1.392,
+   "estimate_mm2": 1.9643206528395472,
+   "ratio": 1.411149894281284,
+   "own_unit": false,
+   "own_unit_inputs": [],
+   "strict_ratio": null,
+   "strict_readings": null,
+   "published_id": "T4-HE-02",
+   "bib_key": "gallo2022a",
+   "kind": "measured",
+   "published_source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T4-HE-02].value (Sec. 'Chip architecture', p.681 (published PDF p.2))",
+   "estimate_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[11].estimate_mm2",
+   "own_unit_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[11].own_unit_inputs",
+   "strict_source": null,
+   "cls_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[11].class",
+   "mark_kind": "measured",
+   "strict_status": null
+  },
+  {
+   "chip": "HERMES-core (JSSC)",
+   "label": "HERMES core",
+   "type": "T4",
+   "type_label": "Phase-change",
+   "type_note": null,
+   "scope": "core",
+   "cls": "cited",
+   "primary": true,
+   "silicon": true,
+   "scope_mismatch": false,
+   "headline": true,
+   "node_nm": 14.0,
+   "published_mm2": 0.634,
+   "estimate_mm2": 1.3304432152380954,
+   "ratio": 2.0984908757698664,
+   "own_unit": true,
+   "own_unit_inputs": [
+    "T4-HC-02"
+   ],
+   "strict_ratio": [
+    2.7933384046867955,
+    2.7933384046867955
+   ],
+   "strict_readings": [
+    {
+     "reading": "HERMES-core (JSSC): strict, priced (own printed units replaced by the type's defaults)",
+     "ratio": 2.7933384046867955
+    }
+   ],
+   "published_id": "T4-HC-03",
+   "bib_key": "khaddamaljameh2022hermescorea",
+   "kind": "derived",
+   "published_source": "records/tiers/paper_v6/fix4/area/r2/published.json#entries[id=T4-HC-03].value (Table I, column 'This work', p.1034 (PDF p.8; table read from the rendered page))",
+   "estimate_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[12].estimate_mm2",
+   "own_unit_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[12].own_unit_inputs",
+   "strict_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[12].strict_form_ii",
+   "cls_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_parity_points[12].class",
+   "mark_kind": "derived",
+   "strict_status": "priced"
+  }
+ ],
+ "parity_stats": {
+  "n": 10,
+  "geomean": 0.9231780742822498,
+  "min": 0.43291792400226753,
+  "max": 2.0984908757698664,
+  "worst_factor": 2.309906669502467,
+  "within_2x": 6,
+  "within_3x": 10,
+  "types": 4,
+  "own_unit": 5,
+  "independent": 3,
+  "independent_min": 0.8163878041759275,
+  "independent_max": 1.5512144119278066,
+  "strict_worst_low": 2.3326377856973823,
+  "strict_worst_high": 4.377225657261292,
+  "source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_headline",
+  "strict_source": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json#a_headline.strict_print_definition: the worst factor over the headline points when every own unit is replaced, at its most and least favorable reading (the print's definition, form (i), evaluated under the unit's rule)"
+ },
+ "parity_sources": {
+  "fig_area_data.json": {
+   "path": "records/tiers/fidelity/uarea/build_r6/w9_paper_644b4c3bc5d7/k02/fig_area_unit_data_r2.json",
+   "sha256": "2bb6da01426e3218f623041541c790654d0534b5ccac6a48c4ae68343f1268dc"
+  },
+  "published.json": {
+   "path": "records/tiers/paper_v6/fix4/area/r2/published.json",
+   "sha256": "caa8ee69e65e35c53bc6a67b4e29bf505364e686c3a4118b9e433f597859381f"
+  },
+  "parity.json": {
+   "path": "records/tiers/fidelity/uarea/build_r6/w9/unit_facts.json",
+   "sha256": "16d1ebfa504c63e56804209071284f70f6fb3d177913e8e085b3f09de35ca926"
+  },
+  "fig_invariance.json": {
+   "path": "records/figures_v3/data/fig_invariance.json",
+   "sha256": "1cd4294c8fcd9f8f197d853df71fdb1929a26a8bceceba226e0668b01de13498"
+  }
+ },
+ "fpga": {
+  "runs": [
+   {
+    "label": "small16_fam64_loop_as_run",
+    "design": "small_ce_nc16",
+    "predicted_ms": 11.079398625,
+    "measured_ms": 11.079300625,
+    "predicted_at": "2026-12-10T02:31:31+08:00"
+   },
+   {
+    "label": "small16_fam64_loop_resident",
+    "design": "small_ce_nc16",
+    "predicted_ms": 3.018800625,
+    "measured_ms": 3.018800625,
+    "predicted_at": "2026-12-10T02:31:31+08:00"
+   },
+   {
+    "label": "small16_fam64_off0_resident",
+    "design": "small_ce_nc16",
+    "predicted_ms": 3.018800625,
+    "measured_ms": 3.018800625,
+    "predicted_at": "2026-12-10T02:31:31+08:00"
+   },
+   {
+    "label": "small16_fam64_off7_resident",
+    "design": "small_ce_nc16",
+    "predicted_ms": 3.018800625,
+    "measured_ms": 3.018800625,
+    "predicted_at": "2026-12-10T02:31:31+08:00"
+   },
+   {
+    "label": "small16_fam64_off9_resident",
+    "design": "small_ce_nc16",
+    "predicted_ms": 3.018800625,
+    "measured_ms": 3.018800625,
+    "predicted_at": "2026-12-10T02:31:31+08:00"
+   },
+   {
+    "label": "large2_fam512_loop_as_run",
+    "design": "large_ce_nc2",
+    "predicted_ms": 41.1677404375,
+    "measured_ms": 41.1676984375,
+    "predicted_at": "2026-12-10T02:31:31+08:00"
+   },
+   {
+    "label": "large2_fam512_loop_resident",
+    "design": "large_ce_nc2",
+    "predicted_ms": 13.5346384375,
+    "measured_ms": 13.5346384375,
+    "predicted_at": "2026-12-10T02:31:31+08:00"
+   },
+   {
+    "label": "large2_fam512_off0_resident",
+    "design": "large_ce_nc2",
+    "predicted_ms": 13.5346384375,
+    "measured_ms": 13.5346384375,
+    "predicted_at": "2026-12-10T02:31:31+08:00"
+   },
+   {
+    "label": "wide4_fam256_loop_as_run",
+    "design": "wide_ce_nc4",
+    "predicted_ms": 20.8558604375,
+    "measured_ms": 20.8558184375,
+    "predicted_at": "2026-12-10T02:31:31+08:00"
+   },
+   {
+    "label": "wide4_fam256_loop_resident",
+    "design": "wide_ce_nc4",
+    "predicted_ms": 7.039078437500001,
+    "measured_ms": 7.0390784375,
+    "predicted_at": "2026-12-10T02:31:31+08:00"
+   },
+   {
+    "label": "wide4_fam256_off0_resident",
+    "design": "wide_ce_nc4",
+    "predicted_ms": 7.039078437500001,
+    "measured_ms": 7.0390784375,
+    "predicted_at": "2026-12-10T02:31:31+08:00"
+   },
+   {
+    "label": "wide4_fam256_off1_resident",
+    "design": "wide_ce_nc4",
+    "predicted_ms": 7.039078437500001,
+    "measured_ms": 7.0390784375,
+    "predicted_at": "2026-12-10T02:31:31+08:00"
+   },
+   {
+    "label": "wide4_fam64onwide_loop_as_run",
+    "design": "wide_ce_nc4",
+    "predicted_ms": 42.209018625,
+    "measured_ms": 42.208920625,
+    "predicted_at": "2026-12-10T02:52:18+08:00"
+   },
+   {
+    "label": "wide4_fam64onwide_loop_resident",
+    "design": "wide_ce_nc4",
+    "predicted_ms": 9.969860625,
+    "measured_ms": 9.969860625,
+    "predicted_at": "2026-12-10T02:52:18+08:00"
+   },
+   {
+    "label": "wide4_fam64onwide_off0_resident",
+    "design": "wide_ce_nc4",
+    "predicted_ms": 9.969860625,
+    "measured_ms": 9.969860625,
+    "predicted_at": "2026-12-10T02:52:18+08:00"
+   },
+   {
+    "label": "large2_wconv_loop_as_run",
+    "design": "large_ce_nc2",
+    "predicted_ms": 24.229809874999997,
+    "measured_ms": 24.229681875,
+    "predicted_at": "2026-12-10T02:48:38+08:00"
+   },
+   {
+    "label": "large2_wconv_loop_resident",
+    "design": "large_ce_nc2",
+    "predicted_ms": 5.807741875,
+    "measured_ms": 5.807641875,
+    "predicted_at": "2026-12-10T02:48:38+08:00"
+   },
+   {
+    "label": "large2_wconv_off0_resident",
+    "design": "large_ce_nc2",
+    "predicted_ms": 5.807741875,
+    "measured_ms": 5.807641875,
+    "predicted_at": "2026-12-10T02:48:38+08:00"
+   },
+   {
+    "label": "small16_wconv_loop_as_run",
+    "design": "small_ce_nc16",
+    "predicted_ms": 4.5985716875,
+    "measured_ms": 4.5983796875,
+    "predicted_at": "2026-12-10T02:48:38+08:00"
+   },
+   {
+    "label": "small16_wconv_loop_resident",
+    "design": "small_ce_nc16",
+    "predicted_ms": 1.1440296875,
+    "measured_ms": 1.1438796875,
+    "predicted_at": "2026-12-10T02:48:38+08:00"
+   },
+   {
+    "label": "small16_wconv_off0_resident",
+    "design": "small_ce_nc16",
+    "predicted_ms": 1.1440296875,
+    "measured_ms": 1.1438796875000001,
+    "predicted_at": "2026-12-10T02:48:38+08:00"
+   },
+   {
+    "label": "small16_wconv_off12_resident",
+    "design": "small_ce_nc16",
+    "predicted_ms": 1.1440296875,
+    "measured_ms": 1.1438796875000001,
+    "predicted_at": "2026-12-10T02:48:38+08:00"
+   },
+   {
+    "label": "small16_wconv_off13_resident",
+    "design": "small_ce_nc16",
+    "predicted_ms": 1.1440296875,
+    "measured_ms": 1.1438796875000001,
+    "predicted_at": "2026-12-10T02:48:38+08:00"
+   },
+   {
+    "label": "small16_wconv_off3_resident",
+    "design": "small_ce_nc16",
+    "predicted_ms": 1.1440296875,
+    "measured_ms": 1.1438796875000001,
+    "predicted_at": "2026-12-10T02:48:38+08:00"
+   },
+   {
+    "label": "small16_wconv_off6_resident",
+    "design": "small_ce_nc16",
+    "predicted_ms": 1.1440296875,
+    "measured_ms": 1.1438796875000001,
+    "predicted_at": "2026-12-10T02:48:38+08:00"
+   },
+   {
+    "label": "small16_wconv_off9_resident",
+    "design": "small_ce_nc16",
+    "predicted_ms": 1.1440296875,
+    "measured_ms": 1.1438796875000001,
+    "predicted_at": "2026-12-10T02:48:38+08:00"
+   },
+   {
+    "label": "wide4_wconv_loop_as_run",
+    "design": "wide_ce_nc4",
+    "predicted_ms": 12.227809874999998,
+    "measured_ms": 12.227681875,
+    "predicted_at": "2026-12-10T02:48:38+08:00"
+   },
+   {
+    "label": "wide4_wconv_loop_resident",
+    "design": "wide_ce_nc4",
+    "predicted_ms": 3.016621875,
+    "measured_ms": 3.016521875,
+    "predicted_at": "2026-12-10T02:48:38+08:00"
+   },
+   {
+    "label": "wide4_wconv_off0_resident",
+    "design": "wide_ce_nc4",
+    "predicted_ms": 3.016621875,
+    "measured_ms": 3.016521875,
+    "predicted_at": "2026-12-10T02:48:38+08:00"
+   },
+   {
+    "label": "wide4_wconv_off2_resident",
+    "design": "wide_ce_nc4",
+    "predicted_ms": 3.016621875,
+    "measured_ms": 3.016521875,
+    "predicted_at": "2026-12-10T02:48:38+08:00"
+   },
+   {
+    "label": "stock8_published_loop_as_run",
+    "design": "stock_nc8_usp",
+    "predicted_ms": 190.35,
+    "measured_ms": 190.342793125,
+    "predicted_at": "2026-12-10T04:09:24+08:00"
+   },
+   {
+    "label": "stock8_published_loop_resident",
+    "design": "stock_nc8_usp",
+    "predicted_ms": 63.44,
+    "measured_ms": 63.437753125,
+    "predicted_at": "2026-12-10T04:09:24+08:00"
+   },
+   {
+    "label": "stock8_published_off0_resident",
+    "design": "stock_nc8_usp",
+    "predicted_ms": 63.44,
+    "measured_ms": 63.43775312499999,
+    "predicted_at": "2026-12-10T04:09:24+08:00"
+   },
+   {
+    "label": "stock8_published_off2_resident",
+    "design": "stock_nc8_usp",
+    "predicted_ms": 63.44,
+    "measured_ms": 63.43775312499999,
+    "predicted_at": "2026-12-10T04:09:24+08:00"
+   },
+   {
+    "label": "stock8_published_off4_resident",
+    "design": "stock_nc8_usp",
+    "predicted_ms": 63.44,
+    "measured_ms": 63.43775312499999,
+    "predicted_at": "2026-12-10T04:09:24+08:00"
+   },
+   {
+    "label": "stock8_published_off6_resident",
+    "design": "stock_nc8_usp",
+    "predicted_ms": 63.44,
+    "measured_ms": 63.43775312499999,
+    "predicted_at": "2026-12-10T04:09:24+08:00"
+   },
+   {
+    "label": "small64_fam64_loop_as_run",
+    "design": "small_ce_nc64",
+    "predicted_ms": 11.079398625,
+    "measured_ms": 11.079300625,
+    "predicted_at": "2026-12-10T04:00:25+08:00"
+   },
+   {
+    "label": "small64_fam64_loop_resident",
+    "design": "small_ce_nc64",
+    "predicted_ms": 3.018800625,
+    "measured_ms": 3.018800625,
+    "predicted_at": "2026-12-10T04:00:25+08:00"
+   },
+   {
+    "label": "small64_fam64_off0_resident",
+    "design": "small_ce_nc64",
+    "predicted_ms": 3.018800625,
+    "measured_ms": 3.018800625,
+    "predicted_at": "2026-12-10T04:00:25+08:00"
+   },
+   {
+    "label": "small64_fam64_off14_resident",
+    "design": "small_ce_nc64",
+    "predicted_ms": 3.018800625,
+    "measured_ms": 3.018800625,
+    "predicted_at": "2026-12-10T04:00:25+08:00"
+   },
+   {
+    "label": "small64_fam64_off21_resident",
+    "design": "small_ce_nc64",
+    "predicted_ms": 3.018800625,
+    "measured_ms": 3.018800625,
+    "predicted_at": "2026-12-10T04:00:25+08:00"
+   },
+   {
+    "label": "small64_fam64_off28_resident",
+    "design": "small_ce_nc64",
+    "predicted_ms": 3.018800625,
+    "measured_ms": 3.018800625,
+    "predicted_at": "2026-12-10T04:00:25+08:00"
+   },
+   {
+    "label": "small64_fam64_off35_resident",
+    "design": "small_ce_nc64",
+    "predicted_ms": 3.018800625,
+    "measured_ms": 3.018800625,
+    "predicted_at": "2026-12-10T04:00:25+08:00"
+   },
+   {
+    "label": "small64_fam64_off42_resident",
+    "design": "small_ce_nc64",
+    "predicted_ms": 3.018800625,
+    "measured_ms": 3.018800625,
+    "predicted_at": "2026-12-10T04:00:25+08:00"
+   },
+   {
+    "label": "small64_fam64_off49_resident",
+    "design": "small_ce_nc64",
+    "predicted_ms": 3.018800625,
+    "measured_ms": 3.018800625,
+    "predicted_at": "2026-12-10T04:00:25+08:00"
+   },
+   {
+    "label": "small64_fam64_off56_resident",
+    "design": "small_ce_nc64",
+    "predicted_ms": 3.018800625,
+    "measured_ms": 3.018800625,
+    "predicted_at": "2026-12-10T04:00:25+08:00"
+   },
+   {
+    "label": "small64_fam64_off57_resident",
+    "design": "small_ce_nc64",
+    "predicted_ms": 3.018800625,
+    "measured_ms": 3.018800625,
+    "predicted_at": "2026-12-10T04:00:25+08:00"
+   },
+   {
+    "label": "small64_fam64_off7_resident",
+    "design": "small_ce_nc64",
+    "predicted_ms": 3.018800625,
+    "measured_ms": 3.018800625,
+    "predicted_at": "2026-12-10T04:00:25+08:00"
+   },
+   {
+    "label": "stock16_published_loop_as_run",
+    "design": "stock_nc16_usp",
+    "predicted_ms": 190.35,
+    "measured_ms": 190.342793125,
+    "predicted_at": "2026-12-10T04:09:24+08:00"
+   },
+   {
+    "label": "stock16_published_loop_resident",
+    "design": "stock_nc16_usp",
+    "predicted_ms": 63.44,
+    "measured_ms": 63.437753125,
+    "predicted_at": "2026-12-10T04:09:24+08:00"
+   },
+   {
+    "label": "stock16_published_off0_resident",
+    "design": "stock_nc16_usp",
+    "predicted_ms": 63.44,
+    "measured_ms": 63.43775312499999,
+    "predicted_at": "2026-12-10T04:09:24+08:00"
+   },
+   {
+    "label": "stock16_published_off10_resident",
+    "design": "stock_nc16_usp",
+    "predicted_ms": 63.44,
+    "measured_ms": 63.43775312499999,
+    "predicted_at": "2026-12-10T04:09:24+08:00"
+   },
+   {
+    "label": "stock16_published_off12_resident",
+    "design": "stock_nc16_usp",
+    "predicted_ms": 63.44,
+    "measured_ms": 63.43775312499999,
+    "predicted_at": "2026-12-10T04:09:24+08:00"
+   },
+   {
+    "label": "stock16_published_off14_resident",
+    "design": "stock_nc16_usp",
+    "predicted_ms": 63.44,
+    "measured_ms": 63.43775312499999,
+    "predicted_at": "2026-12-10T04:09:24+08:00"
+   },
+   {
+    "label": "stock16_published_off2_resident",
+    "design": "stock_nc16_usp",
+    "predicted_ms": 63.44,
+    "measured_ms": 63.43775312499999,
+    "predicted_at": "2026-12-10T04:09:24+08:00"
+   },
+   {
+    "label": "stock16_published_off4_resident",
+    "design": "stock_nc16_usp",
+    "predicted_ms": 63.44,
+    "measured_ms": 63.43775312499999,
+    "predicted_at": "2026-12-10T04:09:24+08:00"
+   },
+   {
+    "label": "stock16_published_off6_resident",
+    "design": "stock_nc16_usp",
+    "predicted_ms": 63.44,
+    "measured_ms": 63.43775312499999,
+    "predicted_at": "2026-12-10T04:09:24+08:00"
+   },
+   {
+    "label": "stock16_published_off8_resident",
+    "design": "stock_nc16_usp",
+    "predicted_ms": 63.44,
+    "measured_ms": 63.43775312499999,
+    "predicted_at": "2026-12-10T04:09:24+08:00"
+   },
+   {
+    "label": "U8_conv_k1_resident",
+    "design": "loop_n16_u8",
+    "predicted_ms": 1.0010740625,
+    "measured_ms": 1.0006240625,
+    "predicted_at": "2026-12-10T02:53:22+08:00"
+   },
+   {
+    "label": "U8_conv_k2_resident",
+    "design": "loop_n16_u8",
+    "predicted_ms": 0.6266903125,
+    "measured_ms": 0.6264403125,
+    "predicted_at": "2026-12-10T02:53:22+08:00"
+   },
+   {
+    "label": "U8_conv_k4_resident",
+    "design": "loop_n16_u8",
+    "predicted_ms": 0.43908218750000005,
+    "measured_ms": 0.4389321875,
+    "predicted_at": "2026-12-10T02:53:22+08:00"
+   },
+   {
+    "label": "U8_conv_k8_resident",
+    "design": "loop_n16_u8",
+    "predicted_ms": 0.345481875,
+    "measured_ms": 0.345381875,
+    "predicted_at": "2026-12-10T02:53:22+08:00"
+   },
+   {
+    "label": "U8_mlp_k1_resident",
+    "design": "loop_n16_u8",
+    "predicted_ms": 2.7859031249999995,
+    "measured_ms": 2.785903125,
+    "predicted_at": "2026-12-10T02:55:30+08:00"
+   },
+   {
+    "label": "U8_mlp_k2_resident",
+    "design": "loop_n16_u8",
+    "predicted_ms": 1.692764375,
+    "measured_ms": 1.692764375,
+    "predicted_at": "2026-12-10T02:55:30+08:00"
+   },
+   {
+    "label": "U8_mlp_k2_resident_r2",
+    "design": "loop_n16_u8",
+    "predicted_ms": 1.692764375,
+    "measured_ms": 1.692764375,
+    "predicted_at": "2026-12-10T02:55:30+08:00"
+   },
+   {
+    "label": "U8_mlp_k4_resident",
+    "design": "loop_n16_u8",
+    "predicted_ms": 1.1470343749999998,
+    "measured_ms": 1.1470343749999998,
+    "predicted_at": "2026-12-10T02:55:30+08:00"
+   },
+   {
+    "label": "U8_mlp_k4_resident_r2",
+    "design": "loop_n16_u8",
+    "predicted_ms": 1.1470343749999998,
+    "measured_ms": 1.1470343749999998,
+    "predicted_at": "2026-12-10T02:55:30+08:00"
+   },
+   {
+    "label": "U8_mlp_k8_as_run",
+    "design": "loop_n16_u8",
+    "predicted_ms": 1.4519866249999998,
+    "measured_ms": 1.4519306250000001,
+    "predicted_at": "2026-12-10T02:55:30+08:00"
+   },
+   {
+    "label": "U8_mlp_k8_resident",
+    "design": "loop_n16_u8",
+    "predicted_ms": 0.873450625,
+    "measured_ms": 0.873450625,
+    "predicted_at": "2026-12-10T02:55:30+08:00"
+   },
+   {
+    "label": "U8_mlp_k8_resident_r2",
+    "design": "loop_n16_u8",
+    "predicted_ms": 0.873450625,
+    "measured_ms": 0.873450625,
+    "predicted_at": "2026-12-10T02:55:30+08:00"
+   },
+   {
+    "label": "U16_conv_k16_resident",
+    "design": "loop_n16_u16",
+    "predicted_ms": 0.345481875,
+    "measured_ms": 0.345381875,
+    "predicted_at": "2026-12-10T02:53:22+08:00"
+   },
+   {
+    "label": "U16_conv_k1_resident",
+    "design": "loop_n16_u16",
+    "predicted_ms": 1.0010740625,
+    "measured_ms": 1.0006240625,
+    "predicted_at": "2026-12-10T02:53:22+08:00"
+   },
+   {
+    "label": "U16_conv_k2_resident",
+    "design": "loop_n16_u16",
+    "predicted_ms": 0.6266903125,
+    "measured_ms": 0.6264403125,
+    "predicted_at": "2026-12-10T02:53:22+08:00"
+   },
+   {
+    "label": "U16_conv_k4_resident",
+    "design": "loop_n16_u16",
+    "predicted_ms": 0.43908218750000005,
+    "measured_ms": 0.4389321875,
+    "predicted_at": "2026-12-10T02:53:22+08:00"
+   },
+   {
+    "label": "U16_conv_k8_resident",
+    "design": "loop_n16_u16",
+    "predicted_ms": 0.345481875,
+    "measured_ms": 0.345381875,
+    "predicted_at": "2026-12-10T02:53:22+08:00"
+   },
+   {
+    "label": "U16_mlp_k16_as_run",
+    "design": "loop_n16_u16",
+    "predicted_ms": 1.2164854375,
+    "measured_ms": 1.2164434375,
+    "predicted_at": "2026-12-10T02:55:30+08:00"
+   },
+   {
+    "label": "U16_mlp_k16_resident",
+    "design": "loop_n16_u16",
+    "predicted_ms": 0.7825834375,
+    "measured_ms": 0.7825834375,
+    "predicted_at": "2026-12-10T02:55:30+08:00"
+   },
+   {
+    "label": "U16_mlp_k16_resident_r2",
+    "design": "loop_n16_u16",
+    "predicted_ms": 0.7825834375,
+    "measured_ms": 0.7825834375,
+    "predicted_at": "2026-12-10T02:55:30+08:00"
+   },
+   {
+    "label": "U16_mlp_k1_resident",
+    "design": "loop_n16_u16",
+    "predicted_ms": 2.7859031249999995,
+    "measured_ms": 2.785903125,
+    "predicted_at": "2026-12-10T02:55:30+08:00"
+   },
+   {
+    "label": "U16_mlp_k2_resident",
+    "design": "loop_n16_u16",
+    "predicted_ms": 1.692764375,
+    "measured_ms": 1.692764375,
+    "predicted_at": "2026-12-10T02:55:30+08:00"
+   },
+   {
+    "label": "U16_mlp_k2_resident_r2",
+    "design": "loop_n16_u16",
+    "predicted_ms": 1.692764375,
+    "measured_ms": 1.692764375,
+    "predicted_at": "2026-12-10T02:55:30+08:00"
+   },
+   {
+    "label": "U16_mlp_k4_resident",
+    "design": "loop_n16_u16",
+    "predicted_ms": 1.1470343749999998,
+    "measured_ms": 1.1470343749999998,
+    "predicted_at": "2026-12-10T02:55:30+08:00"
+   },
+   {
+    "label": "U16_mlp_k4_resident_r2",
+    "design": "loop_n16_u16",
+    "predicted_ms": 1.1470343749999998,
+    "measured_ms": 1.1470343749999998,
+    "predicted_at": "2026-12-10T02:55:30+08:00"
+   },
+   {
+    "label": "U16_mlp_k8_resident",
+    "design": "loop_n16_u16",
+    "predicted_ms": 0.873450625,
+    "measured_ms": 0.873450625,
+    "predicted_at": "2026-12-10T02:55:30+08:00"
+   },
+   {
+    "label": "U16_mlp_k8_resident_r2",
+    "design": "loop_n16_u16",
+    "predicted_ms": 0.873450625,
+    "measured_ms": 0.873450625,
+    "predicted_at": "2026-12-10T02:55:30+08:00"
+   }
+  ],
+  "runs_source": {
+   "file": "records/revision/fpga_demonstration/closed_loop/comparison.json",
+   "sha256": "b30bb8419f209d15d8b0bebed4caa34c9425a7d072d09d5ebe70c0585d3f0ea7",
+   "field": "cards with predicted_at and err_pred_device"
+  },
+  "designs": [
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 16,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 1,
+     "cores_per_unit": 25
+    },
+    "predicted_ms": 2.785903125,
+    "with_host_ms": 2.940450747794781,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 16,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 2,
+     "cores_per_unit": 13
+    },
+    "predicted_ms": 1.69194625,
+    "with_host_ms": 1.775426292986078,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 16,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 3,
+     "cores_per_unit": 9
+    },
+    "predicted_ms": 1.4184570312500002,
+    "with_host_ms": 1.4841701792839024,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 16,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 4,
+     "cores_per_unit": 7
+    },
+    "predicted_ms": 1.1449678125,
+    "with_host_ms": 1.1929140655817265,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 16,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 6,
+     "cores_per_unit": 5
+    },
+    "predicted_ms": 1.054100234375,
+    "with_host_ms": 1.0961197176331583,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 16,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 8,
+     "cores_per_unit": 4
+    },
+    "predicted_ms": 0.87147859375,
+    "with_host_ms": 0.9016579518795507,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 16,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 10,
+     "cores_per_unit": 3
+    },
+    "predicted_ms": 0.87147859375,
+    "with_host_ms": 0.9016579518795507,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 16,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 12,
+     "cores_per_unit": 3
+    },
+    "predicted_ms": 0.87147859375,
+    "with_host_ms": 0.9016579518795507,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 16,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 16,
+     "cores_per_unit": 2
+    },
+    "predicted_ms": 0.7806110156249999,
+    "with_host_ms": 0.8048636039309823,
+    "selected": true
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 16,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 1,
+     "cores_per_unit": 25
+    },
+    "predicted_ms": 2.785903125,
+    "with_host_ms": 3.001587315794781,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 16,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 2,
+     "cores_per_unit": 13
+    },
+    "predicted_ms": 1.69194625,
+    "with_host_ms": 1.807217308346078,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 16,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 3,
+     "cores_per_unit": 9
+    },
+    "predicted_ms": 1.4184570312500002,
+    "with_host_ms": 1.5086248064839023,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 16,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 4,
+     "cores_per_unit": 7
+    },
+    "predicted_ms": 1.1449678125,
+    "with_host_ms": 1.2100323046217265,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 16,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 6,
+     "cores_per_unit": 5
+    },
+    "predicted_ms": 1.054100234375,
+    "with_host_ms": 1.1107924939531582,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 16,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 8,
+     "cores_per_unit": 4
+    },
+    "predicted_ms": 0.87147859375,
+    "with_host_ms": 0.9114398027595508,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 16,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 10,
+     "cores_per_unit": 3
+    },
+    "predicted_ms": 0.87147859375,
+    "with_host_ms": 0.9114398027595508,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 16,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 12,
+     "cores_per_unit": 3
+    },
+    "predicted_ms": 0.87147859375,
+    "with_host_ms": 0.9114398027595508,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 16,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 16,
+     "cores_per_unit": 2
+    },
+    "predicted_ms": 0.7806110156249999,
+    "with_host_ms": 0.8121999920909824,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 32,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 1,
+     "cores_per_unit": 13
+    },
+    "predicted_ms": 2.6241331249999997,
+    "with_host_ms": 2.7424441449409063,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 32,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 2,
+     "cores_per_unit": 7
+    },
+    "predicted_ms": 1.76957875,
+    "with_host_ms": 1.8362241411878906,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 32,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 3,
+     "cores_per_unit": 5
+    },
+    "predicted_ms": 1.62640453125,
+    "with_host_ms": 1.6843931824116913,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 32,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 4,
+     "cores_per_unit": 4
+    },
+    "predicted_ms": 1.3423015624999999,
+    "with_host_ms": 1.3831141393113826,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 32,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 6,
+     "cores_per_unit": 3
+    },
+    "predicted_ms": 1.3423015624999999,
+    "with_host_ms": 1.3831141393113826,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 32,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 8,
+     "cores_per_unit": 2
+    },
+    "predicted_ms": 1.1991273437499999,
+    "with_host_ms": 1.2312831805351836,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 32,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 1,
+     "cores_per_unit": 13
+    },
+    "predicted_ms": 2.6241331249999997,
+    "with_host_ms": 2.806026175660906,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 32,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 2,
+     "cores_per_unit": 7
+    },
+    "predicted_ms": 1.76957875,
+    "with_host_ms": 1.8704606192678905,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 32,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 3,
+     "cores_per_unit": 5
+    },
+    "predicted_ms": 1.62640453125,
+    "with_host_ms": 1.7137387350516913,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 32,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 4,
+     "cores_per_unit": 4
+    },
+    "predicted_ms": 1.3423015624999999,
+    "with_host_ms": 1.402677841071383,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 32,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 6,
+     "cores_per_unit": 3
+    },
+    "predicted_ms": 1.3423015624999999,
+    "with_host_ms": 1.402677841071383,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 32,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 8,
+     "cores_per_unit": 2
+    },
+    "predicted_ms": 1.1991273437499999,
+    "with_host_ms": 1.2459559568551837,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 64,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 1,
+     "cores_per_unit": 7
+    },
+    "predicted_ms": 3.018800625,
+    "with_host_ms": 3.1228442924002193,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 64,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 2,
+     "cores_per_unit": 4
+    },
+    "predicted_ms": 2.2839475000000005,
+    "with_host_ms": 2.3460265141750467,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 64,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 3,
+     "cores_per_unit": 3
+    },
+    "predicted_ms": 2.2839475000000005,
+    "with_host_ms": 2.3460265141750467,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 64,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 4,
+     "cores_per_unit": 2
+    },
+    "predicted_ms": 2.0361599999999997,
+    "with_host_ms": 2.084122333743586,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 64,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 1,
+     "cores_per_unit": 7
+    },
+    "predicted_ms": 3.018800625,
+    "with_host_ms": 3.191317248560219,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 64,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 2,
+     "cores_per_unit": 4
+    },
+    "predicted_ms": 2.2839475000000005,
+    "with_host_ms": 2.385153917695047,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 64,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 3,
+     "cores_per_unit": 3
+    },
+    "predicted_ms": 2.2839475000000005,
+    "with_host_ms": 2.385153917695047,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 64,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 4,
+     "cores_per_unit": 2
+    },
+    "predicted_ms": 2.0361599999999997,
+    "with_host_ms": 2.1134678863835856,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 128,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 1,
+     "cores_per_unit": 4
+    },
+    "predicted_ms": 4.167239374999999,
+    "with_host_ms": 4.2718512639023745,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 128,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 2,
+     "cores_per_unit": 2
+    },
+    "predicted_ms": 3.7102253125,
+    "with_host_ms": 3.7898006401603905,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 128,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 1,
+     "cores_per_unit": 4
+    },
+    "predicted_ms": 4.167239374999999,
+    "with_host_ms": 4.350106070942375,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 128,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 2,
+     "cores_per_unit": 2
+    },
+    "predicted_ms": 3.7102253125,
+    "with_host_ms": 3.8484917454403904,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 256,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 1,
+     "cores_per_unit": 3
+    },
+    "predicted_ms": 7.039078437500001,
+    "with_host_ms": 7.181570314901436,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 256,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 1,
+     "cores_per_unit": 3
+    },
+    "predicted_ms": 7.039078437500001,
+    "with_host_ms": 7.298952525461438,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 512,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 1,
+     "cores_per_unit": 3
+    },
+    "predicted_ms": 13.5346384375,
+    "with_host_ms": 13.800360679261438,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 512,
+     "neurons": 512,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 1,
+     "cores_per_unit": 3
+    },
+    "predicted_ms": 13.5346384375,
+    "with_host_ms": 14.035125100381437,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 16,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 1,
+     "cores_per_unit": 25
+    },
+    "predicted_ms": 2.785903125,
+    "with_host_ms": 3.001587315794781,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 16,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 2,
+     "cores_per_unit": 13
+    },
+    "predicted_ms": 1.69194625,
+    "with_host_ms": 1.807217308346078,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 16,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 3,
+     "cores_per_unit": 9
+    },
+    "predicted_ms": 1.4184570312500002,
+    "with_host_ms": 1.5086248064839023,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 16,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 4,
+     "cores_per_unit": 7
+    },
+    "predicted_ms": 1.1449678125,
+    "with_host_ms": 1.2100323046217265,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 16,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 6,
+     "cores_per_unit": 5
+    },
+    "predicted_ms": 1.054100234375,
+    "with_host_ms": 1.1107924939531582,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 16,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 8,
+     "cores_per_unit": 4
+    },
+    "predicted_ms": 0.87147859375,
+    "with_host_ms": 0.9114398027595508,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 16,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 10,
+     "cores_per_unit": 3
+    },
+    "predicted_ms": 0.87147859375,
+    "with_host_ms": 0.9114398027595508,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 16,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 12,
+     "cores_per_unit": 3
+    },
+    "predicted_ms": 0.87147859375,
+    "with_host_ms": 0.9114398027595508,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 16,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 16,
+     "cores_per_unit": 2
+    },
+    "predicted_ms": 0.7806110156249999,
+    "with_host_ms": 0.8121999920909824,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 16,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 1,
+     "cores_per_unit": 25
+    },
+    "predicted_ms": 2.785903125,
+    "with_host_ms": 3.1238604517947817,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 16,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 2,
+     "cores_per_unit": 13
+    },
+    "predicted_ms": 1.69194625,
+    "with_host_ms": 1.870799339066078,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 16,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 3,
+     "cores_per_unit": 9
+    },
+    "predicted_ms": 1.4184570312500002,
+    "with_host_ms": 1.5575340608839023,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 16,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 4,
+     "cores_per_unit": 7
+    },
+    "predicted_ms": 1.1449678125,
+    "with_host_ms": 1.2442687827017265,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 16,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 6,
+     "cores_per_unit": 5
+    },
+    "predicted_ms": 1.054100234375,
+    "with_host_ms": 1.1401380465931583,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 16,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 8,
+     "cores_per_unit": 4
+    },
+    "predicted_ms": 0.87147859375,
+    "with_host_ms": 0.9310035045195508,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 16,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 10,
+     "cores_per_unit": 3
+    },
+    "predicted_ms": 0.87147859375,
+    "with_host_ms": 0.9310035045195508,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 16,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 12,
+     "cores_per_unit": 3
+    },
+    "predicted_ms": 0.87147859375,
+    "with_host_ms": 0.9310035045195508,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 16,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 16,
+     "cores_per_unit": 2
+    },
+    "predicted_ms": 0.7806110156249999,
+    "with_host_ms": 0.8268727684109823,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 32,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 1,
+     "cores_per_unit": 13
+    },
+    "predicted_ms": 2.6241331249999997,
+    "with_host_ms": 2.806026175660906,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 32,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 2,
+     "cores_per_unit": 7
+    },
+    "predicted_ms": 1.76957875,
+    "with_host_ms": 1.8704606192678905,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 32,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 3,
+     "cores_per_unit": 5
+    },
+    "predicted_ms": 1.62640453125,
+    "with_host_ms": 1.7137387350516913,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 32,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 4,
+     "cores_per_unit": 4
+    },
+    "predicted_ms": 1.3423015624999999,
+    "with_host_ms": 1.402677841071383,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 32,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 6,
+     "cores_per_unit": 3
+    },
+    "predicted_ms": 1.3423015624999999,
+    "with_host_ms": 1.402677841071383,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 32,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 8,
+     "cores_per_unit": 2
+    },
+    "predicted_ms": 1.1991273437499999,
+    "with_host_ms": 1.2459559568551837,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 32,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 1,
+     "cores_per_unit": 13
+    },
+    "predicted_ms": 2.6241331249999997,
+    "with_host_ms": 2.933190237100906,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 32,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 2,
+     "cores_per_unit": 7
+    },
+    "predicted_ms": 1.76957875,
+    "with_host_ms": 1.9389335754278905,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 32,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 3,
+     "cores_per_unit": 5
+    },
+    "predicted_ms": 1.62640453125,
+    "with_host_ms": 1.7724298403316914,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 32,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 4,
+     "cores_per_unit": 4
+    },
+    "predicted_ms": 1.3423015624999999,
+    "with_host_ms": 1.4418052445913827,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 32,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 6,
+     "cores_per_unit": 3
+    },
+    "predicted_ms": 1.3423015624999999,
+    "with_host_ms": 1.4418052445913827,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 32,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 8,
+     "cores_per_unit": 2
+    },
+    "predicted_ms": 1.1991273437499999,
+    "with_host_ms": 1.2753015094951836,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 64,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 1,
+     "cores_per_unit": 7
+    },
+    "predicted_ms": 3.018800625,
+    "with_host_ms": 3.191317248560219,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 64,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 2,
+     "cores_per_unit": 4
+    },
+    "predicted_ms": 2.2839475000000005,
+    "with_host_ms": 2.385153917695047,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 64,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 3,
+     "cores_per_unit": 3
+    },
+    "predicted_ms": 2.2839475000000005,
+    "with_host_ms": 2.385153917695047,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 64,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 4,
+     "cores_per_unit": 2
+    },
+    "predicted_ms": 2.0361599999999997,
+    "with_host_ms": 2.1134678863835856,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 64,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 1,
+     "cores_per_unit": 7
+    },
+    "predicted_ms": 3.018800625,
+    "with_host_ms": 3.3282631608802187,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 64,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 2,
+     "cores_per_unit": 4
+    },
+    "predicted_ms": 2.2839475000000005,
+    "with_host_ms": 2.4634087247350465,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 64,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 3,
+     "cores_per_unit": 3
+    },
+    "predicted_ms": 2.2839475000000005,
+    "with_host_ms": 2.4634087247350465,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 64,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 4,
+     "cores_per_unit": 2
+    },
+    "predicted_ms": 2.0361599999999997,
+    "with_host_ms": 2.172158991663586,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 128,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 1,
+     "cores_per_unit": 4
+    },
+    "predicted_ms": 4.167239374999999,
+    "with_host_ms": 4.350106070942375,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 128,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 2,
+     "cores_per_unit": 2
+    },
+    "predicted_ms": 3.7102253125,
+    "with_host_ms": 3.8484917454403904,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 128,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 1,
+     "cores_per_unit": 4
+    },
+    "predicted_ms": 4.167239374999999,
+    "with_host_ms": 4.506615685022375,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 128,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 2,
+     "cores_per_unit": 2
+    },
+    "predicted_ms": 3.7102253125,
+    "with_host_ms": 3.9658739560003906,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 256,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 1,
+     "cores_per_unit": 3
+    },
+    "predicted_ms": 7.039078437500001,
+    "with_host_ms": 7.298952525461438,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 256,
+     "weight_bits": 16,
+     "membrane_bits": 16,
+     "units": 1,
+     "cores_per_unit": 3
+    },
+    "predicted_ms": 7.039078437500001,
+    "with_host_ms": 7.533716946581437,
+    "selected": false
+   },
+   {
+    "design": {
+     "family": "gen",
+     "axons": 1024,
+     "neurons": 512,
+     "weight_bits": 8,
+     "membrane_bits": 16,
+     "units": 1,
+     "cores_per_unit": 3
+    },
+    "predicted_ms": 13.5346384375,
+    "with_host_ms": 14.035125100381437,
+    "selected": false
+   }
+  ],
+  "designs_source": {
+   "file": "records/revision/fpga_demonstration/closed_loop/search/wide_mlp.json",
+   "sha256": "53112f53471d982689c22c18ba845b7cc279b31b863969b3d296c0c9e3e286b1",
+   "field": "results"
+  },
+  "selected_run": "U16_mlp_k16_resident"
+ }
+}

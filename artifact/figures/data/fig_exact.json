@@ -1,577 +1,2771 @@
 {
  "figure": "fig_exact",
- "label": "fig:exact",
- "panels": {
-  "a": {
-   "title": "All conditions kept",
-   "xlabel": "Compared instances"
-  },
-  "b": {
-   "title": "One condition switched off",
-   "xlabel": "Differing share (%)"
-  }
+ "tolerance_pp": 0.5,
+ "source": {
+  "file": "records/refinement/wrong_deployments/results.json",
+  "sha256": "d9d621163231b268aab1125a2901ac30fb7b943f6dd5ac42ce0a3ec0b9a49a0c",
+  "field": "rows of kind rule with wrong outputs"
  },
- "families": [
+ "marks": [
   {
-   "id": "cifar",
-   "label": "CIFAR-100 output codes",
-   "unit": "output codes",
-   "differ": 0,
-   "compared": 20000000,
-   "status": "measured",
-   "keys": [
-    {
-     "key": "routebinvariance",
-     "display": "0 of 20,000,000",
-     "form": "adopted",
-     "class": "MEASURED",
-     "tier": "1",
-     "head": "paper",
-     "pending": false,
-     "what": "route (b): output codes differing between any budget B1 to B5 and B0, on all 5,000 E01 images"
-    }
-   ],
-   "note": "trained networks across core budgets, development split",
-   "derived": ""
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "cnn4",
+   "seed": 0,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
   },
   {
-   "id": "tiling",
-   "label": "Tiled against untiled IR",
-   "unit": "neuron-windows",
-   "differ": 0,
-   "compared": 623788,
-   "status": "measured",
-   "keys": [
-    {
-     "key": "ditherwindows",
-     "display": "0 of 623,788",
-     "form": "adopted",
-     "class": "MEASURED",
-     "tier": "1",
-     "head": "paper",
-     "pending": false,
-     "what": "neuron-windows compared in that screen, differing"
-    }
-   ],
-   "note": "",
-   "derived": ""
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "cnn4",
+   "seed": 1,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
   },
   {
-   "id": "proptwo_lif",
-   "label": "LIF neuron windows",
-   "unit": "neuron-windows",
-   "differ": 0,
-   "compared": 278928,
-   "status": "measured",
-   "keys": [
-    {
-     "key": "proptwosynclif",
-     "display": "0 of 278,928",
-     "form": "adopted",
-     "class": "MEASURED",
-     "tier": "1",
-     "head": "paper",
-     "pending": false,
-     "what": "Proposition 2 measured: synchronized LIF identity programs differing from N"
-    }
-   ],
-   "note": "identity program against the integer network (Proposition 2), synchronized LIF",
-   "derived": "compared = the neuron-windows proptwosynclif prints; differing = the differing instances proptwosynclif prints (zero instances of 153, so zero neuron-windows)",
-   "source": {
-    "file": "records/revision/random_tests/screen/report.json",
-    "sha256": "5800074166407ff95dad64e7fad9f3befb84428b74ab830814338b0a951d1305"
-   }
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "cnn4",
+   "seed": 2,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
   },
   {
-   "id": "proptwo_ttfs",
-   "label": "TTFS neuron windows",
-   "unit": "neuron-windows",
-   "differ": 0,
-   "compared": 272284,
-   "status": "measured",
-   "keys": [
-    {
-     "key": "proptwottfs",
-     "display": "0 of 272,284",
-     "form": "adopted",
-     "class": "MEASURED",
-     "tier": "1",
-     "head": "paper",
-     "pending": false,
-     "what": "Proposition 2 measured: synchronized TTFS identity programs differing from N"
-    }
-   ],
-   "note": "identity program against the integer network (Proposition 2), synchronized TTFS",
-   "derived": "compared = the neuron-windows proptwottfs prints; differing = the differing instances proptwottfs prints (zero instances of 136, so zero neuron-windows)",
-   "source": {
-    "file": "records/revision/random_tests/screen/report.json",
-    "sha256": "5800074166407ff95dad64e7fad9f3befb84428b74ab830814338b0a951d1305"
-   }
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "cnn4",
+   "seed": 3,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
   },
   {
-   "id": "proptwo_value",
-   "label": "Integer neuron windows",
-   "unit": "output windows",
-   "differ": 0,
-   "compared": 224976,
-   "status": "measured",
-   "keys": [
-    {
-     "key": "proptwovalue",
-     "display": "0 of 224,976",
-     "form": "adopted",
-     "class": "MEASURED",
-     "tier": "1",
-     "head": "paper",
-     "pending": false,
-     "what": "Proposition 2 measured: value-domain identity programs differing from N"
-    }
-   ],
-   "note": "identity program against the integer network (Proposition 2), value domain",
-   "derived": "compared = the output windows proptwovalue prints; differing = the differing instances proptwovalue prints (zero instances of 118, so zero output windows)",
-   "source": {
-    "file": "records/revision/random_tests/screen/report.json",
-    "sha256": "5800074166407ff95dad64e7fad9f3befb84428b74ab830814338b0a951d1305"
-   }
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "cnn4",
+   "seed": 4,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
   },
   {
-   "id": "card",
-   "label": "FPGA card, neuron windows",
-   "unit": "neuron-windows",
-   "differ": 0,
-   "compared": 64000,
-   "status": "measured",
-   "keys": [
-    {
-     "key": "cardwindows",
-     "display": "64,000",
-     "form": "carried",
-     "class": "MEASURED",
-     "tier": "carried",
-     "head": null,
-     "pending": false,
-     "what": "neuron-windows certified on the card"
-    },
-    {
-     "key": "cardchecks",
-     "display": "250 of 250",
-     "form": "carried",
-     "class": "MEASURED",
-     "tier": "carried",
-     "head": null,
-     "pending": false,
-     "what": "per-pass card checks passing on two ODIN realizations (100 and 150)"
-    }
-   ],
-   "note": "two ODIN realizations on the card",
-   "derived": "differing = cardchecks total minus passing (every per-pass check passes); compared = cardwindows"
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "cnn4",
+   "seed": 5,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
   },
   {
-   "id": "static",
-   "label": "Static part against sampled run",
-   "unit": "checks",
-   "differ": 0,
-   "compared": 18000,
-   "status": "measured",
-   "keys": [
-    {
-     "key": "staticdisagree",
-     "display": "0 of 18,000",
-     "form": "adopted",
-     "class": "MEASURED",
-     "tier": "1",
-     "head": "paper",
-     "pending": false,
-     "what": "fuzz checks established on R5 whose sampled run differs"
-    }
-   ],
-   "note": "",
-   "derived": ""
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "cnn4",
+   "seed": 6,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
   },
   {
-   "id": "lenet",
-   "label": "LeNet-5 outputs",
-   "unit": "outputs",
-   "differ": 0,
-   "compared": 15000,
-   "status": "measured",
-   "keys": [
-    {
-     "key": "lenetmismatch",
-     "display": "0 of 15,000",
-     "form": "adopted",
-     "class": "MEASURED",
-     "tier": "1",
-     "head": "paper",
-     "pending": false,
-     "what": "trained LeNet-5 on R5: output values that differ (HCM and SCM executors against the int64 golden, the two goldens), of the outputs per check (1,500 inputs: MNIST count half: 1,500 MNIST training images held out from training (positions 1,500 to 2,999 of the provider's seeded validation split), read by no calibration and no decision; the other 1,500 held-out images calibrate and gate; never the MNIST test images)"
-    }
-   ],
-   "note": "",
-   "derived": ""
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "cnn4",
+   "seed": 7,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
   },
   {
-   "id": "fuzz",
-   "label": "Random multi-pass programs",
-   "unit": "programs",
-   "differ": 0,
-   "compared": 9494,
-   "status": "measured",
-   "keys": [
-    {
-     "key": "gfivefuzz",
-     "display": "0 of 9,494",
-     "form": "adopted",
-     "class": "MEASURED",
-     "tier": "1",
-     "head": "paper",
-     "pending": false,
-     "what": "random multi-pass programs of W13's base fuzz on the release version (2,000 seeds x 7 core capacities) differing from their identity programs, compared bit for bit under each semantics gfivesemantics names (the analytical TTFS run of the same programs, outside Theorem 1, is ttfsanalytic)"
-    }
-   ],
-   "note": "",
-   "derived": ""
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 0,
+   "accuracy_change_pp": -0.1,
+   "accepted": true,
+   "verification_rejected": true
   },
   {
-   "id": "simulators",
-   "label": "Simulator runs",
-   "unit": "programs",
-   "differ": 0,
-   "compared": 4200,
-   "status": "measured",
-   "keys": [
-    {
-     "key": "xbackendfuzz",
-     "display": "4,200 of 4,200",
-     "form": "adopted",
-     "class": "MEASURED",
-     "tier": "1",
-     "head": "paper",
-     "pending": false,
-     "what": "generated programs per semantics on which nevresim, SANA-FE and Lava equal the hardware-core model at atol 0 (streamed LIF; cascaded TTFS without Lava)"
-    }
-   ],
-   "note": "",
-   "derived": "differing = compared minus equal, both printed by xbackendfuzz"
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 1,
+   "accuracy_change_pp": -0.1,
+   "accepted": true,
+   "verification_rejected": true
   },
   {
-   "id": "long",
-   "label": "Randomized test, 9 to 64 steps",
-   "unit": "deployments",
-   "differ": 0,
-   "compared": 1000,
-   "status": "measured",
-   "keys": [
-    {
-     "key": "screenlong",
-     "display": "0 of 1,000",
-     "form": "adopted",
-     "class": "MEASURED",
-     "tier": "1",
-     "head": "paper",
-     "pending": false,
-     "what": "long-window stratum (T 9 to 64, synchronized semantics): accepted, counterexamples"
-    }
-   ],
-   "note": "",
-   "derived": "",
-   "window_range": {
-    "lo": 9,
-    "hi": 64,
-    "basis": [
-     "ledger words of screenlong: T 9 to 64",
-     "records/frozen/exactness_block_t1_20261124T165039/exactness_block/644b4c3bc5d7_r3/w12/screen/report.json at hypothesis_on_beyond_declared_window_scope: T in 9-64"
-    ]
-   },
-   "source": {
-    "file": "records/revision/random_tests/screen/report.json",
-    "sha256": "5800074166407ff95dad64e7fad9f3befb84428b74ab830814338b0a951d1305"
-   }
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 3,
+   "accuracy_change_pp": -0.1,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 4,
+   "accuracy_change_pp": -0.1,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 5,
+   "accuracy_change_pp": -0.1,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 6,
+   "accuracy_change_pp": -0.1,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 7,
+   "accuracy_change_pp": -0.1,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 8,
+   "accuracy_change_pp": -0.1,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 9,
+   "accuracy_change_pp": -0.1,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 10,
+   "accuracy_change_pp": -0.1,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 11,
+   "accuracy_change_pp": -0.1,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 13,
+   "accuracy_change_pp": -0.1,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 14,
+   "accuracy_change_pp": -0.1,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "mlp4",
+   "seed": 0,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "mlp4",
+   "seed": 5,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "mlp4",
+   "seed": 7,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "mlp8",
+   "seed": 1,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "mlp8",
+   "seed": 2,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "mlp8",
+   "seed": 7,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "mlp8",
+   "seed": 8,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "mlp8",
+   "seed": 10,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "mlp8",
+   "seed": 12,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H0",
+   "label": "Declared semantics",
+   "data": "MNIST",
+   "network": "mlp8",
+   "seed": 13,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 2,
+   "accuracy_change_pp": -3.26,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 7,
+   "accuracy_change_pp": -57.7,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 14,
+   "accuracy_change_pp": -44.86,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 0,
+   "accuracy_change_pp": -11.7,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 3,
+   "accuracy_change_pp": -3.867,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 6,
+   "accuracy_change_pp": -1.667,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 0,
+   "accuracy_change_pp": 0.133,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 1,
+   "accuracy_change_pp": -0.767,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 2,
+   "accuracy_change_pp": -1.333,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 3,
+   "accuracy_change_pp": -0.333,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 4,
+   "accuracy_change_pp": -0.167,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 5,
+   "accuracy_change_pp": 0.1,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 6,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 7,
+   "accuracy_change_pp": -0.433,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 8,
+   "accuracy_change_pp": -0.1,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 0,
+   "accuracy_change_pp": -50.66,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 1,
+   "accuracy_change_pp": -55.22,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 2,
+   "accuracy_change_pp": -18.02,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 3,
+   "accuracy_change_pp": -14.12,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 4,
+   "accuracy_change_pp": -55.68,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 5,
+   "accuracy_change_pp": -51.56,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 6,
+   "accuracy_change_pp": -55.38,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 7,
+   "accuracy_change_pp": -55.58,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 8,
+   "accuracy_change_pp": -29.0,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 9,
+   "accuracy_change_pp": -17.26,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 10,
+   "accuracy_change_pp": -14.42,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 11,
+   "accuracy_change_pp": -48.48,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 12,
+   "accuracy_change_pp": -19.36,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 13,
+   "accuracy_change_pp": -10.5,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H1-theta",
+   "label": "Equal stored values",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 14,
+   "accuracy_change_pp": -55.42,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "MNIST",
+   "network": "cnn4",
+   "seed": 1,
+   "accuracy_change_pp": -0.1,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "MNIST",
+   "network": "cnn4",
+   "seed": 2,
+   "accuracy_change_pp": 0.067,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "MNIST",
+   "network": "cnn4",
+   "seed": 3,
+   "accuracy_change_pp": -0.067,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "MNIST",
+   "network": "cnn4",
+   "seed": 4,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 0,
+   "accuracy_change_pp": 5.38,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 1,
+   "accuracy_change_pp": 5.28,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 3,
+   "accuracy_change_pp": 4.82,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 4,
+   "accuracy_change_pp": 5.4,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 5,
+   "accuracy_change_pp": 4.72,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 6,
+   "accuracy_change_pp": 4.98,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 8,
+   "accuracy_change_pp": 5.38,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 9,
+   "accuracy_change_pp": 5.2,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 1,
+   "accuracy_change_pp": 0.767,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 2,
+   "accuracy_change_pp": 0.333,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 3,
+   "accuracy_change_pp": 0.767,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 5,
+   "accuracy_change_pp": 0.667,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "MNIST",
+   "network": "mlp4",
+   "seed": 1,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "MNIST",
+   "network": "mlp4",
+   "seed": 2,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "MNIST",
+   "network": "mlp4",
+   "seed": 3,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "MNIST",
+   "network": "mlp4",
+   "seed": 5,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 0,
+   "accuracy_change_pp": 0.067,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 1,
+   "accuracy_change_pp": -0.033,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 2,
+   "accuracy_change_pp": 0.167,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 0,
+   "accuracy_change_pp": -1.28,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 2,
+   "accuracy_change_pp": 1.14,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 6,
+   "accuracy_change_pp": 1.24,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 9,
+   "accuracy_change_pp": 0.96,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 10,
+   "accuracy_change_pp": 1.6,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H5-collapse",
+   "label": "Delivery across passes",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 11,
+   "accuracy_change_pp": 1.54,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "cnn4",
+   "seed": 0,
+   "accuracy_change_pp": -0.033,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "cnn4",
+   "seed": 1,
+   "accuracy_change_pp": -0.1,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "cnn4",
+   "seed": 2,
+   "accuracy_change_pp": -0.067,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "cnn4",
+   "seed": 3,
+   "accuracy_change_pp": -0.067,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "cnn4",
+   "seed": 4,
+   "accuracy_change_pp": -0.067,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "cnn4",
+   "seed": 5,
+   "accuracy_change_pp": -0.033,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 0,
+   "accuracy_change_pp": 0.32,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 1,
+   "accuracy_change_pp": 0.12,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 2,
+   "accuracy_change_pp": 0.32,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 3,
+   "accuracy_change_pp": 0.12,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 4,
+   "accuracy_change_pp": 0.12,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 5,
+   "accuracy_change_pp": 0.32,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 6,
+   "accuracy_change_pp": 0.12,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 7,
+   "accuracy_change_pp": 0.12,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 8,
+   "accuracy_change_pp": 0.32,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 9,
+   "accuracy_change_pp": 0.32,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 10,
+   "accuracy_change_pp": 0.32,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 11,
+   "accuracy_change_pp": -0.1,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 0,
+   "accuracy_change_pp": 0.033,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 1,
+   "accuracy_change_pp": 0.067,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 2,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 3,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 4,
+   "accuracy_change_pp": 0.033,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 5,
+   "accuracy_change_pp": 0.067,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 0,
+   "accuracy_change_pp": 0.033,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 1,
+   "accuracy_change_pp": 0.033,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 2,
+   "accuracy_change_pp": 0.033,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 3,
+   "accuracy_change_pp": -0.167,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 4,
+   "accuracy_change_pp": -0.167,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 5,
+   "accuracy_change_pp": 0.033,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "mlp8",
+   "seed": 0,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "mlp8",
+   "seed": 1,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "mlp8",
+   "seed": 2,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "mlp8",
+   "seed": 3,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "mlp8",
+   "seed": 4,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "mlp8",
+   "seed": 5,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 0,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 1,
+   "accuracy_change_pp": 0.067,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 2,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 3,
+   "accuracy_change_pp": 0.067,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 4,
+   "accuracy_change_pp": 0.067,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 5,
+   "accuracy_change_pp": 0.1,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 0,
+   "accuracy_change_pp": -0.04,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 1,
+   "accuracy_change_pp": -0.28,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 2,
+   "accuracy_change_pp": -0.38,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 3,
+   "accuracy_change_pp": -0.28,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 4,
+   "accuracy_change_pp": -0.38,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 5,
+   "accuracy_change_pp": -0.28,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 6,
+   "accuracy_change_pp": -0.38,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 7,
+   "accuracy_change_pp": -0.3,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 8,
+   "accuracy_change_pp": 0.04,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "H8",
+   "label": "Exact counts, levels, sums",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 9,
+   "accuracy_change_pp": -0.18,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 0,
+   "accuracy_change_pp": 1.86,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 2,
+   "accuracy_change_pp": -0.02,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 3,
+   "accuracy_change_pp": 3.48,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 4,
+   "accuracy_change_pp": 4.02,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 6,
+   "accuracy_change_pp": 2.06,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 7,
+   "accuracy_change_pp": 0.86,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 10,
+   "accuracy_change_pp": 4.08,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 11,
+   "accuracy_change_pp": 0.4,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 12,
+   "accuracy_change_pp": 1.26,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 14,
+   "accuracy_change_pp": 1.04,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 0,
+   "accuracy_change_pp": 0.467,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 5,
+   "accuracy_change_pp": 0.233,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 7,
+   "accuracy_change_pp": 0.633,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 4,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 8,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 0,
+   "accuracy_change_pp": 0.44,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 2,
+   "accuracy_change_pp": -0.36,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 3,
+   "accuracy_change_pp": -0.46,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 6,
+   "accuracy_change_pp": -0.1,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 7,
+   "accuracy_change_pp": -0.2,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 8,
+   "accuracy_change_pp": -0.36,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 10,
+   "accuracy_change_pp": -0.1,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 11,
+   "accuracy_change_pp": 0.28,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R1",
+   "label": "Start steps",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 14,
+   "accuracy_change_pp": 1.74,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 1,
+   "accuracy_change_pp": 6.82,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 2,
+   "accuracy_change_pp": 13.82,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 3,
+   "accuracy_change_pp": 5.98,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 4,
+   "accuracy_change_pp": 3.56,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 5,
+   "accuracy_change_pp": 13.7,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 6,
+   "accuracy_change_pp": 4.42,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 7,
+   "accuracy_change_pp": 9.96,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 8,
+   "accuracy_change_pp": 13.7,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 9,
+   "accuracy_change_pp": 13.72,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 11,
+   "accuracy_change_pp": 8.54,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 0,
+   "accuracy_change_pp": 2.233,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 1,
+   "accuracy_change_pp": 2.267,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 2,
+   "accuracy_change_pp": 2.667,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 4,
+   "accuracy_change_pp": 2.167,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 5,
+   "accuracy_change_pp": 2.167,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 2,
+   "accuracy_change_pp": 0.033,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 3,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 4,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 5,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 6,
+   "accuracy_change_pp": 0.033,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 7,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 1,
+   "accuracy_change_pp": 0.04,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 4,
+   "accuracy_change_pp": 2.42,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 7,
+   "accuracy_change_pp": 1.06,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 8,
+   "accuracy_change_pp": 0.46,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 10,
+   "accuracy_change_pp": 2.08,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R2",
+   "label": "Delivery delays",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 11,
+   "accuracy_change_pp": 2.06,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "cnn8",
+   "seed": 0,
+   "accuracy_change_pp": 0.067,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "cnn8",
+   "seed": 1,
+   "accuracy_change_pp": 0.033,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "cnn8",
+   "seed": 2,
+   "accuracy_change_pp": 0.067,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "cnn8",
+   "seed": 3,
+   "accuracy_change_pp": 0.1,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 0,
+   "accuracy_change_pp": 0.18,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 2,
+   "accuracy_change_pp": -0.04,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 4,
+   "accuracy_change_pp": -0.14,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 5,
+   "accuracy_change_pp": 0.04,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 6,
+   "accuracy_change_pp": -0.14,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 7,
+   "accuracy_change_pp": -0.12,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 8,
+   "accuracy_change_pp": 0.26,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 9,
+   "accuracy_change_pp": -0.12,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 10,
+   "accuracy_change_pp": 0.02,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 11,
+   "accuracy_change_pp": -0.06,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 0,
+   "accuracy_change_pp": 0.167,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 1,
+   "accuracy_change_pp": 0.067,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 2,
+   "accuracy_change_pp": 0.033,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 3,
+   "accuracy_change_pp": -0.033,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 4,
+   "accuracy_change_pp": 0.067,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 5,
+   "accuracy_change_pp": 0.033,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 0,
+   "accuracy_change_pp": -0.067,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 1,
+   "accuracy_change_pp": 0.033,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 2,
+   "accuracy_change_pp": 0.033,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 3,
+   "accuracy_change_pp": -0.067,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 4,
+   "accuracy_change_pp": 0.067,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "lenet5",
+   "seed": 5,
+   "accuracy_change_pp": 0.033,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "mlp8",
+   "seed": 0,
+   "accuracy_change_pp": -0.133,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "mlp8",
+   "seed": 1,
+   "accuracy_change_pp": -0.1,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "mlp8",
+   "seed": 2,
+   "accuracy_change_pp": -0.033,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "mlp8",
+   "seed": 3,
+   "accuracy_change_pp": -0.133,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "mlp8",
+   "seed": 4,
+   "accuracy_change_pp": -0.133,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "mlp8",
+   "seed": 5,
+   "accuracy_change_pp": -0.133,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 0,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 1,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 2,
+   "accuracy_change_pp": 0.033,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 3,
+   "accuracy_change_pp": -0.1,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 4,
+   "accuracy_change_pp": 0.033,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "MNIST",
+   "network": "res10",
+   "seed": 5,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 0,
+   "accuracy_change_pp": -0.08,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 1,
+   "accuracy_change_pp": 0.0,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 2,
+   "accuracy_change_pp": -0.08,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 3,
+   "accuracy_change_pp": -0.12,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 4,
+   "accuracy_change_pp": 0.12,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 5,
+   "accuracy_change_pp": 0.04,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 6,
+   "accuracy_change_pp": 0.12,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 7,
+   "accuracy_change_pp": -0.12,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 8,
+   "accuracy_change_pp": 0.08,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R4",
+   "label": "Input encoding",
+   "data": "CIFAR-100",
+   "network": "resnet18q",
+   "seed": 9,
+   "accuracy_change_pp": 0.22,
+   "accepted": true,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 0,
+   "accuracy_change_pp": -64.3,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 1,
+   "accuracy_change_pp": -65.02,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 2,
+   "accuracy_change_pp": -65.02,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 3,
+   "accuracy_change_pp": -8.84,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 4,
+   "accuracy_change_pp": -64.3,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 5,
+   "accuracy_change_pp": -65.4,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 6,
+   "accuracy_change_pp": -64.5,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 7,
+   "accuracy_change_pp": -64.3,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 8,
+   "accuracy_change_pp": -65.02,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 9,
+   "accuracy_change_pp": -65.02,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 10,
+   "accuracy_change_pp": -64.3,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 11,
+   "accuracy_change_pp": -65.42,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 12,
+   "accuracy_change_pp": -13.66,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 13,
+   "accuracy_change_pp": -58.38,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "CIFAR-100",
+   "network": "dense13",
+   "seed": 14,
+   "accuracy_change_pp": -65.02,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 0,
+   "accuracy_change_pp": -86.667,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 1,
+   "accuracy_change_pp": -86.667,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 2,
+   "accuracy_change_pp": -86.667,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 3,
+   "accuracy_change_pp": -86.667,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 4,
+   "accuracy_change_pp": -86.667,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 5,
+   "accuracy_change_pp": -86.667,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 6,
+   "accuracy_change_pp": -86.667,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 7,
+   "accuracy_change_pp": -78.4,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 8,
+   "accuracy_change_pp": -86.667,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 9,
+   "accuracy_change_pp": -78.4,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 10,
+   "accuracy_change_pp": -86.667,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 11,
+   "accuracy_change_pp": -86.667,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 12,
+   "accuracy_change_pp": -86.667,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 13,
+   "accuracy_change_pp": -78.4,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 14,
+   "accuracy_change_pp": -86.667,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 15,
+   "accuracy_change_pp": -86.667,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 16,
+   "accuracy_change_pp": -86.667,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 17,
+   "accuracy_change_pp": -79.933,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 18,
+   "accuracy_change_pp": -86.667,
+   "accepted": false,
+   "verification_rejected": true
+  },
+  {
+   "rule": "R6",
+   "label": "Producer order",
+   "data": "MNIST",
+   "network": "dense7",
+   "seed": 19,
+   "accuracy_change_pp": -77.667,
+   "accepted": false,
+   "verification_rejected": true
   }
- ],
- "controls": {
-  "baseline": {
-   "id": "none",
-   "label": "All kept",
-   "tag_stem": "",
-   "tag_sub": "",
-   "differ": 0,
-   "of": 2000,
-   "unit": "accepted deployments",
-   "number": "count",
-   "share_pct": 0.0,
-   "status": "measured",
-   "keys": [
-    {
-     "key": "screencex",
-     "display": "0",
-     "form": "adopted",
-     "class": "MEASURED",
-     "tier": "1",
-     "head": "paper",
-     "pending": false,
-     "what": "counterexamples among them"
-    },
-    {
-     "key": "screenaccepted",
-     "display": "2,000",
-     "form": "adopted",
-     "class": "MEASURED",
-     "tier": "1",
-     "head": "paper",
-     "pending": false,
-     "what": "hypothesis-on deployments of the toolchain as shipped accepted by the code-level screen (of those drawn, screendrawn)"
-    }
-   ],
-   "note": "the code-level screen with every condition kept",
-   "derived": "differing = screencex, accepted = screenaccepted; share = 100 x differing / accepted",
-   "source": {
-    "file": "records/revision/random_tests/screen/report.json",
-    "sha256": "5800074166407ff95dad64e7fad9f3befb84428b74ab830814338b0a951d1305"
-   }
-  },
-  "removed": [
-   {
-    "id": "H0",
-    "label": "Declared semantics",
-    "tag_stem": "H0",
-    "tag_sub": "",
-    "differ": 765,
-    "of": 1000,
-    "unit": "differing of 1,000 deployments",
-    "number": "bare",
-    "share_pct": 76.5,
-    "status": "measured",
-    "reason": "",
-    "derived": "share = 100 x differing / accepted",
-    "keys": [
-     {
-      "key": "single_H0",
-      "display": "765 of 1,000",
-      "form": "adopted",
-      "class": "MEASURED",
-      "tier": "1",
-      "head": "paper",
-      "pending": false,
-      "what": "H0 switched off alone, relay cores on: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
-     }
-    ],
-    "note": "accepted deployments that differ, each with an equal paired control"
-   },
-   {
-    "id": "H1-theta",
-    "label": "Equal stored values",
-    "tag_stem": "H1",
-    "tag_sub": "θ",
-    "differ": 490,
-    "of": 1000,
-    "unit": "differing of 1,000 deployments",
-    "number": "bare",
-    "share_pct": 49.0,
-    "status": "measured",
-    "reason": "",
-    "derived": "share = 100 x differing / accepted",
-    "keys": [
-     {
-      "key": "single_H1-theta",
-      "display": "490 of 1,000",
-      "form": "adopted",
-      "class": "MEASURED",
-      "tier": "1",
-      "head": "paper",
-      "pending": false,
-      "what": "H1-theta switched off alone, relay cores on: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
-     }
-    ],
-    "note": "accepted deployments that differ, each with an equal paired control"
-   },
-   {
-    "id": "R2",
-    "label": "Delivery delays",
-    "tag_stem": "R2",
-    "tag_sub": "",
-    "differ": 407,
-    "of": 1000,
-    "unit": "differing of 1,000 deployments",
-    "number": "bare",
-    "share_pct": 40.7,
-    "status": "measured",
-    "reason": "",
-    "derived": "share = 100 x differing / accepted",
-    "keys": [
-     {
-      "key": "single_R2",
-      "display": "407 of 1,000",
-      "form": "adopted",
-      "class": "MEASURED",
-      "tier": "1",
-      "head": "paper",
-      "pending": false,
-      "what": "R2 switched off alone, relay cores off: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
-     }
-    ],
-    "note": "accepted deployments that differ, each with an equal paired control"
-   },
-   {
-    "id": "R1",
-    "label": "Start steps",
-    "tag_stem": "R1",
-    "tag_sub": "",
-    "differ": 383,
-    "of": 1000,
-    "unit": "differing of 1,000 deployments",
-    "number": "bare",
-    "share_pct": 38.3,
-    "status": "measured",
-    "reason": "",
-    "derived": "share = 100 x differing / accepted",
-    "keys": [
-     {
-      "key": "single_R1",
-      "display": "383 of 1,000",
-      "form": "adopted",
-      "class": "MEASURED",
-      "tier": "1",
-      "head": "paper",
-      "pending": false,
-      "what": "R1 switched off alone, relay cores off: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
-     }
-    ],
-    "note": "accepted deployments that differ, each with an equal paired control"
-   },
-   {
-    "id": "H5-collapse",
-    "label": "Delivery across passes",
-    "tag_stem": "H5",
-    "tag_sub": "c",
-    "differ": 370,
-    "of": 1000,
-    "unit": "differing of 1,000 deployments",
-    "number": "bare",
-    "share_pct": 37.0,
-    "status": "measured",
-    "reason": "",
-    "derived": "share = 100 x differing / accepted",
-    "keys": [
-     {
-      "key": "single_H5-collapse",
-      "display": "370 of 1,000",
-      "form": "adopted",
-      "class": "MEASURED",
-      "tier": "1",
-      "head": "paper",
-      "pending": false,
-      "what": "H5-collapse switched off alone, relay cores on: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
-     }
-    ],
-    "note": "accepted deployments that differ, each with an equal paired control"
-   },
-   {
-    "id": "R4",
-    "label": "Input encoding",
-    "tag_stem": "R4",
-    "tag_sub": "",
-    "differ": 278,
-    "of": 1000,
-    "unit": "differing of 1,000 deployments",
-    "number": "bare",
-    "share_pct": 27.8,
-    "status": "measured",
-    "reason": "",
-    "derived": "share = 100 x differing / accepted",
-    "keys": [
-     {
-      "key": "single_R4",
-      "display": "278 of 1,000",
-      "form": "adopted",
-      "class": "MEASURED",
-      "tier": "1",
-      "head": "paper",
-      "pending": false,
-      "what": "R4 switched off alone, relay cores on: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
-     }
-    ],
-    "note": "accepted deployments that differ, each with an equal paired control"
-   },
-   {
-    "id": "R6",
-    "label": "Producer order",
-    "tag_stem": "R6",
-    "tag_sub": "",
-    "differ": 202,
-    "of": 1000,
-    "unit": "differing of 1,000 deployments",
-    "number": "bare",
-    "share_pct": 20.2,
-    "status": "measured",
-    "reason": "",
-    "derived": "share = 100 x differing / accepted",
-    "keys": [
-     {
-      "key": "single_R6",
-      "display": "202 of 1,000",
-      "form": "adopted",
-      "class": "MEASURED",
-      "tier": "1",
-      "head": "paper",
-      "pending": false,
-      "what": "R6 switched off alone, relay cores off: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
-     }
-    ],
-    "note": "accepted deployments that differ, each with an equal paired control"
-   },
-   {
-    "id": "H8",
-    "label": "Exact counts, levels, sums",
-    "tag_stem": "H8",
-    "tag_sub": "",
-    "differ": 13,
-    "of": 1000,
-    "unit": "differing of 1,000 deployments",
-    "number": "bare",
-    "share_pct": 1.3,
-    "status": "measured",
-    "reason": "",
-    "derived": "share = 100 x differing / accepted",
-    "keys": [
-     {
-      "key": "single_H8",
-      "display": "13 of 1,000",
-      "form": "adopted",
-      "class": "MEASURED",
-      "tier": "1",
-      "head": "paper",
-      "pending": false,
-      "what": "H8 switched off alone, relay cores on: accepted deployments that differ, every accepted paired control equal (records/revision/random_tests/single/single_conditions.json, sha256 09b2d421d143)"
-     }
-    ],
-    "note": "accepted deployments that differ, each with an equal paired control"
-   }
-  ],
-  "other": [],
-  "switched": {
-   "key": "hypswitched",
-   "display": "7 plus 0",
-   "form": "adopted",
-   "class": "MEASURED",
-   "tier": "1",
-   "head": "paper",
-   "pending": false,
-   "what": "hypotheses switched off at code level with paired controls on R5, plus those the base violated"
-  },
-  "per_condition": {
-   "key": "armaccepted",
-   "display": "pending (tier 1, exactness block)",
-   "form": "pending",
-   "class": "MEASURED-PROVISIONAL",
-   "tier": "1",
-   "head": "cl9",
-   "pending": true,
-   "what": "accepted deployments per switched-off arm of the code-level screen (denominator of the arm counts)"
-  },
-  "source": {
-   "file": "records/revision/random_tests/single/single_conditions.json",
-   "sha256": "09b2d421d1431bfc2f4194e9666a9b0467240dccbed01972978e8191f6598a80"
-  }
- }
+ ]
 }

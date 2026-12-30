@@ -2,14 +2,14 @@
 
 ## What the Paper Reports
 
-Section VI-B (Co-design) and the conclusion report our pre-registered tests on co-designed core geometry.
-Supplement Section S29 gives the setup, the six tests that pass and the outcome under the other assumptions on the array.
+Supplement Section S34 reports our pre-registered tests on co-designed core geometry: the setup, the six tests that pass and the outcome under the other assumptions on the array.
+The present paper itself no longer prints these results.
 
 ## Setup
 
 Fields are named by their path inside the record, as in `artifact/numbers/index.json`.
 
-- **Toolchain.** Revision e5f6bb37, as Supplement Section S11 states. `artifact/VERSIONS.md` names this revision in the toolchain
+- **Toolchain.** Revision e5f6bb37, as Supplement Section S13 states. `artifact/VERSIONS.md` names this revision in the toolchain
   repository.
 - **Plan.** The pre-registered plan fixed the seed, the networks (the 48 networks of the equal-budget pool), the batch
   sizes, the budget scenarios, the grid of core geometries (rows, cell columns and cell bits), the reference network
@@ -34,8 +34,8 @@ Fields are named by their path inside the record, as in `artifact/numbers/index.
 
 | Path in the zip | What it holds | Printed keys |
 |---|---|---|
-| `records/13_geometry_study/confirm_analysis_fix/derived.json` | label counts, confirmed networks, bands | `geoconfconfirmed`, `geoconftests`, `geoconfnet`, `text_geometry_count`, `text_geometry_six`, `text_geometry_extra_time`, `text_geometry_others` |
-| `records/13_geometry_study/plan_r5.json` | the pre-registered plan | `geoconfref` |
+| `records/13_geometry_study/confirm_analysis_fix/derived.json` | label counts, confirmed networks, bands | `text_geometry_band`, `geoconftests`, `text_geometry_count`, `geoconfconfirmed`, `geoconfnet`, `text_geometry_six`, `text_geometry_batches`, `text_geometry_extra_time` and 4 more |
+| `records/13_geometry_study/plan_r5.json` | the pre-registered plan | `text_geometry_least_gain`, `geoconfref` |
 | `records/13_geometry_study/confirm_analysis/analysis.json` | every test with its readings under each assumption on the array | `text_geometry_row_reads` |
 
 ## How to Read the Records

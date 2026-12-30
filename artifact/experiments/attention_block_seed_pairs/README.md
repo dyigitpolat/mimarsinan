@@ -2,7 +2,7 @@
 
 ## What the Paper Reports
 
-Table S20 (Supplement Section S34) reports a non-inferiority test of ViT-Lite-7/4 with attention on dynamic-weight cores against attention on the host.
+Table S44 (Supplement Section S40) reports a non-inferiority test of ViT-Lite-7/4 with attention on dynamic-weight cores against attention on the host.
 This folder holds the five-seed pairs of the training code on the development split.
 The row on test images comes from the first evaluation (`artifact/experiments/test_read`).
 
