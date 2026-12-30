@@ -43,7 +43,10 @@ wall), the only reader of the sum's power: a refused part, or a priced sum over 
 with it every energy figure over that wall, by the leg's reason. A ratio of two energy costs reads what each leg holds
 (`StaticSum.legs_over`) and is printed only over like legs. `write_walls.py` holds the write law's per-pass walls (the connectivity entries of the cores a
 census writes included, at the declared wire width) and their exposure; `PassWalls` prices each pass's wall once per
-program, so the period's passes read back the every-core census's walls. `loads.py` is the one load law: the
+program, so the period's passes read back the every-core census's walls. `overlap_walls.py` prices a batch's overlap
+schedule (`write_bytes_beside_pass`, `transfer_bytes_beside_pass`; `build/program_census/overlap_schedule.py`): what an
+interval's transfers and writes take beyond its steps, and what the schedule leaves alone, so the writes and the carry of
+the latency are these exposed times and the steps and barriers stay as they are. `loads.py` is the one load law: the
 deployment's first load over the every-core census and the reprogramming per round over the period census, each the
 write law at K = 1, serial, with the chip's static power over its own wall exactly once, printed apart as well
 (`energy_static_load_mj`, `energy_static_programming_mj`); a pricing call given no load census refuses its load

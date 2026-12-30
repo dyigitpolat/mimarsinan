@@ -20,6 +20,9 @@ from mimarsinan.certification.program_check.unbounded.identity_ir import check_i
 from mimarsinan.certification.program_check.report import (
     ESTABLISHED, VACUOUS, ConditionResult, StaticCheckReport,
 )
+from mimarsinan.certification.program_check.check.batch_turns import check_batch_turns
+from mimarsinan.certification.program_check.check.overlap import check_overlap
+from mimarsinan.certification.program_check.check.placed_pass import check_placed_passes
 from mimarsinan.certification.program_check.residency import check_residency
 from mimarsinan.certification.program_check.slots import check_slotted
 from mimarsinan.certification.program_check.source_run import DeployedExecutor
@@ -120,6 +123,8 @@ def check_program(program: Any, *, ir_graph: Any, declaration: CheckDeclaration,
     facts = sweep(delta, iota, results, row_levels=levels, include_bias=not decl.value)
     wiring(delta, iota, program, identity, facts.width, results["tiles"])
     RD.check_banks(delta, results["tiles"], counts)
+    check_placed_passes(program, iota, identity, results, row_levels=levels, include_bias=not decl.value,
+                        residency=residency)
     check_payloads(delta, iota, results["tiles"], counts)
     RD.check_memos(program, results)
     deliveries, iota_deliveries = RD.unit_deliveries(program, delta, decl), RD.unit_deliveries(identity, iota, decl)
@@ -138,6 +143,8 @@ def check_program(program: Any, *, ir_graph: Any, declaration: CheckDeclaration,
     check_conversions(delta, levels, results["H6"])
     check_leak_lattice({"deployment": delta, "identity": iota}, decl, results["H8"])
     if residency:
+        check_batch_turns(program, results["H9"], results["H10"])
+        check_overlap(program, results["H9"], results["H10"])
         check_residency(program, delta, decl, results["H10"])
     N.check_staircase(facts, results["H8-staircase"])
     N.check_coverage(ident, results["H2"])
@@ -161,10 +168,10 @@ def check_program(program: Any, *, ir_graph: Any, declaration: CheckDeclaration,
     facts = IdentityFacts(latency=dict(ident.latency) if decl.timed else None, stage=dict(ident.segment),
                           channels=dict(getattr(identity, "node_phase_channels", None) or {}))
     t_tiling = time.perf_counter()
-    unread = check_ir_tiling(ir_graph, unbounded_ir, declaration=decl, result=results["ir-tiling"],
-                             identity_facts=facts)
-    if unread:
-        counts["unread_neurons_of_one_ir"] = unread
+    unobserved = check_ir_tiling(ir_graph, unbounded_ir, declaration=decl, result=results["ir-tiling"],
+                                 identity_facts=facts)
+    if unobserved:
+        counts["unobserved_neurons_of_one_ir"] = unobserved
     counts["ir_tiling_s"] = round(time.perf_counter() - t_tiling, 6)
     _finalize(decl, results)
     counts.update(units=len(delta.units), host_stages=len(delta.hosts),

@@ -8,7 +8,8 @@ from typing import Any, Mapping, Optional, Sequence, Tuple, Union
 from mimarsinan.common.refusal import ToolchainRefusal
 from mimarsinan.deployment_record.build.write_census import CoreType, core_capacity_of
 from mimarsinan.deployment_record.quantities import write_technology as wt
-from mimarsinan.deployment_record.quantities.batch_rounds import declared_slots, inferences_per_period
+from mimarsinan.deployment_record.quantities.batch_rounds import (
+    declared_slots, inferences_per_period, runs_per_batch, serves_batch)
 from mimarsinan.mapping.platform.weight_cells import CELLS_PER_WEIGHT, WEIGHT_CELL_ROWS
 from mimarsinan.mapping.support.period_census import WRITE_OVERLAP_MODES, natural
 
@@ -55,11 +56,18 @@ class WritePolicy:
     weight_cell_rows: Optional[int] = None
     #: The inputs a run serves (``batch_pipeline_slots``): a batch above it spans several runs, each loading again.
     batch_slots: Optional[int] = None
+    #: Whether each load serves the whole batch, whatever a run serves (``group_serves_batch``).
+    load_serves_batch: bool = False
 
     @property
     def inferences_per_period(self) -> Union[int, float]:
         """The inferences a period's writes serve (``batch_rounds``): K, over the batch's runs under the pipeline."""
-        return inferences_per_period(self.batch_k, self.batch_slots)
+        return inferences_per_period(self.batch_k, self.batch_slots, self.load_serves_batch)
+
+    @property
+    def runs_per_inference(self) -> float:
+        """The runs of the program that one inference costs: one without the batch pipeline, else ceil(K / B) / K."""
+        return 1.0 if self.batch_slots is None else runs_per_batch(self.batch_k, self.batch_slots) / self.batch_k
 
 
 def _common(cores: Sequence[Mapping[str, Any]], field: str, default: Any) -> Tuple[Any, Optional[str]]:
@@ -108,5 +116,5 @@ def write_policy_of(platform: Mapping[str, Any]) -> Optional[WritePolicy]:
         payload_bits=None if operand is None else int(operand["payload_bits"]),
         core_technologies=wt.core_technologies(platform),
         cells_per_weight=natural(cells, CELLS_PER_WEIGHT, error=WriteLawError), weight_cell_rows=rows,
-        batch_slots=declared_slots(platform),
+        batch_slots=declared_slots(platform), load_serves_batch=serves_batch(platform),
     )

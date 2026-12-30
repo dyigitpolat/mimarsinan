@@ -25,7 +25,7 @@ from mimarsinan.deployment_record.platform_physics.resolve import technology_phy
 from mimarsinan.deployment_record.design_point.timeline import ProgramWrites
 from mimarsinan.deployment_record.introspection.scaling_ladder_reading import min_batch
 from mimarsinan.deployment_record.platform_physics import PlatformPhysics
-from mimarsinan.deployment_record.quantities.batch_rounds import declared_slots, period_inferences
+from mimarsinan.deployment_record.quantities.batch_rounds import declared_slots, period_inferences, serves_batch
 from mimarsinan.deployment_record.quantities.write_law import cell_wear, write_policy_of
 from mimarsinan.deployment_record.quantities.write_technology import TechnologySplit
 from mimarsinan.deployment_record.schema.provenance import Band
@@ -125,7 +125,7 @@ def _smallest_admitting(writes, physics, platform, corner: str, floor: float) ->
         return None, "the write law refuses the lifetime"
     if first == "admitted":
         return 1, ""
-    slots = declared_slots(platform)
+    slots = None if serves_batch(platform) else declared_slots(platform)
     last = K_SEARCH_MAX if slots is None else slots
     low, high = 1, min(2, last)
     while state(high) != "admitted":

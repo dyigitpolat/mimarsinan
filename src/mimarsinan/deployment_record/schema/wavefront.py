@@ -1,11 +1,14 @@
-"""[U-F4] The wavefront schedule a pipelined program runs: one row per group, and the two per-pass core fields."""
+"""[U-F4] The wavefront schedule a pipelined program runs: one row per group, and the two per-pass core fields; and the
+overlap schedule of a batch: its budget, the intervals of each load, the core of each tile and the writes (the values
+behind an interval's bytes stay with the program)."""
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields, replace
 from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
 
-from mimarsinan.deployment_record.schema.serde import strict_kwargs
+from mimarsinan.deployment_record.schema.serde import declared_only, strict_kwargs, without_unset_declared
+from mimarsinan.mapping.support.overlap import Interval, OverlapBudget, OverlapSchedule, Write
 
 
 @dataclass(frozen=True)
@@ -25,6 +28,7 @@ class WavefrontRecord:
     onchip_in_bytes: int = 0
     onchip_peak_live_bytes: int = 0
     onchip_peak_live_elements: int = 0
+    onchip_peak_beside_elements: Optional[int] = declared_only()  # the peak where crossing values move beside passes
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "levels", tuple(int(level) for level in self.levels))
@@ -33,7 +37,7 @@ class WavefrontRecord:
                              f"pass {self.first_pass} over levels {self.levels}: none may be negative or empty")
 
     def to_dict(self) -> Dict[str, Any]:
-        return asdict(self)
+        return without_unset_declared(self, asdict(self))
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "WavefrontRecord":
@@ -59,3 +63,27 @@ def settle_core_fields(name: str, cores: int, dark: Optional[Sequence[int]],
         raise ValueError(f"{name}.core_ordinals must state one non-negative head ordinal per core ({cores}), got "
                          f"{ord_t}")
     return dark_t, ord_t
+
+
+def sealed_overlap(schedule: Optional[OverlapSchedule]) -> Optional[OverlapSchedule]:
+    """``schedule`` as a record keeps it, without its value transfers."""
+    return None if schedule is None else replace(schedule, transfers=())
+
+
+def overlap_dict(schedule: OverlapSchedule) -> Dict[str, Any]:
+    return {"budget": asdict(schedule.budget), "loads": [[list(i) for i in load] for load in schedule.loads],
+            "cells": [list(cells) for cells in schedule.cells], "writes": [list(w) for w in schedule.writes]}
+
+
+def overlap_from(value: Any) -> Optional[OverlapSchedule]:
+    """A sealed ``ScheduleRecord.overlap`` (its dict or itself), None when unset."""
+    if value is None or isinstance(value, OverlapSchedule):
+        return value
+    data: Mapping[str, Any] = value
+    if unknown := set(data) - {f.name for f in fields(OverlapSchedule)}:
+        raise ValueError(f"OverlapSchedule has unknown fields {sorted(unknown)}")
+    return OverlapSchedule(OverlapBudget(**strict_kwargs(OverlapBudget, data["budget"])),
+                           tuple(tuple(Interval(*map(int, i)) for i in load) for load in data["loads"]),
+                           tuple(tuple(map(int, cells)) for cells in data["cells"]),
+                           tuple(Write(int(a), int(b), int(c), int(d), int(e), int(f), bool(beside))
+                                 for a, b, c, d, e, f, beside in data["writes"]))

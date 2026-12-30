@@ -30,6 +30,16 @@ KEY_CLASSES: Mapping[str, Tuple[str, str]] = {
     # [thru:w2] the batch pipeline of pipelined multiplexing (PL/thru/design.md (b)).
     "batch_pipeline_slots": (CO, "the inputs one run serves, sharing the wavefront groups' passes: the pass "
                                  "partition, latency, carry and programmed cells only"),
+    "products_per_barrier": (CO, "the products of a core between two barriers: the order of the passes and which of "
+                                 "them a barrier follows, so the pass partition, latency and carry only"),
+    "unshared_layers_share_passes": (CO, "whether a layer of one instance joins the wavefront groups: where groups end, "
+                                         "so the pass partition, latency, carry and programmed cells only"),
+    "group_serves_batch": (CO, "whether a load of weights serves the whole batch or one run: the order of a batch's "
+                               "runs, so the loads per inference only"),
+    "write_bytes_beside_pass": (CO, "the weights written beside a pass into cores that compute nothing in its interval: "
+                                    "when each core is written, so the exposed write time only"),
+    "transfer_bytes_beside_pass": (CO, "the carried values moved beside a pass: when each value enters and leaves the "
+                                       "buffer, so its room and the exposed transfer time only"),
     "carry_input_slots": (AB, "the inputs whose carried values the chip holds at once: a larger batch pipeline is "
                               "refused"),
     "reduction_core_banks": (CO, "a pool lane's window groups of one matrix share one bank copy: the pass "

@@ -9,7 +9,9 @@ withheld by name. A peak (``carry_peak_live_bytes``) is no count and is never sc
 
 The output stage's lane work is stated per input on both planes (``PER_INPUT``), so a run costs it once per slot:
 B x ceil(K / B) / K, 1 where the rounds are full. Each round loads the program's weights again, so the write law
-spreads a period's writes over the inferences a round serves (``inferences_per_period``: K / ceil(K / B)).
+spreads a period's writes over the inferences a round serves (``inferences_per_period``: K / ceil(K / B)). Under a
+declared ``group_serves_batch`` the rounds take turns per load of weights, so each load serves all K inferences
+(``support/batch_order.py``); an input then waits for the other rounds between two loads, and its span is withheld.
 
 An input's span is stated beside them, per input and never per round (``input_span``): the passes from its first to
 its last, their steps, the barriers between them and the cores they evaluate, the largest of each over the run's
@@ -21,6 +23,8 @@ from fractions import Fraction
 from typing import Any, Callable, Dict, Mapping, Optional, Sequence, Tuple, Union, cast
 
 from mimarsinan.deployment_record.quantities.spec import QuantityValue
+from mimarsinan.mapping.support.barrier_intervals import interval_barriers
+from mimarsinan.mapping.support.plan_declarations import GROUP_SERVES_BATCH
 
 SLOTS_KEY = "batch_pipeline_slots"
 BATCH_KEY = "inference_batch_K"
@@ -40,6 +44,8 @@ SPAN_KEYS: Tuple[str, ...] = (SPAN_STEPS, SPAN_SYNCS, SPAN_CORES)
 NO_BATCH = ("the run declares batch_pipeline_slots (a run serves B inputs) but no inference_batch_K, so the rounds a "
             "batch runs, and with them each count per inference, are not stated")
 NO_SPAN_STEPS = "a pass of the input's span states no executed steps on this plane"
+NO_SPAN_IN_TURNS = (f"under {GROUP_SERVES_BATCH} the runs of a batch take turns per load of weights, so an input waits for "
+                    "the other runs between two loads, and the passes of one run do not state its span")
 
 #: ``(ceil(K / B) / K, None)``, ``(None, why)`` under B without K, ``(None, None)`` undeclared.
 Rounds = Tuple[Optional[Fraction], Optional[str]]
@@ -56,17 +62,23 @@ def runs_per_batch(batch: int, slots: Optional[int]) -> int:
     return 1 if slots is None else -(-int(batch) // int(slots))
 
 
-def inferences_per_period(batch: int, slots: Optional[int]) -> Union[int, float]:
+def serves_batch(platform: Mapping[str, Any]) -> bool:
+    """Whether each load of weights serves the whole batch (``group_serves_batch``)."""
+    return bool(platform.get(GROUP_SERVES_BATCH))
+
+
+def inferences_per_period(batch: int, slots: Optional[int], serves: bool = False) -> Union[int, float]:
     """The inferences one loading of the program's weights serves: the batch, over its runs under the batch pipeline
-    (every run loads the weights again)."""
-    runs = runs_per_batch(batch, slots)
+    (every run loads the weights again) unless each load serves the whole batch (``serves``)."""
+    runs = 1 if serves else runs_per_batch(batch, slots)
     return int(batch) if runs == 1 else int(batch) / runs
 
 
 def period_inferences(platform: Mapping[str, Any]) -> Union[int, float, None]:
     """``inferences_per_period`` of a platform's declared batch and slots, None without a batch."""
     batch = platform.get(BATCH_KEY)
-    return None if batch is None else inferences_per_period(int(batch), declared_slots(platform))
+    return None if batch is None else inferences_per_period(int(batch), declared_slots(platform),
+                                                              serves_batch(platform))
 
 
 def rounds_per_inference(platform: Mapping[str, Any]) -> Rounds:
@@ -102,15 +114,18 @@ def per_inference(values: Dict[str, QuantityValue], rounds: Rounds, slots: Optio
 
 
 def input_span(rows: Sequence[Any], steps_of: Callable[[Any], Optional[int]],
-               cores_of: Callable[[Any], int]) -> Tuple[Dict[str, QuantityValue], Dict[str, str]]:
+               cores_of: Callable[[Any], int], serves: bool = False
+               ) -> Tuple[Dict[str, QuantityValue], Dict[str, str]]:
     """An input's span over a plane's pass rows (one per (pass, segment), in program order, each stating the input
     slots it serves, ``PassRow.slots``): per input slot its rows from its first to its last, their steps
-    (``steps_of``), the barriers between them (each segment's rows less one) and the cores they evaluate
-    (``cores_of``); the largest of each over the slots. Empty for rows that state no slots; the steps withheld by
-    name where a row of a span states none."""
+    (``steps_of``), the barriers between them (``interval_barriers``) and the cores they evaluate (``cores_of``); the
+    largest of each over the slots. Empty for rows that state no slots; the steps withheld by
+    name where a row of a span states none, the whole span where the runs take turns per load (``serves``)."""
     slots = sorted({b for row in rows for b in (getattr(row, "slots", None) or ())})
     if not slots:
         return {}, {}
+    if serves:
+        return {}, {key: NO_SPAN_IN_TURNS for key in SPAN_KEYS}
     steps, syncs, cores = [], [], []
     stated = True
     for b in slots:
@@ -119,7 +134,8 @@ def input_span(rows: Sequence[Any], steps_of: Callable[[Any], Optional[int]],
         executed = [steps_of(row) for row in span]
         stated = stated and all(s is not None for s in executed)
         steps.append(sum(int(s) for s in executed if s is not None))
-        syncs.append(len(span) - len({int(row.segment_index) for row in span}))
+        syncs.append(interval_barriers((row.segment_index, q, getattr(row, "interval", None))
+                                       for q, row in enumerate(span)))
         cores.append(sum(int(cores_of(row)) for row in span))
     values = {SPAN_SYNCS: QuantityValue(float(max(syncs)), "static"),
               SPAN_CORES: QuantityValue(float(max(cores)), "static")}

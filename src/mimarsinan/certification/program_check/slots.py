@@ -9,6 +9,8 @@ Theorem 1 where they hold (the projection lemma). Read on the whole program inst
 - H10, since a group's first pass loads the layout once for every slot (its first stage loads, the other slots' stages
   of that pass run resident on it), and every resident stage runs on that load (``residency.check_residency``);
 - the program's memos, each derived from its whole stage list;
+- the order of a batch whose loads each serve the whole batch (``batch_turns``), and the writes and transfers beside
+  its computation (``overlap``);
 - two rules of H9 that are the slots' own: a stage reads only its own slot's values (``slot_scope``: a value another
   slot's stage produced, which a machine holding one value per node would hand it) and a stage's slot lies below B
   (``slot_range``: no run would execute it).
@@ -30,6 +32,8 @@ from mimarsinan.certification.program_check.declaration import CheckDeclaration
 from mimarsinan.certification.program_check.reads import MEMO_CONDITION, unit_deliveries
 from mimarsinan.certification.program_check.report import (
     ConditionResult, ESTABLISHED, StaticCheckReport, Violation)
+from mimarsinan.certification.program_check.check.batch_turns import check_batch_turns
+from mimarsinan.certification.program_check.check.overlap import check_overlap
 from mimarsinan.certification.program_check.residency import check_residency
 from mimarsinan.certification.program_check.timing import neuron_channels
 from mimarsinan.certification.program_check.view import build_view
@@ -132,14 +136,16 @@ def check_slotted(program: Any, *, ir_graph: Any, declaration: CheckDeclaration,
                    law_inputs=law_inputs, compile_wall_s=compile_wall_s, compile_source=compile_source,
                    unbounded_ir=unbounded_ir if b == 0 else None, residency=False, reference=b == 0)
              for b in range(slots)]
-    rules = ConditionResult("H9", ESTABLISHED)
+    rules, h10 = ConditionResult("H9", ESTABLISHED), ConditionResult("H10", ESTABLISHED)
+    check_batch_turns(program, rules, h10)
+    check_overlap(program, rules, h10)
     check_slot_rules(program, slots, rules)  # the whole program's: they name the cause ahead of each slot's reading
     results = {name: (parts[0].results[name] if name in REFERENCE_CONDITIONS else
                       _merged(name, [part.results[name] for part in parts], rules if name == "H9" else None))
                for name in parts[0].results}
     results["H9"].note = (results["H9"].note + "; " if results["H9"].note else "") + (
         f"read per input slot on each of {slots} projections")
-    results["H10"] = ConditionResult("H10", ESTABLISHED)
+    results["H10"] = h10
     whole, single = build_view(program, foreign=-6), build_view(identity, foreign=-7)
     check_residency(program, whole, decl, results["H10"])
     for memo in stale_memos("program", program):

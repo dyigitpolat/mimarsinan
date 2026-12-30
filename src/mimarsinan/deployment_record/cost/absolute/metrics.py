@@ -71,9 +71,11 @@ def price_latency(ctx: PricingContext, writes: Optional[WritePricing] = None) ->
     components = [compute.band]
     evidence = [compute.evidence]
 
-    bands, notes, unpriced = ctx.component_bands(carry_time_table(ctx.physics, LATENCY_COMPONENTS), 1.0)
-    components.extend(bands)
-    evidence.extend(notes)
+    beside = None if writes is None else writes.transfers  # carried values that move beside the computation
+    bands, notes, unpriced = ctx.component_bands(
+        LATENCY_COMPONENTS if beside is not None else carry_time_table(ctx.physics, LATENCY_COMPONENTS), 1.0)
+    components.extend(bands if beside is None else [*bands, beside])
+    evidence.extend(notes if beside is None else [*notes, beside.basis])
 
     host = ctx.host_time()
     if host.unpriceable:

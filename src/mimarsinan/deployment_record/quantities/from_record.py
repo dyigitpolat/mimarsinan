@@ -7,7 +7,7 @@ from typing import Dict, Optional
 from mimarsinan.chip_simulation.hybrid_run.stage_timing import host_wall
 from mimarsinan.chip_simulation.stage_timesteps import neuron_cycles_per_window
 from mimarsinan.deployment_record.quantities.batch_rounds import (
-    declared_slots, evaluated_tiles, input_span, per_inference, rounds_per_inference)
+    declared_slots, evaluated_tiles, input_span, per_inference, rounds_per_inference, serves_batch)
 from mimarsinan.deployment_record.quantities.lanes import lane_block_quantities
 from mimarsinan.deployment_record.quantities.planes.live_carry import buffered_live_values, state_live_values
 from mimarsinan.deployment_record.quantities.planes.local_memory import record_local_memory
@@ -221,7 +221,7 @@ def from_record(record: DeploymentRecord) -> Quantities:
     if rounds != (None, None):  # [thru:w3] every count per run per inference, and an input's span
         withheld.update(per_inference(values, rounds, declared_slots(platform)))
         span, span_withheld = input_span(record_program_passes(record).rows, _row_steps(value_domain),
-                                         evaluated_tiles)
+                                         evaluated_tiles, serves_batch(platform))
         values.update(span)
         withheld.update(span_withheld)
     zeros = declared_zeros(record.output_stage is not None, declared_buffer_bytes(platform) is not None, value_domain)

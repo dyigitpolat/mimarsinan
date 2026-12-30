@@ -15,7 +15,7 @@ from mimarsinan.mapping.platform.weight_cells import weight_cell_errors
 from mimarsinan.mapping.support.conversion_groups import conversion_row_errors
 from mimarsinan.mapping.support.plan_declarations import (
     PositionMultiplexingError, refuse_kernel_sharing_on_signed_rows, refuse_resident_copies_on_role_pools,
-    refuse_slots_beside_operands,
+    refuse_batch_loads_beside_operands, refuse_slots_beside_operands,
 )
 
 
@@ -42,8 +42,8 @@ def platform_lane_errors(config: Mapping[str, Any]) -> List[str]:
 
 def platform_operand_plan_errors(config: Mapping[str, Any]) -> List[str]:
     """Why a declared plan refuses beside the chip's operand core types, else [] (both doors): a batch pipeline
-    (``refuse_slots_beside_operands``), and resident layer copies where the operand cores are a pool of their own
-    (``refuse_resident_copies_on_role_pools``)."""
+    (``refuse_slots_beside_operands``), loads that serve a whole batch (``refuse_batch_loads_beside_operands``), and
+    resident layer copies where the operand cores are a pool of their own (``refuse_resident_copies_on_role_pools``)."""
     cores = declared if isinstance(declared := config.get("cores"), (list, tuple)) else ()
     operand = [isinstance(core, Mapping) and core.get("operand") is not None for core in cores]
     if not any(operand):
@@ -51,6 +51,7 @@ def platform_operand_plan_errors(config: Mapping[str, Any]) -> List[str]:
     copies = config.get("layer_copies")
     errors: List[str] = []
     for rule in (lambda: refuse_slots_beside_operands(config.get("batch_pipeline_slots")),
+                 lambda: refuse_batch_loads_beside_operands(config.get("group_serves_batch")),
                  lambda: refuse_resident_copies_on_role_pools(
                      copies.get("allocation") if isinstance(copies, Mapping) else None, not all(operand))):
         try:

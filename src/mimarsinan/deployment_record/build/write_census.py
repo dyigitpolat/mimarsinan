@@ -29,7 +29,6 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, FrozenSet, List, Mapping, Optional, Sequence, Tuple
-
 from mimarsinan.common.refusal import ToolchainRefusal
 from mimarsinan.mapping.support.core_slots import (  # SlotWrites and CoreType re-exported
     CoreTiles, CoreType as CoreType, SlotWrites as SlotWrites, kind_name, place, stated_tiles,
@@ -78,6 +77,8 @@ class PassRow:
     core_entries: Tuple[int, ...] = ()
     #: [thru:w3] Under the batch pipeline, the input slots whose instances the pass runs; None without it.
     slots: Optional[FrozenSet[int]] = None
+    interval: Optional[int] = None  # the pass's barrier interval; None: a barrier ends every pass
+    ordinals: Optional[Tuple[int, ...]] = None  # per core, its place among its load's cores; None: in their order
 
     def core_bytes(self, i: int, weight_bits: int) -> int:
         """Core ``i``'s payload by the one rule (``core_payload_bytes``): its cells and its sign register."""
@@ -100,6 +101,9 @@ class ProgramPasses:
     onchip_boundary_widths: Optional[Tuple[BoundaryWidths, ...]] = None
     #: N2: why the plane states no operand regions per pass (None: it states them, or the program has none).
     operands_unstated: Optional[str] = None
+    #: Per barrier interval, the carried values it first reads and makes (``group_carry.interval_transfers``), or None.
+    transfers: Optional[Tuple[Tuple[int, int], ...]] = None
+    overlap: Any = None  # the ``OverlapSchedule`` that the program states, None without one
 
 
 def spans_match_carry(passes: ProgramPasses, carry: Optional[Mapping[str, Any]], timesteps: Optional[int]) -> bool:
@@ -247,8 +251,7 @@ def period_census(passes: ProgramPasses, *, weight_bits: int,
         out.append(PassCensus(
             position=position, segment_index=row.segment_index, resident=not written,
             cores=len(row.core_cells), resident_cores=len(row.core_cells) - len(written),
-            written_cells_backing_store=sum(row.core_cells[i] for i in written),
-            written_cells_producer=row.producer_cells,
+            written_cells_backing_store=sum(row.core_cells[i] for i in written), written_cells_producer=row.producer_cells,
             payload_bytes=sum(row.core_bytes(i, weight_bits) for i in written),
             compute_steps=row.compute_steps or 0,
             operand_only_cores=len(set(written) & row.operand_only_cores),
@@ -285,16 +288,13 @@ def period_census(passes: ProgramPasses, *, weight_bits: int,
             "its type's first core: no rewritten core is placed on a physical core")
     boundaries = () if bytes_of is None else tuple(
         PassBoundaryCensus(after_pass=after, carry_out_bytes=bytes_of(w_out), carry_in_bytes=bytes_of(w_in))
-        for after, w_out, w_in in passes.boundary_widths
-    )
+        for after, w_out, w_in in passes.boundary_widths)
     return WriteCensus(
         census=PassPeriodCensus(passes=tuple(out), boundaries=boundaries, label=label),
-        written_extents=tuple(extents) if len(extents) == len(rows) else None,
+        written_extents=tuple(extents) if len(extents) == len(rows) else None, slot_writes=None if staged else slots,
         compute_sealed=all(row.compute_steps is not None for row in rows),
-        slot_writes=None if staged else slots,
         pass_core_types=None if typed is None else tuple(
             tuple(sorted(Counter(t for tiles in cores for t in tiles).items())) for cores in typed),
-        producer_slots=None if staged else producer,
-        written_cores=tuple(tuple(cores) for cores in written_cores),
+        producer_slots=None if staged else producer, written_cores=tuple(tuple(cores) for cores in written_cores),
         type_producer_slots=None if staged else typed_slots,
     )

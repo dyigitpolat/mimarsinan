@@ -27,8 +27,10 @@ from mimarsinan.deployment_record.schema import (
     SoftcorePlacementRecord,
     UtilizationRecord,
 )
-from mimarsinan.deployment_record.schema.wavefront import WavefrontRecord
+from mimarsinan.deployment_record.schema.wavefront import WavefrontRecord, sealed_overlap
 from mimarsinan.mapping.crossbar_utilization import CrossbarUtilizationReport
+from mimarsinan.mapping.support.barrier_intervals import stage_pass_census
+from mimarsinan.mapping.support.overlap import stated_overlap
 from mimarsinan.mapping.support.wavefront_stages import wavefront_head
 from mimarsinan.mapping.verification.layout_verification_hybrid import (
     stats_dict_from_hybrid_mapping,
@@ -71,24 +73,9 @@ def _iter_neural_stages(hybrid_mapping: Any) -> List[Tuple[int, int, int, Any]]:
 
 
 def _pass_census(hybrid_mapping: Any) -> Tuple[int, int]:
-    """``(pass_count, sync_count)`` — the exact ``LayoutPlan.from_hybrid_mapping``
-    census, so the seal's pass-count cross-check holds by construction."""
-    schedule_pass_present = False
-    max_pass_by_segment: Dict[int, int] = {}
-    for stage in hybrid_mapping.stages:
-        if stage.kind != "neural" or stage.hard_core_mapping is None:
-            continue
-        sched_idx = stage.schedule_pass_index
-        seg_idx = int(stage.schedule_segment_index or 0)
-        if sched_idx is not None:
-            schedule_pass_present = True
-            max_pass_by_segment[seg_idx] = max(
-                max_pass_by_segment.get(seg_idx, 0), int(sched_idx) + 1
-            )
-    if not schedule_pass_present:
-        return 0, 0
-    pass_count = sum(max_pass_by_segment.values())
-    return pass_count, max(0, pass_count - len(max_pass_by_segment))
+    """``(pass_count, sync_count)`` by the rule ``LayoutPlan.from_hybrid_mapping`` reads (``stage_pass_census``), so the
+    seal's pass-count cross-check holds by construction."""
+    return stage_pass_census(s for s in hybrid_mapping.stages if s.kind == "neural" and s.hard_core_mapping is not None)
 
 
 def _compute_op_record(stage_index: int, stage: Any) -> ComputeOpRecord:
@@ -155,13 +142,16 @@ def schedule_record_from_mapping(
         residency_plan=residency_plan_record(hybrid_mapping),
         value_noc_wire_hops=None if value_noc_wire_hops is None else int(value_noc_wire_hops),
         wavefronts=_wavefronts(hybrid_mapping, timesteps, pass_transfer),
+        overlap=sealed_overlap(stated_overlap(hybrid_mapping)),
     )
 
 
 def _wavefronts(hybrid_mapping: Any, timesteps: Any, transfer: Any) -> Optional[Tuple[WavefrontRecord, ...]]:
     """[U-F4] Every wavefront group of the program, read off its first pass, with the carry it holds itself
     (``wavefront_carry``); None for a program without one."""
-    carry = wavefront_carry(hybrid_mapping.stages, timesteps, transfer)
+    schedule = stated_overlap(hybrid_mapping)
+    carry = wavefront_carry(hybrid_mapping.stages, timesteps, transfer,
+                            beside=schedule is not None and schedule.budget.transfer_bytes is not None)
     rows = tuple(WavefrontRecord(segment_index=int(stage.schedule_segment_index),
                                  first_pass=int(stage.schedule_pass_index), passes=int(head.passes),
                                  levels=tuple(head.levels), layout_cores=int(head.layout_cores),

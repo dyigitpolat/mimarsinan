@@ -18,7 +18,9 @@ from mimarsinan.deployment_record.build.write_census import stage_latency
 from mimarsinan.deployment_record.quantities.spec import QuantityValue
 from mimarsinan.deployment_record.quantities.planes.states import VALUE_DOMAIN_ZEROS
 from mimarsinan.mapping.noc.value_traffic import stage_value_noc_wire_hops
+from mimarsinan.mapping.support.overlap import TRANSFER_BYTES
 from mimarsinan.mapping.support.period_census import natural
+from mimarsinan.mapping.support.schedule.pass_carry import PEAK_BESIDE
 from mimarsinan.mapping.support.schedule.pass_cut import raster_bytes
 
 #: The resolved-surface key naming the value domain, and the value grid beside it.
@@ -188,7 +190,11 @@ def onchip_carry(carry: Optional[Mapping[str, Any]], platform: Mapping[str, Any]
     if carry is None or capacity is None or "onchip_out_bytes" not in carry:
         return (None if carry is None else dict(carry)), None
     need, what = buffer_live_bytes(carry, platform)
-    held = {k: v for k, v in carry.items() if not k.startswith("onchip_peak_live")}
+    if platform.get(TRANSFER_BYTES) is not None:  # crossing values wait in the buffer beside the computation
+        if PEAK_BESIDE not in carry:
+            raise ValueDomainCensusError(f"{TRANSFER_BYTES} is declared, and the carry census states no {PEAK_BESIDE}")
+        need, what = live_value_bytes(carry[PEAK_BESIDE], platform, NO_BUFFER_GRID)
+    held = {k: v for k, v in carry.items() if not k.startswith("onchip_peak_")}
     out, inbound = int(held.pop("onchip_out_bytes")), int(held.pop("onchip_in_bytes"))
     held["boundary_out_bytes"] = int(held["boundary_out_bytes"]) - out
     held["boundary_in_bytes"] = int(held["boundary_in_bytes"]) - inbound
@@ -275,6 +281,8 @@ def record_carry_census(schedule: Any) -> Dict[str, int]:
                       onchip_in_bytes=sum(g.onchip_in_bytes for g in groups),
                       onchip_peak_live_bytes=max(g.onchip_peak_live_bytes for g in groups),
                       onchip_peak_live_elements=max(g.onchip_peak_live_elements for g in groups))
+        if all(g.onchip_peak_beside_elements is not None for g in groups):
+            census[PEAK_BESIDE] = max(int(g.onchip_peak_beside_elements or 0) for g in groups)
     return census
 
 

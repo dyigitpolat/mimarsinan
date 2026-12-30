@@ -19,6 +19,7 @@ from mimarsinan.chip_simulation.spiking_semantics import (
     lif_per_hop_retiming_enabled,
 )
 from mimarsinan.chip_simulation.ttfs.ttfs_executor import run_ttfs_hybrid_contract
+from mimarsinan.deployment_record.build.program_census.overlap_schedule import state_overlap
 from mimarsinan.mapping.packing.hybrid_hardcore_mapping import (
     build_hybrid_hard_core_mapping,
     build_identity_hybrid_mapping,
@@ -85,6 +86,7 @@ def build_hybrid_mapping_for_pipeline(
         bits = platform_constraints.get("weight_bits", (pipeline_config or {}).get("weight_bits"))
         assert_sign_rows(hybrid_mapping, weight_bits=None if bits is None else int(bits))
     propagate_negative_shifts_to_hybrid(ir_graph, hybrid_mapping)
+    state_overlap(hybrid_mapping, platform_constraints)  # writes and transfers beside the computation, where declared
     # Provenance stamp (dynamic attribute) for staleness detection when the ir_graph is regenerated.
     setattr(hybrid_mapping, "source_ir_build_token", getattr(ir_graph, "build_token", None))
     return hybrid_mapping

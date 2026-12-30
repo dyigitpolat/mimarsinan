@@ -273,8 +273,8 @@ class StaticCheckReport:
             f" against compile {self.compile_wall_s:.3f} s" if self.compile_wall_s is not None else
             f" (mapping {self.counts.get('compile_source', 'unpriced')})")
         statuses = ", ".join(f"{c} {r.status}" for c, r in self.results.items()) + "".join(
-            f"; {held['neurons']} neuron(s) without a reader stand in the {label} IR only, first {held['first']}"
-            for label, held in self.counts.get("unread_neurons_of_one_ir", {}).items())
+            f"; {held['neurons']} neuron(s) without a path to an observed value stand in the {label} IR only, first "
+            f"{held['first']}" for label, held in self.counts.get("unobserved_neurons_of_one_ir", {}).items())
         return (f"[StaticProgramCheck] {self.semantics}: Theorem 1 {self.theorem1}; Proposition 2 "
                 f"{self.proposition2}; {walls}; {statuses}")
 
@@ -309,7 +309,7 @@ class StaticCheckReport:
                 "verdict": verdict, "semantics": self.semantics, "wall_s": round(self.wall_s, 6),
                 "compile_wall_s": None if self.compile_wall_s is None else round(self.compile_wall_s, 6),
                 "compile_source": self.counts.get("compile_source"), "reference": self.reference,
-                "unread_neurons_of_one_ir": self.counts.get("unread_neurons_of_one_ir", {}),
+                "unobserved_neurons_of_one_ir": self.counts.get("unobserved_neurons_of_one_ir", {}),
                 "assumed": [a.name for a in self.assumed(theorem)], "open": self.open_reasons(theorem),
                 "trusted": [t.name for t in TRUSTED],
                 "assumed_conditions": [c for c in mine if self.results[c].status == ASSUMED_CONDITION],

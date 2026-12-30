@@ -33,7 +33,11 @@ CONDITION_MAP: Tuple[ConditionSpec, ...] = (
                   "fan-in split over physical cores has a converter that holds its whole sum"),
     ConditionSpec("H10", T1, "program", "a resident pass holds what its programming pass wrote; pinned cores fit "
                   "beside every pass on the declared pool, a wholly resident pass on its programming pass's cores, "
-                  "every core of a declared type"),
+                  "every core of a declared type; only the first pass of a barrier interval writes, and an "
+                  "interval is a run of passes; where a load serves the whole batch, a load is a run of passes and only "
+                  "its first stage writes; a stated overlap schedule writes each tile whole on a core of its own, "
+                  "after all writes of the core's earlier tiles and all products with them and before the interval of the "
+                  "first product with the new one, beside no more bytes than an interval has room for"),
     ConditionSpec("R3", T1, "program", "a slice is carried exactly when the identity reads it inside its segment; no "
                   "identity segment boundary runs in-unit"),
     ConditionSpec("R4", T1, "program", "every slice a unit reads is of the kind the identity's unit reads it as, and "
@@ -43,8 +47,8 @@ CONDITION_MAP: Tuple[ConditionSpec, ...] = (
                   "flag"),
     ConditionSpec("laws", T1, "program", "every core of an integer value program carries a law, its stamped columns "
                   "the IR node's solved law, each fused operand by the source its operand row reads"),
-    ConditionSpec("H0", T1, "executor", "the program's form is the declared semantics' (level units exactly under "
-                  "windowed LIF, every multi-depth windowed stage levelled, every level flag its unit's)"),
+    ConditionSpec("H0", T1, "executor", "the program's form is the declared semantics' (level units only where "
+                  "layers hand on whole counts, every multi-depth windowed stage levelled, every level flag its unit's)"),
     ConditionSpec("H7", T1, "executor", "on a per-event core: no co-residency, fan-in fragment, fused fan-in or level "
                   "unit, and every placed neuron folds its identity neuron's own events (source and weight) in its "
                   "slot order, so an output tile of a neuron split passes and a share of a fan-in does not (that the "
@@ -55,9 +59,13 @@ CONDITION_MAP: Tuple[ConditionSpec, ...] = (
                   "declared leak, and every charge below each executor's exact integer reach (a bound "
                   "bank's cells at its payload width)"),
     ConditionSpec("H9", T1, "executor", "every unit reads only produced nodes (its slices and its payload writes), "
-                  "every node is produced once, no coalescing group is cut, the refcount memos are fresh; under the "
+                  "every node is produced once, no pass reads a node of its own barrier interval, no coalescing "
+                  "group is cut, the refcount memos are fresh; under the "
                   "batch pipeline per input slot and node, a stage reads only its own slot's values and its slot lies "
-                  "below the slots a run serves"),
+                  "below the slots a run serves; where a load serves the whole batch, no stage reads a value of its own "
+                  "group over the end of a load; under a stated overlap schedule a value that crosses loads leaves the "
+                  "buffer after the interval that makes it and enters it before the first that reads it, and the buffer "
+                  "holds what is in it"),
     ConditionSpec("R6", T1, "executor", "every unit's core graph is acyclic and every core read is walked"),
     ConditionSpec("H2", P2, "network", "window coverage", "a latency gap above one leaves coverage to the data"),
     ConditionSpec("H3", P2, "network", "no terminal overshoot", "a signed fan-in leaves overshoot to the data"),
@@ -78,7 +86,8 @@ CONDITION_MAP: Tuple[ConditionSpec, ...] = (
                   "program's (P3, P4)"),
     ConditionSpec("ir-tiling", T1, "reference", "the reference is an IR at unbounded geometry, and the IR at the "
                   "declared geometry holds each of its neurons once, read through the identity builder's compaction "
-                  "(a neuron that nothing reads in either IR may stand in one of them only, and the report names it), "
+                  "(a neuron from which no path of reads leads to a network output, a host op or another observed value "
+                  "in either IR may stand in one of them only, and the report names it), "
                   "with its fan-in (reassembled across tiles and coalescing groups), bias, threshold, scales, boundary "
                   "maps, grid, law and activation; under timed semantics both identity programs run it at one latency "
                   "in one stage; every host op the same function of the same neurons; the same program outputs; under "
@@ -118,7 +127,10 @@ RULES: Dict[str, Tuple[str, ...]] = {
     "R2": ("delivery_delay", "delay_on_encoded_slice"),
     "H6": ("partial_sums", "split_conversion"),
     "H10": ("resident_content", "no_programming_pass", "pinned_slot_overwritten", "pin_out_of_range",
-            "undeclared_pool", "undeclared_core", "wavefront_layout", "wavefront_dark_core"),
+            "undeclared_pool", "undeclared_core", "wavefront_layout", "wavefront_dark_core", "write_inside_interval",
+            "barrier_order", "load_order", "write_inside_load", "overlap_without_loads", "write_place",
+            "one_core_per_tile", "write_on_a_computing_core", "write_order", "read_during_write", "write_incomplete",
+            "write_over_budget"),
     "R3": ("carry_scope", "mixed_segments", "boundary_edge_in_unit", "stale_memo"),
     "R4": ("phase_channel", "slice_kind", "multi_home_unit"),
     "R5": ("unit_kind", "mixed_levels", "level_flag"),
@@ -129,7 +141,9 @@ RULES: Dict[str, Tuple[str, ...]] = {
     "H8": ("off_lattice", "input_range", "accumulation_bound", "law_magnitude", "upload_precision", "cell_width",
            "leak_lattice", "backend_bound"),
     "H9": ("reads_unproduced", "produced_twice", "output_unproduced", "coalescing_group_cut", "stale_memo",
-           "payload_unproduced", "slot_scope", "slot_range"),
+           "payload_unproduced", "slot_scope", "slot_range", "read_inside_interval",
+           "read_across_runs", "overlap_estimate", "unknown_transfer", "value_leaves_too_early",
+           "value_not_in_buffer", "buffer_exceeded"),
     "R6": ("core_cycle", "unwalked_core"),
     "H8-staircase": ("off_lattice",),
     "N-identity": ("dropped_live_row", "dropped_output", "dropped_read_column", "dropped_offset_row"),
@@ -171,7 +185,7 @@ REQUIRED: Dict[str, Tuple[Callable[[CheckDeclaration], bool], str]] = {
     "H5-skew": (lambda d: d.timed, "timing-free semantics"),
     "R3": (lambda d: d.timed, "a count or value carried across a cut equals its re-encode"),
     "R4": (_SPIKING, "the value domain has no spike encoder"),
-    "R5": (lambda d: d.windowed, "only per-hop re-timed windowed LIF runs level units"),
+    "R5": (lambda d: d.windowed, "only windowed LIF needs one unit per level"),
     "laws": (lambda d: d.value, "spiking cores carry no readout law"),
     "solved-laws": (lambda d: d.value, "spiking cores carry no readout law"),
     "H2": (lambda d: d.semantics == STREAMED_LIF, "holds inside a re-timed hop and under count or value executors"),

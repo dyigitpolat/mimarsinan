@@ -8,7 +8,8 @@ from typing import Any, Dict, Mapping, Optional, Tuple, Union
 from mimarsinan.common.refusal import ToolchainRefusal
 from mimarsinan.mapping.support.period_census import natural, settle_residency_segment
 from mimarsinan.mapping.support.schedule.pass_cut import TRANSFER_DISCIPLINES
-from mimarsinan.deployment_record.schema.wavefront import WavefrontRecord, settle_core_fields, wavefronts_from
+from mimarsinan.deployment_record.schema.wavefront import (
+    OverlapSchedule, WavefrontRecord, overlap_dict, overlap_from, settle_core_fields, wavefronts_from)
 from mimarsinan.deployment_record.schema.serde import (declared_only, require_choice, strict_kwargs, tuple_of,
                                                        without_unset_declared)
 
@@ -97,6 +98,8 @@ class SegmentRecord:
     window_arrivals: Optional[int] = declared_only()  # [U-LIF2 r6] neuron-weighted producer windows taken early
     #: [thru:w3] Under the batch pipeline, the input slot whose rows the stage serves (``schedule_input_slot``).
     input_slot: Optional[int] = declared_only()
+    barrier_interval: Optional[int] = declared_only()  # the pass's barrier interval, where passes share barriers
+    batch_load: Optional[int] = declared_only()  # the load it runs on, where each load serves the whole batch
 
     def __post_init__(self) -> None:
         require_choice("SegmentRecord", "pass_reason", self.pass_reason, PASS_REASONS)
@@ -113,10 +116,8 @@ class SegmentRecord:
                                  f"{len(self.cores)} cores, one per core required")
             object.__setattr__(self, "operand_core_cells", cells)
         if self.pass_index > 0 and self.pass_reason != "capacity_overflow":
-            raise ValueError(
-                f"SegmentRecord pass_index {self.pass_index} > 0 requires "
-                f"pass_reason 'capacity_overflow', got {self.pass_reason!r}"
-            )
+            raise ValueError(f"SegmentRecord pass_index {self.pass_index} > 0 requires "
+                             f"pass_reason 'capacity_overflow', got {self.pass_reason!r}")
 
     def to_dict(self) -> Dict[str, Any]:
         data = without_unset_declared(self, asdict(self))
@@ -136,10 +137,7 @@ class SegmentRecord:
 
 ScheduleStage = Union[SegmentRecord, ComputeOpRecord]
 
-_STAGE_KINDS: Dict[str, type] = {
-    "segment": SegmentRecord,
-    "compute_op": ComputeOpRecord,
-}
+_STAGE_KINDS: Dict[str, type] = {"segment": SegmentRecord, "compute_op": ComputeOpRecord}
 
 
 def _stage_to_dict(stage: ScheduleStage) -> Dict[str, Any]:
@@ -151,10 +149,7 @@ def _stage_from_dict(data: Mapping[str, Any]) -> ScheduleStage:
     payload = dict(data)
     kind = payload.pop("stage_kind", None)
     if kind not in _STAGE_KINDS:
-        raise ValueError(
-            f"schedule stage has unknown stage_kind {kind!r}; "
-            f"expected one of {sorted(_STAGE_KINDS)}"
-        )
+        raise ValueError(f"schedule stage has unknown stage_kind {kind!r}; expected one of {sorted(_STAGE_KINDS)}")
     return _STAGE_KINDS[kind].from_dict(payload)
 
 
@@ -182,8 +177,7 @@ class PassCarryRecord:
     boundary_in_bytes: int = 0
 
     def __post_init__(self) -> None:
-        require_choice("PassCarryRecord", "transfer", self.transfer,
-                       frozenset(TRANSFER_DISCIPLINES))
+        require_choice("PassCarryRecord", "transfer", self.transfer, frozenset(TRANSFER_DISCIPLINES))
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -274,6 +268,7 @@ class ScheduleRecord:
     value_noc_wire_hops: Optional[int] = declared_only()
     #: [U-F4] The wavefront groups a pipelined program runs; declared-only, so a record without one keeps its bytes.
     wavefronts: Optional[Tuple[WavefrontRecord, ...]] = declared_only()
+    overlap: Optional[OverlapSchedule] = declared_only()  # the writes and transfers beside the computation
 
     def segments(self) -> Tuple[SegmentRecord, ...]:
         return tuple(s for s in self.stages if isinstance(s, SegmentRecord))
@@ -283,6 +278,10 @@ class ScheduleRecord:
         data["stages"] = [_stage_to_dict(stage) for stage in self.stages]
         if self.residency_plan is not None:
             data["residency_plan"] = self.residency_plan.to_dict()
+        if self.wavefronts is not None:
+            data["wavefronts"] = tuple(group.to_dict() for group in self.wavefronts)
+        if self.overlap is not None:
+            data["overlap"] = overlap_dict(self.overlap)
         return data
 
     @classmethod
@@ -296,4 +295,5 @@ class ScheduleRecord:
         if plan is not None and not isinstance(plan, ResidencyPlanRecord):
             kwargs["residency_plan"] = ResidencyPlanRecord.from_dict(plan)
         kwargs["wavefronts"] = wavefronts_from(kwargs.get("wavefronts"))
+        kwargs["overlap"] = overlap_from(kwargs.get("overlap"))
         return cls(**kwargs)

@@ -183,15 +183,17 @@ def _rows(view: UnitView, cv: CoreView, foreign: int, tables) -> None:
     cv.codes, cv.kinds, cv.aux = codes, kinds, aux
 
 
-def build_view(program: Any, *, foreign: int) -> ProgramView:
-    """The view of ``program``'s executed units (``enumerate_execution_stages``, the stage loop's own order)."""
+def build_view(program: Any, *, foreign: int, placed: bool = False) -> ProgramView:
+    """The view of ``program``'s executed units (``enumerate_execution_stages``, the stage loop's own order); ``placed``:
+    of its passes as they are placed, a pass that runs in level units by its own cores."""
     units: List[UnitView] = []
     hosts: List[Tuple[int, int, Any]] = []
     placements: Dict[int, List[Placed]] = {}
     unplaced: List[Tuple[int, int, int]] = []
     index_of = {id(s): i for i, s in enumerate(program.stages)}
     bindings = program_bindings(program)
-    for index, program_stage, stage in enumerate_execution_stages(program.stages):
+    executed = ((i, s, s) for i, s in enumerate(program.stages)) if placed else enumerate_execution_stages(program.stages)
+    for index, program_stage, stage in executed:
         p_index = index_of[id(program_stage)]
         if stage.kind != "neural" or stage.hard_core_mapping is None:
             hosts.append((index, p_index, stage))

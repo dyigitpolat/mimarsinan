@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from itertools import accumulate
 from typing import Any, Dict, FrozenSet, List, Optional, Sequence, Tuple
 from mimarsinan.deployment_record.build.pass_carry import (  # the candidate's carry census: re-exported
     candidate_carry_census as candidate_carry_census,
@@ -23,8 +24,10 @@ from mimarsinan.mapping.support.period_census import (
     SCHEDULE_RESIDENT_CORES, resident_core_indices,
 )
 from mimarsinan.mapping.support.schedule.pass_carry import (
-    carried_wire_spans, delayed_input_slices, pass_positions,
+    carried_wire_spans, delayed_input_slices, pass_positions, program_transfers,
 )
+from mimarsinan.mapping.support.overlap import stated_overlap
+from mimarsinan.mapping.support.barrier_intervals import barrier_interval
 from mimarsinan.mapping.support.wavefront_stages import (
     SCHEDULE_CORE_ORDINALS, PassUnion, dark_cores, input_slot, pass_union, stage_groups)
 from mimarsinan.deployment_record.build.program_census.pass_rows import _split_widths
@@ -39,6 +42,7 @@ def mapping_program_passes(hybrid_mapping: Any) -> ProgramPasses:
     stages = hybrid_mapping.stages
     banks = getattr(hybrid_mapping, "dynamic_bank_bindings", None) or {}
     rows: List[PassRow] = []
+    held: List[int] = []  # per core of the last load, its first tile
     position: Dict[int, int] = {}
     for members in _neural_passes(stages):
         union, stage, slots = _stage_union(stages, members)
@@ -65,6 +69,8 @@ def mapping_program_passes(hybrid_mapping: Any) -> ProgramPasses:
             if banks else frozenset()
         dark = expand_to_tiles([(0, None, t) for t in tiles], union.dark)[1]  # [U-F4]
         operand = operand_cells_per_tile(operand, tiles)
+        if union.loader is not None:
+            held = list(accumulate((len(t) for t in tiles), initial=0))[:-1]
         rows.append(PassRow(
             segment_index=int(stage.schedule_segment_index if stage.schedule_segment_index is not None
                               else len(rows)),
@@ -73,11 +79,13 @@ def mapping_program_passes(hybrid_mapping: Any) -> ProgramPasses:
             compute_steps=None, stage_latencies=latencies, core_types=types, dark=dark,
             core_sign_rows=tuple(r for c, o, t in zip(cores, occupancy, tiles)
                                  for r in tile_rows(core_sign_rows(c, o), t)),
-            slots=slots,
+            slots=slots, interval=barrier_interval(stage), ordinals=None if union.ordinals is None else tuple(
+                held[o] + j for o, t in zip(union.ordinals, tiles) for j in range(len(t))),
         ))
     widths, onchip = _split_widths(carried_wire_spans(stages), delayed_input_slices(stages), stage_groups(stages),
                                    lambda _node, index: position[index])
-    return ProgramPasses(rows=tuple(rows), boundary_widths=widths, onchip_boundary_widths=onchip)
+    return ProgramPasses(rows=tuple(rows), boundary_widths=widths, onchip_boundary_widths=onchip,
+                         transfers=program_transfers(stages), overlap=stated_overlap(hybrid_mapping))
 
 
 def _neural_passes(stages: Sequence[Any]) -> List[List[int]]:

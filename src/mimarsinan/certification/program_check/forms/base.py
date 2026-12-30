@@ -34,6 +34,8 @@ PROGRAM: Dict[str, Readers] = {
     "schedule_residency_plan": (UNREAD,), "source_ir_build_token": (UNREAD,),
     # [N2] the binding table the value executor writes each bound bank's payload by (``unit_forms.operands``).
     "dynamic_bank_bindings": ("tiles", "H9", "H8"),
+    # The writes and transfers beside the computation: which core takes which weights when (H10), and each value (H9).
+    "schedule_overlap": ("H9", "H10"),
 }
 STAGE: Dict[str, Readers] = {
     "kind": ("tiles", "H9"), "name": (LABEL,), "hard_core_mapping": _TILES, "compute_op": ("tiles", "H9"),
@@ -48,6 +50,10 @@ STAGE: Dict[str, Readers] = {
     "schedule_idle_columns": ("tiles",),
     # [thru:w4] under the batch pipeline, the input slot whose rows a stage serves: the slot's projection (H9, R3).
     "schedule_input_slot": ("H9", "R3"),
+    # The barrier interval of a pass: no read of its own interval (H9), no write but in its first pass (H10).
+    "schedule_barrier_interval": ("H9", "H10"),
+    # The load whose turn of the batch a stage runs in: its first stage alone writes (H10), no buffered read ends it (H9).
+    "schedule_batch_load": ("H9", "H10"),
 }
 IO_SLICE: Dict[str, Readers] = _same(("tiles", "H9"), "node_id", "offset", "size")
 CORE_MAPPING: Dict[str, Readers] = {

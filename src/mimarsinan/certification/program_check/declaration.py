@@ -54,6 +54,10 @@ LIF_SEMANTICS: Tuple[str, ...] = (STREAMED_LIF, WINDOWED_LIF, SYNCHRONIZED_LIF)
 #: The semantics whose neurons may leak: a step's output depends on that step's charge and the membrane before it alone,
 #: and every pass delivers a neuron the charge of each of its steps (streamed as emitted, or re-encoded).
 LEAKING: Tuple[str, ...] = (STREAMED_LIF, WINDOWED_LIF)
+#: The semantics whose layers hand on whole window counts, so a layer's count depends on its inputs' counts alone and a
+#: re-timed level unit, which reads the re-encoded count of every wire, runs the declared update as a pass does (Lemma
+#: 6). Fire while integrating needs one unit per layer (R5); integrate then emit runs a pass whole or in level units.
+COUNT_PASSING: Tuple[str, ...] = (WINDOWED_LIF, SYNCHRONIZED_LIF)
 #: Mantissa reach of an accumulation dtype: every integer below it is exact (H8); ``int32`` is nevresim's C++ ``int``.
 EXACT_INTEGER_REACH: Dict[str, int] = {"float64": 2 ** 53, "float32": 2 ** 24, "int64": 2 ** 63, "int32": 2 ** 31}
 #: The executors whose runs Theorem 1 relates, per family: the reference executor (HCM, the value census) and the
@@ -131,6 +135,10 @@ class CheckDeclaration:
         return self.semantics == WINDOWED_LIF
 
     @property
+    def passes_counts(self) -> bool:
+        return self.semantics in COUNT_PASSING
+
+    @property
     def value(self) -> bool:
         return self.semantics in (VALUE_INTEGER, VALUE_FLOAT)
 
@@ -147,7 +155,8 @@ class CheckDeclaration:
 def semantics_of_config(config: Mapping[str, Any], *, has_laws: Optional[bool] = None) -> str:
     """The check's semantics id of a resolved config: the value domain by ``core_semantics`` (integer when a
     readout law is declared or carried), then the spiking (family, variant) point, LIF synchronized split by its
-    executor: the count executor, per-hop re-timed windowed LIF, or (neither armed) per-cycle segments."""
+    executor: integrate then emit (per-hop re-timed or not), per-hop re-timed windowed LIF, or (neither) per-cycle
+    segments."""
     if str(config.get("core_semantics", "spiking")) == "mvm":
         integer = bool(has_laws) if has_laws is not None else config.get("readout_law") is not None
         return VALUE_INTEGER if integer else VALUE_FLOAT

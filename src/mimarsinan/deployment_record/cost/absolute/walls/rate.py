@@ -64,7 +64,7 @@ def _least_batch(ctx: Any, rate: float, policy: Any, e2e: Band, priced: WritePri
         if math.isinf(least):
             return None, (f"at the {corner} times an inference takes {rest:.4g} s without its weight writes, so no "
                           f"batch sustains {rate:g} inferences/s")
-        if policy.batch_slots is not None and least > policy.batch_slots:
+        if policy.batch_slots is not None and not policy.load_serves_batch and least > policy.batch_slots:
             return None, (f"at the {corner} times {rate:g} inferences/s needs {least:.4g} inferences per loading of "
                           f"the weights, and a run of the batch pipeline serves {policy.batch_slots}")
         corners.append(least)

@@ -85,7 +85,16 @@ TABLE = ROOT / "tests" / "fixtures" / "theorem_box" / "hypothesis_table.json"
 #: cost-only list in sorted position (X3a ``DEFERRED``). The first one's ``cost_only_hypotheses`` row is that of
 #: wavefront_group_cores; the second one's is the union of allow_neuron_splitting's (the tiling) and allow_scheduling's
 #: (its parts in several passes). Nothing else changed, 45 cost-only rows.
-TABLE_SHA256 = "31d03a1cd06bbe68e328a17f19e1ac48ab72f7c234cc4283622464e6475e598f"
+#: Re-pin (shared barriers): ``products_per_barrier`` (the products of a core between two barriers) joins the cost-only
+#: list in sorted position (X3a ``DEFERRED``), its ``cost_only_hypotheses`` row that of wavefront_group_ends after it,
+#: nothing else changed, 46 cost-only rows.
+#: Re-pin (the order of a batch): ``unshared_layers_share_passes`` (layers of one instance in the wavefront groups) and
+#: ``group_serves_batch`` (a load of weights for the whole batch) join the cost-only list in sorted position (X3a
+#: ``DEFERRED``), their ``cost_only_hypotheses`` rows that of products_per_barrier, nothing else changed, 48 rows.
+#: Re-pin (writes and transfers beside the computation): ``write_bytes_beside_pass`` and ``transfer_bytes_beside_pass``
+#: join the cost-only list in sorted position (X3a ``DEFERRED``), their ``cost_only_hypotheses`` rows that of
+#: group_serves_batch, nothing else changed, 50 rows.
+TABLE_SHA256 = "599504cd737eca4841c9623dc95a48c90926f836a4742315190e24e5ac4191cf"
 #: The twelve arms of D17 (RA/04_experiment_portfolio.md:580, :1304).
 D17 = ("H1-theta", "H1-latency", "H2", "H3", "H4", "H5-collapse", "H5-skew", "H6", "H7", "H8", "H9", "H10")
 
@@ -101,7 +110,7 @@ def test_the_fixture_is_the_pinned_one():
 
 def test_the_class_list_is_the_registry_cost_only_set(table):
     assert set(table["cost_only"]) == cost_only_set()
-    assert len(table["cost_only"]) == len(set(table["cost_only"])) == 45
+    assert len(table["cost_only"]) == len(set(table["cost_only"])) == 50
 
 
 #: The proof check's split (PC1): conditions on the two deployments, and conditions on every run (the

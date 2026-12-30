@@ -29,6 +29,8 @@ from mimarsinan.certification.program_check.view import ProgramView
 from mimarsinan.mapping.layout.layout_types import core_types_from_declaration
 from mimarsinan.mapping.platform.mapping_structure import ResidencyPlanError
 from mimarsinan.mapping.packing.residency_tiles import core_type_tiles
+from mimarsinan.mapping.ir.dynamic_bank import stage_payload_sources
+from mimarsinan.mapping.support.barrier_intervals import barrier_interval
 from mimarsinan.mapping.support.neuron_thresholds import threshold_key
 from mimarsinan.mapping.support.value_layouts import placement_value
 from mimarsinan.mapping.support.period_census import SCHEDULE_RESIDENT_CORES
@@ -48,7 +50,7 @@ def _region(core, axons: int, neurons: int, blocks=()) -> Optional[Tuple[np.ndar
             threshold_key(placement_value(core, "threshold", 0, neurons), neurons))  # each used neuron's register
 
 
-def _resident_units(delta: ProgramView, h10: ConditionResult) -> int:
+def check_resident_units(delta: ProgramView, h10: ConditionResult) -> int:
     """H10's resident content: a pass executes as one unit, or (per-hop retiming) as its retimed level units, so a
     programming pass heads its segment by its units in their order, and each unit of a resident pass is compared with
     the head's unit of the same ordinal [fix round F1: before, level units registered no head]."""
@@ -143,6 +145,36 @@ def _wavefront_groups(program: Any, h10: ConditionResult) -> int:
     return heads
 
 
+def _barrier_intervals(program: Any, h10: ConditionResult) -> int:
+    """The barrier intervals a program states (``barrier_interval``): in a segment that states them every pass does,
+    a pass's stages state one, the numbers never fall over the passes (so an interval is a run of passes), and only an
+    interval's first pass writes weights or operand payloads. Returns the passes that share a barrier."""
+    bindings = getattr(program, "dynamic_bank_bindings", None) or {}
+    neural = [s for s in program.stages if s.kind == "neural"]
+    states = {s.schedule_segment_index for s in neural if barrier_interval(s) is not None}
+    last: Dict[Any, Tuple[int, int]] = {}    # per segment, the last pass and its interval
+    shared = 0
+    for stage in neural:
+        segment, q, interval = stage.schedule_segment_index, int(stage.schedule_pass_index or 0), barrier_interval(stage)
+        if segment not in states:
+            continue
+        h10.checked += 1
+        before = last.get(segment)
+        if interval is None or (before is not None and (interval < before[1] or (q == before[0] and interval != before[1]))):
+            h10.add(Violation("H10", "barrier_order", f"pass {stage.name}", f"states barrier interval {interval} after "
+                              f"interval {None if before is None else before[1]}: an interval is a run of its segment's "
+                              "passes, and each of them states it"))
+            continue
+        inside = before is not None and interval == before[1] and q != before[0]
+        writes = not getattr(stage, "schedule_weights_resident", False) or stage_payload_sources(stage, bindings)
+        if inside and writes:
+            h10.add(Violation("H10", "write_inside_interval", f"pass {stage.name}", f"writes weights inside barrier "
+                              f"interval {interval}: the cores that still compute its earlier passes read them"))
+        shared += inside
+        last[segment] = (q, interval)
+    return shared
+
+
 def _heads(passes: Sequence[Any]) -> List[int]:
     """Per pass, the pass whose cores it executes on: itself, or (wholly resident) its segment's latest programming
     pass (a first pass marked resident heads itself; ``no_programming_pass`` names it)."""
@@ -221,8 +253,8 @@ def check_residency(program: Any, delta: ProgramView, decl: CheckDeclaration, h1
     """H10 over the resident passes and the pinned cores; pins without a declared pool fail by name
     (``undeclared_pool``), never a vacuous pass. The fit asks whether every pass fits beside the other passes' pinned
     cores (a dominance matching exists); it does not read which slot the allocator writes."""
-    groups = _wavefront_groups(program, h10)
-    resident = _resident_units(delta, h10)
+    groups, shared = _wavefront_groups(program, h10), _barrier_intervals(program, h10)
+    resident = check_resident_units(delta, h10)
     pinned = _pinned_fit(program, decl, h10) if decl.core_types else 0
     if not decl.core_types:
         pins = [s.name for s in program.stages if s.kind == "neural" and getattr(s, SCHEDULE_RESIDENT_CORES, None)]
@@ -234,4 +266,5 @@ def check_residency(program: Any, delta: ProgramView, decl: CheckDeclaration, h1
         h10.status, h10.note = VACUOUS, "no pass executes on resident weights and no core is pinned"
     else:
         h10.note = f"{resident} weight-resident pass(es), {pinned} pass(es) with pinned cores" + (
-            f", {groups} wavefront group(s)" if groups else "")
+            f", {groups} wavefront group(s)" if groups else "") + (
+            f", {shared} pass(es) behind another's barrier" if shared else "")

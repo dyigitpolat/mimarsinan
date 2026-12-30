@@ -26,6 +26,8 @@ from mimarsinan.mapping.packing.residency_tiles import declared_tiles, expand_to
 from mimarsinan.mapping.support.period_census import (
     SCHEDULE_RESIDENCY_PLAN, SCHEDULE_RESIDENT_CORES, resident_core_indices,
 )
+from mimarsinan.mapping.support.barrier_intervals import barrier_interval
+from mimarsinan.mapping.support.batch_order import batch_load
 from mimarsinan.mapping.support.wavefront_stages import (
     SCHEDULE_CORE_ORDINALS, dark_cores, input_slot)
 from mimarsinan.mapping.weight_programming import weight_programming_report
@@ -107,6 +109,7 @@ def segment_record(stage_index: int, segment_index: int, pass_index: int, stage:
         dependency_depth=pass_dependency_depth(segment),
         window_arrivals=executed_window_arrivals(stage) or None,  # [U-LIF2 r6, m-2] sealed where a core takes one
         input_slot=None if (served := input_slot(stage)) is None else int(served.slot),  # [thru:w3]
+        barrier_interval=barrier_interval(stage), batch_load=batch_load(stage),
     )
 
 
@@ -161,9 +164,10 @@ def record_program_passes(record: Any) -> ProgramPasses:
             # the written tiles are exact
             core_entries=tuple(e for c, t in zip(segment.cores, tiles)
                                for e in (int(c.connectivity_entries),) + (0,) * (len(t) - 1)),
-            slots=slots,
+            slots=slots, interval=segment.barrier_interval,
         ))
-    return ProgramPasses(rows=tuple(rows), operands_unstated=None if stated else RECORD_OPERANDS_UNSTATED)
+    return ProgramPasses(rows=tuple(rows), operands_unstated=None if stated else RECORD_OPERANDS_UNSTATED,
+                         overlap=getattr(record.schedule, "overlap", None))
 
 
 def declared_core_geometries(platform: Any) -> Tuple[Tuple[int, int], ...]:

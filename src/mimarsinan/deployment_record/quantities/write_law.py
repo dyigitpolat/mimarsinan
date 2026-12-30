@@ -10,11 +10,13 @@ import math
 from dataclasses import dataclass, replace
 from typing import Any, Dict, Mapping, Optional, Sequence, Tuple, Union
 
+from mimarsinan.deployment_record.build.program_census.overlap_schedule import overlap_schedule
 from mimarsinan.deployment_record.build.program_census import record_program_passes
 from mimarsinan.deployment_record.build.write_census import (  # the core counts re-exported for their readers
     ProgramPasses, WriteCensus, WriteCensusError, core_capacity_of, period_census,
     programmed_basis as programmed_basis, programmed_cores as programmed_cores, spans_match_carry, written_cores,
 )
+from mimarsinan.deployment_record.quantities.batch_rounds import serves_batch
 from mimarsinan.deployment_record.quantities.spec import QuantityValue
 from mimarsinan.deployment_record.quantities import write_technology as wt
 from mimarsinan.deployment_record.quantities.value_domain import domain_bytes_of, names_value_domain, value_window
@@ -22,6 +24,7 @@ from mimarsinan.deployment_record.quantities.declarations.write_policy import (
     WRITE_KEYS as WRITE_KEYS, WriteLawError as WriteLawError, WritePolicy as WritePolicy,
     write_policy_of as write_policy_of)
 from mimarsinan.mapping.platform.weight_cells import block_factors
+from mimarsinan.mapping.support.overlap import overlap_budget
 from mimarsinan.mapping.support.period_census import natural
 
 #: A write unit read off a written core's used (rows, columns).
@@ -166,6 +169,7 @@ class PlaneWrites:
     #: [targeted M2] Per census pass, its busiest core's synaptic events (``compute_time.busiest_core_events``), where
     #: the plane states them (the candidate plane on a chip priced per synaptic operation): the overlapped compute.
     pass_sops: Optional[Tuple[float, ...]] = None
+    overlap: Optional[Any] = None  #: The batch's overlap schedule (``build/overlap_schedule.py``), None undeclared.
 
 
 def plane_write_census(passes: ProgramPasses, platform: Mapping[str, Any], *, weight_bits: Any,
@@ -207,13 +211,26 @@ def plane_writes(passes: Optional[ProgramPasses], platform: Mapping[str, Any], *
                                          ", so its per-inference payload writes are unpriced: write terms refused")
     census, reason = plane_write_census(passes, platform, weight_bits=weight_bits, timesteps=timesteps,
                                         label=label, carry=carry)
+    overlap = None if census is None else overlap_schedule(passes, platform)
+    if census is not None and overlap is not None and overlap.cells and census.slot_writes:  # the schedule's own cores
+        census = replace(census, slot_writes=(replace(census.slot_writes[0], writes=overlap.core_writes()),))
     split = None if census is None or policy.core_technologies is None else wt.split_by_technology(
         passes, census, policy, weight_bits=int(weight_bits))
-    return PlaneWrites(policy, census, reason, split)
+    return PlaneWrites(policy, census, reason, split, overlap=overlap)
 
 
 def record_write_census(record: Any) -> Optional[PlaneWrites]:
-    """The sealed record's write-law inputs, or None without a declared batch."""
+    """The sealed record's write-law inputs, or None without a declared batch. A platform whose loads each serve the
+    whole batch is read so only where the program states its loads (``batch_load``)."""
+    schedule = record.schedule
+    if serves_batch(record.identity.platform or {}) and schedule.pass_count and any(
+            s.batch_load is None for s in schedule.segments()):
+        raise WriteLawError("group_serves_batch is declared, and the sealed program states no load for a pass: nothing "
+                            "says that a load serves the batch")
+    if schedule.overlap is None and overlap_budget(record.identity.platform or {}) is not None and any(
+            s.barrier_interval is not None for s in schedule.segments()):
+        raise WriteLawError("writes or transfers beside the computation are declared, and the sealed program states no "
+                            "overlap schedule")
     return plane_writes(record_program_passes(record), record.identity.platform,
                         weight_bits=record.utilization.crossbar.weight_bits,
                         timesteps=int(record.timing.s_global), label="record")

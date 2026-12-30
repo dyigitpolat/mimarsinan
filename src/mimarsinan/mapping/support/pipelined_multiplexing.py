@@ -34,6 +34,9 @@ by name (``refuse_batch_slots``). Undeclared, one input per run, byte for byte.
 [partition] Where the groups end is the closing rule's (``wavefront_groups.level_plan``) or a declaration's
 (``wavefront_group_ends``, resolved per segment). Declared stationary layers (``stationary_cores``) keep their cores
 over every group, and each group plans on the cores the others' leave it. Undeclared, byte for byte.
+
+Declared ``unshared_layers_share_passes``, an instance that shares its weights with no other one (a classifier) is a
+copy key of its own (``own_keys``), so its level joins the groups by the same rules: one copy, one instance per input.
 """
 
 from __future__ import annotations
@@ -43,6 +46,7 @@ from typing import Dict, List, Mapping, Optional, Sequence, Tuple, cast
 
 from mimarsinan.mapping.layout.layout_types import LayoutHardCoreType, LayoutSoftCoreSpec
 from mimarsinan.mapping.platform.mapping_structure import PositionMultiplexingError, refuse_batch_slots
+from mimarsinan.mapping.support.barrier_intervals import interval_wavefront, pass_intervals
 from mimarsinan.mapping.support.position_multiplexing import CopyKey, copy_keys, multiplexed_segment_passes
 from mimarsinan.mapping.support.schedule.schedule_budget import declared_core_budget
 from mimarsinan.mapping.support.stationary_cores import StationaryCores, refuse_reloaded_stationary
@@ -106,9 +110,17 @@ class WavefrontPlan:
     slots: Optional[int] = None
     entry_slots: Optional[Tuple[Tuple[int, ...], ...]] = None
     entry_copies: Optional[Tuple[Tuple[int, ...], ...]] = None
+    #: Under a declared ``products_per_barrier``, per pass its barrier interval (``barrier_intervals``); None undeclared.
+    intervals: Optional[Tuple[int, ...]] = None
 
     def group_of_pass(self) -> Tuple[int, ...]:
         return tuple(g for g, group in enumerate(self.groups) for _ in range(group.first_pass, group.end_pass))
+
+
+def own_keys(keys: Sequence[Optional[CopyKey]], specs: Sequence[LayoutSoftCoreSpec]) -> List[Optional[CopyKey]]:
+    """``keys`` with a key of its own (a negative bank number) for each spec that has none."""
+    return [key if key is not None else (-1 - i, int(spec.input_count), int(spec.output_count))
+            for i, (key, spec) in enumerate(zip(keys, specs))]
 
 
 def _wavefront(members: Sequence[int], keys, producers, start: int, coalescing, label: str,
@@ -171,6 +183,8 @@ def pipelined_segment_passes(
     layer_copies: Optional[Mapping[int, int]] = None,
     wavefront_group_ends: Optional[Sequence[int]] = None,
     stationary: Optional[StationaryCores] = None,
+    products: Optional[int] = None,
+    unshared: bool = False,
 ) -> WavefrontPlan:
     """The segment's groups in level order, each a wavefront (or W02's runs), the passes numbered across groups.
     [thru:w1] Under ``layer_replication`` each wavefront group's free cores hold copies of its keys
@@ -179,16 +193,19 @@ def pipelined_segment_passes(
     them in turn under one load (``slot_turns``). [resident] ``layer_copies``: the resolved allotment (per perceptron
     index, the copies of each of its banks), which replaces the fill rule (``allotted_copies``). [partition]
     ``wavefront_group_ends``: the segment's own declared ends (positions in its levels); ``stationary``: its share of
-    the program's stationary layers."""
+    the program's stationary layers. ``products`` (at least 2, None: one): the products of a core between two barriers
+    (``barrier_intervals``), each group's first pass starting an interval. ``unshared``: an instance that shares its
+    weights with no other one is a key of its own (``own_keys``)."""
     refuse_layer_copies(layer_replication, wavefront_group_cores, True, layer_copies, wavefront_group_ends)
     refuse_batch_slots(batch_pipeline_slots, carry_input_slots, True)
     inputs = 1 if batch_pipeline_slots is None else int(batch_pipeline_slots)
-    keys = copy_keys(specs, shares)
+    keys = own_keys(copy_keys(specs, shares), specs) if unshared else copy_keys(specs, shares)
     level_of = [int(s.latency_tag or 0) for s in specs]
     levels = sorted(set(level_of))
     by_level = {lv: [i for i in range(len(specs)) if level_of[i] == lv] for lv in levels}
     pass_lists: List[List[Entry]] = []   # per pass, its entries (input slot, spec position)
     heads: List[bool] = []
+    intervals: List[int] = []   # per pass its barrier interval, where passes share barriers
     groups: List[WavefrontGroup] = []
     pass_of: Dict[Entry, int] = {}
     copy_of: Dict[Entry, int] = {}
@@ -216,6 +233,9 @@ def pipelined_segment_passes(
             for q, b, head in slot_turns(mux.run_heads, inputs):  # [thru:w5] each W02 pass serves the slots in turn
                 pass_lists.append([(b, local[id(s)]) for s in mux.pass_lists[q]])
                 heads.append(head)
+            if products is not None:
+                intervals.extend(pass_intervals(pass_lists[start:], heads[start:], producers, products,
+                                                intervals[-1] + 1 if intervals else 0))
             groups.append(WavefrontGroup(tuple(group_levels), start, len(pass_lists), False, (), ()))
             continue
         order = cast(List[CopyKey], list(dict.fromkeys(keys[i] for i in members)))
@@ -232,8 +252,14 @@ def pipelined_segment_passes(
         else:
             copies = _replicate(specs, keys, members, order, template, group_cores, allow_coalescing,
                                 allow_splitting) if layer_replication else None
-        t, copied = _wavefront(members, keys, producers, start, coalescing_group_ids, label,
-                               None if copies is None else dict(zip(order, copies)), inputs)
+        held = None if copies is None else dict(zip(order, copies))
+        if products is None:
+            t, copied = _wavefront(members, keys, producers, start, coalescing_group_ids, label, held, inputs)
+        else:
+            t, copied, own = interval_wavefront(members, keys, producers, start, coalescing_group_ids, label, held,
+                                                inputs, products)
+            first_interval = intervals[-1] + 1 if intervals else 0
+            intervals.extend(first_interval + e for e in own)
         copy_of.update(copied)
         end = max(t.values()) + 1
         pass_lists.extend([] for _ in range(start, end))
@@ -266,4 +292,5 @@ def pipelined_segment_passes(
         slots=inputs if slotted else None,
         entry_slots=tuple(tuple(b for b, _i in chunk) for chunk in pass_lists) if slotted else None,
         entry_copies=tuple(tuple(copy_of.get(entry, 0) for entry in chunk) for chunk in pass_lists)
-        if slotted and layer_replication else None)
+        if slotted and layer_replication else None,
+        intervals=None if products is None else tuple(intervals))

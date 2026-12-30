@@ -453,6 +453,8 @@ WEIGHT_BITS_READERS = {
     "pipelining/pipeline_steps/verification/odin/odin_fpga_simulation_step.py": "every run",
     "pipelining/pipeline_steps/verification/odin/odin_hacc_deployment_step.py": "every run",
     "chip_simulation/odin_fpga/chip_configs.py": "a sealed bundle's claim",
+    # The bytes of a core's weights in the overlap schedule: runs that declare writes or transfers beside computation.
+    "mapping/support/overlap/declaration.py": "every run",
 }
 _READ = re.compile(r"\.get\(\s*[\"']weight_bits[\"']|\[\s*[\"']weight_bits[\"']\s*\]|for key in \(\s*\"weight_bits\"")
 

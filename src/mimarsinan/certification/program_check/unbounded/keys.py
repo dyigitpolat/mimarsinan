@@ -16,7 +16,7 @@ row reading a column its producer drops reads an off axon, as the built program 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 import numpy as np
 
@@ -68,6 +68,20 @@ class KeySpace:
         if owner[0] == "lane-reduce":
             return f"reduction of perceptron {owner[1]}, pool output {channel}"
         return f"{' '.join(str(part) for part in owner)}[{channel}]"
+
+    def texts(self, codes: Iterable[int]) -> List[str]:
+        """Every one of ``codes`` by name, the channels of one perceptron column together."""
+        grouped: Dict[int, List[int]] = {}
+        for code in sorted(codes):
+            grouped.setdefault(int(code) >> 32, []).append(int(code))
+        out: List[str] = []
+        for owner, held in grouped.items():
+            if self.names[owner][0] != "perceptron" or len(held) == 1:
+                out.extend(self.text(code) for code in held)
+                continue
+            out.append(self.text(held[0]).rpartition(" channel ")[0] + " channels "
+                       + ", ".join(str(code & 0xFFFFFFFF) for code in held))
+        return out
 
 
 def node_width(node: Any, graph: IRGraph) -> int:

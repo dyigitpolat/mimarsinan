@@ -412,6 +412,55 @@ group, an end inside a segment without a wavefront, ends beside `wavefront_group
 layer beside another one, a stationary operand layer, and stationary layers above the chip or outside the wavefront in
 passes that load more than once. Undeclared, every plan is the planner's byte for byte.
 
+**Shared barriers.** A barrier stands between any two passes, unless `products_per_barrier` D is declared
+(`support/barrier_intervals.py`). Then the passes of a segment form intervals: no pass of an interval reads a value that a
+pass of it produces, only its first pass writes weights, and it holds at most D passes, so each core computes up to D
+products between two barriers. In a wavefront group (`interval_wavefront`) an instance runs in the first interval after its
+producers in which its bank's copies have a product left; the passes composed outside the wavefront, the turns of a batch
+pipeline's inputs among them, join the interval before them where the rule allows (`pass_intervals`). The plan states each
+pass's interval (`SegmentPassPlan.intervals`, `ProgramPassPlan.pass_intervals`, `LayoutNocFragments.pass_intervals`), the
+builder writes it on the stage (`schedule_barrier_interval`), and one rule counts the barriers of a built program
+(`stage_pass_census`, which the record and `LayoutPlan.from_hybrid_mapping` read) and of a plan. The order of an interval's
+passes on different cores is open, so the carry census holds a value from the interval that produces it until the interval
+that reads it last ends (`schedule/pass_carry._peak`); that peak meets the declared `carry_buffer_bytes`. The static check
+rejects a read of the own interval (H9 `read_inside_interval`), a write inside an interval (H10 `write_inside_interval`)
+and an interval that is no run of passes (H10 `barrier_order`). Undeclared, or 1, every plan is the planner's byte for
+byte. The partition planners of `search/problems/partition` time one barrier per pass.
+
+Where passes share barriers, the buffer also holds the values that cross wavefront groups (`support/group_carry.py`): in the
+interval that makes one, until it has left the chip, and in every group that reads it, from its first to its last reading
+interval. Such a value is loaded once for each group that reads it (`group_reloads`, one more boundary-in crossing beyond
+the first).
+
+**The order of a batch.** A run of the batch pipeline serves B inputs, and each run loads all weights again. With
+`group_serves_batch` declared (`support/batch_order.py`), the runs of a batch take turns per load: every run executes the
+stages of one load of weights, then the next load starts, so a load serves the whole batch whatever B a run overlaps. The
+passes of a run do not change. The builder states on each stage the load it runs on (`schedule_batch_load`), `batch_order`
+gives the order of a batch, and the write law spreads a load over the batch (`batch_rounds.inferences_per_period`). The
+static check (`certification/program_check/check/batch_turns.py`) rejects a write inside a load (H10 `write_inside_load`), loads
+out of order (H10 `load_order`) and a read of a value that the own group keeps in the buffer over the end of a load (H9
+`read_across_runs`).
+
+**Writes and transfers beside the computation.** With `write_bytes_beside_pass` W declared (`support/overlap`), a core may
+take weights while other cores compute: up to W bytes beside each pass, into cores that compute nothing in the pass's
+barrier interval. These are the cores that the present load leaves free or has used for the last time in the last run of the
+batch, which take the next load, and the cores whose own first product comes in a later interval, which take the present
+one. With `transfer_bytes_beside_pass` T declared, a value that crosses loads enters the buffer in the interval before the
+first one that reads it and leaves it in the interval after the one that makes it, and it takes room in both
+(`group_carry.spans_beside`, the census key `onchip_peak_beside_elements`). One write port and one store serve everything, so
+w written and m moved bytes fit beside q passes where w / W + m / T <= q (`OverlapBudget.room`). `plan_overlap` plans the
+batch by one rule on both planes: it fills the intervals in the order of the tiles' first products, and what is missing when
+a tile's first interval comes is written before that interval, alone. A plan needs `group_serves_batch`, a
+`products_per_barrier` of at least 2 and `inference_batch_K`, since the schedule states each run of the batch. The built
+program states it (`schedule_overlap`: the budget, the intervals, the core of each tile, the writes, the transfers;
+`deployment_record/build/program_census/overlap_schedule.state_overlap`), the record seals it, and the batch executor runs it
+(`chip_simulation/value_run/batch_execution.run_batch`). The static check reads every rule off the program
+(`certification/program_check/check/overlap.py`, `overlap_values.py`). Undeclared, every program and price is unchanged.
+
+**Layers of one instance.** A layer whose weights serve one instance, as a classifier's, runs in passes of its own after
+the group. With `unshared_layers_share_passes` declared, it is a copy key of its own (`pipelined_multiplexing.own_keys`) and
+joins the wavefront groups by the same rules, so under a batch pipeline it runs as soon as its input is ready.
+
 **Plane parity (W04).** `layout/`: `pack_layout` is the hard-core packer on shapes: it runs the one greedy engine with
 fusion wired only under declared coalescing (`run_placement(allow_coalescing=)`, as `HardCoreMapping.map` does) and
 keeps a wide spec whole, so a fused core is one used core of k x A axons on both planes. A spec carries what the engine
